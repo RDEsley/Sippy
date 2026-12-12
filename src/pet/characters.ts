@@ -191,7 +191,84 @@ const frog: Character = {
   },
 };
 
-export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, boba, frog];
+const elf: Character = {
+  id: "elf",
+  name: "Lumi",
+  tagline: "A sleepy elf mage who has lived a thousand years. Still forgets to drink water.",
+  height: 104,
+  mouth: { x: 0, y: -50 },
+  belly: { x: 6, y: -16 },
+  face: { eyesY: -62, eyeSpacing: 14, mouthY: -50, cheekX: 22, cheekY: -54, skin: 0xfff1e6 },
+  color: 0xd9d2f2,
+  drawBody() {
+    const hair = 0xd9d2f2;
+    const hairLine = 0x9a8fc4;
+    const skin = this.face.skin;
+    const g = new Graphics()
+      // Twin tails, behind everything.
+      .moveTo(-30, -92)
+      .bezierCurveTo(-58, -88, -60, -40, -46, -18)
+      .bezierCurveTo(-40, -30, -38, -60, -26, -80)
+      .closePath()
+      .moveTo(30, -92)
+      .bezierCurveTo(58, -88, 60, -40, 46, -18)
+      .bezierCurveTo(40, -30, 38, -60, 26, -80)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2.5, color: hairLine, join: "round" })
+      // Robe: white with a teal trim and a gold clasp.
+      .moveTo(-24, -34)
+      .lineTo(24, -34)
+      .lineTo(30, 0)
+      .lineTo(-30, 0)
+      .closePath()
+      .fill(0xfbfbff)
+      .stroke({ width: 2.5, color: 0x8d97b5, join: "round" })
+      .moveTo(0, -34)
+      .lineTo(0, 0)
+      .stroke({ width: 4, color: 0x4fb3a9 })
+      .circle(0, -28, 3)
+      .fill(0xe2b04a)
+      // Pointy ears.
+      .poly([-34, -64, -58, -74, -36, -54])
+      .poly([34, -64, 58, -74, 36, -54])
+      .fill(skin)
+      .stroke({ width: 2, color: 0xd9a58f, join: "round" })
+      // Big chibi head.
+      .ellipse(0, -62, 36, 32)
+      .fill(skin)
+      .stroke({ width: 2.5, color: 0xd9a58f })
+      // Bangs.
+      .moveTo(-37, -60)
+      .bezierCurveTo(-40, -100, 40, -100, 37, -60)
+      .lineTo(28, -72)
+      .lineTo(18, -66)
+      .lineTo(8, -76)
+      .lineTo(-4, -68)
+      .lineTo(-14, -76)
+      .lineTo(-24, -68)
+      .lineTo(-30, -74)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2.5, color: hairLine, join: "round" })
+      // Hair ties.
+      .circle(-30, -88, 3.5)
+      .circle(30, -88, 3.5)
+      .fill(0x4fb3a9)
+      // A warm mug held in both hands.
+      .roundRect(-12, -26, 18, 16, 4)
+      .fill(0xffffff)
+      .stroke({ width: 2, color: 0x8d97b5 })
+      .circle(10, -18, 4)
+      .stroke({ width: 2, color: 0x8d97b5 })
+      .circle(-12, -16, 4)
+      .circle(6, -14, 4)
+      .fill(skin);
+    return wrap(g);
+  },
+};
+
+export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, boba, frog, elf];
 
 export function characterById(id: string): Character {
   return CHARACTERS.find((character) => character.id === id) ?? droplet;
