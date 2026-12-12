@@ -57,6 +57,11 @@ export class SpeechBubble extends Container {
     this.visible = true;
   }
 
+  hide(): void {
+    this.remainingMs = 0;
+    this.visible = false;
+  }
+
   update(deltaMs: number): void {
     if (!this.visible) return;
     this.remainingMs -= deltaMs;

@@ -13,16 +13,46 @@ export interface Rect {
   height: number;
 }
 
-/**
- * Tells the core which part of the overlay should receive mouse input.
- * Everything outside `rect` stays click-through; `null` makes the whole
- * overlay click-through.
- */
-export function updateHitbox(rect: Rect | null): Promise<void> {
-  return invoke("update_hitbox", { rect });
+export interface Point {
+  x: number;
+  y: number;
 }
 
-/** Fires when the user confirms they drank water (from the tray menu). */
+/** How the pet feels about your hydration, from fine to furious. */
+export type Mood = "calm" | "reminding" | "annoyed" | "angry" | "chaos";
+
+/**
+ * Tells the core where the pet is. `hitbox` is the area that receives
+ * mouse input (everything else stays click-through); `body` is where the
+ * pet pulls the cursor when it grabs it.
+ */
+export function updatePetBounds(hitbox: Rect | null, body: Rect | null): Promise<void> {
+  return invoke("update_pet_bounds", { hitbox, body });
+}
+
+/** The cursor position relative to the overlay, in CSS pixels. */
+export function cursorPosition(): Promise<Point> {
+  return invoke("cursor_position");
+}
+
+export function currentMood(): Promise<Mood> {
+  return invoke("current_mood");
+}
+
+export function confirmDrink(): Promise<void> {
+  return invoke("confirm_drink");
+}
+
+export function onMoodChanged(handler: (mood: Mood) => void): Promise<UnlistenFn> {
+  return listen<Mood>("mood:changed", (event) => handler(event.payload));
+}
+
+/** Fires when the user confirms they drank water (glass or tray menu). */
 export function onHydrationConfirmed(handler: () => void): Promise<UnlistenFn> {
   return listen("hydration:confirmed", handler);
+}
+
+/** Fires when the user calms the pet with the panic hotkey. */
+export function onSnoozed(handler: () => void): Promise<UnlistenFn> {
+  return listen("hydration:snoozed", handler);
 }
