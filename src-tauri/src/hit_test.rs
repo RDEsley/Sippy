@@ -11,7 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use serde::Deserialize;
-use tauri::{Manager, State, WebviewWindow};
+use tauri::{LogicalPosition, Manager, State, WebviewWindow};
 
 /// How often the cursor is checked against the pet's hitbox (~60 Hz).
 const POLL_INTERVAL: Duration = Duration::from_millis(16);
@@ -26,22 +26,60 @@ pub struct Rect {
 }
 
 impl Rect {
-    fn contains(&self, x: f64, y: f64) -> bool {
-        x >= self.x && x <= self.x + self.width && y >= self.y && y <= self.y + self.height
+    fn contains(&self, point: LogicalPosition<f64>) -> bool {
+        point.x >= self.x
+            && point.x <= self.x + self.width
+            && point.y >= self.y
+            && point.y <= self.y + self.height
+    }
+
+    fn center(&self) -> LogicalPosition<f64> {
+        LogicalPosition::new(self.x + self.width / 2.0, self.y + self.height / 2.0)
     }
 }
 
-/// The area of the overlay that should currently receive mouse input.
+/// Where the pet is, as last reported by the UI.
 #[derive(Default)]
-pub struct HitTestState {
+pub struct PetBounds {
+    /// The area that should receive mouse input (`None`: none of it).
     hitbox: Mutex<Option<Rect>>,
+    /// The pet's body, used as the anchor when it grabs the mouse.
+    body: Mutex<Option<Rect>>,
 }
 
-/// Called by the UI whenever the pet moves. `None` makes the whole
-/// overlay click-through.
+/// Called by the UI whenever the pet moves.
 #[tauri::command]
-pub fn update_hitbox(state: State<'_, HitTestState>, rect: Option<Rect>) {
-    *state.hitbox.lock().unwrap() = rect;
+pub fn update_pet_bounds(state: State<'_, PetBounds>, hitbox: Option<Rect>, body: Option<Rect>) {
+    *state.hitbox.lock().unwrap() = hitbox;
+    *state.body.lock().unwrap() = body;
+}
+
+/// The cursor position relative to the overlay, in CSS pixels.
+#[tauri::command]
+pub fn cursor_position(window: WebviewWindow) -> Result<LogicalPosition<f64>, String> {
+    local_cursor(&window).map_err(|error| error.to_string())
+}
+
+/// Center of the pet's body, relative to the overlay, in CSS pixels.
+pub fn pet_center(window: &WebviewWindow) -> Option<LogicalPosition<f64>> {
+    window
+        .state::<PetBounds>()
+        .body
+        .lock()
+        .unwrap()
+        .map(|body| body.center())
+}
+
+/// Converts the cursor from physical screen pixels to CSS pixels
+/// relative to the overlay, the coordinate space the UI works in.
+pub fn local_cursor(window: &WebviewWindow) -> tauri::Result<LogicalPosition<f64>> {
+    let cursor = window.cursor_position()?;
+    let origin = window.inner_position()?;
+    let scale = window.scale_factor()?;
+    Ok(LogicalPosition::new(
+        (cursor.x - f64::from(origin.x)) / scale,
+        (cursor.y - f64::from(origin.y)) / scale,
+    ))
 }
 
 /// Starts the thread that toggles click-through as the cursor moves.
@@ -66,18 +104,8 @@ pub fn spawn(window: WebviewWindow) {
 }
 
 fn cursor_over_hitbox(window: &WebviewWindow) -> tauri::Result<bool> {
-    let Some(hitbox) = *window.state::<HitTestState>().hitbox.lock().unwrap() else {
+    let Some(hitbox) = *window.state::<PetBounds>().hitbox.lock().unwrap() else {
         return Ok(false);
     };
-
-    // The cursor is reported in physical screen pixels; the hitbox is in
-    // CSS pixels relative to the window, so convert before comparing.
-    let cursor = window.cursor_position()?;
-    let origin = window.inner_position()?;
-    let scale = window.scale_factor()?;
-
-    let x = (cursor.x - f64::from(origin.x)) / scale;
-    let y = (cursor.y - f64::from(origin.y)) / scale;
-
-    Ok(hitbox.contains(x, y))
+    Ok(hitbox.contains(local_cursor(window)?))
 }
