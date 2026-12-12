@@ -4,7 +4,7 @@
 
 **A desktop pet that lives on your screen and gets increasingly unhinged until you drink water.**
 
-![Status](https://img.shields.io/badge/status-in%20design-7c3aed?style=flat-square)
+![Status](https://img.shields.io/badge/status-early%20prototype-7c3aed?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows)
 ![Stack](https://img.shields.io/badge/stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20TypeScript-24C8DB?style=flat-square&logo=tauri)
 ![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
@@ -135,8 +135,9 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 ## Roadmap
 
 - [x] Concept and escalation design
-- [ ] Transparent, click-through, always-on-top pet window
-- [ ] Sprite renderer and first character (idle, walk, react to click)
+- [x] Transparent, click-through, always-on-top pet window
+- [x] Placeholder character with idle, walk, poke, drag and drop
+- [ ] Sprite-sheet renderer and first original character
 - [ ] Reminder timer and escalation state machine
 - [ ] Mouse mischief (nudge, drag, grab) with panic hotkey
 - [ ] Confirmation flow, tray icon and autostart with Windows
@@ -147,7 +148,53 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 
 ## Getting started
 
-> 🚧 The project is in the design phase. Build and run instructions will be added together with the first prototype.
+> 🚧 Early prototype: a placeholder droplet character lives on your desktop, wanders around, blinks, reacts when poked and can be dragged and dropped. Reminders and escalation come next.
+
+### Prerequisites
+
+- Windows 10 or 11 (WebView2 ships with both)
+- [Node.js](https://nodejs.org) 20 or newer
+- [Rust](https://rustup.rs) (stable, MSVC toolchain)
+- [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload
+
+### Run it
+
+```powershell
+git clone https://github.com/RDEsley/PleaseDrinkSomeWater.git
+cd PleaseDrinkSomeWater
+npm install
+npm run tauri dev
+```
+
+The pet appears above the taskbar. Use the 💧 tray icon to confirm a drink or quit.
+
+### Build an installer
+
+```powershell
+npm run tauri build
+```
+
+The installers are written to `src-tauri/target/release/bundle/`.
+
+## Project structure
+
+```text
+├── src/                   TypeScript UI (rendered with PixiJS)
+│   ├── main.ts            Boots the renderer and wires the pet to the core
+│   ├── bridge.ts          Typed wrappers for Rust commands and events
+│   ├── hitbox.ts          Reports the pet's clickable area to the core
+│   └── pet/               Pet behaviour, placeholder art and speech bubbles
+└── src-tauri/             Rust core (Tauri 2)
+    └── src/
+        ├── lib.rs         App setup
+        ├── overlay.rs     Transparent overlay over the desktop work area
+        ├── hit_test.rs    Click-through everywhere except on the pet
+        └── tray.rs        System tray menu
+```
+
+### How the overlay works
+
+The pet lives in a transparent, borderless, always-on-top window that covers the screen above the taskbar. A window is either click-through or not as a whole, so the UI reports the pet's bounding box to the Rust core and a lightweight background thread checks the cursor against it about 60 times per second. The window only accepts mouse input while the cursor is over the pet, so the rest of the desktop keeps working normally underneath it.
 
 ## License
 
