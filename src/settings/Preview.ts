@@ -1,10 +1,10 @@
 import { Application, Container } from "pixi.js";
 
-import type { Mood } from "../bridge";
+import type { Mood } from "../shared/bridge";
 import { createGlass, type Character } from "../pet/characters";
 import { Face } from "../pet/Face";
 import { MOOD_STYLES } from "../pet/moods";
-import { clamp } from "../utils/math";
+import { clamp } from "../shared/math";
 
 const PREVIEW_SCALE = 1.6;
 

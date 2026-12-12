@@ -9,7 +9,7 @@
 ![Stack](https://img.shields.io/badge/stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20TypeScript-24C8DB?style=flat-square&logo=tauri)
 ![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
 
-*Polite reminders are easy to ignore. A tiny anime companion holding your mouse hostage is not.*
+_Polite reminders are easy to ignore. A tiny anime companion holding your mouse hostage is not._
 
 </div>
 
@@ -45,14 +45,14 @@ stateDiagram-v2
     Celebrating --> Idle
 ```
 
-| Stage | What the pet does | How it bothers you |
-|---|---|---|
-| 😌 **Idle** | Sits on the taskbar, blinks, stretches, reacts to clicks and drags | Not at all. It's just cute. |
-| 🥤 **Reminding** | Walks into view holding a glass of water, speech bubble | A gentle nudge |
-| 😗 **Pouting** | Half-lidded eyes, puffed cheeks, taps its foot, follows your cursor | Hard to ignore |
-| 😏 **Mischievous** | Sly brow and a smirk | Shoves your cursor around |
-| 🤤 **Hungry** | Sparkly eyes, drooling | Inhales and swallows your cursor (it disappears into the belly). Move the mouse and you carry the pet around, then it spits the cursor out and falls. From the 2nd swallow it's too heavy to lift |
-| 🎉 **Celebrating** | Happy animation, streak counter goes up | Positive reinforcement |
+| Stage              | What the pet does                                                   | How it bothers you                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 😌 **Idle**        | Sits on the taskbar, blinks, stretches, reacts to clicks and drags  | Not at all. It's just cute.                                                                                                                                                                       |
+| 🥤 **Reminding**   | Walks into view holding a glass of water, speech bubble             | A gentle nudge                                                                                                                                                                                    |
+| 😗 **Pouting**     | Half-lidded eyes, puffed cheeks, taps its foot, follows your cursor | Hard to ignore                                                                                                                                                                                    |
+| 😏 **Mischievous** | Sly brow and a smirk                                                | Shoves your cursor around                                                                                                                                                                         |
+| 🤤 **Hungry**      | Sparkly eyes, drooling                                              | Inhales and swallows your cursor (it disappears into the belly). Move the mouse and you carry the pet around, then it spits the cursor out and falls. From the 2nd swallow it's too heavy to lift |
+| 🎉 **Celebrating** | Happy animation, streak counter goes up                             | Positive reinforcement                                                                                                                                                                            |
 
 Every stage's timing and the maximum intensity are configurable.
 
@@ -103,15 +103,15 @@ The **TypeScript UI** owns everything visual: rendering the character, animation
 
 ## Tech stack (planned)
 
-| Area | Choice | Why |
-|---|---|---|
-| App shell | [Tauri 2](https://tauri.app) | Small, fast native binaries (a few MB instead of Electron's ~100 MB) with a web UI |
-| Native layer | Rust + [`windows`](https://crates.io/crates/windows) crate | Direct access to Win32 cursor and window APIs |
-| UI | TypeScript + Vite | Fast iteration on animation and behaviour |
-| Rendering | [PixiJS](https://pixijs.com) sprite sheets | Smooth, GPU-accelerated frame animation with transparency |
-| Art pipeline | Aseprite or Krita, packed into sprite sheets | Transparent PNG frames, one sheet per animation |
-| Startup and tray | Tauri autostart and tray plugins | Native Windows startup integration |
-| Distribution | MSI / NSIS installer via GitHub Releases | One-click install for testers |
+| Area             | Choice                                                     | Why                                                                                |
+| ---------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| App shell        | [Tauri 2](https://tauri.app)                               | Small, fast native binaries (a few MB instead of Electron's ~100 MB) with a web UI |
+| Native layer     | Rust + [`windows`](https://crates.io/crates/windows) crate | Direct access to Win32 cursor and window APIs                                      |
+| UI               | TypeScript + Vite                                          | Fast iteration on animation and behaviour                                          |
+| Rendering        | [PixiJS](https://pixijs.com) sprite sheets                 | Smooth, GPU-accelerated frame animation with transparency                          |
+| Art pipeline     | Aseprite or Krita, packed into sprite sheets               | Transparent PNG frames, one sheet per animation                                    |
+| Startup and tray | Tauri autostart and tray plugins                           | Native Windows startup integration                                                 |
+| Distribution     | MSI / NSIS installer via GitHub Releases                   | One-click install for testers                                                      |
 
 ## Character art
 
@@ -122,12 +122,12 @@ Characters are built from **transparent PNG frames packed into sprite sheets**, 
   "name": "Mizu",
   "scale": 1.0,
   "animations": {
-    "idle":      { "sheet": "idle.png",      "frames": 8,  "fps": 8,  "loop": true },
-    "walk":      { "sheet": "walk.png",      "frames": 6,  "fps": 10, "loop": true },
-    "annoyed":   { "sheet": "annoyed.png",   "frames": 6,  "fps": 8,  "loop": true },
-    "grab":      { "sheet": "grab.png",      "frames": 4,  "fps": 12, "loop": false },
-    "celebrate": { "sheet": "celebrate.png", "frames": 10, "fps": 12, "loop": false }
-  }
+    "idle": { "sheet": "idle.png", "frames": 8, "fps": 8, "loop": true },
+    "walk": { "sheet": "walk.png", "frames": 6, "fps": 10, "loop": true },
+    "annoyed": { "sheet": "annoyed.png", "frames": 6, "fps": 8, "loop": true },
+    "grab": { "sheet": "grab.png", "frames": 4, "fps": 12, "loop": false },
+    "celebrate": { "sheet": "celebrate.png", "frames": 10, "fps": 12, "loop": false },
+  },
 }
 ```
 
@@ -196,29 +196,37 @@ The installers are written to `src-tauri/target/release/bundle/`.
 
 ## Project structure
 
-```text
-├── src/                   TypeScript UI (rendered with PixiJS)
-│   ├── main.ts            Boots the renderer and wires the pet to the core
-│   ├── bridge.ts          Typed wrappers for Rust commands and events
-│   ├── hitbox.ts          Reports the pet's position to the core
-│   └── pet/
-│       ├── Pet.ts         Behaviour: wandering, chasing, poking, dragging
-│       ├── moods.ts       How the pet looks, moves and talks in each mood
-│       ├── Face.ts        Eyes, brows, mouth and cheeks for every expression
-│       ├── Effects.ts     Particles: steam, slurp streaks, confetti, zZz, stars
-│       ├── placeholder.ts Vector placeholder body
-│       └── SpeechBubble.ts
-└── src-tauri/             Rust core (Tauri 2)
-    └── src/
-        ├── lib.rs         App setup
-        ├── escalation.rs  Reminder state machine (pure logic, unit tested)
-        ├── hydration.rs   Runs the state machine and syncs the UI
-        ├── mischief.rs    Nudging and grabbing the mouse
-        ├── focus.rs       Full-screen and do-not-disturb detection
-        ├── hit_test.rs    Click-through everywhere except on the pet
-        ├── overlay.rs     Transparent overlay over the desktop work area
-        ├── shortcuts.rs   Panic hotkey
-        └── tray.rs        System tray menu
+├── index.html Entry of the transparent pet overlay
+├── settings.html Entry of the settings window
+├── src/ TypeScript UI (rendered with PixiJS)
+│ ├── overlay/ The pet overlay window
+│ │ ├── main.ts Boots the renderer and wires the pet to the core
+│ │ ├── hitbox.ts Reports the pet's position to the core
+│ │ └── screens.ts Monitor work areas: one floor per monitor
+│ ├── settings/ The settings window: picker, preview, stats
+│ ├── pet/
+│ │ ├── Pet.ts Behaviour: wandering, petting, dragging, swallowing
+│ │ ├── characters.ts The five characters and their shapes
+│ │ ├── moods.ts How the pet looks, moves and talks in each mood
+│ │ ├── Face.ts Eyes, brows, mouth and cheeks for every expression
+│ │ ├── Effects.ts Particles: confetti, spit, burps, hearts, zZz, stars
+│ │ └── SpeechBubble.ts
+│ └── shared/ Typed bridge to the core, stats (unit tested), math
+├── src-tauri/ Rust core (Tauri 2)
+│ └── src/
+│ ├── lib.rs App setup and plugins
+│ ├── escalation.rs Reminder state machine (pure logic, unit tested)
+│ ├── hydration.rs Runs the state machine and syncs the UI
+│ ├── mischief.rs Shoving, inhaling and swallowing the mouse
+│ ├── settings.rs Persisted settings and drink history
+│ ├── settings_window.rs
+│ ├── focus.rs Full-screen and do-not-disturb detection
+│ ├── hit_test.rs Click-through everywhere except on the pet
+│ ├── overlay.rs Overlay spanning every monitor
+│ ├── shortcuts.rs Global hotkeys
+│ └── tray.rs System tray menu
+└── .github/workflows/ CI: format, lint, tests and build
+
 ```
 
 ### How the overlay works
@@ -240,3 +248,4 @@ Released under the [MIT License](LICENSE).
 Made by **Richard Oliveira** · Stay hydrated 💧
 
 </div>
+```

@@ -17,13 +17,13 @@ import {
   updatePetBounds,
   type Rect,
   type Settings,
-} from "./bridge";
+} from "../shared/bridge";
 import { BoundsReporter } from "./hitbox";
-import { characterById } from "./pet/characters";
-import { Effects } from "./pet/Effects";
-import { Pet } from "./pet/Pet";
+import { characterById } from "../pet/characters";
+import { Effects } from "../pet/Effects";
+import { Pet } from "../pet/Pet";
 import { ScreenLayout } from "./screens";
-import { drinksToday } from "./stats";
+import { drinksToday } from "../shared/stats";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;

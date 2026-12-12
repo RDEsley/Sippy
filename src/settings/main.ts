@@ -14,9 +14,9 @@ import {
   saveSettings,
   type Mood,
   type Settings,
-} from "../bridge";
+} from "../shared/bridge";
 import { CHARACTERS, characterById } from "../pet/characters";
-import { drinksToday, goalStreak, lastDays } from "../stats";
+import { drinksToday, goalStreak, lastDays } from "../shared/stats";
 import { Preview } from "./Preview";
 
 const SAVE_DELAY_MS = 250;

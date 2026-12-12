@@ -1,4 +1,4 @@
-import type { Mood } from "../bridge";
+import type { Mood } from "../shared/bridge";
 import type { Expression } from "./Face";
 
 /** How the pet looks, moves and talks in each mood. */
@@ -65,6 +65,11 @@ export const MOOD_STYLES: Record<Mood, MoodStyle> = {
     tapsFoot: false,
     bounces: true,
     showGlass: true,
-    lines: ["That cursor looks... delicious. 🤤", "Drink water or I eat your mouse!", "Nom nom time?", "So... hungry..."],
+    lines: [
+      "That cursor looks... delicious. 🤤",
+      "Drink water or I eat your mouse!",
+      "Nom nom time?",
+      "So... hungry...",
+    ],
   },
 };

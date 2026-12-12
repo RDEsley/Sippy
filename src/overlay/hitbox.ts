@@ -1,4 +1,4 @@
-import type { Point, Rect } from "./bridge";
+import type { Point, Rect } from "../shared/bridge";
 
 /** Movement below this many CSS pixels is not worth a round trip to Rust. */
 const TOLERANCE = 0.5;

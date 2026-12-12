@@ -1,6 +1,6 @@
 import { Container, Graphics } from "pixi.js";
 
-import type { Point } from "../bridge";
+import type { Point } from "../shared/bridge";
 import type { FaceLayout } from "./Face";
 import { PALETTE } from "./palette";
 

@@ -1,6 +1,6 @@
 import { Container, Graphics } from "pixi.js";
 
-import { randomBetween } from "../utils/math";
+import { randomBetween } from "../shared/math";
 import { PALETTE } from "./palette";
 
 export type Eyes = "normal" | "half" | "wide" | "sparkle" | "squeeze" | "happy" | "closed" | "dizzy";
@@ -263,10 +263,7 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
       break;
     case "pout":
       // A tiny pouty "3" lip.
-      g.moveTo(-3, -3)
-        .quadraticCurveTo(1, -2, -1, 0)
-        .quadraticCurveTo(1, 2, -3, 3)
-        .stroke(ink(2.2));
+      g.moveTo(-3, -3).quadraticCurveTo(1, -2, -1, 0).quadraticCurveTo(1, 2, -3, 3).stroke(ink(2.2));
       break;
     case "shout":
       g.ellipse(0, 1, 5, 4).fill(PALETTE.ink);

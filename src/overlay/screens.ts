@@ -1,4 +1,4 @@
-import type { Rect } from "./bridge";
+import type { Rect } from "../shared/bridge";
 
 /**
  * The monitors' work areas inside the overlay. The pet walks on the bottom
@@ -33,7 +33,8 @@ export class ScreenLayout {
 
   /** A random spot to wander to, usually on the current monitor. */
   randomX(currentX: number, margin: number): number {
-    const area = Math.random() < 0.8 ? this.areaAt(currentX) : this.areas[Math.floor(Math.random() * this.areas.length)];
+    const area =
+      Math.random() < 0.8 ? this.areaAt(currentX) : this.areas[Math.floor(Math.random() * this.areas.length)];
     return area.x + margin + Math.random() * Math.max(0, area.width - margin * 2);
   }
 

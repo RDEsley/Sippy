@@ -2,15 +2,18 @@
   "name": "please-drink-some-water",
   "private": true,
   "version": "0.1.0",
-  "description": "A desktop pet that reminds you to drink water, and gets increasingly unhinged if you don't.",
+  "description": "A desktop pet that reminds you to drink water, and gets increasingly unhinged if you don\u0027t.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc \u0026\u0026 vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -18,7 +21,9 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3",
-    "vite": "^8.0.16"
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2"
   }
 }

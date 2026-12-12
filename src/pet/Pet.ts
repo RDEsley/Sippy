@@ -1,8 +1,8 @@
 import { Container, type FederatedPointerEvent, type Graphics } from "pixi.js";
 
-import type { Mischief, Mood, Point, Rect } from "../bridge";
-import type { ScreenLayout } from "../screens";
-import { clamp, pick, randomBetween } from "../utils/math";
+import type { Mischief, Mood, Point, Rect } from "../shared/bridge";
+import type { ScreenLayout } from "../overlay/screens";
+import { clamp, pick, randomBetween } from "../shared/math";
 import { createGlass, createSwallowedCursor, type Character } from "./characters";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";

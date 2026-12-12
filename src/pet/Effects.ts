@@ -1,7 +1,7 @@
 import { Container, Graphics, Text } from "pixi.js";
 
-import type { Point } from "../bridge";
-import { pick, randomBetween } from "../utils/math";
+import type { Point } from "../shared/bridge";
+import { pick, randomBetween } from "../shared/math";
 import { PALETTE } from "./palette";
 
 interface Particle {
@@ -88,11 +88,15 @@ export class Effects extends Container {
         .circle(0, 0, randomBetween(2.5, 5))
         .fill({ color: PALETTE.glass, alpha: 0.5 })
         .stroke({ width: 1.2, color: PALETTE.outline, alpha: 0.8 });
-      this.spawn(bubble, { x: at.x + randomBetween(-6, 6), y: at.y }, {
-        vx: randomBetween(-0.02, 0.02),
-        vy: randomBetween(-0.07, -0.04),
-        lifeMs: randomBetween(700, 1200),
-      });
+      this.spawn(
+        bubble,
+        { x: at.x + randomBetween(-6, 6), y: at.y },
+        {
+          vx: randomBetween(-0.02, 0.02),
+          vy: randomBetween(-0.07, -0.04),
+          lifeMs: randomBetween(700, 1200),
+        },
+      );
     }
   }
 
