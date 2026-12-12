@@ -1,0 +1,160 @@
+<div align="center">
+
+# 💧 Please Drink Some Water
+
+**A desktop pet that lives on your screen and gets increasingly unhinged until you drink water.**
+
+![Status](https://img.shields.io/badge/status-in%20design-7c3aed?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows)
+![Stack](https://img.shields.io/badge/stack-Tauri%202%20%C2%B7%20Rust%20%C2%B7%20TypeScript-24C8DB?style=flat-square&logo=tauri)
+![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
+
+*Polite reminders are easy to ignore. A tiny anime companion holding your mouse hostage is not.*
+
+</div>
+
+---
+
+## The idea
+
+Most hydration apps send a notification, and most people dismiss it without a second thought.
+**Please Drink Some Water** takes the opposite approach: it puts a small animated companion on your desktop that sits quietly above the taskbar, reacts when you poke it, and politely asks you to drink water every so often.
+
+If you ignore it, it stops being polite.
+
+The pet gets annoyed, then grows, then starts **interfering with your mouse**, nudging it, dragging it around, and finally grabbing it outright, until you confirm that you actually drank water. Then it calms down, celebrates, and goes back to being a cute little desk buddy.
+
+It is a playful take on the desktop-companion genre (Shimeji, Desktop Goose, Bongo Cat and friends), built around one useful habit. It is an original project with original characters: no third-party characters or assets are used.
+
+## Escalation system
+
+The core of the app is a state machine that escalates while a reminder goes unanswered and resets the moment you confirm.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Idle
+    Idle --> Reminding: timer elapsed
+    Reminding --> Annoyed: ignored
+    Annoyed --> Angry: ignored
+    Angry --> Chaos: ignored
+    Reminding --> Celebrating: "I drank!"
+    Annoyed --> Celebrating: "I drank!"
+    Angry --> Celebrating: "I drank!"
+    Chaos --> Celebrating: "I drank!"
+    Celebrating --> Idle
+```
+
+| Stage | What the pet does | How it bothers you |
+|---|---|---|
+| 😌 **Idle** | Sits on the taskbar, blinks, stretches, reacts to clicks and drags | Not at all. It's just cute. |
+| 🥤 **Reminding** | Walks into view holding a glass of water, speech bubble | A gentle nudge |
+| 😤 **Annoyed** | Taps its foot, follows your cursor, bubble gets louder | Hard to ignore |
+| 😡 **Angry** | Grows in size, plants itself over your work area | Physically in your way |
+| 🌪️ **Chaos** | Grabs the cursor, drags it across the screen, shakes it | You will drink the water |
+| 🎉 **Celebrating** | Happy animation, streak counter goes up | Positive reinforcement |
+
+Every stage's timing and the maximum intensity are configurable.
+
+## Planned features
+
+- **Living desktop pet** in a transparent, always-on-top, click-through window. Only the character itself is clickable, so it never blocks the rest of your desktop.
+- **Interactions**: click, pet, drag and drop the character, with reactions for each.
+- **Escalating reminders** driven by a configurable state machine.
+- **Mouse mischief** using native Windows APIs: nudging, dragging and briefly capturing the cursor.
+- **One-click confirmation**: click the glass, use a global hotkey or the tray menu.
+- **Starts with Windows** and lives in the system tray.
+- **Hydration stats**: daily goal, glasses per day, streaks.
+- **Character packs**: each character is a folder with sprite sheets and a JSON manifest, so new characters can be added without touching code.
+- **Smart quiet mode**: pauses automatically during full-screen apps, games and presentations.
+
+## Designed to annoy, not to harm
+
+Being disruptive is the point, but it should never be dangerous or make the computer unusable. These rules are part of the design:
+
+- A **panic hotkey** that instantly calms the pet and releases the mouse, always available.
+- Mouse capture happens in **short bursts**, never as a permanent lock.
+- **No interference** with system dialogs, the lock screen or `Ctrl` + `Alt` + `Del`.
+- **Automatic pause** during full-screen applications, games and screen sharing.
+- An **intensity cap** in settings, so users can choose how far the pet is allowed to go.
+
+## Planned architecture
+
+```mermaid
+flowchart LR
+    subgraph Core["Rust core (Tauri)"]
+        Timer[Reminder scheduler] --> FSM[Escalation state machine]
+        FSM --> Mouse[Mouse controller<br/>Win32 APIs]
+        FSM --> Store[(Settings and stats)]
+        Tray[Tray, autostart, hotkeys] --> FSM
+    end
+    subgraph UI["TypeScript UI (WebView2)"]
+        Renderer[Sprite renderer] --> Pet[Pet behaviour<br/>walk, idle, react]
+        Bubble[Speech bubbles and confirm button]
+        Settings[Settings window]
+    end
+    FSM <-- events --> Pet
+    Bubble -- "I drank!" --> FSM
+```
+
+The **Rust core** owns everything that touches the operating system: timers, the escalation state machine, cursor control, autostart, the tray icon and persistence.
+The **TypeScript UI** owns everything visual: rendering the character, animations, speech bubbles and the settings screen. They talk to each other through Tauri's event and command system.
+
+## Tech stack (planned)
+
+| Area | Choice | Why |
+|---|---|---|
+| App shell | [Tauri 2](https://tauri.app) | Small, fast native binaries (a few MB instead of Electron's ~100 MB) with a web UI |
+| Native layer | Rust + [`windows`](https://crates.io/crates/windows) crate | Direct access to Win32 cursor and window APIs |
+| UI | TypeScript + Vite | Fast iteration on animation and behaviour |
+| Rendering | [PixiJS](https://pixijs.com) sprite sheets | Smooth, GPU-accelerated frame animation with transparency |
+| Art pipeline | Aseprite or Krita, packed into sprite sheets | Transparent PNG frames, one sheet per animation |
+| Startup and tray | Tauri autostart and tray plugins | Native Windows startup integration |
+| Distribution | MSI / NSIS installer via GitHub Releases | One-click install for testers |
+
+## Character art
+
+Characters are built from **transparent PNG frames packed into sprite sheets**, one sheet per animation (idle, walk, drink, annoyed, angry, grab, celebrate). A JSON manifest describes the frames, timing and hitboxes:
+
+```jsonc
+{
+  "name": "Mizu",
+  "scale": 1.0,
+  "animations": {
+    "idle":      { "sheet": "idle.png",      "frames": 8,  "fps": 8,  "loop": true },
+    "walk":      { "sheet": "walk.png",      "frames": 6,  "fps": 10, "loop": true },
+    "annoyed":   { "sheet": "annoyed.png",   "frames": 6,  "fps": 8,  "loop": true },
+    "grab":      { "sheet": "grab.png",      "frames": 4,  "fps": 12, "loop": false },
+    "celebrate": { "sheet": "celebrate.png", "frames": 10, "fps": 12, "loop": false }
+  }
+}
+```
+
+Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoother anime-style motion.
+
+## Roadmap
+
+- [x] Concept and escalation design
+- [ ] Transparent, click-through, always-on-top pet window
+- [ ] Sprite renderer and first character (idle, walk, react to click)
+- [ ] Reminder timer and escalation state machine
+- [ ] Mouse mischief (nudge, drag, grab) with panic hotkey
+- [ ] Confirmation flow, tray icon and autostart with Windows
+- [ ] Settings window and hydration stats
+- [ ] Character pack format and a second character
+- [ ] Installer and first public release
+- [ ] Maybe one day: Steam
+
+## Getting started
+
+> 🚧 The project is in the design phase. Build and run instructions will be added together with the first prototype.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+<div align="center">
+
+Made by **Richard Oliveira** · Stay hydrated 💧
+
+</div>
