@@ -21,13 +21,21 @@ export interface Point {
 /** How the pet feels about your hydration, from fine to furious. */
 export type Mood = "calm" | "reminding" | "annoyed" | "angry" | "chaos";
 
+/** What the pet is doing to the cursor, announced by the core. */
+export type Mischief =
+  | { kind: "nudge"; dx: number; dy: number }
+  | { kind: "grab" }
+  | { kind: "resist" }
+  | { kind: "spit"; dx: number; dy: number }
+  | { kind: "release" };
+
 /**
  * Tells the core where the pet is. `hitbox` is the area that receives
- * mouse input (everything else stays click-through); `body` is where the
- * pet pulls the cursor when it grabs it.
+ * mouse input (everything else stays click-through); `mouth` is where the
+ * cursor ends up when the pet sucks it in.
  */
-export function updatePetBounds(hitbox: Rect | null, body: Rect | null): Promise<void> {
-  return invoke("update_pet_bounds", { hitbox, body });
+export function updatePetBounds(hitbox: Rect | null, mouth: Point | null): Promise<void> {
+  return invoke("update_pet_bounds", { hitbox, mouth });
 }
 
 /** The cursor position relative to the overlay, in CSS pixels. */
@@ -55,4 +63,8 @@ export function onHydrationConfirmed(handler: () => void): Promise<UnlistenFn> {
 /** Fires when the user calms the pet with the panic hotkey. */
 export function onSnoozed(handler: () => void): Promise<UnlistenFn> {
   return listen("hydration:snoozed", handler);
+}
+
+export function onMischief(handler: (mischief: Mischief) => void): Promise<UnlistenFn> {
+  return listen<Mischief>("mischief", (event) => handler(event.payload));
 }
