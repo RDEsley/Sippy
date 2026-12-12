@@ -137,10 +137,11 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 - [x] Concept and escalation design
 - [x] Transparent, click-through, always-on-top pet window
 - [x] Placeholder character with idle, walk, poke, drag and drop
+- [x] Reminder timer and escalation state machine
+- [x] Mouse mischief (nudge and grab) with panic hotkey
+- [x] Confirmation flow, tray icon and full-screen quiet mode
+- [ ] Start with Windows
 - [ ] Sprite-sheet renderer and first original character
-- [ ] Reminder timer and escalation state machine
-- [ ] Mouse mischief (nudge, drag, grab) with panic hotkey
-- [ ] Confirmation flow, tray icon and autostart with Windows
 - [ ] Settings window and hydration stats
 - [ ] Character pack format and a second character
 - [ ] Installer and first public release
@@ -148,7 +149,7 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 
 ## Getting started
 
-> 🚧 Early prototype: a placeholder droplet character lives on your desktop, wanders around, blinks, reacts when poked and can be dragged and dropped. Reminders and escalation come next.
+> 🚧 Early prototype with placeholder art: a droplet character lives on your desktop, wanders around, reacts when poked, can be dragged and dropped, and goes through the full escalation, mouse mischief included.
 
 ### Prerequisites
 
@@ -166,7 +167,22 @@ npm install
 npm run tauri dev
 ```
 
-The pet appears above the taskbar. Use the 💧 tray icon to confirm a drink or quit.
+The pet appears above the taskbar. When a reminder is due it holds out a glass: **click the glass** after you drink. The tray icon can also confirm a drink, start a reminder right away or quit, and **`Ctrl` + `Alt` + `Shift` + `W`** calms the pet down instantly.
+
+### Try the whole escalation in under a minute
+
+By default the pet reminds you every 45 minutes and escalates every 3 minutes. Both can be shortened with environment variables:
+
+```powershell
+$env:PDSW_INTERVAL_SECS = "10"; $env:PDSW_STEP_SECS = "8"; npm run tauri dev
+```
+
+### Run the tests
+
+```powershell
+cd src-tauri
+cargo test
+```
 
 ### Build an installer
 
@@ -182,19 +198,34 @@ The installers are written to `src-tauri/target/release/bundle/`.
 ├── src/                   TypeScript UI (rendered with PixiJS)
 │   ├── main.ts            Boots the renderer and wires the pet to the core
 │   ├── bridge.ts          Typed wrappers for Rust commands and events
-│   ├── hitbox.ts          Reports the pet's clickable area to the core
-│   └── pet/               Pet behaviour, placeholder art and speech bubbles
+│   ├── hitbox.ts          Reports the pet's position to the core
+│   └── pet/
+│       ├── Pet.ts         Behaviour: wandering, chasing, poking, dragging
+│       ├── moods.ts       How the pet looks, moves and talks in each mood
+│       ├── placeholder.ts Vector placeholder art
+│       └── SpeechBubble.ts
 └── src-tauri/             Rust core (Tauri 2)
     └── src/
         ├── lib.rs         App setup
-        ├── overlay.rs     Transparent overlay over the desktop work area
+        ├── escalation.rs  Reminder state machine (pure logic, unit tested)
+        ├── hydration.rs   Runs the state machine and syncs the UI
+        ├── mischief.rs    Nudging and grabbing the mouse
+        ├── focus.rs       Full-screen and do-not-disturb detection
         ├── hit_test.rs    Click-through everywhere except on the pet
+        ├── overlay.rs     Transparent overlay over the desktop work area
+        ├── shortcuts.rs   Panic hotkey
         └── tray.rs        System tray menu
 ```
 
 ### How the overlay works
 
 The pet lives in a transparent, borderless, always-on-top window that covers the screen above the taskbar. A window is either click-through or not as a whole, so the UI reports the pet's bounding box to the Rust core and a lightweight background thread checks the cursor against it about 60 times per second. The window only accepts mouse input while the cursor is over the pet, so the rest of the desktop keeps working normally underneath it.
+
+### How the escalation works
+
+The state machine in `escalation.rs` is pure logic: time is passed in explicitly, so every transition is covered by unit tests without waiting or mocking a clock. `hydration.rs` ticks it once per second and broadcasts each mood change to the UI, which decides how the pet looks and behaves. While Windows reports a full-screen app, game, presentation or do-not-disturb, the current stage is held in place and the mouse is left alone.
+
+Mouse mischief always comes in short bursts with pauses in between: when angry, the pet shoves the cursor a little every few seconds; in chaos mode it grabs the cursor and pulls it towards itself for about a second at a time. Being pulled onto the pet is also the quickest way to reach the glass.
 
 ## License
 
