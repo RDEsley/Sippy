@@ -12,6 +12,9 @@ use crate::settings::Store;
 
 const CHECK_INTERVAL: Duration = Duration::from_millis(750);
 const ACTIVITY_INTERVAL: Duration = Duration::from_secs(60);
+/// How long full screen must last (or be gone) before the pet hides (or
+/// comes back), so alt-tabbing or a brief pop-up never makes it blink.
+const SETTLE: Duration = Duration::from_secs(2);
 
 pub fn spawn(window: WebviewWindow) {
     thread::spawn(move || {
@@ -19,12 +22,15 @@ pub fn spawn(window: WebviewWindow) {
         store.record_activity();
         let mut last_activity = Instant::now();
         let mut visible = true;
+        let mut wanted_since = Instant::now();
 
         loop {
             thread::sleep(CHECK_INTERVAL);
 
             let hide = store.settings().hide_in_full_screen && focus::user_is_busy();
-            if hide == visible {
+            if hide != visible {
+                wanted_since = Instant::now(); // Already in the wanted state.
+            } else if wanted_since.elapsed() >= SETTLE {
                 let result = if hide { window.hide() } else { window.show() };
                 if result.is_err() {
                     break; // The window is gone: the app is shutting down.

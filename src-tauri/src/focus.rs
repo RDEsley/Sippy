@@ -10,17 +10,18 @@ pub fn user_is_busy() -> bool {
 #[cfg(windows)]
 fn notifications_suppressed() -> bool {
     use windows::Win32::UI::Shell::{
-        QUNS_ACCEPTS_NOTIFICATIONS, QUNS_APP, QUNS_QUIET_TIME, SHQueryUserNotificationState,
+        QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
     };
 
+    // Only exclusive full-screen games and presentation mode count here.
+    // The generic "busy" state is left out on purpose: Windows can report it
+    // because of our own always-on-top overlay, and hiding the pet would then
+    // flip it back, making the pet (and Do Not Disturb) blink on and off.
     // Safety: the call has no preconditions and only returns a value.
-    match unsafe { SHQueryUserNotificationState() } {
-        Ok(state) => !matches!(
-            state,
-            QUNS_ACCEPTS_NOTIFICATIONS | QUNS_APP | QUNS_QUIET_TIME
-        ),
-        Err(_) => false,
-    }
+    matches!(
+        unsafe { SHQueryUserNotificationState() },
+        Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+    )
 }
 
 /// Borderless "full-screen" games don't always tell the shell they are
