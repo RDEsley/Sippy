@@ -1,14 +1,18 @@
 //! Native core of Please Drink Some Water.
 //!
 //! The pet is rendered by the web UI inside a transparent, always-on-top
-//! overlay that covers the desktop work area. The core makes that overlay
-//! behave like part of the desktop and owns everything that touches the
-//! operating system:
+//! overlay that covers the desktop. The core makes that overlay behave like
+//! part of the desktop and owns everything that touches the operating system:
 //!
-//! * [`hit_test`]: click-through everywhere except on the pet.
+//! * [`overlay`] and [`hit_test`]: an overlay across every monitor that is
+//!   click-through everywhere except on the pet.
 //! * [`escalation`] and [`hydration`]: reminder timer and mood state machine.
 //! * [`mischief`]: what the pet does to the mouse when ignored.
-//! * [`shortcuts`] and [`tray`]: panic hotkey and tray menu.
+//! * [`settings`] and [`settings_window`]: persisted preferences and stats.
+//! * [`shortcuts`] and [`tray`]: global hotkeys and tray menu.
+//!
+//! The pet is always active: launching the app again (or starting it by
+//! hand) only opens the settings window.
 
 mod escalation;
 mod focus;
@@ -16,35 +20,69 @@ mod hit_test;
 mod hydration;
 mod mischief;
 mod overlay;
+mod settings;
+mod settings_window;
 mod shortcuts;
 mod tray;
 
 use tauri::Manager;
 
+/// Passed by the Windows startup entry, so the app starts silently.
+const AUTOSTART_ARG: &str = "--autostart";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must come first: a second launch just opens the settings.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            settings_window::open(app);
+        }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg(AUTOSTART_ARG)
+                .build(),
+        )
         .manage(hit_test::PetBounds::default())
-        .manage(hydration::Hydration::new(hydration::schedule_from_env()))
         .invoke_handler(tauri::generate_handler![
             hit_test::update_pet_bounds,
             hit_test::cursor_position,
+            overlay::screen_layout,
             hydration::confirm_drink,
             hydration::current_mood,
+            hydration::remind_me_now,
+            settings::get_settings,
+            settings::save_settings,
+            settings::get_drinks,
+            settings_window::open_settings,
+            settings_window::quit_app,
         ])
         .setup(|app| {
+            let store = settings::Store::load(app.handle());
+            let user_settings = store.settings();
+            let first_run = store.first_run;
+            app.manage(hydration::Hydration::new(user_settings.schedule()));
+            app.manage(store);
+            settings::apply(app.handle(), &user_settings);
+
             let window = app
                 .get_webview_window(overlay::MAIN_WINDOW)
                 .expect("main window is declared in tauri.conf.json");
-
-            overlay::fit_to_work_area(&window)?;
+            overlay::fit_to_desktop(&window)?;
             tray::create(app.handle())?;
             shortcuts::register(app.handle())?;
 
             hit_test::spawn(window.clone());
             hydration::spawn(app.handle().clone());
-            mischief::spawn(window);
+            mischief::spawn(window.clone());
+            overlay::watch_monitors(window);
+
+            // Started by hand (not by Windows at login): show the settings,
+            // always on the very first run.
+            let autostarted = std::env::args().any(|arg| arg == AUTOSTART_ARG);
+            if first_run || !autostarted {
+                settings_window::open(app.handle());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

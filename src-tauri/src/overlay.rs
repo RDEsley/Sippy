@@ -1,17 +1,107 @@
 //! Placement of the transparent overlay window the pet lives in.
+//!
+//! The overlay spans the work areas of every monitor (the screens minus
+//! their taskbars), so the pet can wander from one monitor to the next.
+//! The UI gets the list of work areas to know where the floor is.
 
-use tauri::WebviewWindow;
+use std::thread;
+use std::time::Duration;
+
+use tauri::{Emitter, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
+
+use crate::hit_test::Rect;
 
 /// Label of the overlay window, as declared in `tauri.conf.json`.
 pub const MAIN_WINDOW: &str = "main";
 
-/// Stretches the overlay over the primary monitor's work area, i.e. the
-/// whole screen minus the taskbar, so the pet can stand on top of it.
-pub fn fit_to_work_area(window: &WebviewWindow) -> tauri::Result<()> {
-    if let Some(monitor) = window.primary_monitor()? {
-        let area = monitor.work_area();
-        window.set_position(area.position)?;
-        window.set_size(area.size)?;
-    }
+/// Sent when monitors are plugged in, removed or rearranged.
+pub const SCREENS_CHANGED: &str = "screens:changed";
+
+const WATCH_INTERVAL: Duration = Duration::from_secs(3);
+
+/// Stretches the overlay over the bounding box of all work areas.
+pub fn fit_to_desktop(window: &WebviewWindow) -> tauri::Result<()> {
+    let monitors = window.available_monitors()?;
+    let Some((left, top, right, bottom)) = monitors
+        .iter()
+        .map(|monitor| {
+            let area = monitor.work_area();
+            (
+                area.position.x,
+                area.position.y,
+                area.position.x + area.size.width as i32,
+                area.position.y + area.size.height as i32,
+            )
+        })
+        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
+    else {
+        return Ok(());
+    };
+
+    window.set_position(PhysicalPosition::new(left, top))?;
+    window.set_size(PhysicalSize::new(
+        (right - left) as u32,
+        (bottom - top) as u32,
+    ))?;
     Ok(())
+}
+
+/// The work area of each monitor, in CSS pixels relative to the overlay.
+#[tauri::command]
+pub fn screen_layout(window: WebviewWindow) -> Result<Vec<Rect>, String> {
+    work_areas(&window).map_err(|error| error.to_string())
+}
+
+fn work_areas(window: &WebviewWindow) -> tauri::Result<Vec<Rect>> {
+    let origin = window.inner_position()?;
+    let scale = window.scale_factor()?;
+    Ok(window
+        .available_monitors()?
+        .iter()
+        .map(|monitor| {
+            let area = monitor.work_area();
+            Rect {
+                x: f64::from(area.position.x - origin.x) / scale,
+                y: f64::from(area.position.y - origin.y) / scale,
+                width: f64::from(area.size.width) / scale,
+                height: f64::from(area.size.height) / scale,
+            }
+        })
+        .collect())
+}
+
+/// Re-fits the overlay whenever the monitor setup changes.
+pub fn watch_monitors(window: WebviewWindow) {
+    thread::spawn(move || {
+        let mut last = signature(&window);
+        loop {
+            thread::sleep(WATCH_INTERVAL);
+            let current = signature(&window);
+            if current != last {
+                last = current;
+                if fit_to_desktop(&window).is_ok() {
+                    let _ = window.emit(SCREENS_CHANGED, ());
+                }
+            }
+        }
+    });
+}
+
+/// A cheap fingerprint of the monitor layout.
+fn signature(window: &WebviewWindow) -> Vec<(i32, i32, u32, u32, u64)> {
+    window
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|monitor: &Monitor| {
+            let area = monitor.work_area();
+            (
+                area.position.x,
+                area.position.y,
+                area.size.width,
+                area.size.height,
+                monitor.scale_factor().to_bits(),
+            )
+        })
+        .collect()
 }

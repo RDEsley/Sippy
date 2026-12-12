@@ -8,6 +8,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::escalation::{Escalation, Mood, Schedule};
 use crate::focus;
+use crate::settings::{STATS_CHANGED, Store};
 
 /// Sent with the new [`Mood`] whenever it changes.
 pub const MOOD_CHANGED: &str = "mood:changed";
@@ -31,22 +32,6 @@ impl Hydration {
 
     pub fn mood(&self) -> Mood {
         self.escalation.lock().unwrap().mood()
-    }
-}
-
-/// Reads the schedule from the environment, so reminders can be made
-/// fast for development and demos, e.g. `PDSW_INTERVAL_SECS=20`.
-pub fn schedule_from_env() -> Schedule {
-    let secs = |name: &str| {
-        std::env::var(name)
-            .ok()
-            .and_then(|value| value.parse().ok())
-            .map(Duration::from_secs)
-    };
-    let default = Schedule::default();
-    Schedule {
-        interval: secs("PDSW_INTERVAL_SECS").unwrap_or(default.interval),
-        escalation_step: secs("PDSW_STEP_SECS").unwrap_or(default.escalation_step),
     }
 }
 
@@ -74,10 +59,12 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
-/// The user drank water: celebrate and restart the timer.
+/// The user drank water: record it, celebrate and restart the timer.
 pub fn confirm(app: &AppHandle) {
+    app.state::<Store>().record_drink();
     reset(app);
     let _ = app.emit(HYDRATION_CONFIRMED, ());
+    let _ = app.emit(STATS_CHANGED, ());
 }
 
 /// Panic button: calm the pet and release the mouse without counting a drink.
@@ -101,6 +88,19 @@ pub fn remind_now(app: &AppHandle) {
     }
 }
 
+/// Applies a new schedule from the settings.
+pub fn reschedule(app: &AppHandle, schedule: Schedule) {
+    let changed = app
+        .state::<Hydration>()
+        .escalation
+        .lock()
+        .unwrap()
+        .reschedule(schedule, Instant::now());
+    if let Some(mood) = changed {
+        let _ = app.emit(MOOD_CHANGED, mood);
+    }
+}
+
 fn reset(app: &AppHandle) {
     app.state::<Hydration>()
         .escalation
@@ -118,4 +118,9 @@ pub fn confirm_drink(app: AppHandle) {
 #[tauri::command]
 pub fn current_mood(state: State<'_, Hydration>) -> Mood {
     state.mood()
+}
+
+#[tauri::command]
+pub fn remind_me_now(app: AppHandle) {
+    remind_now(&app);
 }

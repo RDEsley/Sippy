@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Please Drink Some Water · Settings</title>
+    <link rel="stylesheet" href="/src/settings/settings.css" />
+    <script type="module" src="/src/settings/main.ts" defer></script>
+  </head>
+  <body>
+    <main class="layout">
+      <aside class="stage">
+        <header class="brand">
+          <span class="brand-drop" aria-hidden="true"></span>
+          <div>
+            <h1>Please Drink Some Water</h1>
+            <p class="muted">Your pet is already on the desktop. This window is optional.</p>
+          </div>
+        </header>
+
+        <div class="preview-card">
+          <div id="preview" class="preview" aria-label="Preview of your pet"></div>
+          <div class="preview-caption">
+            <strong id="preview-name"></strong>
+            <span id="preview-tagline" class="muted"></span>
+          </div>
+          <div class="mood-chips" role="group" aria-label="Preview a mood">
+            <button type="button" data-mood="calm" class="chip is-active">Calm</button>
+            <button type="button" data-mood="reminding" class="chip">Reminding</button>
+            <button type="button" data-mood="pouting" class="chip">Pouting</button>
+            <button type="button" data-mood="mischievous" class="chip">Mischievous</button>
+            <button type="button" data-mood="hungry" class="chip">Hungry</button>
+          </div>
+        </div>
+
+        <section class="stats" aria-label="Your hydration">
+          <div class="stat">
+            <div class="ring" id="today-ring"><span id="today-count">0</span></div>
+            <div>
+              <strong>Today</strong>
+              <span class="muted" id="today-label">0 of 8 glasses</span>
+            </div>
+          </div>
+          <div class="stat">
+            <div class="streak" aria-hidden="true">🔥</div>
+            <div>
+              <strong id="streak-count">0 days</strong>
+              <span class="muted">goal streak</span>
+            </div>
+          </div>
+          <div class="week" id="week" aria-label="Glasses in the last 7 days"></div>
+        </section>
+      </aside>
+
+      <form class="panel" id="settings" autocomplete="off">
+        <section>
+          <h2>Pet</h2>
+          <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
+          <label class="field">
+            <span>Size</span>
+            <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
+            <output id="scale-value"></output>
+          </label>
+        </section>
+
+        <section>
+          <h2>Reminders</h2>
+          <label class="field">
+            <span>Remind me every</span>
+            <select name="reminderMinutes">
+              <option value="15">15 minutes</option>
+              <option value="20">20 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">1 hour</option>
+              <option value="90">1 hour 30</option>
+              <option value="120">2 hours</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Patience per stage</span>
+            <select name="escalationMinutes">
+              <option value="1">1 minute</option>
+              <option value="2">2 minutes</option>
+              <option value="3">3 minutes</option>
+              <option value="5">5 minutes</option>
+              <option value="10">10 minutes</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Daily goal</span>
+            <input type="number" name="dailyGoal" min="1" max="30" />
+            <span class="muted">glasses</span>
+          </label>
+        </section>
+
+        <section>
+          <h2>How far can it go?</h2>
+          <div class="levels" role="radiogroup" aria-label="Most disruptive mood">
+            <label class="level">
+              <input type="radio" name="maxMood" value="reminding" />
+              <strong>Polite</strong>
+              <span class="muted">Only asks, with a glass in hand.</span>
+            </label>
+            <label class="level">
+              <input type="radio" name="maxMood" value="pouting" />
+              <strong>Clingy</strong>
+              <span class="muted">Pouts and follows your cursor around.</span>
+            </label>
+            <label class="level">
+              <input type="radio" name="maxMood" value="mischievous" />
+              <strong>Cheeky</strong>
+              <span class="muted">Shoves your cursor now and then.</span>
+            </label>
+            <label class="level">
+              <input type="radio" name="maxMood" value="hungry" />
+              <strong>Hungry</strong>
+              <span class="muted">Swallows your cursor. The 2nd time, it won't let go.</span>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h2>General</h2>
+          <label class="toggle">
+            <input type="checkbox" name="startWithWindows" />
+            <span class="switch" aria-hidden="true"></span>
+            <span>Start with Windows <span class="muted">(installed app only)</span></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="speechBubbles" />
+            <span class="switch" aria-hidden="true"></span>
+            <span>Speech bubbles</span>
+          </label>
+          <dl class="shortcuts">
+            <dt><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>D</kbd></dt>
+            <dd>I drank water</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>W</kbd></dt>
+            <dd>Calm the pet down and free the mouse</dd>
+          </dl>
+        </section>
+
+        <footer class="actions">
+          <span id="saved" class="saved" aria-live="polite"></span>
+          <button type="button" id="quit" class="ghost">Quit pet</button>
+          <button type="button" id="remind" class="secondary">Remind me now</button>
+          <button type="button" id="drank" class="primary">I drank water 💧</button>
+        </footer>
+      </form>
+    </main>
+  </body>
+</html>

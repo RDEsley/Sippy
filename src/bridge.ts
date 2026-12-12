@@ -18,21 +18,38 @@ export interface Point {
   y: number;
 }
 
-/** How the pet feels about your hydration, from fine to furious. */
-export type Mood = "calm" | "reminding" | "annoyed" | "angry" | "chaos";
+/** How hard the pet is trying to get you to drink, from harmless to most disruptive. */
+export type Mood = "calm" | "reminding" | "pouting" | "mischievous" | "hungry";
+
+export const MOODS: readonly Mood[] = ["calm", "reminding", "pouting", "mischievous", "hungry"];
 
 /** What the pet is doing to the cursor, announced by the core. */
 export type Mischief =
   | { kind: "nudge"; dx: number; dy: number }
-  | { kind: "grab" }
-  | { kind: "resist" }
+  | { kind: "inhale" }
+  | { kind: "swallow"; heavy: boolean; count: number }
+  | { kind: "carry"; x: number; y: number }
+  | { kind: "struggle" }
   | { kind: "spit"; dx: number; dy: number }
   | { kind: "release" };
+
+export interface Settings {
+  character: string;
+  scale: number;
+  reminderMinutes: number;
+  escalationMinutes: number;
+  maxMood: Mood;
+  dailyGoal: number;
+  startWithWindows: boolean;
+  speechBubbles: boolean;
+}
+
+// --- Overlay ---------------------------------------------------------------
 
 /**
  * Tells the core where the pet is. `hitbox` is the area that receives
  * mouse input (everything else stays click-through); `mouth` is where the
- * cursor ends up when the pet sucks it in.
+ * cursor goes when the pet swallows it.
  */
 export function updatePetBounds(hitbox: Rect | null, mouth: Point | null): Promise<void> {
   return invoke("update_pet_bounds", { hitbox, mouth });
@@ -43,6 +60,17 @@ export function cursorPosition(): Promise<Point> {
   return invoke("cursor_position");
 }
 
+/** The work area of every monitor, relative to the overlay. */
+export function screenLayout(): Promise<Rect[]> {
+  return invoke("screen_layout");
+}
+
+export function onScreensChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("screens:changed", handler);
+}
+
+// --- Hydration -------------------------------------------------------------
+
 export function currentMood(): Promise<Mood> {
   return invoke("current_mood");
 }
@@ -51,11 +79,15 @@ export function confirmDrink(): Promise<void> {
   return invoke("confirm_drink");
 }
 
+export function remindMeNow(): Promise<void> {
+  return invoke("remind_me_now");
+}
+
 export function onMoodChanged(handler: (mood: Mood) => void): Promise<UnlistenFn> {
   return listen<Mood>("mood:changed", (event) => handler(event.payload));
 }
 
-/** Fires when the user confirms they drank water (glass or tray menu). */
+/** Fires when the user confirms they drank water (glass, tray or hotkey). */
 export function onHydrationConfirmed(handler: () => void): Promise<UnlistenFn> {
   return listen("hydration:confirmed", handler);
 }
@@ -67,4 +99,35 @@ export function onSnoozed(handler: () => void): Promise<UnlistenFn> {
 
 export function onMischief(handler: (mischief: Mischief) => void): Promise<UnlistenFn> {
   return listen<Mischief>("mischief", (event) => handler(event.payload));
+}
+
+// --- Settings and stats ----------------------------------------------------
+
+export function getSettings(): Promise<Settings> {
+  return invoke("get_settings");
+}
+
+export function saveSettings(settings: Settings): Promise<void> {
+  return invoke("save_settings", { settings });
+}
+
+export function onSettingsChanged(handler: (settings: Settings) => void): Promise<UnlistenFn> {
+  return listen<Settings>("settings:changed", (event) => handler(event.payload));
+}
+
+/** When each past drink happened, in ms since the Unix epoch. */
+export function getDrinks(): Promise<number[]> {
+  return invoke("get_drinks");
+}
+
+export function onStatsChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("stats:changed", handler);
+}
+
+export function openSettings(): Promise<void> {
+  return invoke("open_settings");
+}
+
+export function quitApp(): Promise<void> {
+  return invoke("quit_app");
 }

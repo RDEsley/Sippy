@@ -5,42 +5,45 @@
 
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-/// How the pet feels about your hydration, from fine to furious.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+/// How hard the pet is currently trying to get you to drink water.
+/// Ordered from harmless to most disruptive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mood {
     /// No reminder pending.
     Calm,
     /// A reminder is due: the pet asks politely.
     Reminding,
-    /// Ignored once: the pet follows the cursor and complains.
-    Annoyed,
-    /// Ignored twice: the pet grows and starts nudging the mouse.
-    Angry,
-    /// Ignored three times: the pet grabs the mouse in bursts.
-    Chaos,
+    /// Ignored once: the pet pouts and follows the cursor around.
+    Pouting,
+    /// Ignored twice: the pet starts shoving the cursor around.
+    Mischievous,
+    /// Ignored three times: the pet swallows the cursor.
+    Hungry,
 }
 
 impl Mood {
     fn escalated(self) -> Self {
         match self {
             Mood::Calm => Mood::Reminding,
-            Mood::Reminding => Mood::Annoyed,
-            Mood::Annoyed => Mood::Angry,
-            Mood::Angry | Mood::Chaos => Mood::Chaos,
+            Mood::Reminding => Mood::Pouting,
+            Mood::Pouting => Mood::Mischievous,
+            Mood::Mischievous | Mood::Hungry => Mood::Hungry,
         }
     }
 }
 
-/// How long the pet waits before reminding, and before each escalation.
-#[derive(Debug, Clone, Copy)]
+/// How long the pet waits before reminding, and how far it may escalate.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Schedule {
     /// Time between a confirmed drink and the next reminder.
     pub interval: Duration,
     /// Time spent in each stage before escalating to the next one.
     pub escalation_step: Duration,
+    /// The most disruptive mood the pet is allowed to reach.
+    pub max_mood: Mood,
 }
 
 impl Default for Schedule {
@@ -48,6 +51,7 @@ impl Default for Schedule {
         Self {
             interval: Duration::from_secs(45 * 60),
             escalation_step: Duration::from_secs(3 * 60),
+            max_mood: Mood::Hungry,
         }
     }
 }
@@ -74,7 +78,8 @@ impl Escalation {
 
     /// Advances the state machine. Returns the new mood if it changed.
     pub fn tick(&mut self, now: Instant) -> Option<Mood> {
-        if self.mood == Mood::Chaos {
+        let next = self.mood.escalated();
+        if next == self.mood || next > self.schedule.max_mood {
             return None;
         }
 
@@ -86,8 +91,19 @@ impl Escalation {
             return None;
         }
 
-        self.set(self.mood.escalated(), now);
-        Some(self.mood)
+        self.set(next, now);
+        Some(next)
+    }
+
+    /// Applies new settings. A mood above the new limit is lowered to it;
+    /// the returned value is the new mood if it changed.
+    pub fn reschedule(&mut self, schedule: Schedule, now: Instant) -> Option<Mood> {
+        self.schedule = schedule;
+        if self.mood > schedule.max_mood {
+            self.set(schedule.max_mood, now);
+            return Some(self.mood);
+        }
+        None
     }
 
     /// Holds the current stage in place, e.g. while a full-screen app is
@@ -122,14 +138,16 @@ mod tests {
     const INTERVAL: Duration = Duration::from_secs(60);
     const STEP: Duration = Duration::from_secs(10);
 
+    fn schedule(max_mood: Mood) -> Schedule {
+        Schedule {
+            interval: INTERVAL,
+            escalation_step: STEP,
+            max_mood,
+        }
+    }
+
     fn escalation(start: Instant) -> Escalation {
-        Escalation::new(
-            Schedule {
-                interval: INTERVAL,
-                escalation_step: STEP,
-            },
-            start,
-        )
+        Escalation::new(schedule(Mood::Hungry), start)
     }
 
     #[test]
@@ -142,20 +160,49 @@ mod tests {
     }
 
     #[test]
-    fn escalates_one_stage_per_step_and_stops_at_chaos() {
+    fn escalates_one_stage_per_step_and_stops_at_hungry() {
         let start = Instant::now();
         let mut e = escalation(start);
         let mut now = start + INTERVAL;
         e.tick(now);
 
-        for expected in [Mood::Annoyed, Mood::Angry, Mood::Chaos] {
+        for expected in [Mood::Pouting, Mood::Mischievous, Mood::Hungry] {
             assert_eq!(e.tick(now + STEP / 2), None, "escalated too early");
             now += STEP;
             assert_eq!(e.tick(now), Some(expected));
         }
 
         assert_eq!(e.tick(now + STEP * 10), None);
-        assert_eq!(e.mood(), Mood::Chaos);
+        assert_eq!(e.mood(), Mood::Hungry);
+    }
+
+    #[test]
+    fn never_escalates_past_the_limit() {
+        let start = Instant::now();
+        let mut e = Escalation::new(schedule(Mood::Pouting), start);
+        let mut now = start + INTERVAL;
+        e.tick(now);
+        now += STEP;
+        assert_eq!(e.tick(now), Some(Mood::Pouting));
+        assert_eq!(e.tick(now + STEP * 10), None);
+    }
+
+    #[test]
+    fn rescheduling_lowers_a_mood_above_the_new_limit() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        let mut now = start + INTERVAL;
+        e.tick(now);
+        for _ in 0..3 {
+            now += STEP;
+            e.tick(now);
+        }
+
+        assert_eq!(
+            e.reschedule(schedule(Mood::Reminding), now),
+            Some(Mood::Reminding)
+        );
+        assert_eq!(e.reschedule(schedule(Mood::Hungry), now), None);
     }
 
     #[test]

@@ -1,9 +1,10 @@
 //! Mouse mischief: what the pet does to your cursor when ignored.
 //!
-//! * **Angry**: every few seconds the pet shoves the cursor away from itself.
-//! * **Chaos**: every few seconds the pet sucks the cursor into its mouth.
-//!   Pull the mouse away and it turns into a tug-of-war: the pet sucks
-//!   harder, holds on longer and finally spits the cursor across the screen.
+//! * **Mischievous**: every few seconds the pet shoves the cursor away.
+//! * **Hungry**: the pet inhales the cursor and swallows it. While it's in
+//!   its belly, moving the mouse carries the pet around the screen, until it
+//!   spits the cursor back out and drops to the floor. From the second
+//!   swallow on, the pet is too heavy to lift: it only waddles sideways.
 //!
 //! Every action is a short burst followed by a pause, so the computer stays
 //! usable, and nothing happens while the user is busy with a full-screen
@@ -28,18 +29,21 @@ const FRAME: Duration = Duration::from_millis(16);
 
 /// Frames a shove or a spit takes to play out.
 const PUSH_FRAMES: u32 = 10;
-const NUDGE_DISTANCE: (f64, f64) = (60.0, 130.0);
-const NUDGE_PAUSE_SECS: (f64, f64) = (3.0, 6.0);
+const SHOVE_DISTANCE: (f64, f64) = (60.0, 130.0);
+const SHOVE_PAUSE_SECS: (f64, f64) = (3.0, 6.0);
 
-const GRAB_FRAMES: u32 = 70; // ~1.1 s when the user lets it happen
-const GRAB_MAX_FRAMES: u32 = 190; // ~3 s once the user fights back
-const GRAB_PULL: f64 = 0.18; // fraction of the remaining distance per frame
-const GRAB_PULL_RESISTED: f64 = 0.35;
-/// How far (px) the user must drag the cursor away in one frame to count as resisting.
-const RESIST_THRESHOLD: f64 = 5.0;
-const GRAB_PAUSE_SECS: (f64, f64) = (2.5, 4.5);
+const INHALE_PULL: f64 = 0.2; // fraction of the remaining distance per frame
+const INHALE_MAX_FRAMES: u32 = 90; // give up after ~1.5 s if the user fights it
+const SWALLOW_DISTANCE: f64 = 10.0;
 
-const SPIT_DISTANCE: (f64, f64) = (250.0, 450.0);
+const CARRY_FRAMES: u32 = 240; // ~4 s with the cursor in its belly
+const HEAVY_FRAMES: u32 = 330; // ~5.5 s when it's too heavy to lift
+/// From this swallow on, the pet refuses to be lifted.
+const HEAVY_FROM_SWALLOW: u32 = 2;
+/// How much of the user's sideways motion a heavy pet follows.
+const HEAVY_DRAG: f64 = 0.15;
+const STRUGGLE_COOLDOWN: Duration = Duration::from_millis(900);
+const SWALLOW_PAUSE_SECS: (f64, f64) = (3.0, 5.0);
 
 /// What the pet is doing to the cursor, as announced to the UI.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -47,30 +51,36 @@ const SPIT_DISTANCE: (f64, f64) = (250.0, 450.0);
 pub enum Mischief {
     /// The cursor is being shoved in direction (dx, dy).
     Nudge { dx: f64, dy: f64 },
-    /// The pet started sucking the cursor in.
-    Grab,
-    /// The user is pulling the cursor away: tug-of-war!
-    Resist,
+    /// The pet opened wide and is inhaling the cursor.
+    Inhale,
+    /// The cursor is in the pet's belly. `heavy`: it can't be lifted.
+    Swallow { heavy: bool, count: u32 },
+    /// The user moved the mouse: the pet's mouth should now be at (x, y).
+    Carry { x: f64, y: f64 },
+    /// The user is trying to lift a pet that is too heavy.
+    Struggle,
     /// The pet spits the cursor out in direction (dx, dy).
     Spit { dx: f64, dy: f64 },
-    /// The pet let go of the cursor.
+    /// The pet gave up or was interrupted.
     Release,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct Grab {
-    frames: u32,
-    limit: u32,
-    resisted: bool,
-    /// Where we last put the cursor, to tell our moves from the user's.
-    last_set: Option<LogicalPosition<f64>>,
 }
 
 #[derive(Debug, Clone, Copy)]
 enum Action {
     Waiting,
-    Push { dx: f64, dy: f64, frames_left: u32 },
-    Grab(Grab),
+    Push {
+        dx: f64,
+        dy: f64,
+        frames_left: u32,
+    },
+    Inhale {
+        frames: u32,
+    },
+    Swallowed {
+        belly: LogicalPosition<f64>,
+        heavy: bool,
+        frames_left: u32,
+    },
 }
 
 pub fn spawn(window: WebviewWindow) {
@@ -80,6 +90,8 @@ pub fn spawn(window: WebviewWindow) {
             rng: Rng::seeded(),
             action: Action::Waiting,
             next_action_at: Instant::now(),
+            swallows: 0,
+            last_struggle: Instant::now(),
         };
         loop {
             thread::sleep(FRAME);
@@ -93,17 +105,24 @@ struct MischiefLoop {
     rng: Rng,
     action: Action,
     next_action_at: Instant,
+    /// Swallows since the last drink: the pet gets heavier each time.
+    swallows: u32,
+    last_struggle: Instant,
 }
 
 impl MischiefLoop {
     fn frame(&mut self) {
         let mood = self.window.state::<Hydration>().mood();
 
-        if !matches!(mood, Mood::Angry | Mood::Chaos) {
-            if matches!(self.action, Action::Grab(_)) {
+        if !matches!(mood, Mood::Mischievous | Mood::Hungry) {
+            if matches!(
+                self.action,
+                Action::Inhale { .. } | Action::Swallowed { .. }
+            ) {
                 self.announce(Mischief::Release);
             }
             self.action = Action::Waiting;
+            self.swallows = 0;
             self.next_action_at = Instant::now() + Duration::from_secs(2);
             return;
         }
@@ -122,28 +141,26 @@ impl MischiefLoop {
                 frames_left,
             } => {
                 let step = 1.0 / f64::from(PUSH_FRAMES);
-                self.move_cursor(|cursor| {
-                    LogicalPosition::new(cursor.x + dx * step, cursor.y + dy * step)
-                });
+                self.move_cursor_by(dx * step, dy * step);
                 Action::Push {
                     dx,
                     dy,
                     frames_left: frames_left - 1,
                 }
             }
-            Action::Grab(grab) => self.grab_frame(grab, mood),
+            Action::Inhale { frames } => self.inhale(frames, mood),
+            Action::Swallowed {
+                belly,
+                heavy,
+                frames_left,
+            } => self.digest(belly, heavy, frames_left),
         };
     }
 
     fn start(&mut self, mood: Mood) -> Action {
-        if mood == Mood::Chaos {
-            self.announce(Mischief::Grab);
-            return Action::Grab(Grab {
-                frames: 0,
-                limit: GRAB_FRAMES,
-                resisted: false,
-                last_set: None,
-            });
+        if mood == Mood::Hungry {
+            self.announce(Mischief::Inhale);
+            return Action::Inhale { frames: 0 };
         }
 
         // Shove the cursor away from the pet, or anywhere if we can't tell.
@@ -156,7 +173,7 @@ impl MischiefLoop {
             }
             _ => self.rng.range(0.0, std::f64::consts::TAU),
         };
-        let (dx, dy) = self.vector(away, NUDGE_DISTANCE);
+        let (dx, dy) = self.vector(away, SHOVE_DISTANCE);
         self.announce(Mischief::Nudge { dx, dy });
         Action::Push {
             dx,
@@ -165,7 +182,8 @@ impl MischiefLoop {
         }
     }
 
-    fn grab_frame(&mut self, mut grab: Grab, mood: Mood) -> Action {
+    /// Sucks the cursor towards the mouth until it's close enough to swallow.
+    fn inhale(&mut self, frames: u32, mood: Mood) -> Action {
         let (Ok(cursor), Some(mouth)) = (
             hit_test::local_cursor(&self.window),
             hit_test::pet_mouth(&self.window),
@@ -174,57 +192,87 @@ impl MischiefLoop {
             return self.pause(mood);
         };
 
-        // The cursor moved away from where we put it, and away from the
-        // mouth: that's the user pulling back.
-        if let Some(last) = grab.last_set {
-            let pulled_back = distance(cursor, last) > RESIST_THRESHOLD
-                && distance(cursor, mouth) > distance(last, mouth);
-            if pulled_back {
-                if !grab.resisted {
-                    self.announce(Mischief::Resist);
-                }
-                grab.resisted = true;
-                grab.limit = GRAB_MAX_FRAMES;
-            }
+        if distance(cursor, mouth) <= SWALLOW_DISTANCE {
+            self.swallows += 1;
+            let heavy = self.swallows >= HEAVY_FROM_SWALLOW;
+            let _ = self.window.set_cursor_position(mouth);
+            self.announce(Mischief::Swallow {
+                heavy,
+                count: self.swallows,
+            });
+            return Action::Swallowed {
+                belly: mouth,
+                heavy,
+                frames_left: if heavy { HEAVY_FRAMES } else { CARRY_FRAMES },
+            };
         }
 
-        if grab.frames >= grab.limit {
-            if grab.resisted {
-                // Ptui! Send the cursor flying somewhere upwards.
-                let angle = self
-                    .rng
-                    .range(1.15 * std::f64::consts::PI, 1.85 * std::f64::consts::PI);
-                let (dx, dy) = self.vector(angle, SPIT_DISTANCE);
-                self.announce(Mischief::Spit { dx, dy });
-                return Action::Push {
-                    dx,
-                    dy,
-                    frames_left: PUSH_FRAMES,
-                };
-            }
-            self.announce(Mischief::Release);
+        if frames >= INHALE_MAX_FRAMES {
+            self.announce(Mischief::Release); // The user won this round.
             return self.pause(mood);
         }
 
-        let pull = if grab.resisted {
-            GRAB_PULL_RESISTED
-        } else {
-            GRAB_PULL
-        };
-        let target = LogicalPosition::new(
-            cursor.x + (mouth.x - cursor.x) * pull,
-            cursor.y + (mouth.y - cursor.y) * pull,
-        );
-        let _ = self.window.set_cursor_position(target);
-        grab.last_set = Some(target);
-        grab.frames += 1;
-        Action::Grab(grab)
+        let _ = self.window.set_cursor_position(LogicalPosition::new(
+            cursor.x + (mouth.x - cursor.x) * INHALE_PULL,
+            cursor.y + (mouth.y - cursor.y) * INHALE_PULL,
+        ));
+        Action::Inhale { frames: frames + 1 }
+    }
+
+    /// The cursor is in the belly: whatever the user does with the mouse
+    /// moves the pet instead, and the cursor stays inside it.
+    fn digest(&mut self, mut belly: LogicalPosition<f64>, heavy: bool, frames_left: u32) -> Action {
+        if frames_left == 0 {
+            // Ptui! Pop the cursor out, upwards.
+            let dx = self.rng.range(-80.0, 80.0);
+            let dy = -self.rng.range(120.0, 200.0);
+            self.announce(Mischief::Spit { dx, dy });
+            return Action::Push {
+                dx,
+                dy,
+                frames_left: PUSH_FRAMES,
+            };
+        }
+
+        if let Ok(cursor) = hit_test::local_cursor(&self.window) {
+            let (dx, dy) = (cursor.x - belly.x, cursor.y - belly.y);
+            if heavy {
+                belly.x += dx * HEAVY_DRAG;
+                let trying = dy < -6.0 || dx.abs() > 12.0;
+                if trying && self.last_struggle.elapsed() > STRUGGLE_COOLDOWN {
+                    self.last_struggle = Instant::now();
+                    self.announce(Mischief::Struggle);
+                }
+            } else {
+                belly.x += dx;
+                belly.y += dy;
+            }
+
+            if let Ok(size) = hit_test::overlay_size(&self.window) {
+                belly.x = belly.x.clamp(30.0, size.width - 30.0);
+                belly.y = belly.y.clamp(80.0, size.height - 20.0);
+            }
+
+            let _ = self.window.set_cursor_position(belly);
+            if dx.abs() > 0.5 || dy.abs() > 0.5 {
+                self.announce(Mischief::Carry {
+                    x: belly.x,
+                    y: belly.y,
+                });
+            }
+        }
+
+        Action::Swallowed {
+            belly,
+            heavy,
+            frames_left: frames_left - 1,
+        }
     }
 
     fn pause(&mut self, mood: Mood) -> Action {
         let (min, max) = match mood {
-            Mood::Chaos => GRAB_PAUSE_SECS,
-            _ => NUDGE_PAUSE_SECS,
+            Mood::Hungry => SWALLOW_PAUSE_SECS,
+            _ => SHOVE_PAUSE_SECS,
         };
         self.next_action_at = Instant::now() + Duration::from_secs_f64(self.rng.range(min, max));
         Action::Waiting
@@ -235,9 +283,11 @@ impl MischiefLoop {
         (angle.cos() * length, angle.sin() * length)
     }
 
-    fn move_cursor(&self, target: impl FnOnce(LogicalPosition<f64>) -> LogicalPosition<f64>) {
+    fn move_cursor_by(&self, dx: f64, dy: f64) {
         if let Ok(cursor) = hit_test::local_cursor(&self.window) {
-            let _ = self.window.set_cursor_position(target(cursor));
+            let _ = self
+                .window
+                .set_cursor_position(LogicalPosition::new(cursor.x + dx, cursor.y + dy));
         }
     }
 

@@ -4,20 +4,30 @@ import {
   confirmDrink,
   currentMood,
   cursorPosition,
+  getDrinks,
+  getSettings,
   onHydrationConfirmed,
   onMischief,
   onMoodChanged,
+  onScreensChanged,
+  onSettingsChanged,
   onSnoozed,
+  openSettings,
+  screenLayout,
   updatePetBounds,
   type Rect,
+  type Settings,
 } from "./bridge";
 import { BoundsReporter } from "./hitbox";
+import { characterById } from "./pet/characters";
 import { Effects } from "./pet/Effects";
 import { Pet } from "./pet/Pet";
+import { ScreenLayout } from "./screens";
+import { drinksToday } from "./stats";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
-/** Faster polling while the pet sucks the cursor in, for smooth slurp effects. */
+/** Faster polling while the pet is busy with the cursor. */
 const CURSOR_POLL_GRABBING_MS = 33;
 
 async function main(): Promise<void> {
@@ -36,23 +46,39 @@ async function main(): Promise<void> {
   app.stage.eventMode = "static";
   app.stage.hitArea = app.screen;
 
+  const wholeScreen = (): Rect => ({ x: 0, y: 0, width: app.screen.width, height: app.screen.height });
+  const screens = new ScreenLayout([wholeScreen()]);
+  screens.update(await screenLayout().catch(() => []));
+  await onScreensChanged(async () => screens.update(await screenLayout()));
+
+  let settings: Settings = await getSettings();
   const effects = new Effects();
-  const pet = new Pet(app.stage, () => app.screen, {
+  const pet = new Pet(app.stage, screens, characterById(settings.character), {
     effects,
     onDrink: () => confirmDrink().catch((error) => console.error("Could not confirm drink:", error)),
+    onOpenSettings: () => void openSettings(),
   });
-  // Effects sit behind the pet, so slurp streaks vanish into its mouth.
   app.stage.addChild(effects, pet.view);
 
-  const bounds = new BoundsReporter(updatePetBounds);
-  const wholeScreen = (): Rect => ({ x: 0, y: 0, width: app.screen.width, height: app.screen.height });
+  const applySettings = (next: Settings): void => {
+    settings = next;
+    pet.setCharacter(characterById(next.character));
+    pet.setScale(next.scale);
+    pet.setSpeechBubbles(next.speechBubbles);
+  };
+  applySettings(settings);
+  await onSettingsChanged(applySettings);
 
+  const bounds = new BoundsReporter(updatePetBounds);
   app.ticker.add((ticker) => {
     pet.update(ticker.deltaMS);
     effects.update(ticker.deltaMS);
-    // While dragging, capture the whole overlay so a fast flick can never
-    // leave the cursor outside the pet and drop the pointer-up event.
-    bounds.report({ hitbox: pet.isDragging ? wholeScreen() : pet.hitbox(), mouth: pet.mouth() });
+    // While dragging, or while the cursor is in the pet's belly, capture the
+    // whole overlay: a fast flick can't drop the pointer-up event, and the
+    // swallowed cursor stays hidden wherever it goes.
+    const captureAll = pet.isDragging || pet.hasCursorInside;
+    document.body.classList.toggle("swallowed", pet.hasCursorInside);
+    bounds.report({ hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.mouth() });
   });
 
   // The overlay is click-through, so it cannot see the cursor by itself:
@@ -68,7 +94,10 @@ async function main(): Promise<void> {
   void pollCursor();
 
   await onMoodChanged((mood) => pet.setMood(mood));
-  await onHydrationConfirmed(() => pet.celebrate());
+  await onHydrationConfirmed(async () => {
+    const today = drinksToday(await getDrinks().catch(() => []));
+    pet.celebrate(today, settings.dailyGoal);
+  });
   await onSnoozed(() => pet.sulk());
   await onMischief((mischief) => pet.onMischief(mischief));
   pet.setMood(await currentMood());

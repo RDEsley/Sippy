@@ -10,14 +10,14 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
-use serde::Deserialize;
-use tauri::{LogicalPosition, Manager, State, WebviewWindow};
+use serde::{Deserialize, Serialize};
+use tauri::{LogicalPosition, LogicalSize, Manager, State, WebviewWindow};
 
 /// How often the cursor is checked against the pet's hitbox (~60 Hz).
 const POLL_INTERVAL: Duration = Duration::from_millis(16);
 
 /// A rectangle in CSS pixels, relative to the overlay window.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Rect {
     pub x: f64,
     pub y: f64,
@@ -63,6 +63,11 @@ pub fn cursor_position(window: WebviewWindow) -> Result<LogicalPosition<f64>, St
 /// The pet's mouth, relative to the overlay, in CSS pixels.
 pub fn pet_mouth(window: &WebviewWindow) -> Option<LogicalPosition<f64>> {
     *window.state::<PetBounds>().mouth.lock().unwrap()
+}
+
+/// The overlay's size in CSS pixels.
+pub fn overlay_size(window: &WebviewWindow) -> tauri::Result<LogicalSize<f64>> {
+    Ok(window.inner_size()?.to_logical(window.scale_factor()?))
 }
 
 /// Converts the cursor from physical screen pixels to CSS pixels
