@@ -8,66 +8,63 @@ export interface MoodStyle {
   walkSpeed: number;
   /** Whether it chases the cursor instead of wandering. */
   followsCursor: boolean;
-  /** Max trembling offset in px. */
-  shake: number;
-  /** How often a puff of steam comes out of its head (0: never). */
-  steamEveryMs: number;
   /** Impatient foot-tapping while standing still. */
   tapsFoot: boolean;
+  /** Happy little bounce while standing still. */
+  bounces: boolean;
   showGlass: boolean;
   /** What it keeps saying; empty means it stays quiet. */
   lines: readonly string[];
 }
 
+/**
+ * The pet never gets angry: it goes from asking nicely, to pouting, to
+ * plotting, to simply being hungry for your cursor.
+ */
 export const MOOD_STYLES: Record<Mood, MoodStyle> = {
   calm: {
     expression: { eyes: "normal", mouth: "smile", brows: "none" },
     walkSpeed: 0.06,
     followsCursor: false,
-    shake: 0,
-    steamEveryMs: 0,
     tapsFoot: false,
+    bounces: false,
     showGlass: false,
     lines: [],
   },
   reminding: {
-    expression: { eyes: "normal", mouth: "grin", brows: "none" },
+    expression: { eyes: "wide", mouth: "grin", brows: "none" },
     walkSpeed: 0.06,
     followsCursor: false,
-    shake: 0,
-    steamEveryMs: 0,
     tapsFoot: false,
+    bounces: true,
     showGlass: true,
-    lines: ["Time for some water! 💧\nClick my glass after you drink.", "Psst... water break? 🥤", "Glass. Water. You. Now? 🙂"],
+    lines: ["Water break! 💧\nClick my glass after you drink.", "Psst... water? 🥤", "Glass. Water. You. 🙂"],
   },
-  annoyed: {
-    expression: { eyes: "half", mouth: "pout", brows: "annoyed" },
-    walkSpeed: 0.14,
+  pouting: {
+    expression: { eyes: "half", mouth: "pout", brows: "worried", puffed: true },
+    walkSpeed: 0.12,
     followsCursor: true,
-    shake: 0,
-    steamEveryMs: 0,
     tapsFoot: true,
+    bounces: false,
     showGlass: true,
-    lines: ["Hey. Water. Now. 😤", "I'm still waiting...", "Click. The. Glass.", "I'm not going anywhere."],
+    lines: ["Hmph. Still no water? 😗", "I'll just wait here. Pouting.", "You forgot about me...", "*taps foot*"],
   },
-  angry: {
-    expression: { eyes: "normal", mouth: "shout", brows: "angry", vein: true },
-    walkSpeed: 0.2,
+  mischievous: {
+    expression: { eyes: "half", mouth: "smirk", brows: "sly" },
+    walkSpeed: 0.18,
     followsCursor: true,
-    shake: 0.6,
-    steamEveryMs: 900,
-    tapsFoot: true,
-    showGlass: true,
-    lines: ["DRINK. WATER. 💢", "Don't make me take your mouse!", "I can see you ignoring me!", "Shove incoming!"],
-  },
-  chaos: {
-    expression: { eyes: "wild", mouth: "evil", brows: "angry", vein: true },
-    walkSpeed: 0.32,
-    followsCursor: true,
-    shake: 1.2,
-    steamEveryMs: 450,
     tapsFoot: false,
+    bounces: false,
     showGlass: true,
-    lines: ["YOUR MOUSE IS MINE UNTIL YOU DRINK!!", "HYDRATE OR ELSE!! 💢", "GLASS. CLICK IT. NOW!!", "Slurp time 😈"],
+    lines: ["Hehehe... nice cursor you have there.", "Drink, or I'll start shoving. 😏", "Oops, did your mouse slip?"],
+  },
+  hungry: {
+    expression: { eyes: "sparkle", mouth: "drool", brows: "none" },
+    walkSpeed: 0.26,
+    followsCursor: true,
+    tapsFoot: false,
+    bounces: true,
+    showGlass: true,
+    lines: ["That cursor looks... delicious. 🤤", "Drink water or I eat your mouse!", "Nom nom time?", "So... hungry..."],
   },
 };

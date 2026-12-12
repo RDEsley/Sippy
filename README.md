@@ -22,7 +22,7 @@ Most hydration apps send a notification, and most people dismiss it without a se
 
 If you ignore it, it stops being polite.
 
-The pet gets annoyed, then furious, then starts **interfering with your mouse**: shoving it around, and finally sucking it straight into its mouth, until you confirm that you actually drank water. Then it calms down, celebrates, and goes back to being a cute little desk buddy.
+The pet starts to pout, then gets cheeky and **messes with your mouse**: first it shoves the cursor around, then, like a certain pink hero, it **inhales your cursor and swallows it**. With the cursor in its belly, moving the mouse carries the pet around the screen until it spits the cursor back out and drops to the floor. The second time it swallows, it's too full to lift: you're stuck until you drink. It never gets angry, just hungry. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
 
 It is a playful take on the desktop-companion genre (Shimeji, Desktop Goose, Bongo Cat and friends), built around one useful habit. It is an original project with original characters: no third-party characters or assets are used.
 
@@ -35,13 +35,13 @@ stateDiagram-v2
     direction LR
     [*] --> Idle
     Idle --> Reminding: timer elapsed
-    Reminding --> Annoyed: ignored
-    Annoyed --> Angry: ignored
-    Angry --> Chaos: ignored
+    Reminding --> Pouting: ignored
+    Pouting --> Mischievous: ignored
+    Mischievous --> Hungry: ignored
     Reminding --> Celebrating: "I drank!"
-    Annoyed --> Celebrating: "I drank!"
-    Angry --> Celebrating: "I drank!"
-    Chaos --> Celebrating: "I drank!"
+    Pouting --> Celebrating: "I drank!"
+    Mischievous --> Celebrating: "I drank!"
+    Hungry --> Celebrating: "I drank!"
     Celebrating --> Idle
 ```
 
@@ -49,9 +49,9 @@ stateDiagram-v2
 |---|---|---|
 | 😌 **Idle** | Sits on the taskbar, blinks, stretches, reacts to clicks and drags | Not at all. It's just cute. |
 | 🥤 **Reminding** | Walks into view holding a glass of water, speech bubble | A gentle nudge |
-| 😤 **Annoyed** | Half-lidded stare, pouts, taps its foot, follows your cursor | Hard to ignore |
-| 😡 **Angry** | Frowns, shouts, fumes steam, a vein throbs on its forehead | Shoves your cursor around |
-| 🌪️ **Chaos** | Wild eyes, evil grin, trembling with rage | Sucks your cursor into its mouth. Pull back and it's a tug-of-war that ends with your cursor spat across the screen |
+| 😗 **Pouting** | Half-lidded eyes, puffed cheeks, taps its foot, follows your cursor | Hard to ignore |
+| 😏 **Mischievous** | Sly brow and a smirk | Shoves your cursor around |
+| 🤤 **Hungry** | Sparkly eyes, drooling | Inhales and swallows your cursor (it disappears into the belly). Move the mouse and you carry the pet around, then it spits the cursor out and falls. From the 2nd swallow it's too heavy to lift |
 | 🎉 **Celebrating** | Happy animation, streak counter goes up | Positive reinforcement |
 
 Every stage's timing and the maximum intensity are configurable.
@@ -142,10 +142,10 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 - [x] Mouse mischief (shove, suck, tug-of-war, spit) with panic hotkey
 - [x] Facial expressions, eye tracking and comic effects
 - [x] Confirmation flow, tray icon and full-screen quiet mode
-- [ ] Start with Windows
+- [x] Start with Windows (autostart, silent launch)
 - [ ] Sprite-sheet renderer and first original character
-- [ ] Settings window and hydration stats
-- [ ] Character pack format and a second character
+- [x] Settings window with live preview, daily goal and hydration stats
+- [x] Five original placeholder characters (Drip, Mochi, Nimbus, Boba, Ribbit) and multi-monitor support
 - [ ] Installer and first public release
 - [ ] Maybe one day: Steam
 
@@ -229,7 +229,7 @@ The pet lives in a transparent, borderless, always-on-top window that covers the
 
 The state machine in `escalation.rs` is pure logic: time is passed in explicitly, so every transition is covered by unit tests without waiting or mocking a clock. `hydration.rs` ticks it once per second and broadcasts each mood change to the UI, which decides how the pet looks and behaves. While Windows reports a full-screen app, game, presentation or do-not-disturb, the current stage is held in place and the mouse is left alone.
 
-Mouse mischief always comes in short bursts with pauses in between. When angry, the pet shoves the cursor away from itself every few seconds. In chaos mode it purses its lips and sucks the cursor into its mouth for about a second. If you pull the mouse away, the core notices that the cursor moved against the pull and turns it into a tug-of-war: the pet squeezes its eyes shut, puffs its cheeks, sucks harder for up to three seconds and then spits the cursor across the screen. Every action is announced to the UI as an event, so the animation always matches what is happening to the cursor. Being sucked onto the pet is also the quickest way to reach the glass.
+Mouse mischief always comes in short bursts with pauses in between. When mischievous, the pet shoves the cursor away from itself every few seconds. When hungry it opens wide and inhales the cursor into its mouth; once it arrives, it's swallowed: the overlay hides the cursor and, every frame, the core reads how far you moved the mouse, moves the pet's belly by that much and puts the cursor back inside it, so moving the mouse carries the pet. After a few seconds it spits the cursor out and falls. From the second swallow on it only follows a fraction of your sideways motion and never leaves the floor. Every action is announced to the UI as an event, so the animation always matches what is happening to the cursor. Ctrl+Alt+Shift+W always frees the mouse.
 
 ## License
 

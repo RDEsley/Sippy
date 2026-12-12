@@ -13,3 +13,9 @@ body {
 canvas {
   display: block;
 }
+
+/* The pet swallowed the cursor: hide it until it gets spat out. */
+body.swallowed,
+body.swallowed canvas {
+  cursor: none !important;
+}

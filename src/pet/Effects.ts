@@ -15,12 +15,12 @@ interface Particle {
   maxLifeMs: number;
 }
 
-const CONFETTI_COLORS = [PALETTE.body, PALETTE.water, PALETTE.blush, 0xffd166, 0x9b8cff] as const;
+const CONFETTI_COLORS = [0x7fd4ff, PALETTE.water, PALETTE.blush, 0xffd166, 0x9b8cff] as const;
 
 /**
- * Short-lived particles drawn in screen space around the pet: steam when
- * it's angry, slurp streaks while it sucks the cursor in, confetti when
- * you drink, and so on. Kept out of the pet's own container so they never
+ * Short-lived particles drawn in screen space around the pet: confetti
+ * when you drink, a spray when it spits the cursor out, burp bubbles,
+ * hearts, and so on. Kept out of the pet's own container so they never
  * count towards its clickable area.
  */
 export class Effects extends Container {
@@ -47,42 +47,6 @@ export class Effects extends Container {
       p.view.scale.set(p.view.scale.x + p.grow * deltaMs);
       p.view.alpha = Math.min(1, (p.lifeMs / p.maxLifeMs) * 2);
     }
-  }
-
-  /** An angry puff of steam rising from the top of the head. */
-  steam(at: Point): void {
-    const puff = new Graphics().circle(0, 0, 5).fill({ color: 0xffffff, alpha: 0.85 });
-    this.spawn(puff, at, {
-      vx: randomBetween(-0.03, 0.03),
-      vy: randomBetween(-0.09, -0.06),
-      grow: 0.0025,
-      lifeMs: 700,
-    });
-  }
-
-  /** Streaks flying from the cursor into the pet's mouth. */
-  slurp(from: Point, to: Point): void {
-    const t = randomBetween(0.2, 1);
-    const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const spread = randomBetween(-12, 12);
-    const at = {
-      x: from.x + (to.x - from.x) * (1 - t) - Math.sin(angle) * spread,
-      y: from.y + (to.y - from.y) * (1 - t) + Math.cos(angle) * spread,
-    };
-    const streak = new Graphics()
-      .moveTo(-6, 0)
-      .lineTo(6, 0)
-      .stroke({ width: 2, color: 0xffffff, alpha: 0.9, cap: "round" });
-    streak.rotation = angle;
-    const speed = 0.5;
-    // Disappear on reaching the mouth instead of flying across the face.
-    const remaining = Math.hypot(to.x - at.x, to.y - at.y) - 8;
-    if (remaining <= 0) return;
-    this.spawn(streak, at, {
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      lifeMs: Math.min(260, remaining / speed),
-    });
   }
 
   /** Droplets spraying out of the mouth when the pet spits the cursor out. */
@@ -115,6 +79,31 @@ export class Effects extends Container {
         lifeMs: 1300,
       });
     }
+  }
+
+  /** Little bubbles floating up after a satisfied burp. */
+  burp(at: Point): void {
+    for (let i = 0; i < 5; i++) {
+      const bubble = new Graphics()
+        .circle(0, 0, randomBetween(2.5, 5))
+        .fill({ color: PALETTE.glass, alpha: 0.5 })
+        .stroke({ width: 1.2, color: PALETTE.outline, alpha: 0.8 });
+      this.spawn(bubble, { x: at.x + randomBetween(-6, 6), y: at.y }, {
+        vx: randomBetween(-0.02, 0.02),
+        vy: randomBetween(-0.07, -0.04),
+        lifeMs: randomBetween(700, 1200),
+      });
+    }
+  }
+
+  /** A heart floating up, when the pet is petted. */
+  heart(at: Point): void {
+    const heart = new Graphics()
+      .moveTo(0, 4)
+      .bezierCurveTo(-9, -2, -5, -10, 0, -5)
+      .bezierCurveTo(5, -10, 9, -2, 0, 4)
+      .fill(PALETTE.blush);
+    this.spawn(heart, at, { vx: randomBetween(-0.02, 0.02), vy: -0.05, grow: 0.0004, lifeMs: 1100 });
   }
 
   /** A sleepy "z" drifting up and away. */
