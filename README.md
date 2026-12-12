@@ -61,7 +61,7 @@ Every stage's timing and the maximum intensity are configurable.
 ![The dashboard](docs/dashboard.jpg)
 
 - **Living desktop pet** in a transparent, always-on-top, click-through window that spans every monitor. Only the character itself is clickable, so it never blocks the rest of your desktop.
-- **Six original characters**: Drip, Mochi, Nimbus, Boba, Ribbit and Lumi, switchable live.
+- **Five original characters**: Drip, Mochi, Nimbus, Boba and Lumi, switchable live.
 - **Interactions**: poke it, pet it (rub the cursor over it for hearts), drag it, drop it (from high enough and it gets dizzy), leave it alone and it falls asleep.
 - **Expressive face**: eyes that follow your cursor, brows, cheeks and a mouth for every mood, plus sweat drops, drool and sparkles.
 - **Escalating reminders** driven by a tested state machine. The glass only appears when it's time to drink.
@@ -150,7 +150,7 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 - [x] Start with Windows (autostart, silent launch)
 - [ ] Sprite-sheet renderer and first original character
 - [x] Settings window with live preview, daily goal and hydration stats
-- [x] Five original placeholder characters (Drip, Mochi, Nimbus, Boba, Ribbit) and multi-monitor support
+- [x] Original placeholder characters (Drip, Mochi, Nimbus, Boba, Lumi) and multi-monitor support
 - [ ] Installer and first public release
 - [ ] Maybe one day: Steam
 

@@ -159,9 +159,16 @@ export class Pet {
 
   setCharacter(character: Character): void {
     if (character === this.character) return;
+    const previous = this.body;
     this.character = character;
 
-    this.body.destroy({ children: true });
+    // The swallowed cursor is kept across characters: take it out first, or
+    // destroying the old body would destroy it too and the new pet would
+    // never render (adding a destroyed child throws).
+    if (previous) {
+      previous.removeChild(this.swallowed);
+      previous.destroy({ children: true });
+    }
     this.body = character.drawBody();
     this.face = new Face(character.face);
     this.body.addChild(this.face, this.swallowed);

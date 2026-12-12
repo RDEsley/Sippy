@@ -157,118 +157,156 @@ const boba: Character = {
   },
 };
 
-const frog: Character = {
-  id: "frog",
-  name: "Ribbit",
-  tagline: "A pond frog. Its tongue is extremely good at catching cursors.",
-  height: 74,
-  mouth: { x: 0, y: -24 },
-  belly: { x: 14, y: -14 },
-  face: { eyesY: -56, eyeSpacing: 18, mouthY: -24, cheekX: 30, cheekY: -30, skin: 0x9be27d },
-  color: 0x9be27d,
-  drawBody() {
-    const g = new Graphics()
-      // Eye bumps on top of the head.
-      .circle(-18, -56, 14)
-      .circle(18, -56, 14)
-      .fill(this.color)
-      .stroke(outline(0x4f9a52))
-      .ellipse(0, -30, 44, 32)
-      .fill(this.color)
-      .stroke(outline(0x4f9a52))
-      // Fill over the bumps' lower outlines.
-      .circle(-18, -56, 12.5)
-      .circle(18, -56, 12.5)
-      .fill(this.color)
-      // Pale belly.
-      .ellipse(0, -14, 26, 13)
-      .fill({ color: 0xe8f9c8, alpha: 0.9 })
-      // White sclera behind the eyes.
-      .circle(-18, -56, 9)
-      .circle(18, -56, 9)
-      .fill(0xffffff);
-    return wrap(shine(g, -28, -36, 0.7));
-  },
-};
+/** Draws a four-pointed sparkle, used for Lumi's crystal and hair clip. */
+function sparkle(g: Graphics, x: number, y: number, r: number): Graphics {
+  return g.poly([
+    x,
+    y - r,
+    x + r * 0.3,
+    y - r * 0.3,
+    x + r,
+    y,
+    x + r * 0.3,
+    y + r * 0.3,
+    x,
+    y + r,
+    x - r * 0.3,
+    y + r * 0.3,
+    x - r,
+    y,
+    x - r * 0.3,
+    y - r * 0.3,
+  ]);
+}
 
 const elf: Character = {
   id: "elf",
   name: "Lumi",
   tagline: "A sleepy elf mage who has lived a thousand years. Still forgets to drink water.",
-  height: 104,
+  height: 112,
   mouth: { x: 0, y: -50 },
-  belly: { x: 6, y: -16 },
-  face: { eyesY: -62, eyeSpacing: 14, mouthY: -50, cheekX: 22, cheekY: -54, skin: 0xfff1e6 },
-  color: 0xd9d2f2,
+  belly: { x: 6, y: -18 },
+  face: { eyesY: -62, eyeSpacing: 14, mouthY: -50, cheekX: 21, cheekY: -54, skin: 0xfff1e6 },
+  color: 0xe4def7,
   drawBody() {
-    const hair = 0xd9d2f2;
-    const hairLine = 0x9a8fc4;
+    const hair = 0xeeeaff;
+    const hairShade = 0xc9c0ec;
+    const hairLine = 0x8f84bd;
+    const skinLine = 0xd9a58f;
+    const robeLine = 0x8d97b5;
+    const teal = 0x3fb6a8;
+    const gold = 0xf2c14e;
     const skin = this.face.skin;
-    const g = new Graphics()
-      // Twin tails, behind everything.
-      .moveTo(-30, -92)
-      .bezierCurveTo(-58, -88, -60, -40, -46, -18)
-      .bezierCurveTo(-40, -30, -38, -60, -26, -80)
+    const g = new Graphics();
+
+    // Staff, held at her side, with a glowing water crystal.
+    g.moveTo(42, -2)
+      .lineTo(46, -94)
+      .stroke({ width: 5, color: 0x8a5a3b, cap: "round" })
+      .moveTo(42, -2)
+      .lineTo(46, -94)
+      .stroke({ width: 2, color: 0xb98157, cap: "round" })
+      .circle(46, -106, 14)
+      .fill({ color: 0x7fd4ff, alpha: 0.25 });
+    sparkle(g, 46, -106, 10).fill(0xa8e6ff).stroke({ width: 2, color: 0x3a8fd0, join: "round" });
+    g.moveTo(38, -96).quadraticCurveTo(46, -90, 54, -96).stroke({ width: 3, color: gold, cap: "round" });
+
+    // Long hair flowing behind her, in a shade darker than the front.
+    g.moveTo(-30, -84)
+      .bezierCurveTo(-60, -70, -54, -30, -46, -4)
+      .quadraticCurveTo(-38, -10, -34, -4)
+      .quadraticCurveTo(-30, -30, -24, -60)
       .closePath()
-      .moveTo(30, -92)
-      .bezierCurveTo(58, -88, 60, -40, 46, -18)
-      .bezierCurveTo(40, -30, 38, -60, 26, -80)
+      .moveTo(30, -84)
+      .bezierCurveTo(60, -70, 54, -30, 46, -4)
+      .quadraticCurveTo(38, -10, 34, -4)
+      .quadraticCurveTo(30, -30, 24, -60)
       .closePath()
-      .fill(hair)
-      .stroke({ width: 2.5, color: hairLine, join: "round" })
-      // Robe: white with a teal trim and a gold clasp.
-      .moveTo(-24, -34)
-      .lineTo(24, -34)
-      .lineTo(30, 0)
-      .lineTo(-30, 0)
+      .fill(hairShade)
+      .stroke({ width: 2.5, color: hairLine, join: "round" });
+
+    // Robe: a flared white dress with a wavy hem and gold trim.
+    g.moveTo(-18, -38)
+      .lineTo(18, -38)
+      .bezierCurveTo(24, -24, 30, -12, 32, -2)
+      .quadraticCurveTo(24, 2, 16, -2)
+      .quadraticCurveTo(8, 2, 0, -2)
+      .quadraticCurveTo(-8, 2, -16, -2)
+      .quadraticCurveTo(-24, 2, -32, -2)
+      .bezierCurveTo(-30, -12, -24, -24, -18, -38)
       .closePath()
       .fill(0xfbfbff)
-      .stroke({ width: 2.5, color: 0x8d97b5, join: "round" })
-      .moveTo(0, -34)
-      .lineTo(0, 0)
-      .stroke({ width: 4, color: 0x4fb3a9 })
-      .circle(0, -28, 3)
-      .fill(0xe2b04a)
-      // Pointy ears.
-      .poly([-34, -64, -58, -74, -36, -54])
-      .poly([34, -64, 58, -74, 36, -54])
+      .stroke({ width: 2.5, color: robeLine, join: "round" })
+      .moveTo(-29, -6)
+      .quadraticCurveTo(0, -1, 29, -6)
+      .stroke({ width: 2, color: gold })
+      // Teal capelet over the shoulders, with a gold clasp.
+      .moveTo(-22, -40)
+      .quadraticCurveTo(0, -46, 22, -40)
+      .quadraticCurveTo(26, -28, 16, -24)
+      .quadraticCurveTo(0, -30, -16, -24)
+      .quadraticCurveTo(-26, -28, -22, -40)
+      .closePath()
+      .fill(teal)
+      .stroke({ width: 2, color: 0x23786e, join: "round" })
+      .circle(0, -32, 3.5)
+      .fill(gold)
+      .stroke({ width: 1.5, color: 0xb4862a })
+      // Hands: one resting, one on the staff.
+      .circle(-14, -18, 4.5)
+      .circle(41, -40, 4.5)
       .fill(skin)
-      .stroke({ width: 2, color: 0xd9a58f, join: "round" })
-      // Big chibi head.
-      .ellipse(0, -62, 36, 32)
+      .stroke({ width: 1.5, color: skinLine });
+
+    // Long elf ears, pointing up and out.
+    g.poly([-30, -68, -66, -86, -32, -54])
+      .poly([30, -68, 66, -86, 32, -54])
       .fill(skin)
-      .stroke({ width: 2.5, color: 0xd9a58f })
-      // Bangs.
-      .moveTo(-37, -60)
-      .bezierCurveTo(-40, -100, 40, -100, 37, -60)
-      .lineTo(28, -72)
-      .lineTo(18, -66)
-      .lineTo(8, -76)
-      .lineTo(-4, -68)
-      .lineTo(-14, -76)
-      .lineTo(-24, -68)
-      .lineTo(-30, -74)
+      .stroke({ width: 2, color: skinLine, join: "round" })
+      .moveTo(-34, -64)
+      .lineTo(-56, -80)
+      .moveTo(34, -64)
+      .lineTo(56, -80)
+      .stroke({ width: 1.5, color: 0xf2b8a6, cap: "round" })
+      // Tiny gold earrings.
+      .circle(-36, -54, 2.5)
+      .circle(36, -54, 2.5)
+      .fill(gold);
+
+    // Big chibi head.
+    g.ellipse(0, -62, 34, 30).fill(skin).stroke({ width: 2.5, color: skinLine });
+
+    // Front hair: soft bangs plus two side locks framing the face.
+    g.moveTo(-35, -60)
+      .bezierCurveTo(-40, -104, 40, -104, 35, -60)
+      .quadraticCurveTo(30, -72, 24, -72)
+      .quadraticCurveTo(18, -82, 10, -76)
+      .quadraticCurveTo(2, -86, -6, -76)
+      .quadraticCurveTo(-14, -84, -20, -72)
+      .quadraticCurveTo(-28, -74, -35, -60)
+      .closePath()
+      .moveTo(-34, -66)
+      .quadraticCurveTo(-40, -46, -30, -34)
+      .quadraticCurveTo(-28, -48, -26, -62)
+      .closePath()
+      .moveTo(34, -66)
+      .quadraticCurveTo(40, -46, 30, -34)
+      .quadraticCurveTo(28, -48, 26, -62)
       .closePath()
       .fill(hair)
       .stroke({ width: 2.5, color: hairLine, join: "round" })
-      // Hair ties.
-      .circle(-30, -88, 3.5)
-      .circle(30, -88, 3.5)
-      .fill(0x4fb3a9)
-      // A warm mug held in both hands.
-      .roundRect(-12, -26, 18, 16, 4)
-      .fill(0xffffff)
-      .stroke({ width: 2, color: 0x8d97b5 })
-      .circle(10, -18, 4)
-      .stroke({ width: 2, color: 0x8d97b5 })
-      .circle(-12, -16, 4)
-      .circle(6, -14, 4)
-      .fill(skin);
-    return wrap(g);
+      // A single ahoge strand, because every mage has one.
+      .moveTo(2, -92)
+      .quadraticCurveTo(10, -108, 0, -112)
+      .stroke({ width: 2.5, color: hairLine, cap: "round" });
+
+    // Star hair clip.
+    sparkle(g, -22, -84, 6).fill(gold).stroke({ width: 1.5, color: 0xb4862a, join: "round" });
+
+    return wrap(shine(g, -16, -76, 0.45));
   },
 };
-
-export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, boba, frog, elf];
+export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, boba, elf];
 
 export function characterById(id: string): Character {
   return CHARACTERS.find((character) => character.id === id) ?? droplet;
