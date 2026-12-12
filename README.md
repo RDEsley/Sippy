@@ -22,7 +22,7 @@ Most hydration apps send a notification, and most people dismiss it without a se
 
 If you ignore it, it stops being polite.
 
-The pet gets annoyed, then grows, then starts **interfering with your mouse**, nudging it, dragging it around, and finally grabbing it outright, until you confirm that you actually drank water. Then it calms down, celebrates, and goes back to being a cute little desk buddy.
+The pet gets annoyed, then furious, then starts **interfering with your mouse**: shoving it around, and finally sucking it straight into its mouth, until you confirm that you actually drank water. Then it calms down, celebrates, and goes back to being a cute little desk buddy.
 
 It is a playful take on the desktop-companion genre (Shimeji, Desktop Goose, Bongo Cat and friends), built around one useful habit. It is an original project with original characters: no third-party characters or assets are used.
 
@@ -49,9 +49,9 @@ stateDiagram-v2
 |---|---|---|
 | 😌 **Idle** | Sits on the taskbar, blinks, stretches, reacts to clicks and drags | Not at all. It's just cute. |
 | 🥤 **Reminding** | Walks into view holding a glass of water, speech bubble | A gentle nudge |
-| 😤 **Annoyed** | Taps its foot, follows your cursor, bubble gets louder | Hard to ignore |
-| 😡 **Angry** | Grows in size, plants itself over your work area | Physically in your way |
-| 🌪️ **Chaos** | Grabs the cursor, drags it across the screen, shakes it | You will drink the water |
+| 😤 **Annoyed** | Half-lidded stare, pouts, taps its foot, follows your cursor | Hard to ignore |
+| 😡 **Angry** | Frowns, shouts, fumes steam, a vein throbs on its forehead | Shoves your cursor around |
+| 🌪️ **Chaos** | Wild eyes, evil grin, trembling with rage | Sucks your cursor into its mouth. Pull back and it's a tug-of-war that ends with your cursor spat across the screen |
 | 🎉 **Celebrating** | Happy animation, streak counter goes up | Positive reinforcement |
 
 Every stage's timing and the maximum intensity are configurable.
@@ -59,9 +59,10 @@ Every stage's timing and the maximum intensity are configurable.
 ## Planned features
 
 - **Living desktop pet** in a transparent, always-on-top, click-through window. Only the character itself is clickable, so it never blocks the rest of your desktop.
-- **Interactions**: click, pet, drag and drop the character, with reactions for each.
+- **Interactions**: poke it, drag it, drop it (from high enough and it gets dizzy), leave it alone long enough and it falls asleep.
+- **Expressive face**: eyes that follow your cursor, brows, cheeks and a mouth for every mood and reaction, plus comic extras like steam, sweat drops and the anger vein.
 - **Escalating reminders** driven by a configurable state machine.
-- **Mouse mischief** using native Windows APIs: nudging, dragging and briefly capturing the cursor.
+- **Mouse mischief** using native Windows APIs: shoving the cursor, sucking it in, and a tug-of-war if you fight back.
 - **One-click confirmation**: click the glass, use a global hotkey or the tray menu.
 - **Starts with Windows** and lives in the system tray.
 - **Hydration stats**: daily goal, glasses per day, streaks.
@@ -138,7 +139,8 @@ Skeletal animation (Spine, Live2D or Rive) is a possible later upgrade for smoot
 - [x] Transparent, click-through, always-on-top pet window
 - [x] Placeholder character with idle, walk, poke, drag and drop
 - [x] Reminder timer and escalation state machine
-- [x] Mouse mischief (nudge and grab) with panic hotkey
+- [x] Mouse mischief (shove, suck, tug-of-war, spit) with panic hotkey
+- [x] Facial expressions, eye tracking and comic effects
 - [x] Confirmation flow, tray icon and full-screen quiet mode
 - [ ] Start with Windows
 - [ ] Sprite-sheet renderer and first original character
@@ -202,7 +204,9 @@ The installers are written to `src-tauri/target/release/bundle/`.
 │   └── pet/
 │       ├── Pet.ts         Behaviour: wandering, chasing, poking, dragging
 │       ├── moods.ts       How the pet looks, moves and talks in each mood
-│       ├── placeholder.ts Vector placeholder art
+│       ├── Face.ts        Eyes, brows, mouth and cheeks for every expression
+│       ├── Effects.ts     Particles: steam, slurp streaks, confetti, zZz, stars
+│       ├── placeholder.ts Vector placeholder body
 │       └── SpeechBubble.ts
 └── src-tauri/             Rust core (Tauri 2)
     └── src/
@@ -225,7 +229,7 @@ The pet lives in a transparent, borderless, always-on-top window that covers the
 
 The state machine in `escalation.rs` is pure logic: time is passed in explicitly, so every transition is covered by unit tests without waiting or mocking a clock. `hydration.rs` ticks it once per second and broadcasts each mood change to the UI, which decides how the pet looks and behaves. While Windows reports a full-screen app, game, presentation or do-not-disturb, the current stage is held in place and the mouse is left alone.
 
-Mouse mischief always comes in short bursts with pauses in between: when angry, the pet shoves the cursor a little every few seconds; in chaos mode it grabs the cursor and pulls it towards itself for about a second at a time. Being pulled onto the pet is also the quickest way to reach the glass.
+Mouse mischief always comes in short bursts with pauses in between. When angry, the pet shoves the cursor away from itself every few seconds. In chaos mode it purses its lips and sucks the cursor into its mouth for about a second. If you pull the mouse away, the core notices that the cursor moved against the pull and turns it into a tug-of-war: the pet squeezes its eyes shut, puffs its cheeks, sucks harder for up to three seconds and then spits the cursor across the screen. Every action is announced to the UI as an event, so the animation always matches what is happening to the cursor. Being sucked onto the pet is also the quickest way to reach the glass.
 
 ## License
 
