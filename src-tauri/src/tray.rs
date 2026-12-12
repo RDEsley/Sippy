@@ -11,6 +11,7 @@ use crate::{hydration, settings_window};
 const MENU_DRANK: &str = "drank";
 const MENU_REMIND: &str = "remind";
 const MENU_SETTINGS: &str = "settings";
+const MENU_PAUSE: &str = "pause";
 const MENU_QUIT: &str = "quit";
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
@@ -22,7 +23,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         Some(DRINK_SHORTCUT_LABEL),
     )?;
     let remind = MenuItem::with_id(app, MENU_REMIND, "Remind me now", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, MENU_SETTINGS, "Settings…", true, None::<&str>)?;
+    let pause = MenuItem::with_id(app, MENU_PAUSE, "Pause for 1 hour", true, None::<&str>)?;
+    let settings = MenuItem::with_id(
+        app,
+        MENU_SETTINGS,
+        "Dashboard & settings…",
+        true,
+        None::<&str>,
+    )?;
     let panic_hint = MenuItem::new(
         app,
         format!("Calm down: {PANIC_SHORTCUT_LABEL}"),
@@ -33,7 +41,15 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&drank, &remind, &settings, &panic_hint, &separator, &quit],
+        &[
+            &drank,
+            &remind,
+            &pause,
+            &settings,
+            &panic_hint,
+            &separator,
+            &quit,
+        ],
     )?;
 
     let mut tray = TrayIconBuilder::with_id("main")
@@ -43,6 +59,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             MENU_DRANK => hydration::confirm(app),
             MENU_REMIND => hydration::remind_now(app),
+            MENU_PAUSE => hydration::pause(app, 60),
             MENU_SETTINGS => settings_window::open(app),
             MENU_QUIT => app.exit(0),
             _ => {}

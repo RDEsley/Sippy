@@ -42,6 +42,28 @@ export interface Settings {
   dailyGoal: number;
   startWithWindows: boolean;
   speechBubbles: boolean;
+  hideInFullScreen: boolean;
+  quietHours: boolean;
+  /** Minutes since midnight. */
+  quietStart: number;
+  quietEnd: number;
+  glassMl: number;
+}
+
+/** When things happened, in ms since the Unix epoch. */
+export interface History {
+  drinks: number[];
+  reminders: number[];
+  swallows: number[];
+  snoozes: number[];
+  /** Periods the computer was in use: [start, end]. */
+  sessions: [number, number][];
+}
+
+export interface ReminderStatus {
+  mood: Mood;
+  pausedUntil: number | null;
+  holding: "paused" | "quiet hours" | "full screen" | null;
 }
 
 // --- Overlay ---------------------------------------------------------------
@@ -115,11 +137,22 @@ export function onSettingsChanged(handler: (settings: Settings) => void): Promis
   return listen<Settings>("settings:changed", (event) => handler(event.payload));
 }
 
-/** When each past drink happened, in ms since the Unix epoch. */
-export function getDrinks(): Promise<number[]> {
-  return invoke("get_drinks");
+export function getHistory(): Promise<History> {
+  return invoke("get_history");
 }
 
+/** Pauses reminders for a while; 0 resumes them. */
+export function pauseReminders(minutes: number): Promise<void> {
+  return invoke("pause_reminders", { minutes });
+}
+
+export function reminderStatus(): Promise<ReminderStatus> {
+  return invoke("reminder_status");
+}
+
+export function onStatusChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("status:changed", handler);
+}
 export function onStatsChanged(handler: () => void): Promise<UnlistenFn> {
   return listen("stats:changed", handler);
 }

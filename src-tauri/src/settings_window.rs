@@ -18,9 +18,9 @@ pub fn open(app: &AppHandle) {
         SETTINGS_WINDOW,
         WebviewUrl::App("settings.html".into()),
     )
-    .title("Please Drink Some Water · Settings")
-    .inner_size(920.0, 720.0)
-    .min_inner_size(760.0, 560.0)
+    .title("Please Drink Some Water")
+    .inner_size(1180.0, 780.0)
+    .min_inner_size(860.0, 600.0)
     .center()
     .build();
     if let Err(error) = result {

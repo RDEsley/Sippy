@@ -54,6 +54,11 @@ export class Preview {
     this.glass.x = this.body.getLocalBounds().maxX + 18;
   }
 
+  /** Fits the canvas to its box again, e.g. once its tab becomes visible. */
+  resize(): void {
+    this.app.resize();
+  }
+
   setMood(mood: Mood): void {
     this.mood = mood;
   }

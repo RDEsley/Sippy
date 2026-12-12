@@ -17,8 +17,19 @@ pub const SETTINGS_CHANGED: &str = "settings:changed";
 /// Sent after a drink is recorded, so stats can refresh.
 pub const STATS_CHANGED: &str = "stats:changed";
 
-/// How many drinks are kept in the history (about two months' worth).
-const HISTORY_LIMIT: usize = 1000;
+/// How many entries each history keeps (a few months' worth).
+const HISTORY_LIMIT: usize = 2000;
+/// Two activity samples further apart than this start a new session.
+const SESSION_GAP_MS: u64 = 3 * 60 * 1000;
+
+/// Something worth counting on the dashboard.
+#[derive(Debug, Clone, Copy)]
+pub enum Event {
+    Drink,
+    Reminder,
+    Swallow,
+    Snooze,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -35,6 +46,14 @@ pub struct Settings {
     pub daily_goal: u32,
     pub start_with_windows: bool,
     pub speech_bubbles: bool,
+    /// Hide the pet and pause reminders during full-screen games and apps.
+    pub hide_in_full_screen: bool,
+    /// No reminders between these times (minutes since midnight).
+    pub quiet_hours: bool,
+    pub quiet_start: u32,
+    pub quiet_end: u32,
+    /// Size of one glass, for the litres shown on the dashboard.
+    pub glass_ml: u32,
 }
 
 impl Default for Settings {
@@ -48,6 +67,11 @@ impl Default for Settings {
             daily_goal: 8,
             start_with_windows: true,
             speech_bubbles: true,
+            hide_in_full_screen: true,
+            quiet_hours: false,
+            quiet_start: 22 * 60,
+            quiet_end: 8 * 60,
+            glass_ml: 250,
         }
     }
 }
@@ -79,8 +103,21 @@ impl Settings {
 #[serde(default)]
 struct SavedData {
     settings: Settings,
-    /// When each drink was confirmed, in milliseconds since the Unix epoch.
-    drinks: Vec<u64>,
+    #[serde(flatten)]
+    history: History,
+}
+
+/// When things happened, in milliseconds since the Unix epoch. Grouping
+/// them into days happens in the UI, which knows the local time zone.
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct History {
+    pub drinks: Vec<u64>,
+    pub reminders: Vec<u64>,
+    pub swallows: Vec<u64>,
+    pub snoozes: Vec<u64>,
+    /// Periods the computer was on with the pet running: [start, end].
+    pub sessions: Vec<[u64; 2]>,
 }
 
 pub struct Store {
@@ -112,18 +149,35 @@ impl Store {
         self.data.lock().unwrap().settings.clone()
     }
 
-    pub fn record_drink(&self) {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_millis() as u64);
+    pub fn record(&self, event: Event) {
         let mut data = self.data.lock().unwrap();
-        data.drinks.push(now);
-        let excess = data.drinks.len().saturating_sub(HISTORY_LIMIT);
-        data.drinks.drain(..excess);
+        let history = &mut data.history;
+        let list = match event {
+            Event::Drink => &mut history.drinks,
+            Event::Reminder => &mut history.reminders,
+            Event::Swallow => &mut history.swallows,
+            Event::Snooze => &mut history.snoozes,
+        };
+        list.push(now_ms());
+        trim(list);
         drop(data);
         self.save();
     }
 
+    /// Notes that the computer is in use right now, extending the current
+    /// session or starting a new one after a gap (sleep, shutdown).
+    pub fn record_activity(&self) {
+        let now = now_ms();
+        let mut data = self.data.lock().unwrap();
+        let sessions = &mut data.history.sessions;
+        match sessions.last_mut() {
+            Some(last) if now.saturating_sub(last[1]) < SESSION_GAP_MS => last[1] = now,
+            _ => sessions.push([now, now]),
+        }
+        trim(sessions);
+        drop(data);
+        self.save();
+    }
     fn save(&self) {
         let Some(path) = &self.path else { return };
         let json = serde_json::to_string_pretty(&*self.data.lock().unwrap());
@@ -167,9 +221,18 @@ pub fn save_settings(app: AppHandle, store: State<'_, Store>, settings: Settings
     let _ = app.emit(SETTINGS_CHANGED, settings);
 }
 
-/// Times of past drinks (ms since the Unix epoch). Grouping them into days
-/// happens in the UI, which knows the user's local time zone.
 #[tauri::command]
-pub fn get_drinks(store: State<'_, Store>) -> Vec<u64> {
-    store.data.lock().unwrap().drinks.clone()
+pub fn get_history(store: State<'_, Store>) -> History {
+    store.data.lock().unwrap().history.clone()
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis() as u64)
+}
+
+fn trim<T>(list: &mut Vec<T>) {
+    let excess = list.len().saturating_sub(HISTORY_LIMIT);
+    list.drain(..excess);
 }

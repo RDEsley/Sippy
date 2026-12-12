@@ -3,150 +3,366 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Please Drink Some Water · Settings</title>
+    <title>Please Drink Some Water</title>
     <link rel="stylesheet" href="/src/settings/settings.css" />
     <script type="module" src="/src/settings/main.ts" defer></script>
   </head>
   <body>
-    <main class="layout">
-      <aside class="stage">
-        <header class="brand">
+    <div class="app">
+      <!-- Sidebar ----------------------------------------------------------->
+      <nav class="sidebar" aria-label="Sections">
+        <div class="brand">
           <span class="brand-drop" aria-hidden="true"></span>
           <div>
-            <h1>Please Drink Some Water</h1>
-            <p class="muted">Your pet is already on the desktop. This window is optional.</p>
-          </div>
-        </header>
-
-        <div class="preview-card">
-          <div id="preview" class="preview" aria-label="Preview of your pet"></div>
-          <div class="preview-caption">
-            <strong id="preview-name"></strong>
-            <span id="preview-tagline" class="muted"></span>
-          </div>
-          <div class="mood-chips" role="group" aria-label="Preview a mood">
-            <button type="button" data-mood="calm" class="chip is-active">Calm</button>
-            <button type="button" data-mood="reminding" class="chip">Reminding</button>
-            <button type="button" data-mood="pouting" class="chip">Pouting</button>
-            <button type="button" data-mood="mischievous" class="chip">Mischievous</button>
-            <button type="button" data-mood="hungry" class="chip">Hungry</button>
+            <strong>Please Drink</strong>
+            <span>Some Water</span>
           </div>
         </div>
 
-        <section class="stats" aria-label="Your hydration">
-          <div class="stat">
-            <div class="ring" id="today-ring"><span id="today-count">0</span></div>
+        <div class="tabs" role="tablist" aria-orientation="vertical">
+          <button role="tab" class="tab" data-tab="dashboard" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 13h6V4H4zm0 7h6v-5H4zm10 0h6v-9h-6zm0-16v5h6V4z" />
+            </svg>
+            Dashboard
+          </button>
+          <button role="tab" class="tab" data-tab="pet" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z" />
+            </svg>
+            Pet
+          </button>
+          <button role="tab" class="tab" data-tab="reminders" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4h-2v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"
+              />
+            </svg>
+            Reminders
+          </button>
+          <button role="tab" class="tab" data-tab="behavior" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13 2 3 14h7l-1 8 10-12h-7z" />
+            </svg>
+            Behavior
+          </button>
+          <button role="tab" class="tab" data-tab="general" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+                transform="translate(-1 0)"
+              />
+            </svg>
+            General
+          </button>
+        </div>
+
+        <div class="sidebar-today">
+          <div class="mini-bar"><span id="mini-progress"></span></div>
+          <span id="mini-label">0 of 8 glasses today</span>
+        </div>
+      </nav>
+
+      <main class="content">
+        <!-- Dashboard ------------------------------------------------------->
+        <section class="page" data-page="dashboard" role="tabpanel">
+          <header class="page-header">
             <div>
-              <strong>Today</strong>
-              <span class="muted" id="today-label">0 of 8 glasses</span>
+              <h1 id="greeting">Hello!</h1>
+              <p class="muted" id="status-line">Your pet is keeping an eye on you.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn ghost" id="pause">Pause 1 h</button>
+              <button type="button" class="btn secondary" id="remind">Remind me now</button>
+              <button type="button" class="btn primary" id="drank">I drank water 💧</button>
+            </div>
+          </header>
+
+          <div class="grid">
+            <article class="card hero">
+              <div class="ring" id="today-ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="52" class="ring-track" />
+                  <circle cx="60" cy="60" r="52" class="ring-fill" id="ring-fill" />
+                </svg>
+                <div class="ring-label">
+                  <strong id="today-count">0</strong>
+                  <span id="today-goal">of 8</span>
+                </div>
+              </div>
+              <div class="hero-text">
+                <span class="eyebrow">Today</span>
+                <strong class="big" id="today-ml">0 ml</strong>
+                <span class="muted" id="today-hint">Every glass counts.</span>
+                <div class="pill" id="status-pill">Calm</div>
+              </div>
+            </article>
+
+            <article class="card kpi">
+              <span class="eyebrow">Goal streak</span>
+              <strong class="big" id="streak">0</strong>
+              <span class="muted" id="best-streak">Best: 0 days</span>
+            </article>
+            <article class="card kpi">
+              <span class="eyebrow">Reaction time</span>
+              <strong class="big" id="reaction">–</strong>
+              <span class="muted">median, reminder → drink</span>
+            </article>
+            <article class="card kpi">
+              <span class="eyebrow">Screen time today</span>
+              <strong class="big" id="uptime">0 min</strong>
+              <span class="muted" id="uptime-hint">with your pet around</span>
+            </article>
+            <article class="card kpi">
+              <span class="eyebrow">Cursors swallowed</span>
+              <strong class="big" id="swallows">0</strong>
+              <span class="muted" id="swallows-hint">today</span>
+            </article>
+
+            <article class="card wide">
+              <div class="card-header">
+                <h2>Last 14 days</h2>
+                <span class="muted" id="avg-label">0 glasses a day on average</span>
+              </div>
+              <div class="chart" id="chart" aria-label="Glasses per day"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>When you drink</h2>
+                <span class="muted">last 30 days</span>
+              </div>
+              <div class="hours" id="hours" aria-label="Drinks by hour of the day"></div>
+              <div class="hours-axis">
+                <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Recent activity</h2>
+              </div>
+              <ol class="timeline" id="timeline"></ol>
+            </article>
+
+            <article class="card wide totals">
+              <div><span class="eyebrow">All time</span><strong id="total-l">0 L</strong></div>
+              <div><span class="eyebrow">Glasses</span><strong id="total-glasses">0</strong></div>
+              <div><span class="eyebrow">Reminders</span><strong id="total-reminders">0</strong></div>
+              <div><span class="eyebrow">Answered</span><strong id="answer-rate">–</strong></div>
+              <div><span class="eyebrow">Panic button</span><strong id="total-snoozes">0</strong></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Pet ------------------------------------------------------------>
+        <section class="page" data-page="pet" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>Your pet</h1>
+              <p class="muted">Pick a companion. Changes apply on the desktop right away.</p>
+            </div>
+          </header>
+          <div class="pet-layout">
+            <article class="card preview-card">
+              <div id="preview" class="preview" aria-label="Preview of your pet"></div>
+              <div class="preview-caption">
+                <strong id="preview-name"></strong>
+                <span id="preview-tagline" class="muted"></span>
+              </div>
+              <div class="segmented" role="group" aria-label="Preview a mood">
+                <button type="button" data-mood="calm" class="is-active">Calm</button>
+                <button type="button" data-mood="reminding">Reminding</button>
+                <button type="button" data-mood="pouting">Pouting</button>
+                <button type="button" data-mood="mischievous">Cheeky</button>
+                <button type="button" data-mood="hungry">Hungry</button>
+              </div>
+            </article>
+            <div class="stack">
+              <article class="card">
+                <h2>Character</h2>
+                <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
+              </article>
+              <article class="card">
+                <h2>Appearance</h2>
+                <label class="row">
+                  <span><strong>Size</strong><small>How big the pet is on the desktop</small></span>
+                  <span class="control">
+                    <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
+                    <output id="scale-value"></output>
+                  </span>
+                </label>
+                <label class="row">
+                  <span><strong>Speech bubbles</strong><small>Let the pet talk to you</small></span>
+                  <span class="toggle"><input type="checkbox" name="speechBubbles" /><i></i></span>
+                </label>
+              </article>
             </div>
           </div>
-          <div class="stat">
-            <div class="streak" aria-hidden="true">🔥</div>
+        </section>
+
+        <!-- Reminders ------------------------------------------------------->
+        <section class="page" data-page="reminders" role="tabpanel" hidden>
+          <header class="page-header">
             <div>
-              <strong id="streak-count">0 days</strong>
-              <span class="muted">goal streak</span>
+              <h1>Reminders</h1>
+              <p class="muted">When and how often your pet asks you to drink.</p>
             </div>
-          </div>
-          <div class="week" id="week" aria-label="Glasses in the last 7 days"></div>
+          </header>
+          <article class="card">
+            <label class="row">
+              <span><strong>Remind me every</strong><small>Counted from your last glass</small></span>
+              <select name="reminderMinutes">
+                <option value="15">15 minutes</option>
+                <option value="20">20 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="90">1 hour 30</option>
+                <option value="120">2 hours</option>
+              </select>
+            </label>
+            <label class="row">
+              <span><strong>Patience</strong><small>Time in each mood before the next one</small></span>
+              <select name="escalationMinutes">
+                <option value="1">1 minute</option>
+                <option value="2">2 minutes</option>
+                <option value="3">3 minutes</option>
+                <option value="5">5 minutes</option>
+                <option value="10">10 minutes</option>
+              </select>
+            </label>
+            <label class="row">
+              <span><strong>Daily goal</strong><small>Glasses per day</small></span>
+              <span class="stepper">
+                <button type="button" data-step="-1" aria-label="One glass less">−</button>
+                <input type="number" name="dailyGoal" min="1" max="30" />
+                <button type="button" data-step="1" aria-label="One glass more">+</button>
+              </span>
+            </label>
+            <label class="row">
+              <span><strong>Glass size</strong><small>Used for the litres on the dashboard</small></span>
+              <select name="glassMl">
+                <option value="150">150 ml</option>
+                <option value="200">200 ml</option>
+                <option value="250">250 ml</option>
+                <option value="300">300 ml</option>
+                <option value="350">350 ml</option>
+                <option value="500">500 ml</option>
+              </select>
+            </label>
+          </article>
+          <article class="card">
+            <label class="row">
+              <span><strong>Quiet hours</strong><small>No reminders at night</small></span>
+              <span class="toggle"><input type="checkbox" name="quietHours" /><i></i></span>
+            </label>
+            <div class="row" id="quiet-range">
+              <span><strong>From</strong><small>Reminders resume at the end time</small></span>
+              <span class="control">
+                <input type="time" name="quietStart" />
+                <span class="muted">to</span>
+                <input type="time" name="quietEnd" />
+              </span>
+            </div>
+          </article>
         </section>
-      </aside>
 
-      <form class="panel" id="settings" autocomplete="off">
-        <section>
-          <h2>Pet</h2>
-          <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
-          <label class="field">
-            <span>Size</span>
-            <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
-            <output id="scale-value"></output>
-          </label>
-        </section>
-
-        <section>
-          <h2>Reminders</h2>
-          <label class="field">
-            <span>Remind me every</span>
-            <select name="reminderMinutes">
-              <option value="15">15 minutes</option>
-              <option value="20">20 minutes</option>
-              <option value="30">30 minutes</option>
-              <option value="45">45 minutes</option>
-              <option value="60">1 hour</option>
-              <option value="90">1 hour 30</option>
-              <option value="120">2 hours</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Patience per stage</span>
-            <select name="escalationMinutes">
-              <option value="1">1 minute</option>
-              <option value="2">2 minutes</option>
-              <option value="3">3 minutes</option>
-              <option value="5">5 minutes</option>
-              <option value="10">10 minutes</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Daily goal</span>
-            <input type="number" name="dailyGoal" min="1" max="30" />
-            <span class="muted">glasses</span>
-          </label>
-        </section>
-
-        <section>
-          <h2>How far can it go?</h2>
+        <!-- Behavior -------------------------------------------------------->
+        <section class="page" data-page="behavior" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>Behavior</h1>
+              <p class="muted">How far the pet may go when you ignore it.</p>
+            </div>
+          </header>
           <div class="levels" role="radiogroup" aria-label="Most disruptive mood">
             <label class="level">
               <input type="radio" name="maxMood" value="reminding" />
+              <span class="level-emoji">🥤</span>
               <strong>Polite</strong>
               <span class="muted">Only asks, with a glass in hand.</span>
             </label>
             <label class="level">
               <input type="radio" name="maxMood" value="pouting" />
+              <span class="level-emoji">😗</span>
               <strong>Clingy</strong>
               <span class="muted">Pouts and follows your cursor around.</span>
             </label>
             <label class="level">
               <input type="radio" name="maxMood" value="mischievous" />
+              <span class="level-emoji">😏</span>
               <strong>Cheeky</strong>
               <span class="muted">Shoves your cursor now and then.</span>
             </label>
             <label class="level">
               <input type="radio" name="maxMood" value="hungry" />
+              <span class="level-emoji">🤤</span>
               <strong>Hungry</strong>
               <span class="muted">Swallows your cursor. The 2nd time, it won't let go.</span>
             </label>
           </div>
+          <article class="card">
+            <label class="row">
+              <span>
+                <strong>Game mode</strong>
+                <small>Hide the pet and pause reminders while a game or any app is full screen</small>
+              </span>
+              <span class="toggle"><input type="checkbox" name="hideInFullScreen" /><i></i></span>
+            </label>
+            <div class="row">
+              <span><strong>Safety net</strong><small>Always works, even mid-swallow</small></span>
+              <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>W</kbd></span>
+            </div>
+          </article>
         </section>
 
-        <section>
-          <h2>General</h2>
-          <label class="toggle">
-            <input type="checkbox" name="startWithWindows" />
-            <span class="switch" aria-hidden="true"></span>
-            <span>Start with Windows <span class="muted">(installed app only)</span></span>
-          </label>
-          <label class="toggle">
-            <input type="checkbox" name="speechBubbles" />
-            <span class="switch" aria-hidden="true"></span>
-            <span>Speech bubbles</span>
-          </label>
-          <dl class="shortcuts">
-            <dt><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>D</kbd></dt>
-            <dd>I drank water</dd>
-            <dt><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>W</kbd></dt>
-            <dd>Calm the pet down and free the mouse</dd>
-          </dl>
+        <!-- General --------------------------------------------------------->
+        <section class="page" data-page="general" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>General</h1>
+              <p class="muted">The pet is always running in the background. Closing this window doesn't stop it.</p>
+            </div>
+          </header>
+          <article class="card">
+            <label class="row">
+              <span
+                ><strong>Start with Windows</strong
+                ><small>Starts silently when you log in (installed app only)</small></span
+              >
+              <span class="toggle"><input type="checkbox" name="startWithWindows" /><i></i></span>
+            </label>
+          </article>
+          <article class="card">
+            <h2>Shortcuts</h2>
+            <div class="row">
+              <span><strong>I drank water</strong></span>
+              <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>D</kbd></span>
+            </div>
+            <div class="row">
+              <span><strong>Calm down and free the mouse</strong></span>
+              <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>W</kbd></span>
+            </div>
+            <div class="row">
+              <span><strong>Open this window</strong></span>
+              <span class="muted">Right-click the pet, or click the tray icon</span>
+            </div>
+            <div class="row">
+              <span><strong>Pet your pet</strong></span>
+              <span class="muted">Rub the cursor back and forth over it ♥</span>
+            </div>
+          </article>
+          <article class="card about">
+            <div>
+              <strong>Please Drink Some Water</strong>
+              <span class="muted">Version 0.1.0 · Made by Richard Oliveira · MIT license</span>
+            </div>
+            <button type="button" class="btn danger" id="quit">Quit pet</button>
+          </article>
         </section>
-
-        <footer class="actions">
-          <span id="saved" class="saved" aria-live="polite"></span>
-          <button type="button" id="quit" class="ghost">Quit pet</button>
-          <button type="button" id="remind" class="secondary">Remind me now</button>
-          <button type="button" id="drank" class="primary">I drank water 💧</button>
-        </footer>
-      </form>
-    </main>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

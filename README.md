@@ -56,18 +56,22 @@ stateDiagram-v2
 
 Every stage's timing and the maximum intensity are configurable.
 
-## Planned features
+## Features
 
-- **Living desktop pet** in a transparent, always-on-top, click-through window. Only the character itself is clickable, so it never blocks the rest of your desktop.
-- **Interactions**: poke it, drag it, drop it (from high enough and it gets dizzy), leave it alone long enough and it falls asleep.
-- **Expressive face**: eyes that follow your cursor, brows, cheeks and a mouth for every mood and reaction, plus comic extras like steam, sweat drops and the anger vein.
-- **Escalating reminders** driven by a configurable state machine.
-- **Mouse mischief** using native Windows APIs: shoving the cursor, sucking it in, and a tug-of-war if you fight back.
+![The dashboard](docs/dashboard.jpg)
+
+- **Living desktop pet** in a transparent, always-on-top, click-through window that spans every monitor. Only the character itself is clickable, so it never blocks the rest of your desktop.
+- **Six original characters**: Drip, Mochi, Nimbus, Boba, Ribbit and Lumi, switchable live.
+- **Interactions**: poke it, pet it (rub the cursor over it for hearts), drag it, drop it (from high enough and it gets dizzy), leave it alone and it falls asleep.
+- **Expressive face**: eyes that follow your cursor, brows, cheeks and a mouth for every mood, plus sweat drops, drool and sparkles.
+- **Escalating reminders** driven by a tested state machine. The glass only appears when it's time to drink.
+- **Kirby-style mouse mischief** using native Windows APIs: shoving the cursor, then inhaling and swallowing it.
+- **Game mode (on by default)**: the pet hides and reminders pause while a game or any app is full screen, borderless windows included.
+- **Quiet hours** and **pause for 1 hour**.
+- **Dashboard**: today's progress ring, litres, goal streak and best streak, median reaction time to a reminder, screen time, cursors swallowed, a 14-day chart with the goal line, a drink-by-hour heatmap, recent activity and all-time totals.
+- **Settings app** with tabs for the pet (live animated preview), reminders, behaviour and general options. Everything saves instantly.
 - **One-click confirmation**: click the glass, use a global hotkey or the tray menu.
-- **Starts with Windows** and lives in the system tray.
-- **Hydration stats**: daily goal, glasses per day, streaks.
-- **Character packs**: each character is a folder with sprite sheets and a JSON manifest, so new characters can be added without touching code.
-- **Smart quiet mode**: pauses automatically during full-screen apps, games and presentations.
+- **Starts with Windows** silently and lives in the system tray.
 
 ## Designed to annoy, not to harm
 

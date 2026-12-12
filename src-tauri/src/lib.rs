@@ -9,6 +9,7 @@
 //! * [`escalation`] and [`hydration`]: reminder timer and mood state machine.
 //! * [`mischief`]: what the pet does to the mouse when ignored.
 //! * [`settings`] and [`settings_window`]: persisted preferences and stats.
+//! * [`presence`]: game mode (hide in full screen) and uptime.
 //! * [`shortcuts`] and [`tray`]: global hotkeys and tray menu.
 //!
 //! The pet is always active: launching the app again (or starting it by
@@ -20,6 +21,7 @@ mod hit_test;
 mod hydration;
 mod mischief;
 mod overlay;
+mod presence;
 mod settings;
 mod settings_window;
 mod shortcuts;
@@ -51,9 +53,11 @@ pub fn run() {
             hydration::confirm_drink,
             hydration::current_mood,
             hydration::remind_me_now,
+            hydration::pause_reminders,
+            hydration::reminder_status,
             settings::get_settings,
             settings::save_settings,
-            settings::get_drinks,
+            settings::get_history,
             settings_window::open_settings,
             settings_window::quit_app,
         ])
@@ -75,6 +79,7 @@ pub fn run() {
             hit_test::spawn(window.clone());
             hydration::spawn(app.handle().clone());
             mischief::spawn(window.clone());
+            presence::spawn(window.clone());
             overlay::watch_monitors(window);
 
             // Started by hand (not by Windows at login): show the settings,

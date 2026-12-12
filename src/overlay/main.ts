@@ -4,7 +4,7 @@ import {
   confirmDrink,
   currentMood,
   cursorPosition,
-  getDrinks,
+  getHistory,
   getSettings,
   onHydrationConfirmed,
   onMischief,
@@ -95,7 +95,7 @@ async function main(): Promise<void> {
 
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {
-    const today = drinksToday(await getDrinks().catch(() => []));
+    const today = drinksToday((await getHistory().catch(() => null))?.drinks ?? []);
     pet.celebrate(today, settings.dailyGoal);
   });
   await onSnoozed(() => pet.sulk());

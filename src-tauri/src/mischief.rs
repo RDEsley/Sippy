@@ -21,6 +21,7 @@ use crate::escalation::Mood;
 use crate::focus;
 use crate::hit_test;
 use crate::hydration::Hydration;
+use crate::settings::{Event, STATS_CHANGED, Store};
 
 /// Event the UI listens to, carrying a [`Mischief`] payload.
 pub const MISCHIEF: &str = "mischief";
@@ -194,6 +195,8 @@ impl MischiefLoop {
 
         if distance(cursor, mouth) <= SWALLOW_DISTANCE {
             self.swallows += 1;
+            self.window.state::<Store>().record(Event::Swallow);
+            let _ = self.window.emit(STATS_CHANGED, ());
             let heavy = self.swallows >= HEAVY_FROM_SWALLOW;
             let _ = self.window.set_cursor_position(mouth);
             self.announce(Mischief::Swallow {

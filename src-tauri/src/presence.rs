@@ -1,0 +1,41 @@
+//! Game mode and uptime: hides the pet while a full-screen game or app is
+//! in front (if the user wants that, which is the default), and samples
+//! how long the computer has been in use for the dashboard.
+
+use std::thread;
+use std::time::{Duration, Instant};
+
+use tauri::{Manager, WebviewWindow};
+
+use crate::focus;
+use crate::settings::Store;
+
+const CHECK_INTERVAL: Duration = Duration::from_millis(750);
+const ACTIVITY_INTERVAL: Duration = Duration::from_secs(60);
+
+pub fn spawn(window: WebviewWindow) {
+    thread::spawn(move || {
+        let store = window.state::<Store>();
+        store.record_activity();
+        let mut last_activity = Instant::now();
+        let mut visible = true;
+
+        loop {
+            thread::sleep(CHECK_INTERVAL);
+
+            let hide = store.settings().hide_in_full_screen && focus::user_is_busy();
+            if hide == visible {
+                let result = if hide { window.hide() } else { window.show() };
+                if result.is_err() {
+                    break; // The window is gone: the app is shutting down.
+                }
+                visible = !hide;
+            }
+
+            if last_activity.elapsed() >= ACTIVITY_INTERVAL {
+                last_activity = Instant::now();
+                store.record_activity();
+            }
+        }
+    });
+}
