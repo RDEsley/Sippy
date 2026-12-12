@@ -105,3 +105,32 @@ fn signature(window: &WebviewWindow) -> Vec<(i32, i32, u32, u32, u64)> {
         })
         .collect()
 }
+
+/// Keeps the overlay from ever becoming the foreground window, even when the
+/// pet is clicked or dragged. Windows treats a foreground window that covers
+/// a whole monitor as a full-screen app and turns on Do Not Disturb, so an
+/// activatable overlay would switch Focus Assist on and off by itself.
+#[cfg(windows)]
+pub fn never_activate(window: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    };
+
+    let Ok(handle) = window.hwnd() else {
+        return;
+    };
+    let hwnd = HWND(handle.0 as _);
+    // Safety: the handle belongs to a live window owned by this process.
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        SetWindowLongPtrW(
+            hwnd,
+            GWL_EXSTYLE,
+            style | (WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+pub fn never_activate(_window: &WebviewWindow) {}

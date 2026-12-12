@@ -79,6 +79,7 @@ pub fn run() {
                 .get_webview_window(overlay::MAIN_WINDOW)
                 .expect("main window is declared in tauri.conf.json");
             overlay::fit_to_desktop(&window)?;
+            overlay::never_activate(&window);
             tray::create(app.handle())?;
             shortcuts::register(app.handle())?;
 
