@@ -22,6 +22,7 @@ import {
 import { CHARACTERS, characterById } from "../pet/characters";
 import { renderDashboard } from "./dashboard";
 import { Preview } from "./Preview";
+import { setUpUpdates } from "./updates";
 
 const SAVE_DELAY_MS = 250;
 const REFRESH_MS = 30_000;
@@ -214,6 +215,7 @@ async function main(): Promise<void> {
 
   render();
   await refresh();
+  await setUpUpdates(toast);
 }
 
 main().catch((error) => console.error("Failed to open the app window:", error));

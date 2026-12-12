@@ -12,6 +12,7 @@ import {
   onScreensChanged,
   onSettingsChanged,
   onSnoozed,
+  onUpdateAvailable,
   openSettings,
   screenLayout,
   updatePetBounds,
@@ -99,6 +100,7 @@ async function main(): Promise<void> {
     pet.celebrate(today, settings.dailyGoal);
   });
   await onSnoozed(() => pet.sulk());
+  await onUpdateAvailable((update) => pet.announce(`New version ${update.version}! ✨\nRight-click me to update.`));
   await onMischief((mischief) => pet.onMischief(mischief));
   pet.setMood(await currentMood());
 

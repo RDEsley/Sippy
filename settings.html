@@ -64,6 +64,10 @@
       </nav>
 
       <main class="content">
+        <div class="banner" id="update-banner" hidden>
+          <span>✨ <strong id="banner-version"></strong> is available.</span>
+          <button type="button" class="btn primary" id="banner-install">Update and restart</button>
+        </div>
         <!-- Dashboard ------------------------------------------------------->
         <section class="page" data-page="dashboard" role="tabpanel">
           <header class="page-header">
@@ -351,6 +355,16 @@
             <div class="row">
               <span><strong>Pet your pet</strong></span>
               <span class="muted">Rub the cursor back and forth over it ♥</span>
+            </div>
+          </article>
+          <article class="card update" id="update-card">
+            <div>
+              <strong>Updates</strong>
+              <span class="muted" id="update-text">You're on the latest version.</span>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn ghost" id="update-check">Check now</button>
+              <button type="button" class="btn primary" id="update-install" hidden>Update and restart</button>
             </div>
           </article>
           <article class="card about">

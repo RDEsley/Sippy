@@ -10,6 +10,7 @@
 //! * [`mischief`]: what the pet does to the mouse when ignored.
 //! * [`settings`] and [`settings_window`]: persisted preferences and stats.
 //! * [`presence`]: game mode (hide in full screen) and uptime.
+//! * [`updates`]: background check for new signed releases.
 //! * [`shortcuts`] and [`tray`]: global hotkeys and tray menu.
 //!
 //! The pet is always active: launching the app again (or starting it by
@@ -26,6 +27,7 @@ mod settings;
 mod settings_window;
 mod shortcuts;
 mod tray;
+mod updates;
 
 use tauri::Manager;
 
@@ -45,7 +47,10 @@ pub fn run() {
                 .arg(AUTOSTART_ARG)
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(hit_test::PetBounds::default())
+        .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             hit_test::update_pet_bounds,
             hit_test::cursor_position,
@@ -60,6 +65,7 @@ pub fn run() {
             settings::get_history,
             settings_window::open_settings,
             settings_window::quit_app,
+            updates::available_update,
         ])
         .setup(|app| {
             let store = settings::Store::load(app.handle());
@@ -81,6 +87,7 @@ pub fn run() {
             mischief::spawn(window.clone());
             presence::spawn(window.clone());
             overlay::watch_monitors(window);
+            updates::spawn(app.handle().clone());
 
             // Started by hand (not by Windows at login): show the settings,
             // always on the very first run.

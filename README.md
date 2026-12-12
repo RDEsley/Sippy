@@ -72,6 +72,7 @@ Every stage's timing and the maximum intensity are configurable.
 - **Settings app** with tabs for the pet (live animated preview), reminders, behaviour and general options. Everything saves instantly.
 - **One-click confirmation**: click the glass, use a global hotkey or the tray menu.
 - **Starts with Windows** silently and lives in the system tray.
+- **Signed auto-updates**: the app checks GitHub Releases in the background, the pet tells you when a new version is out, and one click updates and restarts it.
 
 ## Designed to annoy, not to harm
 

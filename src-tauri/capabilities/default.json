@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Capabilities of the pet overlay and the settings window",
   "windows": ["main", "settings"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "updater:default", "process:allow-restart"]
 }

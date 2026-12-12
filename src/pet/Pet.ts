@@ -261,6 +261,14 @@ export class Pet {
     }
   }
 
+  /** Says something important, with a happy hop. */
+  announce(text: string): void {
+    this.wake();
+    this.hopMs = HOP_MS;
+    this.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 2000);
+    this.say(text, 6000);
+  }
+
   /** Reaction to the panic hotkey. */
   sulk(): void {
     this.digest();

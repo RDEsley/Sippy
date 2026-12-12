@@ -157,6 +157,20 @@ export function onStatsChanged(handler: () => void): Promise<UnlistenFn> {
   return listen("stats:changed", handler);
 }
 
+export interface Update {
+  version: string;
+  notes: string | null;
+}
+
+/** A newer release found by the background check, if any. */
+export function availableUpdate(): Promise<Update | null> {
+  return invoke("available_update");
+}
+
+export function onUpdateAvailable(handler: (update: Update) => void): Promise<UnlistenFn> {
+  return listen<Update>("update:available", (event) => handler(event.payload));
+}
+
 export function openSettings(): Promise<void> {
   return invoke("open_settings");
 }
