@@ -32,10 +32,6 @@ impl Rect {
             && point.y >= self.y
             && point.y <= self.y + self.height
     }
-
-    fn center(&self) -> LogicalPosition<f64> {
-        LogicalPosition::new(self.x + self.width / 2.0, self.y + self.height / 2.0)
-    }
 }
 
 /// Where the pet is, as last reported by the UI.
@@ -43,15 +39,19 @@ impl Rect {
 pub struct PetBounds {
     /// The area that should receive mouse input (`None`: none of it).
     hitbox: Mutex<Option<Rect>>,
-    /// The pet's body, used as the anchor when it grabs the mouse.
-    body: Mutex<Option<Rect>>,
+    /// The pet's mouth: where the cursor ends up when the pet sucks it in.
+    mouth: Mutex<Option<LogicalPosition<f64>>>,
 }
 
 /// Called by the UI whenever the pet moves.
 #[tauri::command]
-pub fn update_pet_bounds(state: State<'_, PetBounds>, hitbox: Option<Rect>, body: Option<Rect>) {
+pub fn update_pet_bounds(
+    state: State<'_, PetBounds>,
+    hitbox: Option<Rect>,
+    mouth: Option<LogicalPosition<f64>>,
+) {
     *state.hitbox.lock().unwrap() = hitbox;
-    *state.body.lock().unwrap() = body;
+    *state.mouth.lock().unwrap() = mouth;
 }
 
 /// The cursor position relative to the overlay, in CSS pixels.
@@ -60,14 +60,9 @@ pub fn cursor_position(window: WebviewWindow) -> Result<LogicalPosition<f64>, St
     local_cursor(&window).map_err(|error| error.to_string())
 }
 
-/// Center of the pet's body, relative to the overlay, in CSS pixels.
-pub fn pet_center(window: &WebviewWindow) -> Option<LogicalPosition<f64>> {
-    window
-        .state::<PetBounds>()
-        .body
-        .lock()
-        .unwrap()
-        .map(|body| body.center())
+/// The pet's mouth, relative to the overlay, in CSS pixels.
+pub fn pet_mouth(window: &WebviewWindow) -> Option<LogicalPosition<f64>> {
+    *window.state::<PetBounds>().mouth.lock().unwrap()
 }
 
 /// Converts the cursor from physical screen pixels to CSS pixels
