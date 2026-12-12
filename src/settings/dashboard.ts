@@ -47,8 +47,6 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   text("today-goal", `of ${goal}`);
   text("today-ml", formatVolume(today * settings.glassMl));
   text("today-hint", today >= goal ? "Goal reached, amazing! 🏆" : `${goal - today} more to reach your goal`);
-  ($("mini-progress") as HTMLElement).style.width = `${progress * 100}%`;
-  text("mini-label", `${today} of ${goal} glasses today`);
 
   // KPIs.
   const streak = goalStreak(history.drinks, goal);

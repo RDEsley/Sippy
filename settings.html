@@ -26,6 +26,14 @@
             </svg>
             Dashboard
           </button>
+          <button role="tab" class="tab" data-tab="trophies" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M17 4V2H7v2H2v4a5 5 0 0 0 5 5h.3A6 6 0 0 0 11 15.9V19H8v3h8v-3h-3v-3.1a6 6 0 0 0 3.7-2.9h.3a5 5 0 0 0 5-5V4zM4 8V6h3v5a3 3 0 0 1-3-3zm16 0a3 3 0 0 1-3 3V6h3z"
+              />
+            </svg>
+            Trophies
+          </button>
           <button role="tab" class="tab" data-tab="pet" aria-selected="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z" />
@@ -57,9 +65,19 @@
           </button>
         </div>
 
-        <div class="sidebar-today">
-          <div class="mini-bar"><span id="mini-progress"></span></div>
-          <span id="mini-label">0 of 8 glasses today</span>
+        <div class="player">
+          <div class="player-top">
+            <div class="level-badge" id="level-badge">1</div>
+            <div>
+              <span class="player-label">Level</span>
+              <strong id="level-title">Dry Sponge</strong>
+            </div>
+          </div>
+          <div class="xp-bar"><span id="xp-progress"></span></div>
+          <div class="player-meta">
+            <span id="xp-label">0 / 60 XP</span>
+            <span id="mini-label">💧 0/8</span>
+          </div>
         </div>
       </nav>
 
@@ -123,6 +141,14 @@
               <span class="muted" id="swallows-hint">today</span>
             </article>
 
+            <article class="card wide quests-card">
+              <div class="card-header">
+                <h2>⚔️ Daily quests</h2>
+                <span class="muted" id="quests-label">Resets at midnight</span>
+              </div>
+              <ol class="quests" id="quests"></ol>
+            </article>
+
             <article class="card wide">
               <div class="card-header">
                 <h2>Last 14 days</h2>
@@ -157,6 +183,17 @@
               <div><span class="eyebrow">Panic button</span><strong id="total-snoozes">0</strong></div>
             </article>
           </div>
+        </section>
+
+        <!-- Trophies ------------------------------------------------------->
+        <section class="page" data-page="trophies" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>Trophies</h1>
+              <p class="muted" id="trophies-label">0 of 0 unlocked</p>
+            </div>
+          </header>
+          <div class="trophies" id="trophies"></div>
         </section>
 
         <!-- Pet ------------------------------------------------------------>

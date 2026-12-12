@@ -21,6 +21,7 @@ import {
 } from "../shared/bridge";
 import { CHARACTERS, characterById } from "../pet/characters";
 import { renderDashboard } from "./dashboard";
+import { renderGame } from "./game";
 import { Preview } from "./Preview";
 import { setUpUpdates } from "./updates";
 
@@ -72,6 +73,7 @@ async function main(): Promise<void> {
     try {
       const [history, status] = await Promise.all([getHistory(), reminderStatus()]);
       renderDashboard(history, settings, status);
+      renderGame(history, settings.dailyGoal, toast);
     } catch (error) {
       console.error("Could not refresh the dashboard:", error);
     }
