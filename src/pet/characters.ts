@@ -462,9 +462,9 @@ const penguin: Character = {
   height: 92,
   mouth: { x: 0, y: -44 },
   belly: { x: 10, y: -24 },
-  face: { eyesY: -62, eyeSpacing: 11, mouthY: -44, cheekX: 18, cheekY: -50, skin: 0xf7fbff },
-  color: 0x2f3e5c,
-  head: { x: 0, y: -88 },
+  face: { eyesY: -63, eyeSpacing: 12, mouthY: -43, cheekX: 19, cheekY: -48, skin: 0xf7fbff },
+  color: 0x3a4d78,
+  head: { x: 0, y: -90 },
   hatScale: 0.85,
   neck: { x: 0, y: -36 },
   traits: traits(),
@@ -476,34 +476,70 @@ const penguin: Character = {
   },
   drawBody() {
     const dark = this.color;
-    const line = 0x141c2e;
+    const line = 0x1d2740;
+    const orange = 0xffa94d;
+    const orangeLine = 0xc9701c;
     const g = new Graphics()
-      // Flippers.
-      .poly([-28, -62, -46, -26, -30, -30])
-      .poly([28, -62, 46, -26, 30, -30])
+      // Round little flippers, tucked against the body.
+      .moveTo(-30, -60)
+      .quadraticCurveTo(-52, -44, -44, -22)
+      .quadraticCurveTo(-36, -22, -30, -34)
+      .closePath()
+      .moveTo(30, -60)
+      .quadraticCurveTo(52, -44, 44, -22)
+      .quadraticCurveTo(36, -22, 30, -34)
+      .closePath()
       .fill(dark)
       .stroke({ width: 2.5, color: line, join: "round" })
-      // Feet.
-      .ellipse(-12, -2, 11, 4.5)
-      .ellipse(12, -2, 11, 4.5)
-      .fill(0xffa94d)
-      .stroke({ width: 2, color: 0xc46a12 })
-      // Body.
-      .ellipse(0, -46, 32, 45)
+      // Chubby orange feet with three toes.
+      .moveTo(-24, -1)
+      .quadraticCurveTo(-24, -9, -14, -9)
+      .quadraticCurveTo(-4, -9, -4, -1)
+      .quadraticCurveTo(-9, 2, -14, -1)
+      .quadraticCurveTo(-19, 2, -24, -1)
+      .closePath()
+      .moveTo(24, -1)
+      .quadraticCurveTo(24, -9, 14, -9)
+      .quadraticCurveTo(4, -9, 4, -1)
+      .quadraticCurveTo(9, 2, 14, -1)
+      .quadraticCurveTo(19, 2, 24, -1)
+      .closePath()
+      .fill(orange)
+      .stroke({ width: 2, color: orangeLine, join: "round" })
+      // An egg-shaped body.
+      .moveTo(0, -90)
+      .bezierCurveTo(26, -90, 38, -58, 38, -36)
+      .bezierCurveTo(38, -14, 22, -4, 0, -4)
+      .bezierCurveTo(-22, -4, -38, -14, -38, -36)
+      .bezierCurveTo(-38, -58, -26, -90, 0, -90)
+      .closePath()
       .fill(dark)
       .stroke(outline(line))
-      // White face and belly.
-      .moveTo(0, -82)
-      .bezierCurveTo(-30, -82, -28, -48, -22, -30)
-      .bezierCurveTo(-18, -6, 18, -6, 22, -30)
-      .bezierCurveTo(28, -48, 30, -82, 0, -82)
+      // A heart-shaped white face that flows into the belly.
+      .moveTo(0, -72)
+      .bezierCurveTo(-6, -82, -28, -82, -28, -62)
+      .bezierCurveTo(-28, -50, -30, -32, -24, -20)
+      .bezierCurveTo(-18, -8, 18, -8, 24, -20)
+      .bezierCurveTo(30, -32, 28, -50, 28, -62)
+      .bezierCurveTo(28, -82, 6, -82, 0, -72)
       .closePath()
       .fill(0xf7fbff)
-      // Beak.
-      .poly([-6, -54, 6, -54, 0, -48])
-      .fill(0xffa94d)
-      .stroke({ width: 1.5, color: 0xc46a12, join: "round" });
-    return wrap(shine(g, -18, -70, 0.5));
+      // A little tuft on top.
+      .moveTo(-3, -89)
+      .quadraticCurveTo(-4, -99, 4, -100)
+      .moveTo(2, -89)
+      .quadraticCurveTo(4, -96, 10, -95)
+      .stroke({ width: 2.5, color: line, cap: "round" })
+      // A small rounded beak.
+      .moveTo(-6, -53)
+      .quadraticCurveTo(0, -57, 6, -53)
+      .quadraticCurveTo(0, -46, -6, -53)
+      .closePath()
+      .fill(orange)
+      .stroke({ width: 1.5, color: orangeLine, join: "round" })
+      .ellipse(-1.5, -53.5, 1.8, 0.9)
+      .fill({ color: 0xffffff, alpha: 0.7 });
+    return wrap(shine(g, -22, -70, 0.45));
   },
 };
 
