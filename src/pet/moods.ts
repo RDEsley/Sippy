@@ -32,7 +32,7 @@ export const MOOD_STYLES: Record<Mood, MoodStyle> = {
     lines: [],
   },
   reminding: {
-    expression: { eyes: "wide", mouth: "grin", brows: "none" },
+    expression: { eyes: "wide", mouth: "smile", brows: "raised", blush: true },
     walkSpeed: 0.06,
     followsCursor: false,
     tapsFoot: false,

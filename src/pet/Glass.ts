@@ -1,4 +1,4 @@
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, Rectangle } from "pixi.js";
 
 import { clamp } from "../shared/math";
 import { PALETTE } from "./palette";
@@ -29,6 +29,8 @@ export class Glass extends Container {
   constructor() {
     super();
     this.addChild(this.shape);
+    // The whole glass is clickable, not just its painted outline and water.
+    this.hitArea = new Rectangle(-TOP_HALF_WIDTH - 8, TOP - 10, (TOP_HALF_WIDTH + 8) * 2, BOTTOM - TOP + 16);
     this.redraw();
   }
 

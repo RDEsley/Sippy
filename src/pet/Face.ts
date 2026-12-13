@@ -379,7 +379,7 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
         .quadraticCurveTo(0, 9, 8, -3)
         .closePath()
         .fill(PALETTE.ink)
-        .ellipse(0, 3.5, 3.5, 2)
+        .ellipse(0, 4.4, 2.8, 1.3)
         .fill(PALETTE.tongue);
       break;
     case "flat":
