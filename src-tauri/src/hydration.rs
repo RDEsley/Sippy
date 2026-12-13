@@ -8,8 +8,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::escalation::{Escalation, Mood, Schedule};
-use crate::focus;
 use crate::settings::{Event, STATS_CHANGED, Store};
+use crate::{focus, tray};
 
 /// Sent with the new [`Mood`] whenever it changes.
 pub const MOOD_CHANGED: &str = "mood:changed";
@@ -22,10 +22,18 @@ pub const STATUS_CHANGED: &str = "status:changed";
 
 const TICK: Duration = Duration::from_secs(1);
 
+/// How long reminders are paused for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pause {
+    /// Until this time, in ms since the Unix epoch.
+    Until(u64),
+    /// Until the user resumes them, even across restarts.
+    Indefinite,
+}
+
 pub struct Hydration {
     escalation: Mutex<Escalation>,
-    /// Reminders are paused until this time (ms since the Unix epoch).
-    paused_until: Mutex<Option<u64>>,
+    pause: Mutex<Option<Pause>>,
 }
 
 /// What the dashboard shows about the reminder right now.
@@ -33,16 +41,18 @@ pub struct Hydration {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub mood: Mood,
+    pub paused: bool,
+    /// When a timed pause ends; `None` for a pause until resumed.
     pub paused_until: Option<u64>,
     /// Why reminders are on hold, if they are.
     pub holding: Option<&'static str>,
 }
 
 impl Hydration {
-    pub fn new(schedule: Schedule) -> Self {
+    pub fn new(schedule: Schedule, paused: bool) -> Self {
         Self {
             escalation: Mutex::new(Escalation::new(schedule, Instant::now())),
-            paused_until: Mutex::new(None),
+            pause: Mutex::new(paused.then_some(Pause::Indefinite)),
         }
     }
 
@@ -50,18 +60,19 @@ impl Hydration {
         self.escalation.lock().unwrap().mood()
     }
 
-    fn paused_until(&self) -> Option<u64> {
-        let mut paused = self.paused_until.lock().unwrap();
-        if paused.is_some_and(|until| until <= now_ms()) {
-            *paused = None;
+    /// The current pause, dropping a timed one that ran out.
+    pub fn pause(&self) -> Option<Pause> {
+        let mut pause = self.pause.lock().unwrap();
+        if matches!(*pause, Some(Pause::Until(until)) if until <= now_ms()) {
+            *pause = None;
         }
-        *paused
+        *pause
     }
 }
 
 /// Why reminders should wait right now, if they should.
 fn hold_reason(app: &AppHandle) -> Option<&'static str> {
-    if app.state::<Hydration>().paused_until().is_some() {
+    if app.state::<Hydration>().pause().is_some() {
         return Some("paused");
     }
     let settings = app.state::<Store>().settings();
@@ -91,6 +102,7 @@ pub fn spawn(app: AppHandle) {
             let paused = hold == Some("paused");
             if was_paused && !paused {
                 let _ = app.emit(STATUS_CHANGED, status(&app));
+                tray::sync_pause(&app, false);
             }
             was_paused = paused;
 
@@ -132,17 +144,33 @@ pub fn snooze(app: &AppHandle) {
     }
 }
 
-/// Stops reminders for a while (0 minutes resumes them).
-pub fn pause(app: &AppHandle, minutes: u32) {
-    let until = (minutes > 0).then(|| now_ms() + u64::from(minutes) * 60_000);
-    *app.state::<Hydration>().paused_until.lock().unwrap() = until;
+/// Pauses reminders: for `Some(minutes)`, or until resumed for `None`.
+/// `Some(0)` resumes them. A pause until resumed survives restarts.
+pub fn pause(app: &AppHandle, minutes: Option<u32>) {
+    let pause = match minutes {
+        Some(0) => None,
+        Some(minutes) => Some(Pause::Until(now_ms() + u64::from(minutes) * 60_000)),
+        None => Some(Pause::Indefinite),
+    };
+    *app.state::<Hydration>().pause.lock().unwrap() = pause;
+    app.state::<Store>()
+        .set_paused(pause == Some(Pause::Indefinite));
     reset(app);
     let _ = app.emit(STATUS_CHANGED, status(app));
+    tray::sync_pause(app, pause.is_some());
+}
+
+/// Pauses until resumed, or resumes if already paused (tray menu).
+pub fn toggle_pause(app: &AppHandle) {
+    let paused = app.state::<Hydration>().pause().is_some();
+    pause(app, if paused { Some(0) } else { None });
 }
 
 /// Starts a reminder right away (tray menu, handy for demos).
 pub fn remind_now(app: &AppHandle) {
-    *app.state::<Hydration>().paused_until.lock().unwrap() = None;
+    if app.state::<Hydration>().pause().is_some() {
+        pause(app, Some(0));
+    }
     let mood = app
         .state::<Hydration>()
         .escalation
@@ -180,9 +208,14 @@ fn reset(app: &AppHandle) {
 
 fn status(app: &AppHandle) -> Status {
     let hydration = app.state::<Hydration>();
+    let pause = hydration.pause();
     Status {
         mood: hydration.mood(),
-        paused_until: hydration.paused_until(),
+        paused: pause.is_some(),
+        paused_until: match pause {
+            Some(Pause::Until(until)) => Some(until),
+            _ => None,
+        },
         holding: hold_reason(app),
     }
 }
@@ -209,7 +242,7 @@ pub fn remind_me_now(app: AppHandle) {
 }
 
 #[tauri::command]
-pub fn pause_reminders(app: AppHandle, minutes: u32) {
+pub fn pause_reminders(app: AppHandle, minutes: Option<u32>) {
     pause(&app, minutes);
 }
 

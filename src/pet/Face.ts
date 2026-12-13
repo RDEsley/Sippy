@@ -3,9 +3,39 @@ import { Container, Graphics } from "pixi.js";
 import { randomBetween } from "../shared/math";
 import { PALETTE } from "./palette";
 
-export type Eyes = "normal" | "half" | "wide" | "sparkle" | "squeeze" | "happy" | "closed" | "dizzy";
-export type Mouth = "smile" | "grin" | "flat" | "pout" | "shout" | "smirk" | "drool" | "inhale" | "full";
-export type Brows = "none" | "worried" | "sly";
+export type Eyes =
+  | "normal"
+  | "half"
+  | "wide"
+  | "sparkle"
+  | "squeeze"
+  | "happy"
+  | "closed"
+  | "dizzy"
+  | "star"
+  | "heart"
+  | "teary"
+  | "tiny"
+  | "wink"
+  | "confused";
+export type Mouth =
+  | "smile"
+  | "grin"
+  | "flat"
+  | "pout"
+  | "shout"
+  | "smirk"
+  | "drool"
+  | "inhale"
+  | "full"
+  | "o"
+  | "wavy"
+  | "blep"
+  | "cat"
+  | "frown"
+  | "laugh"
+  | "scream";
+export type Brows = "none" | "worried" | "sly" | "raised" | "confused" | "focused";
 
 /** Everything the face can show at once. */
 export interface Expression {
@@ -16,6 +46,10 @@ export interface Expression {
   puffed?: boolean;
   /** A nervous drop of sweat sliding down the side. */
   sweat?: boolean;
+  /** Tears rolling down from both eyes. */
+  tears?: boolean;
+  /** Extra-rosy cheeks: shy, flattered or in love. */
+  blush?: boolean;
 }
 
 /** Where a character's features sit, relative to its feet at (0, 0). */
@@ -33,7 +67,7 @@ const BLINK_MS = 140;
 const LOOK_RANGE = { x: 3, y: 2 };
 
 /** Eye styles that open and close, and so can blink. */
-const BLINKING: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle"]);
+const BLINKING: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "tiny", "confused"]);
 
 const ink = (width: number) => ({ width, color: PALETTE.ink, cap: "round", join: "round" }) as const;
 
@@ -50,6 +84,7 @@ export class Face extends Container {
   private readonly mouth = new Graphics();
   private readonly cheeks = new Graphics();
   private readonly sweat = new Graphics();
+  private readonly tears = [new Graphics(), new Graphics()];
 
   private current: Expression | null = null;
   private nextBlinkMs = randomBetween(2000, 5000);
@@ -66,7 +101,8 @@ export class Face extends Container {
     this.mouth.position.set(0, layout.mouthY);
 
     drawSweat(this.sweat);
-    this.addChild(this.cheeks, this.eyes, this.brows, this.mouth, this.sweat);
+    for (const tear of this.tears) drawTear(tear);
+    this.addChild(this.cheeks, this.eyes, this.brows, this.mouth, this.sweat, ...this.tears);
   }
 
   show(expression: Expression): void {
@@ -80,10 +116,14 @@ export class Face extends Container {
     }
     if (previous?.brows !== expression.brows) this.drawBrows(expression.brows);
     if (previous?.mouth !== expression.mouth) drawMouth(this.mouth, expression.mouth);
-    if (!previous || !!previous.puffed !== !!expression.puffed) this.drawCheeks(expression.puffed ?? false);
+    if (!previous || !!previous.puffed !== !!expression.puffed || !!previous.blush !== !!expression.blush) {
+      this.drawCheeks(expression.puffed ?? false, expression.blush ?? false);
+    }
 
     if (expression.sweat && !previous?.sweat) this.resetSweat();
     this.sweat.visible = expression.sweat ?? false;
+    if (expression.tears && !previous?.tears) this.tears.forEach((tear, i) => this.resetTear(tear, i, 0));
+    for (const tear of this.tears) tear.visible = expression.tears ?? false;
   }
 
   /** Points the eyes towards a direction; each axis is in [-1, 1]. */
@@ -105,10 +145,23 @@ export class Face extends Container {
       if (this.sweat.y > bottom) this.resetSweat(); // Another drop.
       this.sweat.alpha = Math.min(1, (bottom - this.sweat.y) / 10);
     }
+
+    this.tears.forEach((tear, i) => {
+      if (!tear.visible) return;
+      const bottom = this.layout.mouthY + 10;
+      tear.y += deltaMs * 0.03;
+      if (tear.y > bottom) this.resetTear(tear, i, randomBetween(0, 6));
+      tear.alpha = Math.min(1, (bottom - tear.y) / 8);
+    });
   }
 
   private resetSweat(): void {
     this.sweat.position.set(-this.layout.eyeSpacing - 18, this.layout.eyesY - 16);
+  }
+
+  private resetTear(tear: Graphics, index: number, delay: number): void {
+    const side = index === 0 ? -1 : 1;
+    tear.position.set(side * (this.layout.eyeSpacing + 4), this.layout.eyesY + 4 - delay);
   }
 
   private updateBlink(deltaMs: number): void {
@@ -149,15 +202,50 @@ export class Face extends Container {
           .lineTo(s + 6, y)
           .stroke(ink(2.5));
         break;
+      case "raised":
+        // Curious: both brows high up.
+        g.moveTo(-s - 6, y - 4)
+          .quadraticCurveTo(-s, y - 9, -s + 6, y - 5)
+          .moveTo(s - 6, y - 5)
+          .quadraticCurveTo(s, y - 9, s + 6, y - 4)
+          .stroke(ink(2.5));
+        break;
+      case "confused":
+        // One up, one down: "huh?"
+        g.moveTo(-s - 6, y - 6)
+          .lineTo(-s + 6, y - 2)
+          .moveTo(s - 6, y - 7)
+          .quadraticCurveTo(s, y - 11, s + 6, y - 7)
+          .stroke(ink(2.5));
+        break;
+      case "focused":
+        // Slanted towards the middle: concentrating on a spell.
+        g.moveTo(-s - 6, y - 4)
+          .lineTo(-s + 5, y + 1)
+          .moveTo(s + 6, y - 4)
+          .lineTo(s - 5, y + 1)
+          .stroke(ink(2.5));
+        break;
       case "none":
         break;
     }
   }
 
-  private drawCheeks(puffed: boolean): void {
+  private drawCheeks(puffed: boolean, blush: boolean): void {
     const { cheekX, cheekY } = this.layout;
     const g = this.cheeks.clear();
-    if (puffed) {
+    if (blush && !puffed) {
+      g.ellipse(-cheekX, cheekY, 8, 4.5).ellipse(cheekX, cheekY, 8, 4.5).fill({ color: PALETTE.blush, alpha: 0.9 });
+      for (const x of [-cheekX, cheekX]) {
+        g.moveTo(x - 4, cheekY + 1)
+          .lineTo(x - 2, cheekY - 2)
+          .moveTo(x, cheekY + 1)
+          .lineTo(x + 2, cheekY - 2)
+          .moveTo(x + 4, cheekY + 1)
+          .lineTo(x + 6, cheekY - 2)
+          .stroke({ width: 1.2, color: 0xe0607f, cap: "round" });
+      }
+    } else if (puffed) {
       g.ellipse(-cheekX - 2, cheekY + 1, 9, 6)
         .ellipse(cheekX + 2, cheekY + 1, 9, 6)
         .fill({ color: PALETTE.blush, alpha: 0.75 });
@@ -227,6 +315,42 @@ class Eye extends Container {
       case "closed":
         g.moveTo(-5, -1).quadraticCurveTo(0, 4, 5, -1).stroke(ink(2.5));
         break;
+      case "star":
+        // Starry-eyed wonder.
+        g.star(0, 0, 5, 7.5, 3.2).fill(PALETTE.sparkle).stroke(ink(1.6));
+        break;
+      case "heart":
+        g.moveTo(0, 5)
+          .bezierCurveTo(-9, -1, -5, -9, 0, -4)
+          .bezierCurveTo(5, -9, 9, -1, 0, 5)
+          .fill(PALETTE.blush)
+          .stroke({ width: 1.4, color: 0xd9486b, join: "round" });
+        break;
+      case "teary":
+        // Big, wobbly, about-to-cry eyes.
+        g.ellipse(0, 0, 6, 8)
+          .fill(PALETTE.ink)
+          .circle(2.5, -3, 2.4)
+          .fill(PALETTE.shine)
+          .circle(-2, 2.5, 1.4)
+          .fill(PALETTE.shine)
+          .moveTo(-5.5, 5)
+          .quadraticCurveTo(0, 8.5, 5.5, 5)
+          .stroke({ width: 1.6, color: PALETTE.sweat });
+        break;
+      case "tiny":
+        // Shrunken pupils: pure fear.
+        g.ellipse(0, 0, 6, 7.5).fill(PALETTE.shine).stroke(ink(1.8)).circle(0, 0, 1.8).fill(PALETTE.ink);
+        break;
+      case "wink":
+        if (s === 1) g.moveTo(-5, 1).quadraticCurveTo(0, -5, 5, 1).stroke(ink(3));
+        else g.ellipse(0, 0, 5, 7).fill(PALETTE.ink).circle(2, -3, 2).fill(PALETTE.shine);
+        break;
+      case "confused":
+        // One big eye, one small: o_O
+        if (s === 1) g.ellipse(0, -1, 6.5, 8.5).fill(PALETTE.ink).circle(2.5, -4, 2.4).fill(PALETTE.shine);
+        else g.ellipse(0, 1, 3.5, 4.5).fill(PALETTE.ink).circle(1, -0.5, 1.2).fill(PALETTE.shine);
+        break;
       case "dizzy": {
         g.moveTo(0, 0);
         for (let t = 0; t <= Math.PI * 5; t += 0.3) {
@@ -292,7 +416,59 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
       // Closed and satisfied, cheeks full: "mmm!".
       g.moveTo(-7, -1).quadraticCurveTo(0, 4, 7, -1).stroke(ink(2.5));
       break;
+    case "o":
+      g.ellipse(0, 1, 3, 3.5).fill(PALETTE.ink);
+      break;
+    case "wavy":
+      // A trembling, nervous mouth.
+      g.moveTo(-8, 1)
+        .quadraticCurveTo(-6, -2, -4, 1)
+        .quadraticCurveTo(-2, 4, 0, 1)
+        .quadraticCurveTo(2, -2, 4, 1)
+        .quadraticCurveTo(6, 4, 8, 1)
+        .stroke(ink(2.2));
+      break;
+    case "blep":
+      g.moveTo(-5, -1)
+        .lineTo(5, -1)
+        .stroke(ink(2.2))
+        .moveTo(-3, -1)
+        .quadraticCurveTo(-3, 6, 1, 6)
+        .quadraticCurveTo(4, 6, 3, -1)
+        .fill(PALETTE.tongue)
+        .stroke({ width: 1.4, color: 0xc9567c });
+      break;
+    case "cat":
+      // :3
+      g.moveTo(-7, -1).quadraticCurveTo(-3.5, 4, 0, -0.5).quadraticCurveTo(3.5, 4, 7, -1).stroke(ink(2.2));
+      break;
+    case "frown":
+      g.moveTo(-5, 2).quadraticCurveTo(0, -3, 5, 2).stroke(ink(2.5));
+      break;
+    case "laugh":
+      g.moveTo(-9, -3)
+        .quadraticCurveTo(0, 12, 9, -3)
+        .closePath()
+        .fill(PALETTE.ink)
+        .ellipse(0, 4.5, 4.5, 2.5)
+        .fill(PALETTE.tongue)
+        .rect(-6, -3, 12, 2)
+        .fill(PALETTE.shine);
+      break;
+    case "scream":
+      // Tall open mouth: "AAAAH!"
+      g.ellipse(0, 3, 5.5, 8).fill(PALETTE.ink).ellipse(0, 8, 3.5, 2.2).fill(PALETTE.tongue);
+      break;
   }
+}
+
+function drawTear(g: Graphics): void {
+  g.moveTo(0, -4)
+    .quadraticCurveTo(3.5, 1, 0, 3.5)
+    .quadraticCurveTo(-3.5, 1, 0, -4)
+    .fill({ color: PALETTE.sweat, alpha: 0.95 })
+    .stroke({ width: 1, color: PALETTE.outline });
+  g.visible = false;
 }
 
 function drawSweat(g: Graphics): void {
@@ -309,6 +485,8 @@ function sameExpression(a: Expression, b: Expression): boolean {
     a.mouth === b.mouth &&
     a.brows === b.brows &&
     !!a.puffed === !!b.puffed &&
-    !!a.sweat === !!b.sweat
+    !!a.sweat === !!b.sweat &&
+    !!a.tears === !!b.tears &&
+    !!a.blush === !!b.blush
   );
 }

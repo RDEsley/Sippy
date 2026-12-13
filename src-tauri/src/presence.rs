@@ -12,6 +12,9 @@ use crate::settings::Store;
 
 const CHECK_INTERVAL: Duration = Duration::from_millis(750);
 const ACTIVITY_INTERVAL: Duration = Duration::from_secs(60);
+/// Minutes without any input stop counting as time spent together (and so
+/// as XP): leaving the computer on doesn't level you up.
+const IDLE_AFTER_MS: u64 = 5 * 60 * 1000;
 /// How long full screen must last (or be gone) before the pet hides (or
 /// comes back), so alt-tabbing or a brief pop-up never makes it blink.
 const SETTLE: Duration = Duration::from_secs(2);
@@ -19,7 +22,6 @@ const SETTLE: Duration = Duration::from_secs(2);
 pub fn spawn(window: WebviewWindow) {
     thread::spawn(move || {
         let store = window.state::<Store>();
-        store.record_activity();
         let mut last_activity = Instant::now();
         let mut visible = true;
         let mut wanted_since = Instant::now();
@@ -40,7 +42,9 @@ pub fn spawn(window: WebviewWindow) {
 
             if last_activity.elapsed() >= ACTIVITY_INTERVAL {
                 last_activity = Instant::now();
-                store.record_activity();
+                if focus::idle_ms() < IDLE_AFTER_MS {
+                    store.record_activity();
+                }
             }
         }
     });

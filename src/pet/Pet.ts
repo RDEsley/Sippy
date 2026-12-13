@@ -1,16 +1,34 @@
-import { Container, type FederatedPointerEvent, type Graphics } from "pixi.js";
+import { Container, Graphics, type FederatedPointerEvent } from "pixi.js";
 
-import type { Mischief, Mood, Point, Rect } from "../shared/bridge";
+import type {
+  Accessories,
+  Activity as UserActivity,
+  CustomReminder,
+  Mischief,
+  Mood,
+  PetEvent,
+  Point,
+  Rect,
+} from "../shared/bridge";
 import type { ScreenLayout } from "../overlay/screens";
 import { clamp, pick, randomBetween } from "../shared/math";
-import { createGlass, createSwallowedCursor, type Character } from "./characters";
+import { dressUp, NO_ACCESSORIES } from "./accessories";
+import { createSwallowedCursor, type Character } from "./characters";
+import { appName, commentOn, IDLE_LINES, QUESTIONS, WELCOME_BACK, type Question } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
+import { Glass } from "./Glass";
+import { NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, type MoodStyle } from "./moods";
+import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
+import { appear, vanish } from "./transitions";
+
+/** Whether the pet is on the desktop, or away while reminders are paused. */
+type Presence = "here" | "leaving" | "gone" | "arriving";
 
 /** What the pet is physically doing right now. */
-type Mode = "idle" | "walking" | "dragging" | "falling" | "carried";
+type Mode = "idle" | "walking" | "dragging" | "flying" | "carried" | "splat" | "fetching";
 
 /**
  * What the pet is doing to the cursor, as told by the core:
@@ -20,25 +38,44 @@ type Belly = "empty" | "inhaling" | "full" | "heavy";
 
 export interface PetOptions {
   effects: Effects;
-  /** Called when the user clicks the glass to confirm they drank water. */
+  /** Called when the user clicks the glass (or says so) to confirm they drank water. */
   onDrink: () => void;
   /** Called on a right click on the pet. */
   onOpenSettings: () => void;
+  /** Counts something for XP and trophies. */
+  record: (event: PetEvent) => void;
+  /** Pushes the cursor, for hobbies like lightning or a frog's tongue. */
+  pushCursor: (dx: number, dy: number) => void;
 }
 
 const GROUND_MARGIN = 2; // px between the pet's feet and the taskbar
 const EDGE_MARGIN = 70; // px the pet keeps from the screen edges when walking
 const GRAVITY = 0.0025; // px per ms²
+const AIR_DRAG = 0.99965; // velocity kept per ms in the air
+const GROUND_FRICTION = 0.993; // velocity kept per ms while sliding
+const MAX_THROW = 3.2; // px per ms
+const BOUNCE_STOP = 0.28; // px per ms: slower floor hits stop bouncing
+const SPIN = 0.004; // rad per ms per px/ms of sideways speed
 const DRAG_THRESHOLD = 4; // px the pointer must move before a press becomes a drag
-const DIZZY_LANDING_SPEED = 1.2; // px per ms, roughly a drop from 300 px
+const THROW_SAMPLE_MS = 90; // how far back the release velocity is measured
+const DIZZY_LANDING_SPEED = 1.6;
+const SPLAT_SPEED = 2.1; // wall hits faster than this stick for a moment
+const SPILL_SPEED = 1.3; // throws and hits that spill a full glass
+const SLOSH_SPEED = 1.1; // drag speeds that slosh water over the rim
+const SCARED_FALL_SPEED = 0.35;
 const GLASS_OFFSET_X = 18; // px between the body's edge and the glass
 const HOP_MS = 450;
-const SQUASH_MS = 220;
+const SQUASH_MS = 260;
 const DIZZY_MS = 2200;
 const SLEEP_AFTER_MS = 75_000;
 const LINE_EVERY_MS = 6000;
 const PET_STROKES = 3; // back-and-forth strokes that count as petting
 const PET_WINDOW_MS = 1200;
+const DOUBLE_TAP_MS = 350;
+const COMMENT_COOLDOWN_MS = 2.5 * 60_000;
+const AWAY_AFTER_MS = 4 * 60_000;
+const LONG_FOCUS_MS = 50 * 60_000;
+const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [150_000, 320_000], 2: [45_000, 100_000] };
 
 const LINES = {
   poke: ["Hi there! 💧", "Have you had water today?", "Hehe, that tickles!", "Stay hydrated!", "Glub glub!"],
@@ -55,12 +92,30 @@ const LINES = {
   release: ["Aww, it got away...", "Next time, cursor. Next time."],
   dizzy: ["Whoa... the room is spinning 😵‍💫", "Again! ...no wait, don't."],
   drag: { calm: "Wheee! 🎈", waiting: "Carry me to the water! 💧" },
+  scared: ["AAAAAH! 😱", "Too high! Too high!", "I can't fly!! 😨", "Mommy! 😭"],
+  thrown: ["Wheeeee! 🚀", "To infinity! ✨", "Yahoo!"],
+  wall: ["Bonk! 😵", "Ouch, my face!", "Who put a wall there?!", "*SPLAT*"],
+  splat: ["...I live here now.", "Stuck. Help. 🥲", "Ow."],
+  shaken: ["Stop shaking me! 😵", "I'm gonna be sick...", "Earthquake!!"],
+  spill: ["Noooo, my water! 😭", "I SPILLED IT! You did this!", "My glass! 😱"],
+  fetching: ["Wait here, I'll get more water!", "BRB, refilling! 🏃", "Don't move. I'll be right back."],
+  refilled: ["Got more water! Now DRINK it. 💧", "Refilled! No throwing this time. 😤", "I'm back! With water!"],
+  cursorShake: ["Lost your cursor? It's right here! 👉", "Why is the mouse dancing? 💃", "Calm down, little cursor!"],
+  sniff: ["Whatcha doing there? 🤔", "*sniff sniff*", "Is that... a cursor?"],
+  nagApp: ["Switching apps won't save you. Drink! 😤", "I can see you! Water! 💧"],
+  ghostPhase: [
+    "You can't touch me, I'm a ghost! 👻",
+    "Whoooo~ right through me!",
+    "Hands off! ...literally can't. 👻",
+    "Ooooh, spooky!",
+  ],
+  rockDrag: ["...", "Wheee. (said the rock)", "I am being moved."],
 } as const;
 
 /**
  * The desktop pet: owns its view and runs its own behaviour loop
- * (wandering between monitors, sleeping, being poked, petted, dragged and
- * dropped) on top of the mood and mouse mischief it gets from the core.
+ * (wandering, sleeping, physics when thrown, hobbies, chatting, curiosity)
+ * on top of the mood and mouse mischief it gets from the core.
  */
 export class Pet {
   readonly view = new Container();
@@ -69,11 +124,14 @@ export class Pet {
   private readonly figure = new Container();
   private body = new Container();
   private face!: Face;
-  private readonly glass: Graphics;
+  private outfit: Container = new Container();
+  private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
   private readonly bubble = new SpeechBubble();
+  private readonly inhaleFx = new Graphics();
   private readonly effects: Effects;
   private character!: Character;
+  private accessories: Accessories = NO_ACCESSORIES;
 
   private mood: Mood = "calm";
   private style: MoodStyle = MOOD_STYLES.calm;
@@ -81,28 +139,67 @@ export class Pet {
   private belly: Belly = "empty";
   private reaction: { expression: Expression; remainingMs: number } | null = null;
   private speech = true;
+  private curious = true;
+  private hobbyLevel = 1;
+  private paused = false;
+  private presence: Presence = "here";
+  private userName = "";
 
   private mode: Mode = "idle";
   private modeTimeMs = randomBetween(1500, 4000);
   private targetX = 0;
-  private velocityY = 0;
+  private vx = 0;
+  private vy = 0;
+  private spin = 0;
+  private grounded = false;
+  private scaredSaid = false;
+  private flightMs = 0;
   private clockMs = 0;
 
   private hopMs = 0;
-  private squashMs = 0;
+  private squash = { ms: 0, axis: "y" as "x" | "y", strength: 0 };
+  private jiggle = 0;
   private dizzyMs = 0;
   private leanKick = 0;
   private wobbleMs = 0;
+  private shakeMs = 0;
+  private phaseMs = 0;
   private calmIdleMs = 0;
   private asleep = false;
   private nextLineMs = 0;
   private nextSnoreMs = 0;
   private nextStarMs = 0;
+  private nextWindMs = 0;
+
+  private splat = { side: 0, ms: 0 };
+  private fetch: { phase: "sad" | "leaving" | "away" | "returning"; ms: number; side: number } | null = null;
+  private glassGone = false;
+  private spillPending = false;
+
+  private activity: Activity | null = null;
+  private readonly pose: Pose = { ...NEUTRAL_POSE };
+  private hobbyInMs = 0;
+  private chatterInMs = randomBetween(4, 8) * 60_000;
+  private pendingTrickMs = 0;
+  private lastTapMs = -Infinity;
+
+  private app = { process: "", since: 0, nagged: false };
+  private away = false;
+  private lastCommentMs = -Infinity;
+  private cursorTrail: { x: number; time: number }[] = [];
+  private lastCursorShakeMs = -Infinity;
+  private cursorStillMs = 0;
+  private lastSniffMs = -Infinity;
+  private lastPhaseLineMs = -Infinity;
 
   private press: Point | null = null;
   private dragOffset: Point = { x: 0, y: 0 };
   private lastDragX = 0;
+  private samples: { x: number; y: number; time: number }[] = [];
+  private shakes = { direction: 0, times: [] as number[], said: false };
   private strokes: { direction: number; lastX: number; times: number[] } = { direction: 0, lastX: 0, times: [] };
+
+  private readonly handle: PetHandle;
 
   constructor(
     stage: Container,
@@ -111,18 +208,22 @@ export class Pet {
     private readonly options: PetOptions,
   ) {
     this.effects = options.effects;
-    this.glass = createGlass();
     this.glass.eventMode = "static";
     this.glass.cursor = "pointer";
+    this.glass.visible = false; // Only shown while reminding.
     this.glass.on("pointertap", () => this.options.onDrink());
     this.swallowed.visible = false;
+    this.inhaleFx.eventMode = "none";
 
     this.figure.addChild(this.glass);
     this.view.addChild(this.figure, this.bubble);
+    this.effects.addChild(this.inhaleFx);
     this.setCharacter(character);
+    this.handle = this.createHandle();
+    this.scheduleHobby();
 
     const start = this.screens.randomX(0, EDGE_MARGIN);
-    this.view.position.set(start, this.screens.groundAt(start) - GROUND_MARGIN);
+    this.view.position.set(start, this.groundY);
 
     stage.on("globalpointermove", this.onPointerMove);
     stage.on("pointerup", this.onPointerUp);
@@ -145,10 +246,25 @@ export class Pet {
     return this.belly === "full" || this.belly === "heavy";
   }
 
-  /** The pet's clickable area (body and glass), in overlay coordinates. */
-  hitbox(): Rect {
-    const { x, y, width, height } = this.figure.getBounds();
-    return { x, y, width, height };
+  /** Away while reminders are paused: nothing to see or click. */
+  get isGone(): boolean {
+    return this.presence === "gone";
+  }
+
+  /** The pet's clickable area (body, glass and any open question), in overlay coordinates. */
+  hitbox(): Rect | null {
+    if (this.presence === "gone") return null;
+    const figure = this.figure.getBounds();
+    if (!this.bubble.hasChoices) return { x: figure.x, y: figure.y, width: figure.width, height: figure.height };
+    const bubble = this.bubble.getBounds();
+    const x = Math.min(figure.x, bubble.x);
+    const y = Math.min(figure.y, bubble.y);
+    return {
+      x,
+      y,
+      width: Math.max(figure.x + figure.width, bubble.x + bubble.width) - x,
+      height: Math.max(figure.y + figure.height, bubble.y + bubble.height) - y,
+    };
   }
 
   /** Where the cursor ends up when the pet swallows it. */
@@ -161,6 +277,7 @@ export class Pet {
     if (character === this.character) return;
     const previous = this.body;
     this.character = character;
+    this.cancelActivity();
 
     // The swallowed cursor is kept across characters: take it out first, or
     // destroying the old body would destroy it too and the new pet would
@@ -171,17 +288,30 @@ export class Pet {
     }
     this.body = character.drawBody();
     this.face = new Face(character.face);
-    this.body.addChild(this.face, this.swallowed);
+    this.outfit = dressUp(character, this.accessories);
+    this.body.addChild(this.face, this.outfit, this.swallowed);
     this.swallowed.position.set(character.belly.x, character.belly.y);
     this.figure.addChildAt(this.body, 0);
 
     this.body.eventMode = "static";
-    this.body.cursor = "grab";
+    this.body.cursor = character.traits.grabbable ? "grab" : "pointer";
     this.body.on("pointerdown", this.onPointerDown);
     this.body.on("pointermove", this.onStroke);
+    this.body.on("pointerover", () => {
+      if (!this.character.traits.grabbable) this.phaseThrough();
+    });
     this.body.on("rightclick", () => this.options.onOpenSettings());
 
+    // A rock left mid-walk just stops.
+    if (!character.traits.walks && this.mode === "walking") this.enterIdle();
     this.layout();
+  }
+
+  setAccessories(accessories: Accessories): void {
+    this.accessories = accessories;
+    this.outfit.destroy({ children: true });
+    this.outfit = dressUp(this.character, accessories);
+    this.body.addChildAt(this.outfit, this.body.getChildIndex(this.face) + 1);
   }
 
   setScale(scale: number): void {
@@ -194,32 +324,174 @@ export class Pet {
     if (!enabled) this.bubble.hide();
   }
 
+  setCurious(enabled: boolean): void {
+    this.curious = enabled;
+  }
+
+  /** How often hobbies happen: 0 never, 1 sometimes, 2 often. */
+  setHobbies(level: number): void {
+    if (level === this.hobbyLevel) return;
+    this.hobbyLevel = level;
+    this.scheduleHobby();
+  }
+
+  /** The user's name from their profile, to greet them with. */
+  setUserName(name: string): void {
+    this.userName = name.trim();
+  }
+
+  /**
+   * Pausing reminders sends the pet away, with its own exit animation, and
+   * resuming brings it back. `quietly` skips the show (e.g. at startup).
+   */
+  setPaused(paused: boolean, quietly = false): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) this.leave(quietly);
+    else this.arrive(quietly);
+  }
+
+  /** Something from the user's own reminders: the pet brings it up. */
+  remind(reminder: CustomReminder, onDone: () => void, onSnooze: () => void): boolean {
+    if (this.presence !== "here" || this.belly !== "empty" || this.bubble.hasChoices || !this.speech) return false;
+    this.wake();
+    this.cancelActivity();
+    if (this.mode === "flying" || this.mode === "splat") this.landNow();
+    this.hopMs = HOP_MS;
+    this.effects.emote(this.headTop(), reminder.emoji || "⏰");
+    this.react({ eyes: "wide", mouth: "grin", brows: "raised" }, 2000);
+    const name = this.userName ? `${this.userName}! ` : "";
+    this.bubble.ask(
+      `${reminder.emoji} ${name}${reminder.text}`,
+      [
+        {
+          label: "✓ Done",
+          onPick: () => {
+            onDone();
+            this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1800);
+            this.effects.sparkles(this.headTop(), 10, 20, [0xffd166, 0x3ee08f, 0xffffff]);
+            this.say(pick(["Great job! ⭐", "Proud of you! 💪", "Checked! ✅"]), 2200);
+          },
+        },
+        {
+          label: "⏰ 10 min",
+          onPick: () => {
+            onSnooze();
+            this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
+            this.say("Okay, 10 more minutes. I'm counting. ⏳", 2200);
+          },
+        },
+      ],
+      60_000,
+    );
+    this.nextLineMs = 20_000;
+    return true;
+  }
+
+  /** Shows off the pet's hobby right now (from the app window). */
+  performTrick(): void {
+    if (this.presence !== "here" || this.mood !== "calm") return;
+    this.doTrick();
+  }
+
+  private leave(quietly: boolean): void {
+    this.press = null;
+    this.bubble.hide();
+    this.cancelActivity();
+    this.digest();
+    this.cancelFetch();
+    if (this.mode !== "idle") this.landNow();
+    if (quietly) {
+      this.presence = "gone";
+      this.view.visible = false;
+      return;
+    }
+    this.wake();
+    this.presence = "leaving";
+    this.activity = vanish(this.handle);
+  }
+
+  private arrive(quietly: boolean): void {
+    this.view.visible = true;
+    this.cancelActivity();
+    this.view.y = this.groundY;
+    if (quietly) {
+      this.presence = "here";
+      return;
+    }
+    this.presence = "arriving";
+    this.wake();
+    this.activity = appear(this.handle);
+  }
+
   setMood(mood: Mood): void {
     if (mood === this.mood) return;
     this.mood = mood;
     this.style = MOOD_STYLES[mood];
+    if (this.presence !== "here") return;
     this.wake();
-    this.glass.visible = this.style.showGlass;
     this.nextLineMs = 0; // Speak up right away.
     if (mood === "calm") {
       this.bubble.hide();
       this.digest();
+      this.cancelFetch();
+    } else {
+      this.cancelActivity();
     }
   }
 
   lookAt(cursor: Point): void {
+    const previous = this.cursor;
     this.cursor = cursor;
+    this.watchCursor(previous, cursor);
+  }
+
+  /** The core reported what the user is doing (foreground app, idle time). */
+  onActivity(activity: UserActivity): void {
+    // Away and back.
+    if (activity.idleMs > AWAY_AFTER_MS) {
+      this.away = true;
+    } else if (this.away && activity.idleMs < 3000) {
+      this.away = false;
+      if (this.mood === "calm" && this.belly === "empty" && !this.paused) {
+        this.wake();
+        this.hopMs = HOP_MS;
+        this.ask(
+          this.userName
+            ? { ...WELCOME_BACK, text: `Welcome back, ${this.userName}! Did you drink water while you were away? 👀` }
+            : WELCOME_BACK,
+        );
+      }
+    }
+
+    if (activity.process !== this.app.process) {
+      this.app = { process: activity.process, since: this.clockMs, nagged: false };
+      if (activity.process) this.onAppSwitched(activity.process, activity.title);
+    } else if (
+      !this.app.nagged &&
+      this.app.process &&
+      this.clockMs - this.app.since > LONG_FOCUS_MS &&
+      this.canChat()
+    ) {
+      this.app.nagged = true;
+      this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
+      this.say(`You've been in ${appName(this.app.process)} for almost an hour! Stretch and sip? 🙆💧`, 5000);
+    }
   }
 
   /** The core announced something it is doing to the cursor. */
   onMischief(mischief: Mischief): void {
+    if (this.presence !== "here") return;
     switch (mischief.kind) {
       case "nudge":
         this.leanKick = Math.sign(mischief.dx) * 0.35;
-        this.react({ eyes: "squeeze", mouth: "grin", brows: "sly" }, 500);
+        this.react({ eyes: "wink", mouth: "grin", brows: "sly" }, 500);
         if (Math.random() < 0.4) this.say(pick(LINES.nudge), 1500);
         break;
       case "inhale":
+        this.cancelActivity();
+        if (this.mode === "fetching") this.finishFetch(true);
+        if (this.mode === "flying" || this.mode === "splat") this.landNow();
         this.belly = "inhaling";
         this.wake();
         this.say(pick(LINES.inhale), 1500);
@@ -227,7 +499,7 @@ export class Pet {
       case "swallow":
         this.belly = mischief.heavy ? "heavy" : "full";
         this.swallowed.visible = true;
-        this.squashMs = SQUASH_MS;
+        this.squashNow("y", 1);
         this.mode = mischief.heavy ? "idle" : "carried";
         this.say(mischief.heavy ? pick(LINES.heavy) : pick(LINES.swallow), 3000);
         break;
@@ -257,11 +529,12 @@ export class Pet {
   celebrate(today: number, goal: number): void {
     this.wake();
     this.digest();
+    this.cancelFetch();
     this.hopMs = HOP_MS;
-    this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 2500);
+    this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2500);
     this.effects.confetti(this.headTop());
     if (today === goal) {
-      this.effects.confetti(this.headTop());
+      this.effects.confetti(this.headTop(), 40);
       this.say(`Daily goal reached! ${today}/${goal} 🏆`, 4000);
     } else {
       this.say(`Yay! Thank you! 💧 ${today}/${goal} today`, 3000);
@@ -285,8 +558,14 @@ export class Pet {
 
   update(deltaMs: number): void {
     this.clockMs += deltaMs;
+    if (this.presence === "gone") return;
     this.dizzyMs = Math.max(0, this.dizzyMs - deltaMs);
     this.wobbleMs = Math.max(0, this.wobbleMs - deltaMs);
+    this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
+    this.phaseMs = Math.max(0, this.phaseMs - deltaMs);
+    this.jiggle *= Math.pow(0.996, deltaMs);
+
+    if (this.activity && !this.activity.update(deltaMs)) this.endActivity();
 
     switch (this.mode) {
       case "idle":
@@ -295,29 +574,59 @@ export class Pet {
       case "walking":
         this.updateWalking(deltaMs);
         break;
-      case "falling":
-        this.updateFalling(deltaMs);
+      case "flying":
+        this.updateFlying(deltaMs);
+        break;
+      case "splat":
+        this.updateSplat(deltaMs);
+        break;
+      case "fetching":
+        this.updateFetch(deltaMs);
         break;
       case "dragging":
       case "carried":
         break; // Position is driven by the pointer or the core.
     }
 
+    this.updateSchedule(deltaMs);
     this.updateSleep(deltaMs);
     this.updatePose(deltaMs);
+    this.updateGlass(deltaMs);
     this.updateFace(deltaMs);
     this.updateEffects(deltaMs);
+    this.updateInhale();
     this.updateSpeech(deltaMs);
   }
 
   // --- Behaviour -------------------------------------------------------
 
+  private get traits() {
+    return this.character.traits;
+  }
+
   private get groundY(): number {
-    return this.screens.groundAt(this.view.x) - GROUND_MARGIN;
+    return this.screens.groundAt(this.view.x) - GROUND_MARGIN - this.traits.hover * this.figure.scale.y;
   }
 
   private get height(): number {
     return this.character.height * this.figure.scale.y;
+  }
+
+  private get halfWidth(): number {
+    return (this.body.getLocalBounds().width / 2) * this.figure.scale.x;
+  }
+
+  /** Free to do its own thing: calm, awake, not busy with anything else. */
+  private canChat(): boolean {
+    return (
+      this.presence === "here" &&
+      this.mood === "calm" &&
+      !this.asleep &&
+      this.belly === "empty" &&
+      !this.activity &&
+      !this.bubble.hasChoices &&
+      (this.mode === "idle" || this.mode === "walking")
+    );
   }
 
   /** Places the glass and the bubble around the current character and size. */
@@ -333,14 +642,19 @@ export class Pet {
 
   private updateIdle(deltaMs: number): void {
     this.view.y = this.groundY; // Follows the taskbar if the screen changes.
-    if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty") return;
+    if (this.spillPending) {
+      this.startFetch();
+      return;
+    }
+    if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity) return;
 
     this.modeTimeMs -= deltaMs;
     if (this.modeTimeMs > 0) return;
 
-    // Now and then a calm pet does a little hop instead of walking.
-    if (this.mood === "calm" && Math.random() < 0.15) {
-      this.hopMs = HOP_MS;
+    // Now and then a calm pet does a little hop instead of walking. A rock
+    // never walks, but even a rock hops once in a while.
+    if (!this.traits.walks || (this.mood === "calm" && Math.random() < 0.15)) {
+      if (this.traits.walks || Math.random() < 0.1) this.hopMs = HOP_MS;
       this.enterIdle();
       return;
     }
@@ -353,45 +667,348 @@ export class Pet {
   }
 
   private updateWalking(deltaMs: number): void {
-    if (this.belly !== "empty") {
-      this.enterIdle(); // Stand still and concentrate on eating.
+    if (this.belly !== "empty" || this.activity) {
+      this.enterIdle(); // Stand still and concentrate.
       return;
     }
+    if (this.stepTowards(this.targetX, this.style.walkSpeed, deltaMs)) this.enterIdle();
+  }
 
-    const distance = this.targetX - this.view.x;
-    const step = this.style.walkSpeed * deltaMs;
-    if (Math.abs(distance) <= step) {
-      this.view.x = this.targetX;
-      this.enterIdle();
-    } else {
-      this.view.x += Math.sign(distance) * step;
-    }
+  /** Walks towards x, falling if the floor drops away; true once there. */
+  private stepTowards(x: number, speed: number, deltaMs: number): boolean {
+    const distance = x - this.view.x;
+    const step = speed * deltaMs;
+    const arrived = Math.abs(distance) <= step;
+    this.view.x = arrived ? x : this.view.x + Math.sign(distance) * step;
 
     // Walking onto another monitor: fall if its floor is lower.
-    if (this.groundY > this.view.y + 1) {
-      this.mode = "falling";
-      this.velocityY = 0;
+    if (this.groundY > this.view.y + 1 && this.mode === "walking") {
+      this.launch(0, 0);
     } else {
       this.view.y = this.groundY;
     }
+    return arrived;
   }
 
-  private updateFalling(deltaMs: number): void {
-    this.velocityY += GRAVITY * deltaMs;
-    this.view.y += this.velocityY * deltaMs;
-    this.body.rotation *= 0.9;
+  // --- Physics ---------------------------------------------------------
 
-    if (this.view.y >= this.groundY) {
-      this.view.y = this.groundY;
-      this.body.rotation = 0;
-      this.squashMs = SQUASH_MS;
-      if (this.velocityY > DIZZY_LANDING_SPEED) {
-        this.dizzyMs = DIZZY_MS;
-        this.say(pick(LINES.dizzy), 2200);
+  /** Sends the pet flying with a velocity in px per ms. */
+  private launch(vx: number, vy: number): void {
+    this.mode = "flying";
+    this.vx = vx;
+    this.vy = vy;
+    this.spin = vx * SPIN * (this.character.id === "ghost" ? 0.3 : 1);
+    this.grounded = false;
+    this.scaredSaid = false;
+    this.flightMs = 0;
+  }
+
+  private updateFlying(deltaMs: number): void {
+    const t = this.traits;
+    this.flightMs += deltaMs;
+    const keep = Math.pow(AIR_DRAG, deltaMs);
+    this.vx *= keep;
+    this.vy = this.grounded ? 0 : (this.vy + GRAVITY * t.gravity * deltaMs) * keep;
+    if (this.grounded) this.vx *= Math.pow(GROUND_FRICTION, deltaMs);
+    this.view.x += this.vx * deltaMs;
+    this.view.y += this.vy * deltaMs;
+
+    if (this.grounded) {
+      this.body.rotation *= Math.pow(0.985, deltaMs);
+    } else {
+      this.body.rotation += this.spin * deltaMs;
+    }
+
+    // Walls.
+    const span = this.screens.span;
+    const half = this.halfWidth;
+    if (this.view.x < span.left + half && this.vx < 0) {
+      this.view.x = span.left + half;
+      this.hitWall(-1);
+      if (this.mode !== "flying") return;
+    } else if (this.view.x > span.right - half && this.vx > 0) {
+      this.view.x = span.right - half;
+      this.hitWall(1);
+      if (this.mode !== "flying") return;
+    }
+
+    // Ceiling.
+    const area = this.screens.areaAt(this.view.x);
+    const ceiling = area.y + this.height;
+    if (this.view.y < ceiling && this.vy < 0) {
+      this.view.y = ceiling;
+      const speed = -this.vy;
+      this.vy = speed * t.bounce;
+      this.impact(0, -1, speed);
+    }
+
+    // Floor.
+    const ground = this.groundY;
+    if (this.view.y >= ground) {
+      this.view.y = ground;
+      if (!this.grounded) {
+        const speed = this.vy;
+        if (speed > BOUNCE_STOP && this.flightMs > 60) {
+          this.vy = -speed * t.bounce;
+          this.vx *= 0.8;
+          this.spin = this.vx * SPIN;
+          this.impact(0, 1, speed);
+          if (Math.abs(this.vy) < BOUNCE_STOP * 0.6) this.touchDown(speed);
+        } else {
+          this.touchDown(speed);
+        }
       }
-      this.enterIdle();
+      if (this.grounded && Math.abs(this.vx) < 0.03) this.land();
+    } else if (this.grounded) {
+      this.grounded = false; // Slid off onto a lower floor.
     }
   }
+
+  /** Feet on the floor: slide to a stop. */
+  private touchDown(speed: number): void {
+    this.grounded = true;
+    this.vy = 0;
+    if (speed > DIZZY_LANDING_SPEED && this.character.id !== "rock" && this.character.id !== "ghost") {
+      this.dizzyMs = DIZZY_MS;
+      this.say(pick(LINES.dizzy), 2200);
+    }
+  }
+
+  private land(): void {
+    this.view.y = this.groundY;
+    this.body.rotation = 0;
+    this.vx = 0;
+    this.vy = 0;
+    this.grounded = false;
+    this.squashNow("y", 0.5);
+    this.enterIdle();
+  }
+
+  /** Stops any flight right where the pet is, on the floor. */
+  private landNow(): void {
+    this.view.y = this.groundY;
+    this.land();
+  }
+
+  private hitWall(side: -1 | 1): void {
+    const speed = Math.abs(this.vx);
+    const splatSpeed = this.traits.goo ? SPLAT_SPEED * 0.6 : SPLAT_SPEED;
+    if (speed > splatSpeed && this.character.id !== "ghost") {
+      this.impact(side, 0, speed);
+      this.mode = "splat";
+      this.splat = { side, ms: this.traits.goo ? 1800 : 900 };
+      this.body.rotation = 0;
+      this.vx = 0;
+      this.vy = 0;
+      this.say(pick(LINES.splat), 2000);
+      return;
+    }
+    this.vx = -this.vx * Math.min(0.9, this.traits.bounce + 0.2);
+    this.spin = -this.spin * 0.7;
+    this.impact(side, 0, speed);
+  }
+
+  /** Stuck flat against a wall, then sliding down it. */
+  private updateSplat(deltaMs: number): void {
+    this.splat.ms -= deltaMs;
+    if (this.splat.ms > 0) {
+      // Slime slowly oozes down; everyone else just hangs there.
+      if (this.traits.goo) {
+        this.view.y = Math.min(this.groundY, this.view.y + deltaMs * 0.02);
+        if (Math.random() < 0.05) {
+          const point = this.body.toGlobal({ x: this.splat.side * 20, y: -this.character.height / 2 });
+          this.effects.drip(point);
+        }
+      }
+      return;
+    }
+    this.mode = "flying";
+    this.launch(-this.splat.side * 0.12, 0);
+  }
+
+  /** What happens on any hit: squash, dust, a face, maybe spilled water. */
+  private impact(normalX: number, normalY: number, speed: number): void {
+    const t = this.traits;
+    const axis = normalX !== 0 ? "x" : "y";
+    const strength = clamp(speed / 2, 0.2, 1);
+    this.squashNow(axis, strength);
+    this.jiggle = Math.max(this.jiggle, strength * t.squish * 0.12);
+    if (speed < 0.45) return;
+
+    const contact = this.contactPoint(normalX, normalY);
+    if (t.goo) {
+      this.effects.splash(contact, -normalX * speed, -normalY * speed - 0.2, t.goo, Math.round(10 + speed * 6));
+      if (normalY > 0)
+        this.effects.puddle({ x: contact.x, y: this.screens.groundAt(contact.x) - GROUND_MARGIN }, t.goo, 50);
+    } else {
+      this.effects.dust(contact, -normalX, -normalY, this.character.id === "rock" ? 12 : 6);
+    }
+    if (speed > 1.1) this.effects.impact(contact, -normalX, -normalY);
+    if (this.character.id === "rock" && speed > 0.8) this.shakeMs = 300;
+
+    this.react(
+      this.character.id === "rock"
+        ? { eyes: "half", mouth: "flat", brows: "none" }
+        : { eyes: "squeeze", mouth: speed > 1.2 ? "shout" : "wavy", brows: "worried" },
+      500,
+    );
+    if (normalX !== 0 && speed > 1 && Math.random() < 0.6) {
+      this.say(
+        this.character.id === "rock" ? "Clonk." : t.goo ? pick(["Splat! 🟢", "*squelch*"]) : pick(LINES.wall),
+        1500,
+      );
+    } else if (normalY > 0 && this.character.id === "rock" && speed > 1) {
+      this.say("THUD.", 1200);
+    }
+
+    if (speed > SPILL_SPEED) this.spillGlass(-normalX * speed * 0.5, -Math.abs(speed) * 0.4);
+  }
+
+  private contactPoint(normalX: number, normalY: number): Point {
+    const h = this.height;
+    if (normalX !== 0) return { x: this.view.x + normalX * this.halfWidth, y: this.view.y - h / 2 };
+    return { x: this.view.x, y: normalY > 0 ? this.view.y : this.view.y - h };
+  }
+
+  private squashNow(axis: "x" | "y", strength: number): void {
+    this.squash = { ms: SQUASH_MS, axis, strength: strength * this.traits.squish };
+  }
+
+  // --- The glass ---------------------------------------------------------
+
+  private get glassShown(): boolean {
+    return this.style.showGlass && !this.glassGone;
+  }
+
+  private updateGlass(deltaMs: number): void {
+    this.glass.visible = this.glassShown;
+    if (!this.glass.visible) return;
+
+    // The glass follows the body's tilt, and the water stays level.
+    const tilt = this.mode === "dragging" || this.mode === "flying" ? this.body.rotation * 0.6 : 0;
+    this.glass.rotation += (tilt - this.glass.rotation) * Math.min(1, deltaMs / 80);
+    this.glass.setTilt(this.glass.rotation);
+  }
+
+  /** Shaking the pet sloshes water over the rim. */
+  private slosh(speed: number, deltaMs: number): void {
+    if (!this.glass.visible || speed < SLOSH_SPEED) return;
+    const lost = this.glass.spill((speed - SLOSH_SPEED) * 0.0004 * deltaMs);
+    if (lost > 0 && Math.random() < 0.5) {
+      const { x, y } = this.glass.toGlobal(this.glass.rim);
+      this.effects.drip({ x, y }, this.vx);
+    }
+    if (!this.glass.isFull && !this.spillPending) {
+      this.spillPending = true;
+      this.glassGone = true;
+      this.options.record("spill");
+      this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1500);
+      this.say(pick(LINES.spill), 2000);
+    }
+  }
+
+  /** The glass flies off and spills; the pet will go and get more water. */
+  private spillGlass(vx: number, vy: number): void {
+    if (!this.glass.visible || !this.glass.isFull) return;
+    const at = this.glass.getGlobalPosition();
+    const copy = this.glass.snapshot();
+    copy.scale.set(this.figure.scale.x);
+    this.effects.flyingGlass(copy, at, vx, vy);
+    this.effects.splash(at, vx, vy, PALETTE.water, 18);
+    this.glass.empty();
+    this.glassGone = true;
+    this.spillPending = true;
+    this.options.record("spill");
+    this.react({ eyes: "tiny", mouth: "scream", brows: "worried", sweat: true }, 900);
+    this.say(pick(LINES.spill), 2000);
+  }
+
+  private startFetch(): void {
+    this.spillPending = false;
+    if (this.mood === "calm") {
+      this.glassGone = false;
+      this.glass.refill();
+      return;
+    }
+    const span = this.screens.span;
+    const side = this.view.x - span.left < span.right - this.view.x ? -1 : 1;
+    this.mode = "fetching";
+    this.fetch = { phase: "sad", ms: 1400, side };
+    this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1400);
+  }
+
+  private updateFetch(deltaMs: number): void {
+    const fetch = this.fetch;
+    if (!fetch) {
+      this.enterIdle();
+      return;
+    }
+    const span = this.screens.span;
+    const outside = fetch.side < 0 ? span.left - 120 : span.right + 120;
+    const inside = fetch.side < 0 ? span.left + 160 : span.right - 160;
+    fetch.ms -= deltaMs;
+
+    switch (fetch.phase) {
+      case "sad":
+        this.view.y = this.groundY;
+        if (fetch.ms <= 0) {
+          fetch.phase = "leaving";
+          this.say(pick(LINES.fetching), 2000);
+        }
+        break;
+      case "leaving":
+        if (this.stepTowards(outside, 0.3, deltaMs)) {
+          fetch.phase = "away";
+          fetch.ms = randomBetween(2500, 4000);
+        }
+        break;
+      case "away":
+        if (fetch.ms <= 0) {
+          fetch.phase = "returning";
+          this.glass.refill();
+          this.glassGone = false;
+        }
+        break;
+      case "returning":
+        if (this.stepTowards(inside, 0.22, deltaMs)) this.finishFetch(false);
+        break;
+    }
+  }
+
+  private finishFetch(teleport: boolean): void {
+    const fetch = this.fetch;
+    this.fetch = null;
+    this.glass.refill();
+    this.glassGone = false;
+    if (teleport && fetch) {
+      const span = this.screens.span;
+      this.view.x = fetch.side < 0 ? span.left + 160 : span.right - 160;
+      this.view.y = this.groundY;
+    }
+    this.enterIdle();
+    this.hopMs = HOP_MS;
+    this.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 1500);
+    this.say(pick(LINES.refilled), 3000);
+  }
+
+  private cancelFetch(): void {
+    this.spillPending = false;
+    this.glassGone = false;
+    this.glass.refill();
+    if (this.fetch) {
+      const wasAway = this.fetch.phase === "away" || this.fetch.phase === "leaving";
+      const side = this.fetch.side;
+      this.fetch = null;
+      if (wasAway) {
+        const span = this.screens.span;
+        this.view.x = side < 0 ? span.left + 160 : span.right - 160;
+        this.view.y = this.groundY;
+      }
+      if (this.mode === "fetching") this.enterIdle();
+    }
+  }
+
+  // --- Cursor mischief ---------------------------------------------------
 
   /** The cursor is in the belly: the core moves the pet with the mouse. */
   private carryTo(target: Point): void {
@@ -414,16 +1031,271 @@ export class Pet {
   private digest(): void {
     this.belly = "empty";
     this.swallowed.visible = false;
-    if (this.mode === "carried" || this.view.y < this.groundY - 1) {
-      this.mode = "falling";
-      this.velocityY = 0;
+    if (this.mode === "carried" || (this.mode !== "flying" && this.view.y < this.groundY - 1)) {
+      this.launch(0, 0);
     }
   }
 
+  /** Draws how the pet pulls the cursor in, in its own style. */
+  private updateInhale(): void {
+    const g = this.inhaleFx.clear();
+    if (this.belly !== "inhaling" || !this.cursor) return;
+    const from = this.cursor;
+    const to = this.mouth();
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const nx = -dy / length;
+    const ny = dx / length;
+    const t = this.clockMs;
+    const along = (f: number, wave = 0): Point => ({ x: from.x + dx * f + nx * wave, y: from.y + dy * f + ny * wave });
+
+    switch (this.character.inhale) {
+      case "tongue":
+      case "goo": {
+        const color = this.character.inhale === "goo" ? (this.traits.goo ?? 0x8ef0a8) : PALETTE.tongue;
+        const width = this.character.inhale === "goo" ? 9 : 6;
+        g.moveTo(to.x, to.y);
+        for (let i = 1; i <= 12; i++) {
+          const p = along(1 - i / 12, Math.sin(t / 90 + i) * (this.character.inhale === "goo" ? 4 : 1.5));
+          g.lineTo(p.x, p.y);
+        }
+        g.stroke({ width, color, cap: "round", join: "round", alpha: 0.9 })
+          .circle(from.x, from.y, width * 0.8)
+          .fill(color);
+        break;
+      }
+      case "straw":
+        for (let i = 0; i < 6; i++) {
+          const f = ((t / 300 + i / 6) % 1) * 0.95;
+          const p = along(f, Math.sin(f * 10 + t / 100) * 3);
+          g.circle(p.x, p.y, 3.5 - f * 1.5).fill({ color: 0x4a2f24, alpha: 0.4 + f * 0.6 });
+        }
+        break;
+      case "magic":
+        g.moveTo(from.x, from.y)
+          .lineTo(to.x, to.y)
+          .stroke({ width: 8, color: 0xb48cff, alpha: 0.25 })
+          .moveTo(from.x, from.y)
+          .lineTo(to.x, to.y)
+          .stroke({ width: 2, color: 0xffffff, alpha: 0.8 })
+          .circle(from.x, from.y, 14 + Math.sin(t / 80) * 3)
+          .stroke({ width: 2, color: 0xb48cff });
+        if (Math.random() < 0.3) this.effects.sparkles(from, 1, 12);
+        break;
+      case "vortex":
+        for (let i = 0; i < 3; i++) {
+          const start = t / 120 + (i * Math.PI * 2) / 3;
+          g.arc(from.x, from.y, 12 + i * 7, start, start + 1.6).stroke({ width: 2, color: 0x9cb7d6, alpha: 0.8 });
+        }
+        break;
+      case "spectral":
+        for (let i = 0; i < 3; i++) {
+          g.moveTo(from.x, from.y);
+          for (let k = 1; k <= 10; k++) {
+            const p = along(k / 10, Math.sin(k + t / 120 + i * 2) * (8 - k * 0.6));
+            g.lineTo(p.x, p.y);
+          }
+          g.stroke({ width: 3, color: 0xb9aaff, alpha: 0.45, cap: "round" });
+        }
+        break;
+      case "gravity":
+        for (let i = 0; i < 5; i++) {
+          const a = t / 200 + (i * Math.PI * 2) / 5;
+          g.circle(from.x + Math.cos(a) * 18, from.y + Math.sin(a) * 18, 2.5).fill({ color: 0x8a9099, alpha: 0.9 });
+        }
+        break;
+      case "breath":
+        for (let i = 0; i < 4; i++) {
+          const f = (t / 350 + i / 4) % 1;
+          const a = along(f, Math.sin(i * 2.1) * 12);
+          const b = along(Math.min(1, f + 0.12), Math.sin(i * 2.1) * 10);
+          g.moveTo(a.x, a.y)
+            .lineTo(b.x, b.y)
+            .stroke({ width: 2, color: 0xffffff, alpha: 0.75 * (1 - f), cap: "round" });
+        }
+        break;
+    }
+  }
+
+  // --- Hobbies, chat and curiosity ------------------------------------
+
+  private scheduleHobby(): void {
+    const range = HOBBY_DELAY_MS[this.hobbyLevel];
+    this.hobbyInMs = range ? randomBetween(range[0], range[1]) : Infinity;
+  }
+
+  private updateSchedule(deltaMs: number): void {
+    if (this.pendingTrickMs > 0) {
+      this.pendingTrickMs -= deltaMs;
+      if (this.pendingTrickMs <= 0) this.doTrick();
+    }
+    if (!this.canChat() || this.paused) return;
+
+    this.hobbyInMs -= deltaMs;
+    if (this.hobbyInMs <= 0) {
+      this.scheduleHobby();
+      this.doTrick();
+      return;
+    }
+
+    this.chatterInMs -= deltaMs;
+    if (this.chatterInMs <= 0) {
+      this.chatterInMs = randomBetween(4, 9) * 60_000;
+      if (Math.random() < 0.4) this.ask(pick(QUESTIONS));
+      else this.say(pick([...IDLE_LINES, ...this.character.lines.idle]), 4500);
+    }
+  }
+
+  private doTrick(): void {
+    if (this.presence !== "here") return;
+    if (this.belly !== "empty" || this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching")
+      return;
+    this.wake();
+    this.cancelActivity();
+    this.enterIdle();
+    this.activity = startHobby(this.handle);
+    this.options.record("trick");
+  }
+
+  private cancelActivity(): void {
+    if (!this.activity) return;
+    this.activity.cancel();
+    this.endActivity();
+  }
+
+  private endActivity(): void {
+    this.activity = null;
+    Object.assign(this.pose, NEUTRAL_POSE);
+    if (this.presence === "leaving") {
+      this.presence = "gone";
+      this.view.visible = false;
+      this.bubble.hide();
+    } else if (this.presence === "arriving") {
+      this.presence = "here";
+    }
+    if (this.mode === "idle") this.view.y = this.groundY;
+  }
+
+  /** Opens a question with answers to click. */
+  private ask(question: Question): void {
+    if (!this.speech) return;
+    this.wake();
+    this.react({ eyes: "wide", mouth: "smile", brows: "raised" }, 1200);
+    this.effects.emote(this.headTop(), "?");
+    this.bubble.ask(
+      question.text,
+      question.choices.map((choice) => ({
+        label: choice.label,
+        onPick: () => {
+          this.options.record("chat");
+          const reply = typeof choice.reply === "function" ? choice.reply() : choice.reply;
+          this.say(reply, 3500);
+          if (choice.expression) this.react(choice.expression, 2500);
+          if (choice.expression?.eyes === "heart") {
+            for (let i = 0; i < 3; i++)
+              this.effects.heart({ x: this.headTop().x + randomBetween(-20, 20), y: this.headTop().y });
+          }
+          if (choice.action === "drink") this.options.onDrink();
+          if (choice.action === "trick") this.pendingTrickMs = 1200;
+        },
+      })),
+    );
+    this.nextLineMs = 20_000;
+  }
+
+  /** The chat menu, on a double-click. */
+  private openMenu(): void {
+    this.hopMs = HOP_MS;
+    this.ask({
+      text: pick(["What's up? 💬", "Yes? 👀", "You called?"]),
+      choices: [
+        { label: "💬 Talk", reply: () => (setTimeout(() => this.ask(pick(QUESTIONS)), 50), "Hmm, let me think...") },
+        { label: "✨ Trick", reply: "Okay, watch this!", action: "trick" },
+        { label: "💧 I drank", reply: "Yay! Good human! 💧", action: "drink" },
+      ],
+    });
+  }
+
+  private onAppSwitched(process: string, title: string): void {
+    if (this.paused || this.clockMs - this.lastCommentMs < COMMENT_COOLDOWN_MS) return;
+
+    // While waiting for a drink, switching apps gets called out.
+    if (this.mood !== "calm" && this.belly === "empty" && Math.random() < 0.3) {
+      this.lastCommentMs = this.clockMs;
+      this.react({ eyes: "half", mouth: "pout", brows: "sly", puffed: true }, 1500);
+      this.say(pick(LINES.nagApp), 2500);
+      return;
+    }
+
+    if (!this.curious || !this.canChat() || Math.random() > 0.45) return;
+    const line = commentOn(process, title);
+    if (!line) return;
+    this.lastCommentMs = this.clockMs;
+    this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2200);
+    this.effects.emote(this.headTop(), "?");
+    if (process === "spotify.exe") for (let i = 0; i < 3; i++) this.effects.note(this.headTop());
+    this.say(line, 4000);
+  }
+
+  /** Notices a frantic cursor, or one resting nearby. */
+  private watchCursor(previous: Point | null, cursor: Point): void {
+    if (!previous) return;
+    const moved = Math.hypot(cursor.x - previous.x, cursor.y - previous.y);
+    const now = this.clockMs;
+
+    // Shaking the mouse around to find the cursor.
+    this.cursorTrail = [...this.cursorTrail.filter((p) => now - p.time < 1500), { x: cursor.x, time: now }];
+    let reversals = 0;
+    for (let i = 2; i < this.cursorTrail.length; i++) {
+      const a = this.cursorTrail[i - 1].x - this.cursorTrail[i - 2].x;
+      const b = this.cursorTrail[i].x - this.cursorTrail[i - 1].x;
+      if (Math.sign(a) !== Math.sign(b) && Math.abs(a) > 50 && Math.abs(b) > 50) reversals++;
+    }
+    if (reversals >= 4 && now - this.lastCursorShakeMs > 90_000 && this.canChat()) {
+      this.lastCursorShakeMs = now;
+      this.cursorTrail = [];
+      this.react({ eyes: "confused", mouth: "o", brows: "confused" }, 2000);
+      this.effects.emote(this.headTop(), "?!");
+      this.say(pick(LINES.cursorShake), 2500);
+    }
+
+    // A cursor resting near the pet gets sniffed.
+    const near = Math.abs(cursor.x - this.view.x) < 220 && Math.abs(cursor.y - (this.view.y - this.height / 2)) < 220;
+    this.cursorStillMs = near && moved < 3 ? this.cursorStillMs + 120 : 0;
+    if (this.cursorStillMs > 5000 && now - this.lastSniffMs > 120_000 && this.canChat() && this.curious) {
+      this.lastSniffMs = now;
+      this.cursorStillMs = 0;
+      this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
+      this.effects.emote(this.headTop(), "?");
+      this.say(pick(LINES.sniff), 2200);
+      if (this.traits.walks) {
+        this.targetX = clamp(cursor.x, this.screens.span.left + EDGE_MARGIN, this.screens.span.right - EDGE_MARGIN);
+        this.mode = "walking";
+      }
+    }
+  }
+
+  /** A ghost: the cursor passes right through it. */
+  private phaseThrough(): void {
+    if (this.phaseMs > 0) return;
+    this.phaseMs = 900;
+    this.wobbleMs = 600;
+    this.effects.ring(this.body.toGlobal({ x: 0, y: -this.character.height / 2 }), 0xb9aaff, 50, 500, 2);
+    this.effects.sparkles(this.body.toGlobal({ x: 0, y: -this.character.height / 2 }), 6, 30, [0xb9aaff, 0xffffff]);
+    this.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 900);
+    if (this.clockMs - this.lastPhaseLineMs > 8000) {
+      this.lastPhaseLineMs = this.clockMs;
+      this.say(pick(LINES.ghostPhase), 2000);
+    }
+  }
+
+  // --- Sleep ---------------------------------------------------------
+
   /** A calm pet left alone long enough dozes off. */
   private updateSleep(deltaMs: number): void {
-    const resting = this.mood === "calm" && this.mode === "idle" && !this.reaction;
-    this.calmIdleMs = resting ? this.calmIdleMs + deltaMs : 0;
+    const resting = this.mood === "calm" && this.mode === "idle" && !this.reaction && !this.activity;
+    this.calmIdleMs = resting ? this.calmIdleMs + deltaMs * (this.away ? 3 : 1) : 0;
     if (this.calmIdleMs > SLEEP_AFTER_MS) this.asleep = true;
   }
 
@@ -433,14 +1305,15 @@ export class Pet {
   }
 
   private poke(): void {
-    this.hopMs = HOP_MS;
+    this.hopMs = this.traits.walks ? HOP_MS : 0;
     if (this.asleep) {
       this.wake();
       this.react({ eyes: "wide", mouth: "shout", brows: "worried" }, 900);
       this.say(pick(LINES.wakeUp));
     } else if (this.mood === "calm") {
       this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 700);
-      this.say(pick(LINES.poke));
+      const named = this.userName ? [`Hi ${this.userName}! 💧`, `${this.userName}! Drink water! ...please? 🥺`] : [];
+      this.say(pick([...LINES.poke, ...this.character.lines.poke, ...named]));
     } else {
       this.react({ eyes: "half", mouth: "pout", brows: "worried", puffed: true }, 900);
       this.say(pick(LINES.pokeWhileWaiting), 2500);
@@ -449,11 +1322,12 @@ export class Pet {
 
   private petted(): void {
     this.wake();
-    this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 1500);
+    this.react({ eyes: "happy", mouth: "cat", brows: "none", blush: true }, 1500);
     for (let i = 0; i < 2; i++) {
       const head = this.headTop();
       this.effects.heart({ x: head.x + randomBetween(-20, 20), y: head.y });
     }
+    this.options.record("pet");
     if (Math.random() < 0.5) this.say(pick(LINES.petted), 1500);
   }
 
@@ -465,7 +1339,9 @@ export class Pet {
 
   private say(text: string, durationMs = 2500): void {
     this.nextLineMs = LINE_EVERY_MS;
-    if (this.speech) this.bubble.say(text, durationMs);
+    if (!this.speech) return;
+    if (this.bubble.hasChoices) return; // Don't talk over an open question.
+    this.bubble.say(text, durationMs);
   }
 
   /** Picks what the face shows, from the most to the least urgent. */
@@ -474,14 +1350,46 @@ export class Pet {
     if (this.reaction) return this.reaction.expression;
     if (this.belly === "full") return { eyes: "happy", mouth: "full", brows: "none", puffed: true };
     if (this.belly === "heavy") return { eyes: "half", mouth: "full", brows: "sly", puffed: true };
+    const rock = this.character.id === "rock";
     if (this.mode === "dragging") {
+      if (rock) return { eyes: "half", mouth: "flat", brows: "none" };
+      if (this.shakes.said) return { eyes: "dizzy", mouth: "wavy", brows: "worried", sweat: true };
       return this.mood === "calm"
         ? { eyes: "happy", mouth: "grin", brows: "none" }
         : { eyes: "wide", mouth: "shout", brows: "worried", sweat: true };
     }
+    if (this.mode === "flying" && !this.grounded) return this.flyingExpression();
+    if (this.mode === "splat") return { eyes: "dizzy", mouth: "wavy", brows: "none" };
+    if (this.fetch) {
+      return this.fetch.phase === "returning"
+        ? { eyes: "normal", mouth: "smile", brows: "focused" }
+        : { eyes: "teary", mouth: "wavy", brows: "worried", tears: this.fetch.phase === "sad" };
+    }
     if (this.dizzyMs > 0) return { eyes: "dizzy", mouth: "flat", brows: "none" };
     if (this.asleep) return { eyes: "closed", mouth: "smile", brows: "none" };
     return this.style.expression;
+  }
+
+  /** Thrown up: thrilled. Dropping from high up: terrified. */
+  private flyingExpression(): Expression {
+    const id = this.character.id;
+    if (id === "rock") return { eyes: "half", mouth: "flat", brows: "none" };
+    if (id === "ghost") return { eyes: "happy", mouth: "o", brows: "none" };
+    const height = this.groundY - this.view.y;
+    const scared = this.vy > SCARED_FALL_SPEED && height > 50;
+    if (scared) {
+      if (!this.scaredSaid && height > 150) {
+        this.scaredSaid = true;
+        if (Math.random() < 0.6) this.say(pick(LINES.scared), 1200);
+      }
+      return { eyes: "tiny", mouth: "scream", brows: "worried", sweat: true };
+    }
+    if (this.vy < -0.3) {
+      return this.mood === "calm"
+        ? { eyes: "happy", mouth: "laugh", brows: "none" }
+        : { eyes: "wide", mouth: "o", brows: "raised" };
+    }
+    return { eyes: "wide", mouth: "o", brows: "worried" };
   }
 
   private updateFace(deltaMs: number): void {
@@ -501,24 +1409,31 @@ export class Pet {
     this.face.update(deltaMs);
   }
 
-  /** Combines breathing, walking, squash, hop and leaning into one pose. */
+  /** Combines breathing, walking, squash, hop, leaning and hobby poses into one. */
   private updatePose(deltaMs: number): void {
     let scaleX = 1;
     let scaleY = 1;
     let offsetY = 0;
     let lean = 0;
+    const squish = this.traits.squish;
 
     if (this.mode === "idle") {
-      const breath = Math.sin(this.clockMs / (this.asleep ? 900 : 400)) * (this.asleep ? 0.035 : 0.02);
+      const breath =
+        Math.sin(this.clockMs / (this.asleep ? 900 : 400)) * (this.asleep ? 0.035 : 0.02) * Math.min(1.5, squish + 0.2);
       scaleY += breath;
       scaleX -= breath / 2;
-      if (this.belly === "empty") {
+      if (this.belly === "empty" && !this.activity) {
         if (this.style.tapsFoot) lean += Math.sin(this.clockMs / 140) > 0.3 ? 0.04 : 0; // tap, tap, tap...
         if (this.style.bounces) offsetY -= Math.max(0, Math.sin(this.clockMs / 160)) * 3;
       }
-    } else if (this.mode === "walking") {
-      offsetY -= Math.abs(Math.sin(this.clockMs / 90)) * 4;
+    } else if (this.mode === "walking" || (this.mode === "fetching" && this.fetch?.phase !== "sad")) {
+      if (this.character.id === "rock")
+        lean += Math.sin(this.clockMs / 60) * 0.08; // Rolling-ish.
+      else if (this.traits.hover === 0) offsetY -= Math.abs(Math.sin(this.clockMs / 90)) * 4;
     }
+
+    // Floaters bob up and down.
+    if (this.traits.hover > 0 && this.mode !== "dragging") offsetY -= Math.sin(this.clockMs / 500) * 5;
 
     if (this.belly === "inhaling") {
       // Leaning in with the mouth wide open, wobbling with effort.
@@ -537,23 +1452,62 @@ export class Pet {
     this.leanKick *= Math.pow(0.002, deltaMs / 1000); // Fades out in a fraction of a second.
     lean += this.leanKick;
 
-    if (this.squashMs > 0) {
-      this.squashMs = Math.max(0, this.squashMs - deltaMs);
-      const strength = this.squashMs / SQUASH_MS;
-      scaleY -= 0.25 * strength;
-      scaleX += 0.2 * strength;
+    if (this.squash.ms > 0) {
+      this.squash.ms = Math.max(0, this.squash.ms - deltaMs);
+      const s = (this.squash.ms / SQUASH_MS) * this.squash.strength;
+      if (this.squash.axis === "y") {
+        scaleY -= 0.3 * s;
+        scaleX += 0.25 * s;
+      } else {
+        scaleX -= 0.3 * s;
+        scaleY += 0.2 * s;
+      }
+    }
+    if (this.jiggle > 0.002) {
+      const wave = Math.sin(this.clockMs / 55) * this.jiggle;
+      scaleX += wave;
+      scaleY -= wave;
+    }
+
+    if (this.mode === "splat") {
+      // Flat against the wall.
+      scaleX *= 0.55;
+      scaleY *= 1.15;
     }
 
     if (this.hopMs > 0) {
       this.hopMs = Math.max(0, this.hopMs - deltaMs);
       const progress = 1 - this.hopMs / HOP_MS;
       offsetY -= Math.sin(progress * Math.PI) * 28;
-      if (this.hopMs === 0) this.squashMs = SQUASH_MS * 0.6; // Landing.
+      if (this.hopMs === 0) this.squashNow("y", 0.5); // Landing.
     }
 
+    // Hobby poses on top.
+    scaleX *= this.pose.scaleX;
+    scaleY *= this.pose.scaleY;
+    offsetY -= this.pose.hover / Math.max(0.01, this.figure.scale.y);
+    lean += this.pose.lean;
+
+    if (this.shakeMs > 0) {
+      this.view.x += randomBetween(-1.5, 1.5);
+    }
+
+    // Spin around the middle in the air, lean from the feet on the ground.
+    const spinning =
+      this.mode === "flying" || this.mode === "dragging" || this.mode === "carried" || this.mode === "splat";
+    const pivot = spinning ? this.character.height / 2 : 0;
+    this.body.pivot.set(0, -pivot);
     this.body.scale.set(scaleX, scaleY);
-    this.body.y = offsetY;
-    if (this.mode !== "dragging" && this.mode !== "falling" && this.mode !== "carried") this.body.rotation = lean;
+    this.body.position.set(this.mode === "splat" ? this.splat.side * this.halfWidth * 0.5 : 0, offsetY - pivot);
+    if (!spinning) this.body.rotation = lean;
+    if (this.mode === "splat") this.body.rotation = 0;
+
+    // A ghost turns see-through when touched.
+    let alpha = this.pose.alpha;
+    if (this.character.id === "ghost")
+      alpha *= this.phaseMs > 0 ? 0.35 + Math.abs(Math.sin(this.clockMs / 60)) * 0.2 : 0.9;
+    this.body.alpha = alpha;
+    this.glass.alpha = alpha;
   }
 
   private updateEffects(deltaMs: number): void {
@@ -566,7 +1520,7 @@ export class Pet {
       }
     }
 
-    if (this.dizzyMs > 0) {
+    if (this.dizzyMs > 0 || this.mode === "splat") {
       this.nextStarMs -= deltaMs;
       if (this.nextStarMs <= 0) {
         const head = this.headTop();
@@ -574,20 +1528,33 @@ export class Pet {
         this.nextStarMs = 150;
       }
     }
+
+    // Soft wind streaks rushing past while falling or flying fast.
+    if (this.mode === "flying" && !this.grounded) {
+      const speed = Math.hypot(this.vx, this.vy);
+      this.nextWindMs -= deltaMs;
+      if (speed > 0.3 && this.nextWindMs <= 0) {
+        this.nextWindMs = clamp(90 / speed, 30, 140);
+        const center = { x: this.view.x, y: this.view.y - this.height / 2 };
+        this.effects.wind(center, this.vx, this.vy, this.halfWidth + 10);
+      }
+    }
   }
 
   private updateSpeech(deltaMs: number): void {
-    if (this.style.lines.length > 0 && this.belly === "empty") {
+    if (this.style.lines.length > 0 && this.belly === "empty" && this.mode !== "fetching") {
       this.nextLineMs -= deltaMs;
       if (this.nextLineMs <= 0) this.say(pick(this.style.lines), LINE_EVERY_MS + 500);
     }
 
     this.bubble.update(deltaMs);
     if (!this.bubble.visible) return;
-    // Keep the bubble on the monitor the pet is on.
+    // Keep the bubble on the monitor the pet is on, and below the top edge.
     const area = this.screens.areaAt(this.view.x);
     const half = this.bubble.width / 2 + 4;
     this.bubble.x = clamp(0, area.x + half - this.view.x, area.x + area.width - half - this.view.x);
+    const top = this.view.y - this.height - 12 - this.bubble.height;
+    this.bubble.y = -this.height - 12 - this.pose.hover + Math.max(0, area.y + 4 - top);
   }
 
   private headTop(): Point {
@@ -598,7 +1565,15 @@ export class Pet {
   // --- Input -----------------------------------------------------------
 
   private readonly onPointerDown = (event: FederatedPointerEvent): void => {
-    if (event.button !== 0 || this.belly !== "empty") return;
+    if (event.button !== 0 || this.belly !== "empty" || this.presence !== "here") return;
+    if (!this.traits.grabbable) {
+      // Nothing to hold on to: the hand goes right through.
+      this.phaseMs = 0;
+      this.phaseThrough();
+      this.registerTap();
+      return;
+    }
+    if (this.mode === "fetching" && this.fetch?.phase !== "returning") return;
     this.press = { x: event.global.x, y: event.global.y };
     this.dragOffset = { x: this.view.x - event.global.x, y: this.view.y - event.global.y };
   };
@@ -624,21 +1599,53 @@ export class Pet {
   private readonly onPointerMove = (event: FederatedPointerEvent): void => {
     if (!this.press) return;
     const { x, y } = event.global;
+    const now = performance.now();
 
     if (this.mode !== "dragging") {
       if (Math.hypot(x - this.press.x, y - this.press.y) < DRAG_THRESHOLD) return;
+      if (this.fetch) this.finishFetch(false);
+      this.cancelActivity();
       this.mode = "dragging";
       this.hopMs = 0;
       this.dizzyMs = 0;
       this.lastDragX = x;
+      this.samples = [];
+      this.shakes = { direction: 0, times: [], said: false };
       this.wake();
       this.body.cursor = "grabbing";
-      this.say(this.mood === "calm" ? LINES.drag.calm : LINES.drag.waiting, 1500);
+      const line =
+        this.character.id === "rock"
+          ? pick(LINES.rockDrag)
+          : this.mood === "calm"
+            ? LINES.drag.calm
+            : LINES.drag.waiting;
+      this.say(line, 1500);
     }
 
     const span = this.screens.span;
+    const previousX = this.view.x;
     this.view.x = clamp(x + this.dragOffset.x, span.left, span.right);
     this.view.y = clamp(y + this.dragOffset.y, this.height, this.groundY);
+
+    // Remember recent positions to throw with the right speed on release.
+    this.samples = [
+      ...this.samples.filter((s) => now - s.time < THROW_SAMPLE_MS * 2),
+      { x: this.view.x, y: this.view.y, time: now },
+    ];
+    const speed = this.dragSpeed(now);
+    this.vx = speed.vx;
+    this.slosh(Math.hypot(speed.vx, speed.vy), 16);
+
+    // Shaking it from side to side.
+    const dx = this.view.x - previousX;
+    if (Math.abs(dx) > 12 && Math.sign(dx) !== this.shakes.direction) {
+      this.shakes.direction = Math.sign(dx);
+      this.shakes.times = [...this.shakes.times.filter((time) => now - time < 1000), now];
+      if (this.shakes.times.length >= 6 && !this.shakes.said && this.character.id !== "rock") {
+        this.shakes.said = true;
+        this.say(pick(LINES.shaken), 1800);
+      }
+    }
 
     // Swing like a pendulum in the direction of movement.
     const swing = clamp((x - this.lastDragX) * 0.03, -0.5, 0.5);
@@ -646,16 +1653,101 @@ export class Pet {
     this.lastDragX = x;
   };
 
+  /** Pointer velocity over the last few dozen ms, in px per ms. */
+  private dragSpeed(now: number): { vx: number; vy: number } {
+    const recent = this.samples.filter((s) => now - s.time <= THROW_SAMPLE_MS);
+    if (recent.length < 2) return { vx: 0, vy: 0 };
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    const dt = Math.max(16, last.time - first.time);
+    let vx = (last.x - first.x) / dt;
+    let vy = (last.y - first.y) / dt;
+    const speed = Math.hypot(vx, vy);
+    if (speed > MAX_THROW) {
+      vx = (vx / speed) * MAX_THROW;
+      vy = (vy / speed) * MAX_THROW;
+    }
+    // A pointer held still before letting go means no throw.
+    if (now - last.time > 60) return { vx: 0, vy: 0 };
+    return { vx, vy };
+  }
+
   private readonly onPointerUp = (): void => {
     if (!this.press) return;
     this.press = null;
 
-    if (this.mode === "dragging") {
-      this.mode = "falling";
-      this.velocityY = 0;
-      this.body.cursor = "grab";
-    } else {
+    if (this.mode !== "dragging") {
+      this.registerTap();
       this.poke();
+      return;
     }
+
+    this.body.cursor = "grab";
+    const { vx, vy } = this.dragSpeed(performance.now());
+    const speed = Math.hypot(vx, vy);
+    this.launch(vx, vy);
+    if (this.shakes.said) this.dizzyMs = DIZZY_MS;
+    if (speed > 0.8) {
+      this.options.record("throw");
+      if (this.mood === "calm" && vy < -0.4 && this.character.id !== "rock" && Math.random() < 0.5) {
+        this.say(pick(LINES.thrown), 1200);
+      }
+    }
+    if (speed > SPILL_SPEED * 1.2) this.spillGlass(vx * 0.9, vy * 0.9 - 0.2);
   };
+
+  private registerTap(): void {
+    const now = this.clockMs;
+    if (now - this.lastTapMs < DOUBLE_TAP_MS) {
+      this.lastTapMs = -Infinity;
+      this.openMenu();
+    } else {
+      this.lastTapMs = now;
+    }
+  }
+
+  // --- Hobby handle ----------------------------------------------------
+
+  private createHandle(): PetHandle {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const pet = this;
+    return {
+      effects: this.effects,
+      screens: this.screens,
+      get character() {
+        return pet.character;
+      },
+      get cursor() {
+        return pet.cursor;
+      },
+      get x() {
+        return pet.view.x;
+      },
+      get ground() {
+        return pet.screens.groundAt(pet.view.x) - GROUND_MARGIN;
+      },
+      get scale() {
+        return pet.figure.scale.x;
+      },
+      pose: this.pose,
+      toGlobal: (local) => {
+        const { x, y } = pet.body.toGlobal(local);
+        return { x, y };
+      },
+      mouth: () => pet.mouth(),
+      headTop: () => pet.headTop(),
+      say: (text, durationMs) => pet.say(text, durationMs),
+      react: (expression, durationMs) => pet.react(expression, durationMs),
+      setX: (x) => {
+        pet.view.x = x;
+        pet.view.y = pet.groundY;
+      },
+      walkTowards: (x, speed, deltaMs) => {
+        if (!pet.traits.walks) return true;
+        const span = pet.screens.span;
+        return pet.stepTowards(clamp(x, span.left + EDGE_MARGIN, span.right - EDGE_MARGIN), speed, deltaMs);
+      },
+      pushCursor: (dx, dy) => pet.options.pushCursor(dx, dy),
+    };
+  }
 }

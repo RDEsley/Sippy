@@ -29,6 +29,42 @@ pub enum Event {
     Reminder,
     Swallow,
     Snooze,
+    /// The user petted the pet.
+    Pet,
+    /// The user threw the pet across the screen.
+    Throw,
+    /// The pet spilled its glass of water.
+    Spill,
+    /// The user answered one of the pet's questions.
+    Chat,
+    /// The pet showed off its hobby.
+    Trick,
+    /// The user did something from one of their own reminders.
+    Task,
+}
+
+impl Event {
+    /// Events the pet itself reports from the UI.
+    fn from_ui(kind: &str) -> Option<Self> {
+        Some(match kind {
+            "pet" => Self::Pet,
+            "throw" => Self::Throw,
+            "spill" => Self::Spill,
+            "chat" => Self::Chat,
+            "trick" => Self::Trick,
+            "task" => Self::Task,
+            _ => return None,
+        })
+    }
+}
+
+/// What the pet wears, one item per slot (empty: nothing).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Accessories {
+    pub hat: String,
+    pub face: String,
+    pub neck: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -54,6 +90,61 @@ pub struct Settings {
     pub quiet_end: u32,
     /// Size of one glass, for the litres shown on the dashboard.
     pub glass_ml: u32,
+    /// Let the pet comment on what you're doing (never leaves the computer).
+    pub curious: bool,
+    /// How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often.
+    pub hobbies: u32,
+    pub accessories: Accessories,
+    pub profile: Profile,
+    /// The user's own reminders, besides water.
+    pub reminders: Vec<CustomReminder>,
+}
+
+/// Something else the pet reminds you of: stretching, eye breaks, meds...
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CustomReminder {
+    pub id: String,
+    pub emoji: String,
+    pub text: String,
+    /// `every`: every `minutes`; `daily`: once a day, `minutes` after midnight.
+    pub kind: String,
+    pub minutes: u32,
+    pub enabled: bool,
+}
+
+impl Default for CustomReminder {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            emoji: "⏰".into(),
+            text: String::new(),
+            kind: "every".into(),
+            minutes: 60,
+            enabled: true,
+        }
+    }
+}
+
+/// Who the user is, for the profile page and the pet's greetings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Profile {
+    pub name: String,
+    /// An emoji picked as avatar.
+    pub avatar: String,
+    /// For the suggested daily goal; 0 when not given.
+    pub weight_kg: u32,
+}
+
+impl Default for Profile {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            avatar: "🧑".into(),
+            weight_kg: 0,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -72,6 +163,11 @@ impl Default for Settings {
             quiet_start: 22 * 60,
             quiet_end: 8 * 60,
             glass_ml: 250,
+            curious: true,
+            hobbies: 1,
+            accessories: Accessories::default(),
+            profile: Profile::default(),
+            reminders: Vec::new(),
         }
     }
 }
@@ -103,6 +199,8 @@ impl Settings {
 #[serde(default)]
 struct SavedData {
     settings: Settings,
+    /// Reminders are paused until the user resumes them.
+    paused: bool,
     #[serde(flatten)]
     history: History,
 }
@@ -116,6 +214,12 @@ pub struct History {
     pub reminders: Vec<u64>,
     pub swallows: Vec<u64>,
     pub snoozes: Vec<u64>,
+    pub pets: Vec<u64>,
+    pub throws: Vec<u64>,
+    pub spills: Vec<u64>,
+    pub chats: Vec<u64>,
+    pub tricks: Vec<u64>,
+    pub tasks: Vec<u64>,
     /// Periods the computer was on with the pet running: [start, end].
     pub sessions: Vec<[u64; 2]>,
 }
@@ -157,6 +261,12 @@ impl Store {
             Event::Reminder => &mut history.reminders,
             Event::Swallow => &mut history.swallows,
             Event::Snooze => &mut history.snoozes,
+            Event::Pet => &mut history.pets,
+            Event::Throw => &mut history.throws,
+            Event::Spill => &mut history.spills,
+            Event::Chat => &mut history.chats,
+            Event::Trick => &mut history.tricks,
+            Event::Task => &mut history.tasks,
         };
         list.push(now_ms());
         trim(list);
@@ -178,6 +288,15 @@ impl Store {
         drop(data);
         self.save();
     }
+    pub fn paused(&self) -> bool {
+        self.data.lock().unwrap().paused
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.data.lock().unwrap().paused = paused;
+        self.save();
+    }
+
     fn save(&self) {
         let Some(path) = &self.path else { return };
         let json = serde_json::to_string_pretty(&*self.data.lock().unwrap());
@@ -224,6 +343,15 @@ pub fn save_settings(app: AppHandle, store: State<'_, Store>, settings: Settings
 #[tauri::command]
 pub fn get_history(store: State<'_, Store>) -> History {
     store.data.lock().unwrap().history.clone()
+}
+
+/// The pet reports something worth counting (petting, throws, spills...).
+#[tauri::command]
+pub fn record_event(app: AppHandle, store: State<'_, Store>, kind: String) {
+    if let Some(event) = Event::from_ui(&kind) {
+        store.record(event);
+        let _ = app.emit(STATS_CHANGED, ());
+    }
 }
 
 fn now_ms() -> u64 {

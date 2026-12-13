@@ -299,6 +299,29 @@ impl MischiefLoop {
     }
 }
 
+/// A pet's hobby hit the cursor (lightning, a tongue, a spell...): push it
+/// by (dx, dy) CSS pixels over a few frames. Skipped while the user is busy
+/// with a full-screen app.
+#[tauri::command]
+pub fn push_cursor(window: WebviewWindow, dx: f64, dy: f64) {
+    if focus::user_is_busy() {
+        return;
+    }
+    let (dx, dy) = (dx.clamp(-200.0, 200.0), dy.clamp(-200.0, 200.0));
+    thread::spawn(move || {
+        let step = 1.0 / f64::from(PUSH_FRAMES);
+        for _ in 0..PUSH_FRAMES {
+            if let Ok(cursor) = hit_test::local_cursor(&window) {
+                let _ = window.set_cursor_position(LogicalPosition::new(
+                    cursor.x + dx * step,
+                    cursor.y + dy * step,
+                ));
+            }
+            thread::sleep(FRAME);
+        }
+    });
+}
+
 fn distance(a: LogicalPosition<f64>, b: LogicalPosition<f64>) -> f64 {
     (a.x - b.x).hypot(a.y - b.y)
 }

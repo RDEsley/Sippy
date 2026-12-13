@@ -1,9 +1,9 @@
 //! System tray icon: the app has no taskbar entry, so this is how the
 //! user reaches the settings, confirms a drink or quits.
 
-use tauri::AppHandle;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::shortcuts::{DRINK_SHORTCUT_LABEL, PANIC_SHORTCUT_LABEL};
 use crate::{hydration, settings_window};
@@ -13,6 +13,20 @@ const MENU_REMIND: &str = "remind";
 const MENU_SETTINGS: &str = "settings";
 const MENU_PAUSE: &str = "pause";
 const MENU_QUIT: &str = "quit";
+const PAUSE_LABEL: &str = "Pause reminders";
+const RESUME_LABEL: &str = "Resume reminders ▶";
+
+/// The pause item, kept so its label can follow the pause state.
+struct PauseItem(MenuItem<Wry>);
+
+/// Shows "Pause" or "Resume" in the tray menu.
+pub fn sync_pause(app: &AppHandle, paused: bool) {
+    if let Some(item) = app.try_state::<PauseItem>() {
+        let _ = item
+            .0
+            .set_text(if paused { RESUME_LABEL } else { PAUSE_LABEL });
+    }
+}
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let drank = MenuItem::with_id(
@@ -23,7 +37,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         Some(DRINK_SHORTCUT_LABEL),
     )?;
     let remind = MenuItem::with_id(app, MENU_REMIND, "Remind me now", true, None::<&str>)?;
-    let pause = MenuItem::with_id(app, MENU_PAUSE, "Pause for 1 hour", true, None::<&str>)?;
+    let pause = MenuItem::with_id(app, MENU_PAUSE, PAUSE_LABEL, true, None::<&str>)?;
     let settings = MenuItem::with_id(
         app,
         MENU_SETTINGS,
@@ -59,7 +73,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             MENU_DRANK => hydration::confirm(app),
             MENU_REMIND => hydration::remind_now(app),
-            MENU_PAUSE => hydration::pause(app, 60),
+            MENU_PAUSE => hydration::toggle_pause(app),
             MENU_SETTINGS => settings_window::open(app),
             MENU_QUIT => app.exit(0),
             _ => {}
@@ -81,5 +95,6 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     }
 
     tray.build(app)?;
+    app.manage(PauseItem(pause));
     Ok(())
 }

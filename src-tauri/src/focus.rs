@@ -82,6 +82,103 @@ fn foreground_is_full_screen() -> bool {
     }
 }
 
+/// What the user is up to, so the pet can be curious about it. Only used
+/// on this computer, to pick what the pet says.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
+    /// Executable name of the foreground app, like `code.exe` (lowercase).
+    pub process: String,
+    pub title: String,
+    /// Time since the last keyboard or mouse input.
+    pub idle_ms: u64,
+}
+
+#[tauri::command]
+pub fn foreground_activity() -> Activity {
+    let (process, title) = foreground_app().unwrap_or_default();
+    Activity {
+        process,
+        title,
+        idle_ms: idle_ms(),
+    }
+}
+
+#[cfg(windows)]
+fn foreground_app() -> Option<(String, String)> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+        QueryFullProcessImageNameW,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+    };
+    use windows::core::PWSTR;
+
+    // Safety: plain queries; every buffer is a live local sized as passed,
+    // and the process handle is closed before returning.
+    unsafe {
+        let window = GetForegroundWindow();
+        if window.is_invalid() {
+            return None;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(window, Some(&mut pid));
+        if pid == 0 || pid == std::process::id() {
+            return None;
+        }
+
+        let mut title = [0u16; 256];
+        let length = GetWindowTextW(window, &mut title) as usize;
+        let title = String::from_utf16_lossy(&title[..length]);
+
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut path = [0u16; 512];
+        let mut size = path.len() as u32;
+        let named = QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(path.as_mut_ptr()),
+            &mut size,
+        );
+        let _ = CloseHandle(process);
+        named.ok()?;
+        let path = String::from_utf16_lossy(&path[..size as usize]);
+        let name = path.rsplit(['\\', '/']).next().unwrap_or_default();
+        Some((name.to_lowercase(), title))
+    }
+}
+
+/// Time since the last keyboard or mouse input, in ms.
+#[cfg(windows)]
+pub fn idle_ms() -> u64 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+
+    let mut info = LASTINPUTINFO {
+        cbSize: size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // Safety: `info` is a live local with its size set, as the call requires.
+    unsafe {
+        if !GetLastInputInfo(&mut info).as_bool() {
+            return 0;
+        }
+        u64::from(GetTickCount().wrapping_sub(info.dwTime))
+    }
+}
+
+#[cfg(not(windows))]
+fn foreground_app() -> Option<(String, String)> {
+    None
+}
+
+#[cfg(not(windows))]
+pub fn idle_ms() -> u64 {
+    0
+}
+
 /// Minutes since local midnight.
 #[cfg(windows)]
 pub fn local_minutes() -> u32 {

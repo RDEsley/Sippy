@@ -4,8 +4,9 @@ import type { Point, Rect } from "../shared/bridge";
 const TOLERANCE = 0.5;
 
 export interface PetBounds {
-  hitbox: Rect;
-  mouth: Point;
+  /** Null while the pet is away: the whole overlay is click-through. */
+  hitbox: Rect | null;
+  mouth: Point | null;
 }
 
 /**
@@ -15,7 +16,7 @@ export interface PetBounds {
 export class BoundsReporter {
   private last: PetBounds | null = null;
 
-  constructor(private readonly send: (hitbox: Rect, mouth: Point) => Promise<void>) {}
+  constructor(private readonly send: (hitbox: Rect | null, mouth: Point | null) => Promise<void>) {}
 
   report(bounds: PetBounds): void {
     if (this.last && sameRect(this.last.hitbox, bounds.hitbox) && samePoint(this.last.mouth, bounds.mouth)) {
@@ -26,10 +27,12 @@ export class BoundsReporter {
   }
 }
 
-function samePoint(a: Point, b: Point): boolean {
+function samePoint(a: Point | null, b: Point | null): boolean {
+  if (!a || !b) return a === b;
   return Math.abs(a.x - b.x) < TOLERANCE && Math.abs(a.y - b.y) < TOLERANCE;
 }
 
-function sameRect(a: Rect, b: Rect): boolean {
+function sameRect(a: Rect | null, b: Rect | null): boolean {
+  if (!a || !b) return a === b;
   return samePoint(a, b) && Math.abs(a.width - b.width) < TOLERANCE && Math.abs(a.height - b.height) < TOLERANCE;
 }

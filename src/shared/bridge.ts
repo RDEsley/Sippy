@@ -48,6 +48,41 @@ export interface Settings {
   quietStart: number;
   quietEnd: number;
   glassMl: number;
+  /** Let the pet comment on what you're doing. */
+  curious: boolean;
+  /** How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often. */
+  hobbies: number;
+  accessories: Accessories;
+  profile: Profile;
+  /** The user's own reminders, besides water. */
+  reminders: CustomReminder[];
+}
+
+/** Something else the pet reminds you of: stretching, eye breaks, meds... */
+export interface CustomReminder {
+  id: string;
+  emoji: string;
+  text: string;
+  /** "every": every `minutes`; "daily": once a day, `minutes` after midnight. */
+  kind: "every" | "daily";
+  minutes: number;
+  enabled: boolean;
+}
+
+/** Who the user is, as far as the pet and the dashboard care. */
+export interface Profile {
+  name: string;
+  /** An emoji picked as avatar. */
+  avatar: string;
+  /** Body weight, for the suggested daily goal (0: not given). */
+  weightKg: number;
+}
+
+/** What the pet wears: an accessory id per slot, empty for nothing. */
+export interface Accessories {
+  hat: string;
+  face: string;
+  neck: string;
 }
 
 /** When things happened, in ms since the Unix epoch. */
@@ -56,12 +91,20 @@ export interface History {
   reminders: number[];
   swallows: number[];
   snoozes: number[];
+  pets: number[];
+  throws: number[];
+  spills: number[];
+  chats: number[];
+  tricks: number[];
+  tasks: number[];
   /** Periods the computer was in use: [start, end]. */
   sessions: [number, number][];
 }
 
 export interface ReminderStatus {
   mood: Mood;
+  paused: boolean;
+  /** When a timed pause ends; null while paused until resumed. */
   pausedUntil: number | null;
   holding: "paused" | "quiet hours" | "full screen" | null;
 }
@@ -141,17 +184,44 @@ export function getHistory(): Promise<History> {
   return invoke("get_history");
 }
 
-/** Pauses reminders for a while; 0 resumes them. */
-export function pauseReminders(minutes: number): Promise<void> {
+/** Pauses reminders until resumed, or for `minutes`. */
+export function pauseReminders(minutes: number | null = null): Promise<void> {
   return invoke("pause_reminders", { minutes });
+}
+
+export function resumeReminders(): Promise<void> {
+  return invoke("pause_reminders", { minutes: 0 });
+}
+
+/** Things the pet counts for XP and trophies. */
+export type PetEvent = "pet" | "throw" | "spill" | "chat" | "trick" | "task";
+
+export function recordEvent(kind: PetEvent): Promise<void> {
+  return invoke("record_event", { kind });
+}
+
+/** The foreground app and how long the user has been idle. Never leaves the computer. */
+export interface Activity {
+  process: string;
+  title: string;
+  idleMs: number;
+}
+
+export function foregroundActivity(): Promise<Activity> {
+  return invoke("foreground_activity");
+}
+
+/** Pushes the cursor by (dx, dy) CSS pixels, for a pet's hobby. */
+export function pushCursor(dx: number, dy: number): Promise<void> {
+  return invoke("push_cursor", { dx, dy });
 }
 
 export function reminderStatus(): Promise<ReminderStatus> {
   return invoke("reminder_status");
 }
 
-export function onStatusChanged(handler: () => void): Promise<UnlistenFn> {
-  return listen("status:changed", handler);
+export function onStatusChanged(handler: (status: ReminderStatus) => void): Promise<UnlistenFn> {
+  return listen<ReminderStatus>("status:changed", (event) => handler(event.payload));
 }
 export function onStatsChanged(handler: () => void): Promise<UnlistenFn> {
   return listen("stats:changed", handler);

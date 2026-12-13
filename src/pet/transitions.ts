@@ -1,0 +1,409 @@
+/**
+ * How each pet leaves the desktop when reminders are paused, and how it
+ * comes back. Both are short sequences on the same pose as the hobbies; the
+ * pet hides itself once its exit is over.
+ */
+import { pick, randomBetween } from "../shared/math";
+import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
+import { PALETTE } from "./palette";
+
+const GOODBYES = [
+  "See you later! 👋",
+  "Call me when you need me!",
+  "Break time! Don't forget your water. 💧",
+  "Bye bye~",
+];
+const HELLOS = ["I'm back! 💧", "Did you miss me?", "Hello again! Water time soon. 😄"];
+
+/** How high above the floor counts as "off the top of the screen". */
+function skyHeight(pet: PetHandle): number {
+  const area = pet.screens.areaAt(pet.x);
+  return pet.ground - area.y + 40;
+}
+
+export function vanish(pet: PetHandle): Activity {
+  const p = pet.pose;
+  const rain = every(80, () => pet.effects.rain(pet.toGlobal({ x: 0, y: -8 }), 50));
+  const rings = every(250, () => pet.effects.ring(pet.toGlobal({ x: 0, y: -40 }), 0xb9aaff, 50, 500, 2));
+  const goodbye = (line?: string): void => pet.say(line ?? pick(GOODBYES), 1800);
+  const wave = {
+    ms: 900,
+    enter: () => {
+      goodbye();
+      pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 900);
+    },
+    tick: (t: number) => (p.lean = Math.sin(t * Math.PI * 4) * 0.12),
+  };
+
+  switch (pet.character.id) {
+    case "droplet":
+      return new Sequence([
+        wave,
+        {
+          ms: 500,
+          tick: (t) => {
+            p.lean = 0;
+            p.scaleY = 1 - ease(t) * 0.9;
+            p.scaleX = 1 + ease(t) * 0.7;
+          },
+        },
+        {
+          ms: 400,
+          enter: () => {
+            pet.effects.splash({ x: pet.x, y: pet.ground - 4 }, 0, -1, PALETTE.water, 20);
+            pet.effects.puddle({ x: pet.x, y: pet.ground }, PALETTE.water, 70);
+          },
+          tick: (t) => (p.alpha = 1 - t),
+        },
+      ]);
+    case "mochi":
+      return new Sequence([
+        wave,
+        {
+          ms: 700,
+          enter: () => pet.react({ eyes: "closed", mouth: "cat", brows: "none" }, 800),
+          tick: (t) => {
+            p.scaleY = Math.max(0, 1 - ease(t));
+            p.scaleX = 1 + ease(t) * 0.5;
+          },
+        },
+        {
+          ms: 200,
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10),
+          tick: (t) => (p.alpha = 1 - t),
+        },
+      ]);
+    case "cloud":
+      return new Sequence([
+        wave,
+        {
+          ms: 1600,
+          tick: (t, deltaMs) => {
+            p.lean = 0;
+            p.hover = ease(t) * skyHeight(pet);
+            rain(t, deltaMs);
+          },
+        },
+      ]);
+    case "boba":
+      return new Sequence([
+        wave,
+        {
+          ms: 800,
+          tick: (t) => {
+            p.lean = ease(t) * Math.PI * 4;
+            p.scaleX = p.scaleY = 1 - ease(t);
+            if (Math.random() < 0.3) pet.effects.ball(pet.mouth(), randomBetween(-0.3, 0.3), -0.5, 0x4a2f24, 4, 1200);
+          },
+        },
+      ]);
+    case "elf":
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (
+            goodbye("Teleporting home! ✨"),
+            pet.react({ eyes: "closed", mouth: "smile", brows: "focused" }, 1500)
+          ),
+        },
+        {
+          ms: 900,
+          tick: every(120, () => {
+            pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 70 * pet.scale, 500, 2);
+            pet.effects.charge(pet.toGlobal({ x: 0, y: -50 }), 80);
+          }),
+        },
+        {
+          ms: 300,
+          enter: () => {
+            const center = pet.toGlobal({ x: 0, y: -55 });
+            pet.effects.ring(center, 0xffffff, 90, 400, 5);
+            pet.effects.sparkles(center, 30, 50);
+          },
+          tick: (t) => {
+            p.alpha = 1 - t;
+            p.scaleX = 1 - t * 0.8;
+            p.scaleY = 1 + t * 0.6;
+          },
+        },
+      ]);
+    case "frog":
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (goodbye("Ribbit! Bye! 🐸"), pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 900)),
+        },
+        {
+          ms: 300,
+          tick: (t) => {
+            p.lean = 0;
+            p.scaleY = 1 - Math.sin((t * Math.PI) / 2) * 0.3;
+          },
+        },
+        {
+          ms: 600,
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8),
+          tick: (t) => {
+            p.scaleY = 1.2;
+            p.hover = t * t * skyHeight(pet);
+          },
+        },
+      ]);
+    case "penguin": {
+      const area = pet.screens.areaAt(pet.x);
+      const direction = pet.x - area.x < area.x + area.width - pet.x ? -1 : 1;
+      let speed = 0.1;
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (
+            goodbye("Sliding home! 🐧"),
+            pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 3000)
+          ),
+        },
+        {
+          ms: 250,
+          tick: (t) => {
+            p.lean = direction * ease(t) * 1.45;
+            p.hover = ease(t) * 30;
+          },
+        },
+        {
+          ms: 4000,
+          tick: (_t, deltaMs) => {
+            speed = Math.min(0.9, speed + deltaMs * 0.002);
+            pet.setX(pet.x + direction * speed * deltaMs);
+            if (Math.random() < 0.4) pet.effects.snow({ x: pet.x - direction * 30, y: pet.ground - 6 });
+          },
+          until: () => (direction < 0 ? pet.x < area.x - 120 : pet.x > area.x + area.width + 120),
+        },
+      ]);
+    }
+    case "slime":
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (goodbye("*melts away* 🟢"), pet.react({ eyes: "happy", mouth: "wavy", brows: "none" }, 2000)),
+        },
+        {
+          ms: 1300,
+          enter: () => pet.effects.puddle({ x: pet.x, y: pet.ground }, pet.character.traits.goo ?? 0x8ef0a8, 90),
+          tick: (t) => {
+            p.lean = 0;
+            p.scaleY = 1 - ease(t) * 0.95;
+            p.scaleX = 1 + ease(t) * 0.9 + Math.sin(t * 30) * 0.05;
+            p.alpha = 1 - Math.max(0, t - 0.6) / 0.4;
+          },
+        },
+      ]);
+    case "ghost":
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (goodbye("Boo-bye! 👻"), pet.react({ eyes: "wink", mouth: "laugh", brows: "none" }, 1500)),
+        },
+        {
+          ms: 1200,
+          tick: (t, deltaMs) => {
+            p.alpha = 1 - ease(t);
+            p.hover = ease(t) * 60;
+            p.scaleX = 1 + Math.sin(t * Math.PI * 6) * 0.08;
+            rings(t, deltaMs);
+          },
+        },
+      ]);
+    case "rock":
+      return new Sequence([
+        {
+          ms: 1500,
+          enter: () => (pet.say("...", 1400), pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 1500)),
+        },
+        { ms: 1200, enter: () => pet.say("I'll just... stay here. Invisibly. 🪨", 1500) },
+        {
+          ms: 120,
+          enter: () => {
+            pet.effects.dust({ x: pet.x, y: pet.ground - 20 }, 0, -1, 16);
+            pet.effects.dust({ x: pet.x, y: pet.ground - 20 }, 0, 1, 8);
+          },
+          tick: (t) => (p.alpha = 1 - t),
+        },
+      ]);
+    default:
+      return new Sequence([wave, { ms: 500, tick: (t) => (p.alpha = 1 - t) }]);
+  }
+}
+
+export function appear(pet: PetHandle): Activity {
+  const p = pet.pose;
+  const rain = every(80, () => pet.effects.rain(pet.toGlobal({ x: 0, y: -8 }), 50));
+  const rings = every(250, () => pet.effects.ring(pet.toGlobal({ x: 0, y: -40 }), 0xb9aaff, 50, 500, 2));
+  const hello = (line?: string): void => pet.say(line ?? pick(HELLOS), 2500);
+  const happy = {
+    ms: 900,
+    enter: () => (hello(), pet.react({ eyes: "sparkle", mouth: "laugh", brows: "none" }, 1200)),
+  };
+  const fallFromSky = (thud: boolean) => ({
+    ms: thud ? 450 : 600,
+    enter: () => {
+      p.hover = skyHeight(pet);
+      p.alpha = 1;
+    },
+    tick: (t: number) => (p.hover = (1 - t * t) * skyHeight(pet)),
+  });
+
+  switch (pet.character.id) {
+    case "droplet":
+      return new Sequence([
+        fallFromSky(false),
+        {
+          ms: 300,
+          enter: () => pet.effects.splash({ x: pet.x, y: pet.ground - 4 }, 0, -1, PALETTE.water, 14),
+          tick: (t) => {
+            p.hover = 0;
+            p.scaleY = 0.6 + ease(t) * 0.4;
+            p.scaleX = 1.4 - ease(t) * 0.4;
+          },
+        },
+        happy,
+      ]);
+    case "mochi":
+      return new Sequence([
+        {
+          ms: 600,
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10),
+          tick: (t) => {
+            p.scaleY = ease(t) * 1.15;
+            p.scaleX = 1.4 - ease(t) * 0.4;
+          },
+        },
+        { ms: 200, tick: (t) => (p.scaleY = 1.15 - t * 0.15) },
+        happy,
+      ]);
+    case "cloud":
+      return new Sequence([
+        {
+          ms: 1500,
+          enter: () => (p.hover = skyHeight(pet)),
+          tick: (t, deltaMs) => {
+            p.hover = (1 - ease(t)) * skyHeight(pet);
+            rain(t, deltaMs);
+          },
+        },
+        happy,
+      ]);
+    case "boba":
+      return new Sequence([
+        {
+          ms: 700,
+          tick: (t) => {
+            p.scaleX = p.scaleY = ease(t);
+            p.lean = (1 - ease(t)) * Math.PI * 4;
+          },
+        },
+        { ...happy, enter: () => (hello("Fresh boba, coming through! 🧋"), pet.effects.confetti(pet.headTop(), 12)) },
+      ]);
+    case "elf":
+      return new Sequence([
+        {
+          ms: 700,
+          enter: () => (p.alpha = 0),
+          tick: every(120, () => pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 70 * pet.scale, 500, 2)),
+        },
+        {
+          ms: 350,
+          enter: () => {
+            const center = pet.toGlobal({ x: 0, y: -55 });
+            pet.effects.ring(center, 0xffffff, 100, 400, 5);
+            pet.effects.sparkles(center, 30, 50);
+          },
+          tick: (t) => (p.alpha = ease(t)),
+        },
+        {
+          ...happy,
+          enter: () => (
+            hello("Did someone summon me? ✨"),
+            pet.react({ eyes: "star", mouth: "grin", brows: "none" }, 1200)
+          ),
+        },
+      ]);
+    case "frog":
+      return new Sequence([
+        fallFromSky(false),
+        {
+          ms: 300,
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8),
+          tick: (t) => (p.scaleY = 0.7 + ease(t) * 0.3),
+        },
+        { ...happy, enter: () => hello("Ribbit! I'm back! 🐸") },
+      ]);
+    case "penguin": {
+      const area = pet.screens.areaAt(pet.x);
+      const target = pet.x;
+      const direction = target - area.x < area.x + area.width - target ? 1 : -1;
+      return new Sequence([
+        {
+          ms: 1600,
+          enter: () => {
+            pet.setX(direction > 0 ? area.x - 100 : area.x + area.width + 100);
+            p.lean = direction * 1.45;
+            p.hover = 30;
+          },
+          tick: (t) => {
+            const from = direction > 0 ? area.x - 100 : area.x + area.width + 100;
+            pet.setX(from + (target - from) * (1 - (1 - t) * (1 - t)));
+            if (Math.random() < 0.4) pet.effects.snow({ x: pet.x - direction * 30, y: pet.ground - 6 });
+          },
+        },
+        {
+          ms: 350,
+          tick: (t) => {
+            p.lean = direction * 1.45 * (1 - ease(t));
+            p.hover = 30 * (1 - ease(t));
+          },
+        },
+        happy,
+      ]);
+    }
+    case "slime":
+      return new Sequence([
+        {
+          ms: 1100,
+          enter: () => pet.effects.puddle({ x: pet.x, y: pet.ground }, pet.character.traits.goo ?? 0x8ef0a8, 90),
+          tick: (t) => {
+            p.alpha = Math.min(1, t * 3);
+            p.scaleY = 0.05 + ease(t) * 0.95;
+            p.scaleX = 1.9 - ease(t) * 0.9 + Math.sin(t * 25) * 0.06 * (1 - t);
+          },
+        },
+        { ...happy, enter: () => hello("*bloop* I'm back! 🟢") },
+      ]);
+    case "ghost":
+      return new Sequence([
+        {
+          ms: 1200,
+          tick: (t, deltaMs) => {
+            p.alpha = ease(t);
+            p.hover = (1 - ease(t)) * 60;
+            rings(t, deltaMs);
+          },
+        },
+        { ...happy, enter: () => hello("Boo! Did you miss me? 👻") },
+      ]);
+    case "rock":
+      return new Sequence([
+        fallFromSky(true),
+        {
+          ms: 400,
+          enter: () => {
+            pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 16);
+            pet.effects.impact({ x: pet.x, y: pet.ground }, 0, -1);
+            pet.say("THUD.", 1200);
+          },
+          tick: (t) => (p.scaleY = 0.85 + ease(t) * 0.15),
+        },
+        { ms: 1500, enter: () => pet.say("...I'm back.", 1500) },
+      ]);
+    default:
+      return new Sequence([{ ms: 500, tick: (t) => (p.alpha = t) }, happy]);
+  }
+}

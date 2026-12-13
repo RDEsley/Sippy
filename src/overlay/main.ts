@@ -1,9 +1,11 @@
+import { listen } from "@tauri-apps/api/event";
 import { Application } from "pixi.js";
 
 import {
   confirmDrink,
   currentMood,
   cursorPosition,
+  foregroundActivity,
   getHistory,
   getSettings,
   onHydrationConfirmed,
@@ -12,8 +14,12 @@ import {
   onScreensChanged,
   onSettingsChanged,
   onSnoozed,
+  onStatusChanged,
   onUpdateAvailable,
   openSettings,
+  pushCursor,
+  recordEvent,
+  reminderStatus,
   screenLayout,
   updatePetBounds,
   type Rect,
@@ -23,6 +29,7 @@ import { BoundsReporter } from "./hitbox";
 import { characterById } from "../pet/characters";
 import { Effects } from "../pet/Effects";
 import { Pet } from "../pet/Pet";
+import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
 
@@ -30,6 +37,8 @@ import { drinksToday } from "../shared/stats";
 const CURSOR_POLL_MS = 120;
 /** Faster polling while the pet is busy with the cursor. */
 const CURSOR_POLL_GRABBING_MS = 33;
+/** How often the pet checks which app you're in and whether you're away. */
+const ACTIVITY_POLL_MS = 5000;
 
 async function main(): Promise<void> {
   const app = new Application();
@@ -54,10 +63,14 @@ async function main(): Promise<void> {
 
   let settings: Settings = await getSettings();
   const effects = new Effects();
+  effects.floorAt = (x) => screens.groundAt(x) - 2;
+  effects.screenSize = () => ({ width: app.screen.width, height: app.screen.height });
   const pet = new Pet(app.stage, screens, characterById(settings.character), {
     effects,
     onDrink: () => confirmDrink().catch((error) => console.error("Could not confirm drink:", error)),
     onOpenSettings: () => void openSettings(),
+    record: (event) => void recordEvent(event).catch(() => {}),
+    pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
   });
   app.stage.addChild(effects, pet.view);
 
@@ -66,6 +79,10 @@ async function main(): Promise<void> {
     pet.setCharacter(characterById(next.character));
     pet.setScale(next.scale);
     pet.setSpeechBubbles(next.speechBubbles);
+    pet.setCurious(next.curious);
+    pet.setHobbies(next.hobbies);
+    pet.setAccessories(next.accessories);
+    pet.setUserName(next.profile.name);
   };
   applySettings(settings);
   await onSettingsChanged(applySettings);
@@ -79,7 +96,11 @@ async function main(): Promise<void> {
     // swallowed cursor stays hidden wherever it goes.
     const captureAll = pet.isDragging || pet.hasCursorInside;
     document.body.classList.toggle("swallowed", pet.hasCursorInside);
-    bounds.report({ hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.mouth() });
+    bounds.report(
+      pet.isGone
+        ? { hitbox: null, mouth: null }
+        : { hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.mouth() },
+    );
   });
 
   // The overlay is click-through, so it cannot see the cursor by itself:
@@ -94,6 +115,20 @@ async function main(): Promise<void> {
   };
   void pollCursor();
 
+  // Which app is in front and whether the user stepped away, so the pet can
+  // be curious about it. This stays on the computer.
+  const pollActivity = async (): Promise<void> => {
+    if (settings.curious) {
+      try {
+        pet.onActivity(await foregroundActivity());
+      } catch {
+        // Not fatal: the pet just stays less curious.
+      }
+    }
+    setTimeout(pollActivity, ACTIVITY_POLL_MS);
+  };
+  void pollActivity();
+
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {
     const today = drinksToday((await getHistory().catch(() => null))?.drinks ?? []);
@@ -102,7 +137,19 @@ async function main(): Promise<void> {
   await onSnoozed(() => pet.sulk());
   await onUpdateAvailable((update) => pet.announce(`New version ${update.version}! ✨\nRight-click me to update.`));
   await onMischief((mischief) => pet.onMischief(mischief));
+  await onStatusChanged((status) => pet.setPaused(status.paused));
+  await listen("pet:trick", () => pet.performTrick());
+  startReminders(() => settings.reminders, {
+    remind: (reminder, onDone, onSnooze) => pet.remind(reminder, onDone, onSnooze),
+    done: () => void recordEvent("task").catch(() => {}),
+    canRemind: async () => {
+      const status = await reminderStatus().catch(() => null);
+      return !!status && !status.paused && status.holding === null && status.mood === "calm";
+    },
+  });
   pet.setMood(await currentMood());
+  const status = await reminderStatus().catch(() => null);
+  if (status?.paused) pet.setPaused(true, true);
 
   window.addEventListener("contextmenu", (event) => event.preventDefault());
 }

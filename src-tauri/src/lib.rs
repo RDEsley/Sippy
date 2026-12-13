@@ -63,6 +63,9 @@ pub fn run() {
             settings::get_settings,
             settings::save_settings,
             settings::get_history,
+            settings::record_event,
+            focus::foreground_activity,
+            mischief::push_cursor,
             settings_window::open_settings,
             settings_window::quit_app,
             updates::available_update,
@@ -71,7 +74,10 @@ pub fn run() {
             let store = settings::Store::load(app.handle());
             let user_settings = store.settings();
             let first_run = store.first_run;
-            app.manage(hydration::Hydration::new(user_settings.schedule()));
+            app.manage(hydration::Hydration::new(
+                user_settings.schedule(),
+                store.paused(),
+            ));
             app.manage(store);
             settings::apply(app.handle(), &user_settings);
 
@@ -81,6 +87,10 @@ pub fn run() {
             overlay::fit_to_desktop(&window)?;
             overlay::never_activate(&window);
             tray::create(app.handle())?;
+            tray::sync_pause(
+                app.handle(),
+                app.state::<hydration::Hydration>().pause().is_some(),
+            );
             shortcuts::register(app.handle())?;
 
             hit_test::spawn(window.clone());

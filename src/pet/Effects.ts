@@ -4,31 +4,71 @@ import type { Point } from "../shared/bridge";
 import { pick, randomBetween } from "../shared/math";
 import { PALETTE } from "./palette";
 
-interface Particle {
+export interface Particle {
   view: Container;
   vx: number;
   vy: number;
   gravity: number;
   spin: number;
   grow: number;
+  /** Velocity kept per ms, for air resistance (1: none). */
+  drag: number;
   lifeMs: number;
   maxLifeMs: number;
+  /** How the particle fades: in its last half, steadily, or not at all. */
+  fade: "end" | "linear" | "none";
+  /** Bounces on the floor with this restitution (undefined: falls through). */
+  bounce?: number;
+  /** Lands and stays put instead of bouncing. */
+  sticky?: boolean;
+  /** Custom per-frame animation. */
+  tick?: (particle: Particle, deltaMs: number) => void;
+  onEnd?: (particle: Particle) => void;
+}
+
+export interface Motion {
+  vx?: number;
+  vy?: number;
+  gravity?: number;
+  spin?: number;
+  grow?: number;
+  drag?: number;
+  lifeMs: number;
+  fade?: Particle["fade"];
+  bounce?: number;
+  sticky?: boolean;
+  tick?: Particle["tick"];
+  onEnd?: Particle["onEnd"];
 }
 
 const CONFETTI_COLORS = [0x7fd4ff, PALETTE.water, PALETTE.blush, 0xffd166, 0x9b8cff] as const;
+const MAGIC_COLORS = [0xb48cff, 0x7cf0ff, 0xffd166, 0xff8fd8, 0xffffff] as const;
 
 /**
  * Short-lived particles drawn in screen space around the pet: confetti
- * when you drink, a spray when it spits the cursor out, burp bubbles,
- * hearts, and so on. Kept out of the pet's own container so they never
- * count towards its clickable area.
+ * when you drink, a spray when it spits the cursor out, wind while it
+ * falls, splashes, goo, lightning and spells. Kept out of the pet's own
+ * container so they never count towards its clickable area.
  */
 export class Effects extends Container {
   private readonly particles: Particle[] = [];
+  private readonly flashLayer = new Graphics();
+  private flashMs = 0;
+  private flashMaxMs = 1;
+
+  /** Where the floor is at `x`, for particles that land. */
+  floorAt: (x: number) => number = () => Infinity;
+  /** The overlay's size, for full-screen flashes. */
+  screenSize: () => { width: number; height: number } = () => ({ width: 0, height: 0 });
 
   constructor() {
     super();
     this.eventMode = "none";
+    this.addChild(this.flashLayer);
+  }
+
+  get count(): number {
+    return this.particles.length;
   }
 
   update(deltaMs: number): void {
@@ -36,18 +76,54 @@ export class Effects extends Container {
       const p = this.particles[i];
       p.lifeMs -= deltaMs;
       if (p.lifeMs <= 0) {
-        p.view.destroy();
+        p.onEnd?.(p);
+        p.view.destroy({ children: true });
         this.particles.splice(i, 1);
         continue;
       }
       p.vy += p.gravity * deltaMs;
+      if (p.drag !== 1) {
+        const keep = Math.pow(p.drag, deltaMs);
+        p.vx *= keep;
+        p.vy *= keep;
+      }
       p.view.x += p.vx * deltaMs;
       p.view.y += p.vy * deltaMs;
       p.view.rotation += p.spin * deltaMs;
-      p.view.scale.set(p.view.scale.x + p.grow * deltaMs);
-      p.view.alpha = Math.min(1, (p.lifeMs / p.maxLifeMs) * 2);
+      if (p.grow) p.view.scale.set(Math.max(0, p.view.scale.x + p.grow * deltaMs));
+
+      if (p.bounce !== undefined || p.sticky) {
+        const floor = this.floorAt(p.view.x);
+        if (p.view.y >= floor && p.vy > 0) {
+          p.view.y = floor;
+          if (p.sticky) {
+            p.vx = 0;
+            p.vy = 0;
+            p.gravity = 0;
+            p.spin = 0;
+          } else {
+            p.vy = -p.vy * (p.bounce ?? 0);
+            p.vx *= 0.7;
+            p.spin *= 0.6;
+            if (Math.abs(p.vy) < 0.05) p.vy = 0;
+          }
+        }
+      }
+
+      p.tick?.(p, deltaMs);
+      const life = p.lifeMs / p.maxLifeMs;
+      if (p.fade === "end") p.view.alpha = Math.min(1, life * 2);
+      else if (p.fade === "linear") p.view.alpha = life;
+    }
+
+    if (this.flashMs > 0) {
+      this.flashMs = Math.max(0, this.flashMs - deltaMs);
+      this.flashLayer.alpha = (this.flashMs / this.flashMaxMs) * 0.3;
+      this.flashLayer.visible = this.flashMs > 0;
     }
   }
+
+  // --- Water and drinks ----------------------------------------------------
 
   /** Droplets spraying out of the mouth when the pet spits the cursor out. */
   spit(at: Point, dx: number, dy: number): void {
@@ -65,9 +141,83 @@ export class Effects extends Container {
     }
   }
 
+  /**
+   * A splash of liquid flying in direction (dx, dy): drops that arc,
+   * land on the floor and leave a small puddle.
+   */
+  splash(at: Point, dx: number, dy: number, color: number = PALETTE.water, count = 14, spread = 0.5): void {
+    const angle = Math.atan2(dy, dx);
+    const strength = Math.min(1.4, Math.hypot(dx, dy) || 0.5);
+    for (let i = 0; i < count; i++) {
+      const size = randomBetween(2, 5);
+      const drop = new Graphics()
+        .circle(0, 0, size)
+        .fill(color)
+        .circle(-size * 0.3, -size * 0.3, size * 0.3)
+        .fill({ color: PALETTE.shine, alpha: 0.7 });
+      const a = angle + randomBetween(-spread, spread) * Math.PI;
+      const speed = randomBetween(0.15, 0.45) * (0.6 + strength);
+      this.spawn(drop, at, {
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed - 0.1,
+        gravity: 0.0016,
+        lifeMs: randomBetween(900, 1400),
+        sticky: true,
+        tick: (p) => {
+          // Flatten into a little puddle once landed.
+          if (p.vy === 0 && p.gravity === 0) p.view.scale.set(1.6, 0.45);
+        },
+      });
+    }
+  }
+
+  /** Water drops dripping from a sloshing glass. */
+  drip(at: Point, vx = 0): void {
+    const drop = new Graphics().circle(0, 0, randomBetween(1.8, 3)).fill(PALETTE.water);
+    this.spawn(drop, at, {
+      vx: vx * 0.3 + randomBetween(-0.03, 0.03),
+      vy: 0,
+      gravity: 0.0015,
+      lifeMs: 900,
+      sticky: true,
+    });
+  }
+
+  /** The pet's glass, flying away and breaking... well, bouncing. */
+  flyingGlass(glass: Container, at: Point, vx: number, vy: number): void {
+    this.spawn(glass, at, {
+      vx,
+      vy,
+      gravity: 0.0022,
+      spin: vx * 0.01 + randomBetween(-0.01, 0.01),
+      drag: 0.9995,
+      lifeMs: 2200,
+      bounce: 0.35,
+    });
+  }
+
+  /** A puddle of liquid on the floor that slowly dries out. */
+  puddle(at: Point, color: number = PALETTE.water, width = 40): void {
+    const puddle = new Graphics()
+      .ellipse(0, 0, width / 2, 4)
+      .fill({ color, alpha: 0.75 })
+      .ellipse(-width / 6, -1, width / 8, 1.2)
+      .fill({ color: PALETTE.shine, alpha: 0.6 });
+    puddle.scale.set(0.2, 1);
+    this.spawn(puddle, at, {
+      lifeMs: 6000,
+      tick: (p) => {
+        const age = p.maxLifeMs - p.lifeMs;
+        p.view.scale.x = Math.min(1, 0.2 + age / 300);
+      },
+    });
+  }
+
+  // --- Celebrations and feelings -------------------------------------------
+
   /** A celebratory burst of confetti. */
-  confetti(at: Point): void {
-    for (let i = 0; i < 26; i++) {
+  confetti(at: Point, count = 26): void {
+    for (let i = 0; i < count; i++) {
       const piece = new Graphics().rect(-3, -1.5, 6, 3).fill(pick(CONFETTI_COLORS));
       const angle = randomBetween(-Math.PI * 0.9, -Math.PI * 0.1);
       const speed = randomBetween(0.25, 0.55);
@@ -100,6 +250,38 @@ export class Effects extends Container {
     }
   }
 
+  /** A big soap bubble that wobbles up and pops. */
+  soapBubble(at: Point, vx = 0): void {
+    const r = randomBetween(7, 14);
+    const bubble = new Graphics()
+      .circle(0, 0, r)
+      .fill({ color: 0xe8f6ff, alpha: 0.18 })
+      .stroke({ width: 1.5, color: 0x9be3ff, alpha: 0.9 })
+      .arc(0, 0, r * 0.65, Math.PI * 1.1, Math.PI * 1.45)
+      .stroke({ width: 2, color: PALETTE.shine, alpha: 0.9 });
+    const phase = Math.random() * 10;
+    this.spawn(bubble, at, {
+      vx,
+      vy: randomBetween(-0.06, -0.035),
+      lifeMs: randomBetween(1800, 3200),
+      fade: "none",
+      tick: (p) => {
+        p.vx += Math.sin((p.maxLifeMs - p.lifeMs) / 220 + phase) * 0.0008;
+      },
+      onEnd: (p) => this.pop({ x: p.view.x, y: p.view.y }),
+    });
+  }
+
+  /** A bubble popping: a quick ring and a few specks. */
+  pop(at: Point): void {
+    this.ring(at, 0x9be3ff, 16, 250, 1.5);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const speck = new Graphics().circle(0, 0, 1.4).fill(0xbfe9ff);
+      this.spawn(speck, at, { vx: Math.cos(a) * 0.12, vy: Math.sin(a) * 0.12, lifeMs: 260 });
+    }
+  }
+
   /** A heart floating up, when the pet is petted. */
   heart(at: Point): void {
     const heart = new Graphics()
@@ -112,12 +294,23 @@ export class Effects extends Container {
 
   /** A sleepy "z" drifting up and away. */
   snore(at: Point): void {
-    const z = new Text({
-      text: "z",
-      style: { fontFamily: "Segoe UI, sans-serif", fontSize: 16, fontWeight: "700", fill: PALETTE.outline },
+    this.floatText("z", at, { size: 16, color: PALETTE.outline, vx: 0.025, lifeMs: 1800 });
+  }
+
+  /** A floating symbol over the pet's head: "?", "!", "♪", "💢"... */
+  emote(at: Point, symbol: string, color: number = PALETTE.outline): void {
+    this.floatText(symbol, at, { size: 22, color, vx: 0, vy: -0.03, lifeMs: 1400, pop: true });
+  }
+
+  /** Musical notes, for a happy humming pet. */
+  note(at: Point): void {
+    this.floatText(pick(["♪", "♫", "♬"]), at, {
+      size: 16,
+      color: 0x9b8cff,
+      vx: randomBetween(-0.03, 0.03),
+      vy: -0.04,
+      lifeMs: 1500,
     });
-    z.anchor.set(0.5);
-    this.spawn(z, at, { vx: 0.025, vy: -0.035, grow: 0.0008, lifeMs: 1800 });
   }
 
   /** Little stars circling a dizzy pet. */
@@ -131,13 +324,297 @@ export class Effects extends Container {
     });
   }
 
-  private spawn(
-    view: Container,
+  // --- Motion and impacts --------------------------------------------------
+
+  /**
+   * Soft wind streaks rushing past a falling pet: thin, faint curves moving
+   * against its motion, so the fall reads as fast but stays gentle.
+   */
+  wind(at: Point, vx: number, vy: number, spread: number): void {
+    const speed = Math.hypot(vx, vy) || 1;
+    const ux = vx / speed;
+    const uy = vy / speed;
+    const length = randomBetween(14, 30) * Math.min(1.6, 0.6 + speed);
+    const side = randomBetween(-spread, spread);
+    const start = {
+      x: at.x - uy * side + ux * randomBetween(-10, 30),
+      y: at.y + ux * side + uy * randomBetween(-10, 30),
+    };
+    const streak = new Graphics()
+      .moveTo(0, 0)
+      .quadraticCurveTo(-ux * length * 0.5 + uy * 3, -uy * length * 0.5 - ux * 3, -ux * length, -uy * length)
+      .stroke({ width: randomBetween(1.2, 2), color: 0xffffff, alpha: 0.55, cap: "round" });
+    this.spawn(streak, start, {
+      vx: -vx * 0.35,
+      vy: -vy * 0.35,
+      lifeMs: randomBetween(280, 420),
+      fade: "linear",
+    });
+  }
+
+  /** Puffs of dust where the pet hits the floor or a wall. */
+  dust(at: Point, normalX: number, normalY: number, count = 6): void {
+    for (let i = 0; i < count; i++) {
+      const puff = new Graphics().circle(0, 0, randomBetween(4, 8)).fill({ color: 0xffffff, alpha: 0.55 });
+      const tangent = randomBetween(-1, 1);
+      this.spawn(
+        puff,
+        { x: at.x + normalY * tangent * 18, y: at.y + normalX * tangent * 18 },
+        {
+          vx: normalX * randomBetween(0.03, 0.08) + -normalY * tangent * 0.12,
+          vy: normalY * randomBetween(0.03, 0.08) + normalX * tangent * 0.12,
+          grow: 0.0012,
+          drag: 0.996,
+          lifeMs: randomBetween(350, 600),
+          fade: "linear",
+        },
+      );
+    }
+  }
+
+  /** Comic impact lines bursting from a point. */
+  impact(at: Point, normalX: number, normalY: number): void {
+    const base = Math.atan2(normalY, normalX);
+    for (let i = 0; i < 5; i++) {
+      const a = base + randomBetween(-1.1, 1.1);
+      const line = new Graphics()
+        .moveTo(0, 0)
+        .lineTo(Math.cos(a) * 10, Math.sin(a) * 10)
+        .stroke({ width: 2.5, color: 0xffd166, cap: "round" });
+      this.spawn(
+        line,
+        { x: at.x + Math.cos(a) * 14, y: at.y + Math.sin(a) * 14 },
+        { vx: Math.cos(a) * 0.15, vy: Math.sin(a) * 0.15, lifeMs: 220, fade: "linear" },
+      );
+    }
+  }
+
+  /** An expanding ring, for shockwaves, pops and spells. */
+  ring(at: Point, color: number, radius: number, durationMs: number, width = 3): void {
+    const ring = new Graphics().circle(0, 0, radius).stroke({ width, color });
+    ring.scale.set(0.1);
+    this.spawn(ring, at, {
+      lifeMs: durationMs,
+      fade: "linear",
+      tick: (p) => p.view.scale.set(0.1 + (1 - p.lifeMs / p.maxLifeMs) * 0.9),
+    });
+  }
+
+  /** A soft white flash over the whole desktop. */
+  flash(durationMs = 220): void {
+    const { width, height } = this.screenSize();
+    this.flashLayer.clear().rect(0, 0, width, height).fill(0xffffff);
+    this.flashMs = durationMs;
+    this.flashMaxMs = durationMs;
+    this.flashLayer.visible = true;
+    this.addChild(this.flashLayer); // On top of everything else.
+  }
+
+  // --- Hobbies -------------------------------------------------------------
+
+  /** Glittering sparkles, for magic. */
+  sparkles(at: Point, count = 10, radius = 20, colors: readonly number[] = MAGIC_COLORS): void {
+    for (let i = 0; i < count; i++) {
+      const size = randomBetween(2.5, 5);
+      const s = new Graphics().star(0, 0, 4, size, size * 0.35).fill(pick(colors));
+      const a = Math.random() * Math.PI * 2;
+      this.spawn(
+        s,
+        { x: at.x + Math.cos(a) * randomBetween(0, radius), y: at.y + Math.sin(a) * randomBetween(0, radius) },
+        {
+          vx: Math.cos(a) * randomBetween(0.02, 0.1),
+          vy: Math.sin(a) * randomBetween(0.02, 0.1) - 0.02,
+          spin: randomBetween(-0.01, 0.01),
+          lifeMs: randomBetween(500, 900),
+        },
+      );
+    }
+  }
+
+  /** Sparkles pulled in towards a point, for charging a spell. */
+  charge(at: Point, radius = 60): void {
+    const a = Math.random() * Math.PI * 2;
+    const from = { x: at.x + Math.cos(a) * radius, y: at.y + Math.sin(a) * radius };
+    const s = new Graphics().star(0, 0, 4, 4, 1.4).fill(pick(MAGIC_COLORS));
+    this.spawn(s, from, {
+      vx: (at.x - from.x) / 350,
+      vy: (at.y - from.y) / 350,
+      lifeMs: 350,
+      fade: "none",
+      spin: 0.02,
+    });
+  }
+
+  /** A magic explosion: flash, shockwaves and a storm of sparkles. */
+  explosion(at: Point): void {
+    this.flash(260);
+    this.ring(at, 0xffffff, 140, 500, 6);
+    this.ring(at, 0xb48cff, 220, 700, 4);
+    this.ring(at, 0x7cf0ff, 300, 900, 2);
+    const core = new Graphics().circle(0, 0, 40).fill({ color: 0xfff3a6, alpha: 0.9 });
+    this.spawn(core, at, { lifeMs: 300, grow: 0.004, fade: "linear" });
+    for (let i = 0; i < 46; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = randomBetween(0.2, 0.8);
+      const size = randomBetween(3, 7);
+      const s = new Graphics().star(0, 0, 4, size, size * 0.35).fill(pick(MAGIC_COLORS));
+      this.spawn(s, at, {
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        gravity: 0.0006,
+        drag: 0.998,
+        spin: randomBetween(-0.02, 0.02),
+        lifeMs: randomBetween(800, 1500),
+      });
+    }
+  }
+
+  /** A glowing orb flying from one point to another, then calling back. */
+  bolt(from: Point, to: Point, durationMs: number, color: number, onHit: () => void): void {
+    const orb = new Graphics().circle(0, 0, 12).fill({ color, alpha: 0.35 }).circle(0, 0, 6).fill(0xffffff);
+    const trail = (p: Particle): void => {
+      if (Math.random() < 0.6) this.sparkles({ x: p.view.x, y: p.view.y }, 1, 4);
+    };
+    this.spawn(orb, from, {
+      vx: (to.x - from.x) / durationMs,
+      vy: (to.y - from.y) / durationMs,
+      lifeMs: durationMs,
+      fade: "none",
+      tick: trail,
+      onEnd: onHit,
+    });
+  }
+
+  /** A jagged lightning bolt between two points. */
+  lightning(from: Point, to: Point): void {
+    const bolt = new Graphics();
+    const draw = (width: number, color: number, alpha: number): void => {
+      bolt.moveTo(from.x, from.y);
+      const steps = 9;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        bolt.lineTo(
+          from.x + (to.x - from.x) * t + randomBetween(-14, 14),
+          from.y + (to.y - from.y) * t + randomBetween(-6, 6),
+        );
+      }
+      bolt.lineTo(to.x, to.y).stroke({ width, color, alpha, join: "miter", cap: "round" });
+    };
+    draw(9, 0x9b8cff, 0.35);
+    draw(4, 0xfff3a6, 1);
+    draw(1.5, 0xffffff, 1);
+    this.spawn(bolt, { x: 0, y: 0 }, { lifeMs: 260, fade: "linear" });
+    this.ring(to, 0xfff3a6, 30, 300, 3);
+    this.sparkles(to, 8, 10, [0xfff3a6, 0xffffff, 0x9be3ff]);
+  }
+
+  /** Raindrops falling from a cloud. */
+  rain(at: Point, width: number): void {
+    const drop = new Graphics().moveTo(0, 0).lineTo(-1.5, 7).stroke({ width: 1.6, color: 0x7fb8ff, cap: "round" });
+    this.spawn(
+      drop,
+      { x: at.x + randomBetween(-width / 2, width / 2), y: at.y },
+      {
+        vx: -0.02,
+        vy: 0.35,
+        gravity: 0.0006,
+        lifeMs: 900,
+        fade: "none",
+        tick: (p) => {
+          if (p.view.y >= this.floorAt(p.view.x)) {
+            p.lifeMs = 0;
+            this.ring({ x: p.view.x, y: p.view.y }, 0x7fb8ff, 5, 200, 1);
+          }
+        },
+      },
+    );
+  }
+
+  /** Bouncy balls (tapioca pearls, mini slimes...) with real floor bounces. */
+  ball(at: Point, vx: number, vy: number, color: number, radius = 5, lifeMs = 2600): void {
+    const ball = new Graphics()
+      .circle(0, 0, radius)
+      .fill(color)
+      .circle(-radius * 0.35, -radius * 0.35, radius * 0.3)
+      .fill({ color: PALETTE.shine, alpha: 0.6 });
+    this.spawn(ball, at, { vx, vy, gravity: 0.0018, spin: vx * 0.02, lifeMs, bounce: 0.6 });
+  }
+
+  /** Snowflakes drifting down. */
+  snow(at: Point): void {
+    const flake = new Graphics().star(0, 0, 6, 3.5, 1).fill(0xffffff);
+    const phase = Math.random() * 10;
+    this.spawn(flake, at, {
+      vy: randomBetween(0.03, 0.06),
+      spin: 0.003,
+      lifeMs: 1600,
+      tick: (p) => {
+        p.vx = Math.sin((p.maxLifeMs - p.lifeMs) / 200 + phase) * 0.04;
+      },
+    });
+  }
+
+  /** Crumbs flying off a snack. */
+  crumbs(at: Point, color: number): void {
+    for (let i = 0; i < 7; i++) {
+      const crumb = new Graphics().rect(-1.5, -1.5, 3, 3).fill(color);
+      this.spawn(crumb, at, {
+        vx: randomBetween(-0.12, 0.12),
+        vy: randomBetween(-0.25, -0.08),
+        gravity: 0.0015,
+        spin: randomBetween(-0.03, 0.03),
+        lifeMs: 800,
+        sticky: true,
+      });
+    }
+  }
+
+  /** Any drawing, falling with gravity and bouncing (snacks, needles...). */
+  thing(view: Container, at: Point, motion: Motion): void {
+    this.spawn(view, at, motion);
+  }
+
+  /** Removes a particle early (e.g. a snack that just got eaten). */
+  remove(view: Container): void {
+    const index = this.particles.findIndex((p) => p.view === view);
+    if (index >= 0) this.particles[index].lifeMs = 0;
+  }
+
+  // --- Internals -----------------------------------------------------------
+
+  private floatText(
+    text: string,
     at: Point,
-    motion: { vx?: number; vy?: number; gravity?: number; spin?: number; grow?: number; lifeMs: number },
+    options: { size: number; color: number; vx?: number; vy?: number; lifeMs: number; pop?: boolean },
   ): void {
+    const label = new Text({
+      text,
+      style: {
+        fontFamily: "Segoe UI, Segoe UI Emoji, sans-serif",
+        fontSize: options.size,
+        fontWeight: "800",
+        fill: options.color,
+        stroke: { color: 0xffffff, width: 3 },
+      },
+    });
+    label.anchor.set(0.5);
+    this.spawn(label, at, {
+      vx: options.vx ?? 0,
+      vy: options.vy ?? -0.035,
+      grow: options.pop ? 0 : 0.0006,
+      lifeMs: options.lifeMs,
+      tick: options.pop
+        ? (p) => {
+            const age = p.maxLifeMs - p.lifeMs;
+            p.view.scale.set(age < 160 ? 0.4 + (age / 160) * 0.9 : 1.3 - Math.min(0.3, (age - 160) / 400));
+          }
+        : undefined,
+    });
+  }
+
+  private spawn(view: Container, at: Point, motion: Motion): void {
     view.position.set(at.x, at.y);
-    this.addChild(view);
+    this.addChildAt(view, Math.max(0, this.children.length - 1)); // Below the flash.
     this.particles.push({
       view,
       vx: motion.vx ?? 0,
@@ -145,8 +622,14 @@ export class Effects extends Container {
       gravity: motion.gravity ?? 0,
       spin: motion.spin ?? 0,
       grow: motion.grow ?? 0,
+      drag: motion.drag ?? 1,
       lifeMs: motion.lifeMs,
       maxLifeMs: motion.lifeMs,
+      fade: motion.fade ?? "end",
+      bounce: motion.bounce,
+      sticky: motion.sticky,
+      tick: motion.tick,
+      onEnd: motion.onEnd,
     });
   }
 }
