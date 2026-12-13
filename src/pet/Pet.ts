@@ -13,6 +13,7 @@ import type {
 } from "../shared/bridge";
 import type { ScreenLayout } from "../overlay/screens";
 import { clamp, pick, randomBetween } from "../shared/math";
+import { L, tr } from "../shared/i18n";
 import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { createSwallowedCursor, type Character } from "./characters";
@@ -392,10 +393,10 @@ export class Pet {
     if (this.mode === "flying" || this.mode === "splat") this.landNow();
     this.hopMs = HOP_MS;
     this.effects.emote(this.headTop(), reminder.emoji || "⏰");
-    this.react({ eyes: "wide", mouth: "grin", brows: "raised" }, 2000);
+    this.react({ eyes: "wide", mouth: "smile", brows: "raised", blush: true }, 2000);
     const name = this.userName ? `${this.userName}! ` : "";
     this.bubble.ask(
-      `${reminder.emoji} ${name}${reminder.text}`,
+      `${reminder.emoji} ${name}${tr(reminder.text)}`,
       [
         {
           label: "✓ Done",
@@ -445,8 +446,17 @@ export class Pet {
   }
 
   private arrive(quietly: boolean): void {
-    this.view.visible = true;
+    // Stop a goodbye that is still playing first: finishing it marks the pet
+    // as gone and hides it, which used to leave it invisible after a quick
+    // pause and resume.
     this.cancelActivity();
+    this.presence = "gone";
+    this.view.visible = true;
+    this.view.alpha = 1;
+    Object.assign(this.pose, NEUTRAL_POSE);
+    if (!this.screens.span || this.view.x < this.screens.span.left || this.view.x > this.screens.span.right) {
+      this.view.x = this.screens.randomX(0, EDGE_MARGIN);
+    }
     this.view.y = this.groundY;
     if (quietly) {
       this.presence = "here";
@@ -518,7 +528,13 @@ export class Pet {
         this.hopMs = HOP_MS;
         this.ask(
           this.userName
-            ? { ...WELCOME_BACK, text: `Welcome back, ${this.userName}! Did you drink water while you were away? 👀` }
+            ? {
+                ...WELCOME_BACK,
+                text: L(
+                  `Welcome back, ${this.userName}! Did you drink water while you were away? 👀`,
+                  `Que bom que voltou, ${this.userName}! Bebeu água enquanto estava fora? 👀`,
+                ),
+              }
             : WELCOME_BACK,
         );
       }
@@ -535,7 +551,13 @@ export class Pet {
     ) {
       this.app.nagged = true;
       this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
-      this.say(`You've been in ${appName(this.app.process)} for almost an hour! Stretch and sip? 🙆💧`, 5000);
+      this.say(
+        L(
+          `You've been in ${appName(this.app.process)} for almost an hour! Stretch and sip? 🙆💧`,
+          `Você está no ${appName(this.app.process)} há quase uma hora! Que tal alongar e dar um gole? 🙆💧`,
+        ),
+        5000,
+      );
     }
   }
 
@@ -595,9 +617,9 @@ export class Pet {
     this.effects.confetti(this.headTop());
     if (today === goal) {
       this.effects.confetti(this.headTop(), 40);
-      this.say(`Daily goal reached! ${today}/${goal} 🏆`, 4000);
+      this.say(L(`Daily goal reached! ${today}/${goal} 🏆`, `Meta do dia batida! ${today}/${goal} 🏆`), 4000);
     } else {
-      this.say(`Yay! Thank you! 💧 ${today}/${goal} today`, 3000);
+      this.say(L(`Yay! Thank you! 💧 ${today}/${goal} today`, `Eba! Obrigado! 💧 ${today}/${goal} hoje`), 3000);
     }
   }
 
@@ -1385,7 +1407,12 @@ export class Pet {
       this.say(pick(LINES.wakeUp));
     } else if (this.mood === "calm") {
       this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 700);
-      const named = this.userName ? [`Hi ${this.userName}! 💧`, `${this.userName}! Drink water! ...please? 🥺`] : [];
+      const named = this.userName
+        ? [
+            L(`Hi ${this.userName}! 💧`, `Oi, ${this.userName}! 💧`),
+            L(`${this.userName}! Drink water! ...please? 🥺`, `${this.userName}! Bebe água! ...por favor? 🥺`),
+          ]
+        : [];
       this.say(pick([...LINES.poke, ...this.character.lines.poke, ...named]));
     } else {
       this.react({ eyes: "half", mouth: "pout", brows: "worried", puffed: true }, 900);
@@ -1619,7 +1646,10 @@ export class Pet {
       this.nextLineMs -= deltaMs;
       if (this.nextLineMs <= 0) {
         const [few, many] = sipsFor(this.servingMl);
-        const amount = `Time for ${this.servingMl} ml! 💧\nThat's about ${few}-${many} sips.`;
+        const amount = L(
+          `Time for ${this.servingMl} ml! 💧\nThat's about ${few}-${many} sips.`,
+          `Hora de ${this.servingMl} ml! 💧\nDá uns ${few}-${many} goles.`,
+        );
         const useAmount = this.mood === "reminding" && this.servingMl > 0 && Math.random() < 0.5;
         this.say(useAmount ? amount : pick(this.style.lines), LINE_EVERY_MS + 500);
       }
