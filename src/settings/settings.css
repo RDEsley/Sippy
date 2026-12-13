@@ -698,13 +698,18 @@ select {
 }
 
 .glass-label strong {
-  color: #ffffff;
+  color: var(--ink);
   font-family: var(--display);
   font-size: 40px;
   font-weight: 800;
   line-height: 1;
-  paint-order: stroke;
-  -webkit-text-stroke: 7px var(--ink);
+  /* A paper-coloured halo keeps it readable over the water and the glass. */
+  text-shadow:
+    -2px -2px 0 var(--card),
+    2px -2px 0 var(--card),
+    -2px 2px 0 var(--card),
+    2px 2px 0 var(--card),
+    0 3px 0 var(--card);
 }
 
 .glass-label span {
