@@ -98,6 +98,7 @@ export function vanish(pet: PetHandle): Activity {
         },
       ]);
     case "elf":
+    case "mage":
       return new Sequence([
         {
           ...wave,
@@ -303,6 +304,7 @@ export function appear(pet: PetHandle): Activity {
         { ...happy, enter: () => (hello("Fresh boba, coming through! 🧋"), pet.effects.confetti(pet.headTop(), 12)) },
       ]);
     case "elf":
+    case "mage":
       return new Sequence([
         {
           ms: 700,

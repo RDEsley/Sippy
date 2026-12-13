@@ -20,6 +20,8 @@ export interface Traits {
   squish: number;
   /** A slime leaves goo of this color where it lands. */
   goo?: number;
+  /** Stops itself in mid-air before hitting a wall or the floor (with magic). */
+  levitates?: boolean;
 }
 
 /**
@@ -115,12 +117,12 @@ const mochi: Character = {
   id: "mochi",
   name: "Mochi",
   tagline: "A squishy rice cake. Will eat anything, including your cursor.",
-  height: 70,
-  mouth: { x: 0, y: -20 },
+  height: 72,
+  mouth: { x: 0, y: -22 },
   belly: { x: 14, y: -14 },
-  face: { eyesY: -36, eyeSpacing: 15, mouthY: -20, cheekX: 28, cheekY: -26, skin: 0xffe3ec },
-  color: 0xffe3ec,
-  head: { x: -6, y: -68 },
+  face: { eyesY: -38, eyeSpacing: 16, mouthY: -24, cheekX: 29, cheekY: -28, skin: 0xfff3f5 },
+  color: 0xffdfe7,
+  head: { x: -8, y: -70 },
   hatScale: 1,
   neck: { x: 0, y: -7 },
   traits: traits({ squish: 1.5 }),
@@ -131,25 +133,53 @@ const mochi: Character = {
     idle: ["Is it snack time? It's always snack time.", "Water goes great with snacks. Just saying."],
   },
   drawBody() {
+    const line = 0xd27f98;
     const g = new Graphics()
-      .moveTo(-48, -6)
-      .bezierCurveTo(-52, -40, -30, -70, 0, -70)
-      .bezierCurveTo(30, -70, 52, -40, 48, -6)
-      .bezierCurveTo(46, 1, 30, 0, 0, 0)
-      .bezierCurveTo(-30, 0, -46, 1, -48, -6)
+      // A soft dome that sags a little at the bottom, like real mochi.
+      .moveTo(-50, -5)
+      .bezierCurveTo(-55, -46, -28, -72, 0, -72)
+      .bezierCurveTo(28, -72, 55, -46, 50, -5)
+      .bezierCurveTo(48, 1, 30, 1, 0, 1)
+      .bezierCurveTo(-30, 1, -48, 1, -50, -5)
       .closePath()
-      .fill(this.color)
-      .stroke(outline(0xd9849f))
-      // A little leaf on top, like a sakura mochi.
-      .moveTo(4, -70)
-      .quadraticCurveTo(16, -86, 28, -78)
-      .quadraticCurveTo(18, -66, 4, -70)
+      .fill(0xfff3f5)
+      .stroke(outline(line))
+      // Pink blush of the filling showing through at the bottom.
+      .moveTo(-44, -10)
+      .quadraticCurveTo(0, 4, 44, -10)
+      .quadraticCurveTo(46, -4, 40, -2)
+      .quadraticCurveTo(0, 4, -40, -2)
+      .quadraticCurveTo(-46, -4, -44, -10)
+      .closePath()
+      .fill({ color: 0xffc4d3, alpha: 0.75 });
+    // Rice flour dusting.
+    for (const [x, y] of [
+      [-30, -52],
+      [24, -60],
+      [36, -34],
+      [-38, -26],
+      [6, -66],
+    ]) {
+      g.circle(x, y, 1.4).fill({ color: 0xffffff, alpha: 0.9 });
+    }
+    // A sakura flower and a leaf on top.
+    g.moveTo(2, -71)
+      .quadraticCurveTo(-10, -86, -24, -80)
+      .quadraticCurveTo(-12, -68, 2, -71)
       .fill(0x8fd18b)
-      .stroke({ width: 2, color: 0x4f9a52, join: "round" });
-    return wrap(shine(g, -26, -44, 0.8));
+      .stroke({ width: 2, color: 0x4f9a52, join: "round" })
+      .moveTo(-3, -72)
+      .quadraticCurveTo(-12, -77, -20, -79)
+      .stroke({ width: 1.2, color: 0x4f9a52 });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      g.circle(12 + Math.cos(a) * 6, -78 + Math.sin(a) * 6, 5);
+    }
+    g.fill(0xffb3c7).stroke({ width: 1.6, color: 0xd9658a });
+    g.circle(12, -78, 3).fill(0xffe08a).stroke({ width: 1.2, color: 0xd9a03a });
+    return wrap(shine(g, -28, -46, 0.8));
   },
 };
-
 const cloud: Character = {
   id: "cloud",
   name: "Nimbus",
@@ -270,7 +300,7 @@ const elf: Character = {
   head: { x: 0, y: -96 },
   hatScale: 0.9,
   neck: { x: 0, y: -38 },
-  traits: traits({ gravity: 0.9 }),
+  traits: traits({ gravity: 0.9, levitates: true }),
   inhale: "magic",
   hobby: { name: "Arcane blast", description: "Charges her staff and blows up a spot on your screen. Sorry." },
   lines: {
@@ -462,8 +492,8 @@ const penguin: Character = {
   height: 92,
   mouth: { x: 0, y: -44 },
   belly: { x: 10, y: -24 },
-  face: { eyesY: -63, eyeSpacing: 12, mouthY: -43, cheekX: 19, cheekY: -48, skin: 0xf7fbff },
-  color: 0x3a4d78,
+  face: { eyesY: -61, eyeSpacing: 11, mouthY: -45, cheekX: 20, cheekY: -51, skin: 0xf7fbff },
+  color: 0x34456e,
   head: { x: 0, y: -90 },
   hatScale: 0.85,
   neck: { x: 0, y: -36 },
@@ -477,72 +507,190 @@ const penguin: Character = {
   drawBody() {
     const dark = this.color;
     const line = 0x1d2740;
+    const white = 0xf7fbff;
     const orange = 0xffa94d;
     const orangeLine = 0xc9701c;
     const g = new Graphics()
-      // Round little flippers, tucked against the body.
-      .moveTo(-30, -60)
-      .quadraticCurveTo(-52, -44, -44, -22)
-      .quadraticCurveTo(-36, -22, -30, -34)
+      // Wide orange feet, peeking out under the body.
+      .ellipse(-13, -3, 11, 5)
+      .ellipse(13, -3, 11, 5)
+      .fill(orange)
+      .stroke({ width: 2, color: orangeLine })
+      // Flippers out to the sides, like it's about to flap.
+      .moveTo(-33, -50)
+      .bezierCurveTo(-50, -42, -54, -24, -48, -14)
+      .quadraticCurveTo(-40, -18, -32, -30)
       .closePath()
-      .moveTo(30, -60)
-      .quadraticCurveTo(52, -44, 44, -22)
-      .quadraticCurveTo(36, -22, 30, -34)
+      .moveTo(33, -50)
+      .bezierCurveTo(50, -42, 54, -24, 48, -14)
+      .quadraticCurveTo(40, -18, 32, -30)
       .closePath()
       .fill(dark)
       .stroke({ width: 2.5, color: line, join: "round" })
-      // Chubby orange feet with three toes.
-      .moveTo(-24, -1)
-      .quadraticCurveTo(-24, -9, -14, -9)
-      .quadraticCurveTo(-4, -9, -4, -1)
-      .quadraticCurveTo(-9, 2, -14, -1)
-      .quadraticCurveTo(-19, 2, -24, -1)
-      .closePath()
-      .moveTo(24, -1)
-      .quadraticCurveTo(24, -9, 14, -9)
-      .quadraticCurveTo(4, -9, 4, -1)
-      .quadraticCurveTo(9, 2, 14, -1)
-      .quadraticCurveTo(19, 2, 24, -1)
-      .closePath()
-      .fill(orange)
-      .stroke({ width: 2, color: orangeLine, join: "round" })
-      // An egg-shaped body.
-      .moveTo(0, -90)
-      .bezierCurveTo(26, -90, 38, -58, 38, -36)
-      .bezierCurveTo(38, -14, 22, -4, 0, -4)
-      .bezierCurveTo(-22, -4, -38, -14, -38, -36)
-      .bezierCurveTo(-38, -58, -26, -90, 0, -90)
+      // A round, slightly pear-shaped body.
+      .moveTo(0, -88)
+      .bezierCurveTo(24, -88, 36, -66, 37, -44)
+      .bezierCurveTo(39, -20, 26, -5, 0, -5)
+      .bezierCurveTo(-26, -5, -39, -20, -37, -44)
+      .bezierCurveTo(-36, -66, -24, -88, 0, -88)
       .closePath()
       .fill(dark)
       .stroke(outline(line))
-      // A heart-shaped white face that flows into the belly.
-      .moveTo(0, -72)
-      .bezierCurveTo(-6, -82, -28, -82, -28, -62)
-      .bezierCurveTo(-28, -50, -30, -32, -24, -20)
-      .bezierCurveTo(-18, -8, 18, -8, 24, -20)
-      .bezierCurveTo(30, -32, 28, -50, 28, -62)
-      .bezierCurveTo(28, -82, 6, -82, 0, -72)
-      .closePath()
-      .fill(0xf7fbff)
+      // White belly, and a white face mask around the eyes that joins it.
+      .ellipse(0, -30, 24, 23)
+      .circle(-11, -60, 14)
+      .circle(11, -60, 14)
+      .ellipse(0, -48, 18, 12)
+      .fill(white)
       // A little tuft on top.
-      .moveTo(-3, -89)
-      .quadraticCurveTo(-4, -99, 4, -100)
-      .moveTo(2, -89)
-      .quadraticCurveTo(4, -96, 10, -95)
+      .moveTo(-2, -87)
+      .quadraticCurveTo(-4, -97, 4, -98)
+      .moveTo(3, -87)
+      .quadraticCurveTo(6, -94, 11, -92)
       .stroke({ width: 2.5, color: line, cap: "round" })
-      // A small rounded beak.
-      .moveTo(-6, -53)
-      .quadraticCurveTo(0, -57, 6, -53)
-      .quadraticCurveTo(0, -46, -6, -53)
+      // A small rounded beak between the eyes.
+      .moveTo(-6, -54)
+      .quadraticCurveTo(0, -58, 6, -54)
+      .quadraticCurveTo(0, -47, -6, -54)
       .closePath()
       .fill(orange)
       .stroke({ width: 1.5, color: orangeLine, join: "round" })
-      .ellipse(-1.5, -53.5, 1.8, 0.9)
+      .ellipse(-1.5, -54.5, 1.8, 0.9)
       .fill({ color: 0xffffff, alpha: 0.7 });
-    return wrap(shine(g, -22, -70, 0.45));
+    return wrap(shine(g, -24, -70, 0.45));
   },
 };
 
+/** Draws a little flame, for Kaboo's wand and hat band. */
+function flame(g: Graphics, x: number, y: number, size: number): Graphics {
+  return g
+    .moveTo(x, y - size)
+    .bezierCurveTo(x + size * 0.9, y - size * 0.3, x + size * 0.7, y + size * 0.6, x, y + size * 0.6)
+    .bezierCurveTo(x - size * 0.7, y + size * 0.6, x - size * 0.9, y - size * 0.2, x - size * 0.2, y - size * 0.5)
+    .quadraticCurveTo(x - size * 0.05, y - size * 0.1, x, y - size)
+    .closePath();
+}
+
+const mage: Character = {
+  id: "mage",
+  name: "Kaboo",
+  tagline: "A tiny fire witch in training. Her spells are 10% skill, 90% boom.",
+  height: 128,
+  mouth: { x: 0, y: -44 },
+  belly: { x: 6, y: -18 },
+  face: { eyesY: -56, eyeSpacing: 12, mouthY: -45, cheekX: 19, cheekY: -49, skin: 0xffeadb },
+  color: 0xff8a4c,
+  head: { x: 4, y: -128 },
+  hatScale: 0.6,
+  neck: { x: 0, y: -33 },
+  traits: traits({ gravity: 0.95 }),
+  inhale: "magic",
+  hobby: { name: "Practice spell", description: "Tries a small spell. It goes off. Mostly where she aimed." },
+  lines: {
+    poke: ["Careful! I'm full of fire! 🔥", "Hey! I'm concentrating!", "Do you want to see a BIG spell?"],
+    idle: ["Fire magic is thirsty work. Drink up!", "*practises wand twirls*", "One day I'll blow up a mountain."],
+  },
+  drawBody() {
+    const skin = this.face.skin;
+    const skinLine = 0xd9a58f;
+    const hair = 0x3a8f93;
+    const hairLine = 0x23605f;
+    const poncho = this.color;
+    const ponchoLine = 0xc8521f;
+    const hat = 0x5b3f8c;
+    const hatLine = 0x35245a;
+    const gold = 0xffd166;
+    const g = new Graphics();
+
+    // Little boots.
+    g.ellipse(-10, -3, 9, 5).ellipse(10, -3, 9, 5).fill(0x5a3a2e).stroke({ width: 2, color: 0x3a241c });
+
+    // Wand, held up at her side, with an ember for a tip.
+    g.moveTo(26, -34)
+      .lineTo(34, -84)
+      .stroke({ width: 5, color: 0x6b4226, cap: "round" })
+      .moveTo(26, -34)
+      .lineTo(34, -84)
+      .stroke({ width: 2, color: 0xa46a3f, cap: "round" })
+      .circle(34, -92, 11)
+      .fill({ color: 0xffb347, alpha: 0.25 });
+    flame(g, 34, -92, 9).fill(0xffb347).stroke({ width: 2, color: 0xd9631e, join: "round" });
+    flame(g, 34, -90, 4.5).fill(0xfff3c4);
+
+    // Hair behind the head: a short bob.
+    g.moveTo(-31, -58)
+      .bezierCurveTo(-36, -38, -30, -30, -22, -30)
+      .lineTo(22, -30)
+      .bezierCurveTo(30, -30, 36, -38, 31, -58)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2.5, color: hairLine, join: "round" });
+
+    // A poncho with a flame pattern along the hem.
+    g.moveTo(-14, -36)
+      .lineTo(14, -36)
+      .bezierCurveTo(26, -26, 32, -14, 33, -4)
+      .lineTo(-33, -4)
+      .bezierCurveTo(-32, -14, -26, -26, -14, -36)
+      .closePath()
+      .fill(poncho)
+      .stroke({ width: 2.5, color: ponchoLine, join: "round" });
+    for (const x of [-22, -8, 8, 22]) flame(g, x, -9, 5).fill(gold);
+    g.circle(0, -30, 3.5).fill(gold).stroke({ width: 1.5, color: 0xb4862a });
+    // Hands: one free, one on the wand.
+    g.circle(-20, -22, 4.5).circle(27, -38, 4.5).fill(skin).stroke({ width: 1.5, color: skinLine });
+
+    // Big chibi head, then the fringe.
+    g.ellipse(0, -56, 29, 26).fill(skin).stroke({ width: 2.5, color: skinLine });
+    g.moveTo(-30, -56)
+      .bezierCurveTo(-32, -84, 32, -84, 30, -56)
+      .lineTo(24, -62)
+      .lineTo(17, -57)
+      .lineTo(10, -64)
+      .lineTo(2, -58)
+      .lineTo(-6, -64)
+      .lineTo(-14, -58)
+      .lineTo(-21, -63)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2.5, color: hairLine, join: "round" });
+
+    // A wide, floppy witch hat with a bent tip.
+    g.moveTo(-20, -78)
+      .bezierCurveTo(-16, -98, -4, -116, 10, -124)
+      .quadraticCurveTo(24, -128, 26, -116)
+      .quadraticCurveTo(16, -118, 12, -110)
+      .bezierCurveTo(14, -100, 18, -88, 20, -78)
+      .closePath()
+      .fill(hat)
+      .stroke({ width: 2.5, color: hatLine, join: "round" })
+      .ellipse(0, -78, 44, 9)
+      .fill(hat)
+      .stroke({ width: 2.5, color: hatLine })
+      // Ember-orange band.
+      .moveTo(-19, -84)
+      .quadraticCurveTo(0, -80, 19, -84)
+      .lineTo(20, -79)
+      .quadraticCurveTo(0, -75, -20, -79)
+      .closePath()
+      .fill(0xff8a4c)
+      .stroke({ width: 1.5, color: ponchoLine, join: "round" });
+    flame(g, 0, -82, 4).fill(gold);
+    // Safety goggles on the brim. Explosions are serious business.
+    g.moveTo(-26, -86)
+      .lineTo(26, -86)
+      .stroke({ width: 3, color: 0x6b4226 })
+      .circle(-11, -87, 6.5)
+      .circle(11, -87, 6.5)
+      .fill(0xbfe9ff)
+      .stroke({ width: 2.5, color: 0x6b4226 })
+      .circle(-13, -89, 1.8)
+      .circle(9, -89, 1.8)
+      .fill({ color: 0xffffff, alpha: 0.9 });
+
+    return wrap(shine(g, -16, -66, 0.4));
+  },
+};
 const slime: Character = {
   id: "slime",
   name: "Gloop",
@@ -594,14 +742,14 @@ const ghost: Character = {
   id: "ghost",
   name: "Wisp",
   tagline: "A friendly ghost. Floats around, can't be grabbed, loves a good BOO.",
-  height: 92,
-  mouth: { x: 0, y: -42 },
-  belly: { x: 10, y: -24 },
-  face: { eyesY: -58, eyeSpacing: 12, mouthY: -42, cheekX: 22, cheekY: -48, skin: 0xf4f1ff },
-  color: 0xf4f1ff,
-  head: { x: 0, y: -88 },
+  height: 94,
+  mouth: { x: 0, y: -44 },
+  belly: { x: 10, y: -26 },
+  face: { eyesY: -60, eyeSpacing: 13, mouthY: -45, cheekX: 22, cheekY: -50, skin: 0xf6f3ff },
+  color: 0xeee9ff,
+  head: { x: 0, y: -90 },
   hatScale: 0.9,
-  neck: { x: 0, y: -30 },
+  neck: { x: 0, y: -32 },
   traits: traits({ grabbable: false, hover: 26, gravity: 0.25, bounce: 0.2 }),
   inhale: "spectral",
   hobby: { name: "Haunting", description: "Vanishes, then pops up next to your cursor. BOO!" },
@@ -610,31 +758,51 @@ const ghost: Character = {
     idle: ["Ghosts don't need water. You do. Life is unfair.", "*floats ominously*"],
   },
   drawBody() {
-    const line = 0xa99be0;
+    const line = 0x9d8fe0;
+    const fill = 0xf6f3ff;
     const g = new Graphics()
-      .moveTo(-34, -6)
-      .lineTo(-34, -56)
-      .bezierCurveTo(-34, -100, 34, -100, 34, -56)
-      .lineTo(34, -6)
-      // Wavy tail.
-      .quadraticCurveTo(28, 4, 22, -4)
-      .quadraticCurveTo(16, 6, 10, -4)
-      .quadraticCurveTo(4, 6, -2, -4)
-      .quadraticCurveTo(-8, 6, -14, -4)
-      .quadraticCurveTo(-20, 6, -26, -4)
-      .quadraticCurveTo(-30, 2, -34, -6)
+      // A soft glow around it.
+      .ellipse(0, -50, 52, 54)
+      .fill({ color: 0xcfc4ff, alpha: 0.22 })
+      // Little arms, raised like it's about to say boo.
+      .moveTo(-28, -50)
+      .quadraticCurveTo(-48, -60, -47, -46)
+      .quadraticCurveTo(-44, -36, -29, -38)
       .closePath()
-      .fill({ color: this.color, alpha: 0.88 })
+      .moveTo(28, -50)
+      .quadraticCurveTo(48, -62, 48, -48)
+      .quadraticCurveTo(46, -38, 29, -40)
+      .closePath()
+      .fill({ color: fill, alpha: 0.92 })
+      .stroke({ width: 2.5, color: line, join: "round" })
+      // Round head flowing into a sheet that flares at the bottom, with a
+      // wavy hem and a little flick of a tail.
+      .moveTo(-33, -58)
+      .bezierCurveTo(-33, -102, 33, -102, 33, -58)
+      .bezierCurveTo(33, -36, 36, -18, 40, -6)
+      .quadraticCurveTo(32, 2, 26, -4)
+      .quadraticCurveTo(18, 6, 10, -3)
+      .quadraticCurveTo(2, 6, -6, -3)
+      .quadraticCurveTo(-14, 6, -22, -3)
+      .quadraticCurveTo(-30, 4, -38, -6)
+      .bezierCurveTo(-34, -18, -33, -36, -33, -58)
+      .closePath()
+      .fill({ color: fill, alpha: 0.92 })
       .stroke(outline(line))
-      // Little arms.
-      .ellipse(-38, -40, 8, 5)
-      .ellipse(38, -40, 8, 5)
-      .fill({ color: this.color, alpha: 0.88 })
-      .stroke({ width: 2, color: line });
-    return wrap(shine(g, -18, -70, 0.6));
+      // A lighter middle, so it looks a bit see-through.
+      .ellipse(0, -44, 19, 24)
+      .fill({ color: 0xffffff, alpha: 0.45 });
+    // Floating wisps.
+    for (const [x, y, r] of [
+      [44, -12, 3],
+      [50, -22, 2],
+      [-46, -14, 2.4],
+    ]) {
+      g.circle(x, y, r).fill({ color: fill, alpha: 0.8 }).stroke({ width: 1.2, color: line, alpha: 0.7 });
+    }
+    return wrap(shine(g, -18, -72, 0.6));
   },
 };
-
 const rock: Character = {
   id: "rock",
   name: "Pebble",
@@ -685,7 +853,19 @@ const rock: Character = {
   },
 };
 
-export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, boba, elf, frog, penguin, slime, ghost, rock];
+export const CHARACTERS: readonly Character[] = [
+  droplet,
+  mochi,
+  cloud,
+  boba,
+  elf,
+  mage,
+  frog,
+  penguin,
+  slime,
+  ghost,
+  rock,
+];
 
 export function characterById(id: string): Character {
   return CHARACTERS.find((character) => character.id === id) ?? droplet;
