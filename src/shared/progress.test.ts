@@ -1,29 +1,56 @@
 import { describe, expect, it } from "vitest";
 
 import type { History } from "./bridge";
-import { achievements, dailyQuests, experience, levelFor } from "./progress";
+import { achievements, dailyQuests, experience, levelFor, suggestedGoal, weeklyQuests, xpBreakdown } from "./progress";
 
-const empty: History = { drinks: [], reminders: [], swallows: [], snoozes: [], sessions: [] };
+const empty: History = {
+  drinks: [],
+  reminders: [],
+  swallows: [],
+  snoozes: [],
+  pets: [],
+  throws: [],
+  spills: [],
+  chats: [],
+  tricks: [],
+  tasks: [],
+  sessions: [],
+};
 const NOW = new Date(2026, 11, 12, 15, 0);
-const at = (hour: number): number => new Date(2026, 11, 12, hour).getTime();
+const at = (hour: number, minute = 0): number => new Date(2026, 11, 12, hour, minute).getTime();
 
 describe("levelFor", () => {
   it("starts at level 1 with no XP", () => {
-    expect(levelFor(0)).toMatchObject({ level: 1, into: 0, needed: 60, title: "Dry Sponge" });
+    expect(levelFor(0)).toMatchObject({ level: 1, into: 0, needed: 250, title: "Dry Sponge" });
   });
 
   it("needs more XP for each level", () => {
-    expect(levelFor(59).level).toBe(1);
-    expect(levelFor(60)).toMatchObject({ level: 2, into: 0, needed: 120 });
-    expect(levelFor(180).level).toBe(3);
+    expect(levelFor(249).level).toBe(1);
+    expect(levelFor(250)).toMatchObject({ level: 2, into: 0, needed: 500 });
+    expect(levelFor(750).level).toBe(3);
   });
 });
 
 describe("experience", () => {
-  it("rewards glasses, quick answers and goal days", () => {
+  it("rewards glasses, quick answers, goal days and finished quests", () => {
     const history = { ...empty, drinks: [at(9), at(10)], reminders: [at(10) - 60_000] };
-    // 2 glasses, 1 quick answer, 1 goal day (goal 2).
-    expect(experience(history, 2)).toBe(20 + 5 + 25);
+    const sources = Object.fromEntries(xpBreakdown(history, 2).map((s) => [s.label, s.xp]));
+    // 2 glasses and 1 quick answer, 1 goal day (goal 2).
+    expect(sources["Glasses of water"]).toBe(30 + 10);
+    expect(sources["Daily goals and streaks"]).toBe(100);
+    expect(experience(history, 2)).toBe(Object.values(sources).reduce((a, b) => a + b, 0));
+  });
+
+  it("gives 1 XP per active minute", () => {
+    const history = { ...empty, sessions: [[at(9), at(10)]] as [number, number][] };
+    expect(experience(history, 8)).toBe(60);
+  });
+
+  it("caps the XP from petting at 10 a day", () => {
+    const pets = (count: number) => Array.from({ length: count }, (_, i) => at(12, i));
+    const xp = (count: number) => experience({ ...empty, pets: pets(count) }, 8);
+    expect(xp(5)).toBe(10);
+    expect(xp(40)).toBe(20);
   });
 });
 
@@ -32,13 +59,41 @@ describe("achievements", () => {
     const unlocked = achievements({ ...empty, drinks: [at(7)] }, 8).filter((a) => a.unlocked);
     expect(unlocked.map((a) => a.id)).toEqual(["first-sip", "early-bird"]);
   });
+
+  it("counts playing with the pet", () => {
+    const list = achievements({ ...empty, spills: [at(12)] }, 8);
+    expect(list.find((a) => a.id === "butterfingers")?.unlocked).toBe(true);
+  });
 });
 
 describe("dailyQuests", () => {
-  it("tracks today's progress", () => {
+  it("always starts with the daily goal, plus three rotating quests", () => {
     const quests = dailyQuests({ ...empty, drinks: [at(9), at(12)] }, 8, NOW);
-    expect(quests[0]).toMatchObject({ value: 2, target: 8 });
-    expect(quests[2].value).toBe(1); // glass before 10 AM
-    expect(quests[3].value).toBe(1); // no panic button
+    expect(quests).toHaveLength(4);
+    expect(quests[0]).toMatchObject({ id: "goal", value: 2, target: 8 });
+    expect(new Set(quests.map((quest) => quest.id)).size).toBe(4);
+  });
+
+  it("keeps the same quests all day and changes them the next day", () => {
+    const ids = (date: Date) => dailyQuests(empty, 8, date).map((quest) => quest.id);
+    expect(ids(new Date(2026, 11, 12, 8))).toEqual(ids(new Date(2026, 11, 12, 22)));
+    const week = Array.from({ length: 7 }, (_, i) => ids(new Date(2026, 11, 12 + i)).join());
+    expect(new Set(week).size).toBeGreaterThan(1);
+  });
+});
+
+describe("weeklyQuests", () => {
+  it("offers three quests that last the whole week", () => {
+    const monday = weeklyQuests(empty, 8, new Date(2026, 11, 7, 9)).map((quest) => quest.id);
+    const sunday = weeklyQuests(empty, 8, new Date(2026, 11, 13, 21)).map((quest) => quest.id);
+    expect(monday).toHaveLength(3);
+    expect(sunday).toEqual(monday);
+  });
+});
+
+describe("suggestedGoal", () => {
+  it("suggests about 35 ml per kg", () => {
+    expect(suggestedGoal(70, 250)).toBe(10);
+    expect(suggestedGoal(0, 250)).toBeNull();
   });
 });

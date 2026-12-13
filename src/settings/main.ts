@@ -1,8 +1,12 @@
 /**
- * The app window: a dashboard with your hydration stats plus every setting,
- * organised in tabs. Changes are saved as soon as they are made and the pet
- * on the desktop picks them up live. Closing it never stops the pet.
+ * The app window: a dashboard with your hydration stats, your profile and
+ * every setting, organised in tabs. Changes are saved as soon as they are
+ * made and the pet on the desktop picks them up live. Closing it never
+ * stops the pet.
  */
+import { getVersion } from "@tauri-apps/api/app";
+import { emit } from "@tauri-apps/api/event";
+
 import {
   confirmDrink,
   getHistory,
@@ -15,18 +19,23 @@ import {
   quitApp,
   reminderStatus,
   remindMeNow,
+  resumeReminders,
   saveSettings,
   type Mood,
   type Settings,
 } from "../shared/bridge";
+import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
 import { renderDashboard } from "./dashboard";
-import { renderGame } from "./game";
+import { renderGame, type GameState } from "./game";
 import { Preview } from "./Preview";
+import { AVATARS, renderProfile } from "./profile";
+import { setUpReminders } from "./reminders";
 import { setUpUpdates } from "./updates";
 
 const SAVE_DELAY_MS = 250;
 const REFRESH_MS = 30_000;
+const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck" };
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -43,6 +52,7 @@ const toTime = (minutes: number): string =>
 
 async function main(): Promise<void> {
   let settings = await getSettings();
+  let game: GameState = { level: 1, trophies: new Set() };
   const form = document.body;
 
   // --- Tabs ------------------------------------------------------------
@@ -53,8 +63,10 @@ async function main(): Promise<void> {
     for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
     for (const page of document.querySelectorAll<HTMLElement>(".page")) page.hidden = page.dataset.page !== name;
     if (name === "pet") preview?.resize();
+    $(".content").scrollTop = 0;
   };
   for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "dashboard"));
+  $("#player-card").addEventListener("click", () => showTab("profile"));
 
   // --- Toast -----------------------------------------------------------
 
@@ -67,13 +79,15 @@ async function main(): Promise<void> {
     toastTimer = window.setTimeout(() => element.classList.remove("is-visible"), 1800);
   };
 
-  // --- Dashboard -------------------------------------------------------
+  // --- Dashboard and profile ---------------------------------------------
 
   const refresh = async (): Promise<void> => {
     try {
       const [history, status] = await Promise.all([getHistory(), reminderStatus()]);
       renderDashboard(history, settings, status);
-      renderGame(history, settings.dailyGoal, toast);
+      game = renderGame(history, settings, toast);
+      renderProfile(history, settings);
+      renderAccessories();
     } catch (error) {
       console.error("Could not refresh the dashboard:", error);
     }
@@ -89,8 +103,13 @@ async function main(): Promise<void> {
   });
   $("#pause").addEventListener("click", async () => {
     const status = await reminderStatus();
-    await pauseReminders(status.pausedUntil ? 0 : 60);
-    toast(status.pausedUntil ? "Reminders resumed" : "Paused for 1 hour");
+    if (status.paused) {
+      await resumeReminders();
+      toast("Your pet is coming back! 👋");
+    } else {
+      await pauseReminders(null);
+      toast("Your pet is taking a break ⏸");
+    }
     await refresh();
   });
   $("#quit").addEventListener("click", () => void quitApp());
@@ -124,15 +143,104 @@ async function main(): Promise<void> {
     });
   }
 
+  $("#trick").addEventListener("click", async () => {
+    const status = await reminderStatus();
+    if (status.paused) toast("Your pet is on a break. Bring it back first!");
+    else if (status.mood !== "calm") toast("It's busy reminding you to drink! 💧");
+    else {
+      await emit("pet:trick");
+      toast("Look at your desktop! ✨");
+    }
+  });
+
+  // Accessories: thumbnails are drawn once, then the grid is rebuilt as
+  // the level and trophies change.
+  const thumbnails = new Map<string, string>();
+  for (const accessory of ACCESSORIES) thumbnails.set(accessory.id, await preview.render(accessory.draw()));
+  const renderAccessories = (): void => {
+    const slots = (["hat", "face", "neck"] as const).map((slot) => {
+      const row = document.createElement("div");
+      row.className = "slot-row";
+      const title = document.createElement("span");
+      title.className = "eyebrow";
+      title.textContent = SLOT_NAMES[slot];
+      const items = document.createElement("div");
+      items.className = "slot-items";
+
+      const none = document.createElement("button");
+      none.type = "button";
+      none.className = "accessory";
+      none.innerHTML = `<span class="none">✕</span>None`;
+      none.setAttribute("aria-pressed", String(!settings.accessories[slot]));
+      none.addEventListener("click", () => update({ accessories: { ...settings.accessories, [slot]: "" } }));
+      items.append(none);
+
+      for (const accessory of ACCESSORIES.filter((a) => a.slot === slot)) {
+        const unlocked = isUnlocked(accessory, game.level, game.trophies);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "accessory";
+        button.disabled = !unlocked;
+        button.title = unlocked ? accessory.name : `${accessory.name}: unlocks at ${unlockLabel(accessory)}`;
+        button.setAttribute("aria-pressed", String(settings.accessories[slot] === accessory.id));
+        const image = document.createElement("img");
+        image.alt = "";
+        image.src = thumbnails.get(accessory.id) ?? "";
+        const label = document.createElement("span");
+        label.textContent = accessory.name;
+        button.append(image, label);
+        if (!unlocked) {
+          const lock = document.createElement("span");
+          lock.className = "lock";
+          lock.textContent = `🔒 ${unlockLabel(accessory)}`;
+          button.append(lock);
+        }
+        button.addEventListener("click", () =>
+          update({ accessories: { ...settings.accessories, [slot]: accessory.id } }),
+        );
+        items.append(button);
+      }
+      row.append(title, items);
+      return row;
+    });
+    $("#accessories").replaceChildren(...slots);
+  };
+
+  // --- Profile ---------------------------------------------------------
+
+  const avatars = $("#avatars");
+  avatars.replaceChildren(
+    ...AVATARS.map((emoji) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = emoji;
+      button.addEventListener("click", () => {
+        update({ profile: { ...settings.profile, avatar: emoji } });
+        avatars.hidden = true;
+      });
+      return button;
+    }),
+  );
+  $("#avatar-button").addEventListener("click", () => (avatars.hidden = !avatars.hidden));
+  $("#use-suggestion").addEventListener("click", () => {
+    const goal = Number($("#use-suggestion").dataset.goal);
+    if (goal) {
+      update({ dailyGoal: goal });
+      toast(`Daily goal set to ${goal} glasses 🎯`);
+    }
+  });
+
   // --- Form ------------------------------------------------------------
 
   const field = <T extends HTMLInputElement | HTMLSelectElement>(name: string): T => $<T>(`[name="${name}"]`);
 
   const render = (): void => {
     const character = characterById(settings.character);
-    preview.show(character);
+    preview.show(character, settings.accessories);
     $("#preview-name").textContent = character.name;
     $("#preview-tagline").textContent = character.tagline;
+    $("#preview-hobby").textContent = character.hobby.name;
+    $("#preview-hobby-text").textContent = character.hobby.description;
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
       button.setAttribute("aria-checked", String(button.dataset.id === character.id));
     }
@@ -145,17 +253,30 @@ async function main(): Promise<void> {
     field("glassMl").value = String(settings.glassMl);
     field("quietStart").value = toTime(settings.quietStart);
     field("quietEnd").value = toTime(settings.quietEnd);
+    field("hobbies").value = String(settings.hobbies);
     $("#quiet-range").classList.toggle("is-disabled", !settings.quietHours);
-    for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "quietHours"] as const) {
+    for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "quietHours", "curious"] as const) {
       field<HTMLInputElement>(name).checked = settings[name];
     }
     for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="maxMood"]')) {
       radio.checked = radio.value === settings.maxMood;
     }
+
+    // Don't fight the user while they type.
+    const nameInput = field<HTMLInputElement>("profileName");
+    if (document.activeElement !== nameInput) nameInput.value = settings.profile.name;
+    const weight = field<HTMLInputElement>("weightKg");
+    if (document.activeElement !== weight)
+      weight.value = settings.profile.weightKg ? String(settings.profile.weightKg) : "";
+    $("#avatar-button").textContent = settings.profile.avatar || "🧑";
+    for (const button of avatars.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.textContent === settings.profile.avatar));
+    }
+    renderReminders();
   };
 
   let saveTimer: number | undefined;
-  const update = (changes: Partial<Settings>): void => {
+  const update = (changes: Partial<Settings>, quiet = false): void => {
     settings = { ...settings, ...changes };
     render();
     void refresh();
@@ -163,13 +284,18 @@ async function main(): Promise<void> {
     saveTimer = window.setTimeout(async () => {
       try {
         await saveSettings(settings);
-        toast("Saved ✓");
+        if (!quiet) toast("Saved ✓");
       } catch (error) {
         toast("Could not save settings");
         console.error(error);
       }
     }, SAVE_DELAY_MS);
   };
+
+  const renderReminders = setUpReminders(
+    () => settings,
+    (reminders) => update({ reminders }),
+  );
 
   form.addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement | HTMLSelectElement;
@@ -178,6 +304,7 @@ async function main(): Promise<void> {
       case "reminderMinutes":
       case "escalationMinutes":
       case "glassMl":
+      case "hobbies":
         update({ [input.name]: Number(input.value) });
         break;
       case "dailyGoal": {
@@ -193,11 +320,22 @@ async function main(): Promise<void> {
       case "speechBubbles":
       case "hideInFullScreen":
       case "quietHours":
+      case "curious":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
       case "maxMood":
         update({ maxMood: input.value as Mood });
         break;
+      case "profileName":
+        update({ profile: { ...settings.profile, name: input.value.slice(0, 24) } }, true);
+        break;
+      case "weightKg": {
+        const weight = Math.round(Number(input.value));
+        if (input.value === "" || (weight >= 0 && weight <= 300)) {
+          update({ profile: { ...settings.profile, weightKg: input.value === "" ? 0 : weight } }, true);
+        }
+        break;
+      }
     }
   });
 
@@ -214,6 +352,9 @@ async function main(): Promise<void> {
   await onStatusChanged(() => void refresh());
   await onMoodChanged(() => void refresh());
   window.setInterval(() => void refresh(), REFRESH_MS);
+
+  const version = await getVersion().catch(() => "");
+  $("#about-version").textContent = `${version ? `Version ${version} · ` : ""}Made by Richard Oliveira · MIT license`;
 
   render();
   await refresh();

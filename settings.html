@@ -26,6 +26,12 @@
             </svg>
             Dashboard
           </button>
+          <button role="tab" class="tab" data-tab="profile" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5z" />
+            </svg>
+            Profile
+          </button>
           <button role="tab" class="tab" data-tab="trophies" aria-selected="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -65,11 +71,11 @@
           </button>
         </div>
 
-        <div class="player">
+        <button type="button" class="player" id="player-card" title="Open your profile">
           <div class="player-top">
             <div class="level-badge" id="level-badge">1</div>
-            <div>
-              <span class="player-label">Level</span>
+            <div class="player-who">
+              <span class="player-label" id="player-name">Level</span>
               <strong id="level-title">Dry Sponge</strong>
             </div>
           </div>
@@ -78,7 +84,7 @@
             <span id="xp-label">0 / 60 XP</span>
             <span id="mini-label">💧 0/8</span>
           </div>
-        </div>
+        </button>
       </nav>
 
       <main class="content">
@@ -94,7 +100,7 @@
               <p class="muted" id="status-line">Your pet is keeping an eye on you.</p>
             </div>
             <div class="header-actions">
-              <button type="button" class="btn ghost" id="pause">Pause 1 h</button>
+              <button type="button" class="btn ghost" id="pause" aria-pressed="false">⏸ Pause pet</button>
               <button type="button" class="btn secondary" id="remind">Remind me now</button>
               <button type="button" class="btn primary" id="drank">I drank water 💧</button>
             </div>
@@ -126,9 +132,9 @@
               <span class="muted" id="best-streak">Best: 0 days</span>
             </article>
             <article class="card kpi">
-              <span class="eyebrow">Reaction time</span>
+              <span class="eyebrow">Time to drink</span>
               <strong class="big" id="reaction">–</strong>
-              <span class="muted">median, reminder → drink</span>
+              <span class="muted">typical wait after a reminder</span>
             </article>
             <article class="card kpi">
               <span class="eyebrow">Screen time today</span>
@@ -147,6 +153,14 @@
                 <span class="muted" id="quests-label">Resets at midnight</span>
               </div>
               <ol class="quests" id="quests"></ol>
+            </article>
+
+            <article class="card wide quests-card">
+              <div class="card-header">
+                <h2>🗓️ Weekly quests</h2>
+                <span class="muted" id="weekly-label">Resets on Monday</span>
+              </div>
+              <ol class="quests weekly" id="weekly"></ol>
             </article>
 
             <article class="card wide">
@@ -185,6 +199,115 @@
           </div>
         </section>
 
+        <!-- Profile ------------------------------------------------------->
+        <section class="page" data-page="profile" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>Your profile</h1>
+              <p class="muted">Your pet uses your name. Everything stays on this computer.</p>
+            </div>
+          </header>
+
+          <article class="card profile-hero">
+            <button type="button" class="avatar" id="avatar-button" aria-label="Change avatar"></button>
+            <div class="profile-main">
+              <input
+                class="name-input"
+                type="text"
+                name="profileName"
+                maxlength="24"
+                placeholder="What should your pet call you?"
+                autocomplete="off"
+              />
+              <div class="profile-level">
+                <span class="level-badge small" id="profile-level">1</span>
+                <strong id="profile-title">Dry Sponge</strong>
+                <span class="muted" id="profile-next">Next: Damp Pebble</span>
+              </div>
+              <div class="xp-bar big-bar"><span id="profile-xp"></span></div>
+              <span class="muted small-text" id="profile-xp-label">0 / 60 XP</span>
+            </div>
+          </article>
+          <div class="avatars" id="avatars" hidden></div>
+
+          <div class="grid profile-grid">
+            <article class="card kpi">
+              <span class="eyebrow">Member since</span>
+              <strong class="big" id="member-since">Today</strong>
+              <span class="muted" id="member-days">day 1 together</span>
+            </article>
+            <article class="card kpi">
+              <span class="eyebrow">Water drunk</span>
+              <strong class="big" id="profile-litres">0 L</strong>
+              <span class="muted" id="profile-glasses">0 glasses</span>
+            </article>
+            <article class="card kpi">
+              <span class="eyebrow">Best streak</span>
+              <strong class="big" id="profile-streak">0 days</strong>
+              <span class="muted">goal days in a row</span>
+            </article>
+            <article class="card kpi">
+              <span class="eyebrow">Favourite hour</span>
+              <strong class="big" id="profile-hour">–</strong>
+              <span class="muted">when you drink the most</span>
+            </article>
+
+            <article class="card half">
+              <div class="card-header">
+                <h2>🤝 You and your pet</h2>
+                <span class="pill" id="friendship">Acquaintances</span>
+              </div>
+              <ul class="bond" id="bond"></ul>
+            </article>
+
+            <article class="card half">
+              <div class="card-header">
+                <h2>🏆 Showcase</h2>
+                <span class="muted" id="showcase-label">0 trophies</span>
+              </div>
+              <div class="showcase" id="showcase"></div>
+            </article>
+
+            <article class="card wide">
+              <div class="card-header">
+                <h2>✨ How you earn XP</h2>
+                <span class="muted">1 XP per active minute, plus big rewards for drinking</span>
+              </div>
+              <table class="xp-table" id="xp-table">
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Today</th>
+                    <th>All time</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </article>
+
+            <article class="card wide">
+              <h2>Body and goal</h2>
+              <label class="row">
+                <span
+                  ><strong>Weight</strong
+                  ><small>Optional. Only used to suggest a daily goal (about 35 ml per kg)</small></span
+                >
+                <span class="control">
+                  <input type="number" name="weightKg" min="0" max="300" placeholder="kg" class="short" />
+                  <span class="muted">kg</span>
+                </span>
+              </label>
+              <div class="row" id="suggestion-row">
+                <span
+                  ><strong id="suggestion-text">Suggested goal</strong
+                  ><small id="suggestion-hint">Enter your weight to get a suggestion</small></span
+                >
+                <button type="button" class="btn ghost" id="use-suggestion" disabled>Use it</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
         <!-- Trophies ------------------------------------------------------->
         <section class="page" data-page="trophies" role="tabpanel" hidden>
           <header class="page-header">
@@ -210,7 +333,10 @@
               <div class="preview-caption">
                 <strong id="preview-name"></strong>
                 <span id="preview-tagline" class="muted"></span>
+                <span class="hobby"><span class="eyebrow">Hobby</span> <strong id="preview-hobby"></strong></span>
+                <span id="preview-hobby-text" class="muted small-text"></span>
               </div>
+              <button type="button" class="btn secondary full" id="trick">✨ Show me its hobby</button>
               <div class="segmented" role="group" aria-label="Preview a mood">
                 <button type="button" data-mood="calm" class="is-active">Calm</button>
                 <button type="button" data-mood="reminding">Reminding</button>
@@ -223,6 +349,13 @@
               <article class="card">
                 <h2>Character</h2>
                 <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
+              </article>
+              <article class="card">
+                <div class="card-header">
+                  <h2>Accessories</h2>
+                  <span class="muted">Unlock more by levelling up and winning trophies</span>
+                </div>
+                <div class="slots" id="accessories"></div>
               </article>
               <article class="card">
                 <h2>Appearance</h2>
@@ -307,6 +440,45 @@
               </span>
             </div>
           </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Other reminders</h2>
+              <span class="muted">Your pet can remind you of anything, not just water</span>
+            </div>
+            <ul class="custom-list" id="custom-reminders"></ul>
+            <div class="presets" id="presets" aria-label="Quick add"></div>
+            <form class="add-reminder" id="add-reminder">
+              <select name="newEmoji" aria-label="Icon">
+                <option>⏰</option>
+                <option>🙆</option>
+                <option>👀</option>
+                <option>🪑</option>
+                <option>💊</option>
+                <option>🚶</option>
+                <option>🍎</option>
+                <option>📞</option>
+                <option>🌱</option>
+                <option>🧘</option>
+              </select>
+              <input type="text" name="newText" maxlength="60" placeholder="Remind me to..." required />
+              <select name="newKind" aria-label="When">
+                <option value="every">every</option>
+                <option value="daily">daily at</option>
+              </select>
+              <select name="newEvery" aria-label="How often">
+                <option value="20">20 min</option>
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60" selected>1 hour</option>
+                <option value="90">1 h 30</option>
+                <option value="120">2 hours</option>
+                <option value="180">3 hours</option>
+              </select>
+              <input type="time" name="newTime" value="09:00" hidden aria-label="Time" />
+              <button type="submit" class="btn primary">Add</button>
+            </form>
+          </article>
         </section>
 
         <!-- Behavior -------------------------------------------------------->
@@ -343,6 +515,27 @@
               <span class="muted">Swallows your cursor. The 2nd time, it won't let go.</span>
             </label>
           </div>
+          <article class="card">
+            <h2>Personality</h2>
+            <label class="row">
+              <span>
+                <strong>Curious</strong>
+                <small>Comments on the app you're using and asks how you are. Nothing leaves your computer.</small>
+              </span>
+              <span class="toggle"><input type="checkbox" name="curious" /><i></i></span>
+            </label>
+            <label class="row">
+              <span
+                ><strong>Hobbies</strong
+                ><small>How often your pet shows off (lightning, spells, bubbles...)</small></span
+              >
+              <select name="hobbies">
+                <option value="0">Never</option>
+                <option value="1">Sometimes</option>
+                <option value="2">Often</option>
+              </select>
+            </label>
+          </article>
           <article class="card">
             <label class="row">
               <span>
@@ -393,6 +586,14 @@
               <span><strong>Pet your pet</strong></span>
               <span class="muted">Rub the cursor back and forth over it ♥</span>
             </div>
+            <div class="row">
+              <span><strong>Chat with it</strong></span>
+              <span class="muted">Double-click the pet</span>
+            </div>
+            <div class="row">
+              <span><strong>Throw it</strong></span>
+              <span class="muted">Drag it and let go mid-swing. Mind the glass!</span>
+            </div>
           </article>
           <article class="card update" id="update-card">
             <div>
@@ -407,7 +608,7 @@
           <article class="card about">
             <div>
               <strong>Please Drink Some Water</strong>
-              <span class="muted">Version 0.1.0 · Made by Richard Oliveira · MIT license</span>
+              <span class="muted" id="about-version">Made by Richard Oliveira · MIT license</span>
             </div>
             <button type="button" class="btn danger" id="quit">Quit pet</button>
           </article>

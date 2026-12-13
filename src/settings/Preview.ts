@@ -1,23 +1,37 @@
 import { Application, Container } from "pixi.js";
 
-import type { Mood } from "../shared/bridge";
-import { createGlass, type Character } from "../pet/characters";
-import { Face } from "../pet/Face";
+import type { Accessories, Mood } from "../shared/bridge";
+import { dressUp, NO_ACCESSORIES } from "../pet/accessories";
+import type { Character } from "../pet/characters";
+import { Face, type Expression } from "../pet/Face";
+import { Glass } from "../pet/Glass";
 import { MOOD_STYLES } from "../pet/moods";
 import { clamp } from "../shared/math";
 
 const PREVIEW_SCALE = 1.6;
 
+/** Expressions the preview cycles through when clicked. */
+const SHOWCASE: readonly Expression[] = [
+  { eyes: "star", mouth: "laugh", brows: "none" },
+  { eyes: "heart", mouth: "cat", brows: "none", blush: true },
+  { eyes: "tiny", mouth: "scream", brows: "worried", sweat: true },
+  { eyes: "teary", mouth: "wavy", brows: "worried", tears: true },
+  { eyes: "confused", mouth: "o", brows: "confused" },
+  { eyes: "wink", mouth: "blep", brows: "none" },
+];
+
 /** A live, animated preview of a character in the settings window. */
 export class Preview {
   private readonly figure = new Container();
-  private readonly glass = createGlass();
+  private readonly glass = new Glass();
   private body = new Container();
   private face: Face | null = null;
   private character: Character | null = null;
+  private accessories: Accessories = NO_ACCESSORIES;
   private mood: Mood = "calm";
   private pointer = { x: 0, y: 0 };
   private clockMs = 0;
+  private showcase = { index: 0, remainingMs: 0 };
 
   private constructor(private readonly app: Application) {
     this.figure.addChild(this.glass);
@@ -28,6 +42,12 @@ export class Preview {
       const rect = app.canvas.getBoundingClientRect();
       this.pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
     });
+    // Clicking the preview shows off a few expressions.
+    app.canvas.addEventListener("click", () => {
+      this.showcase = { index: (this.showcase.index + 1) % SHOWCASE.length, remainingMs: 1600 };
+    });
+    app.canvas.style.cursor = "pointer";
+    app.canvas.title = "Click me!";
   }
 
   static async create(host: HTMLElement): Promise<Preview> {
@@ -43,13 +63,14 @@ export class Preview {
     return new Preview(app);
   }
 
-  show(character: Character): void {
-    if (character === this.character) return;
+  show(character: Character, accessories: Accessories = this.accessories): void {
+    if (character === this.character && sameOutfit(accessories, this.accessories)) return;
     this.character = character;
+    this.accessories = accessories;
     this.body.destroy({ children: true });
     this.body = character.drawBody();
     this.face = new Face(character.face);
-    this.body.addChild(this.face);
+    this.body.addChild(this.face, dressUp(character, accessories));
     this.figure.addChildAt(this.body, 0);
     this.glass.x = this.body.getLocalBounds().maxX + 18;
   }
@@ -74,23 +95,38 @@ export class Preview {
     return image;
   }
 
+  /** A still image of anything drawn with Pixi, e.g. an accessory. */
+  async render(view: Container): Promise<string> {
+    const image = await this.app.renderer.extract.base64({ target: view, resolution: 3 });
+    view.destroy({ children: true });
+    return image;
+  }
+
   private update(deltaMs: number): void {
     if (!this.face || !this.character) return;
     this.clockMs += deltaMs;
     const style = MOOD_STYLES[this.mood];
+    const traits = this.character.traits;
 
     const { width, height } = this.app.screen;
-    this.figure.position.set(width / 2 - 12, height - 34);
+    this.figure.position.set(width / 2 - 12, height - 34 - traits.hover);
     this.glass.visible = style.showGlass;
 
-    const breath = Math.sin(this.clockMs / 400) * 0.02;
+    const breath = Math.sin(this.clockMs / 400) * 0.02 * Math.min(1.5, traits.squish + 0.2);
     this.body.scale.set(1 - breath / 2, 1 + breath);
-    this.body.y = style.bounces ? -Math.max(0, Math.sin(this.clockMs / 160)) * 3 : 0;
+    const bob = traits.hover > 0 ? Math.sin(this.clockMs / 500) * 4 : 0;
+    this.body.y = (style.bounces ? -Math.max(0, Math.sin(this.clockMs / 160)) * 3 : 0) - bob;
     this.body.rotation = style.tapsFoot && Math.sin(this.clockMs / 140) > 0.3 ? 0.04 : 0;
+    this.body.alpha = this.character.id === "ghost" ? 0.9 : 1;
 
-    this.face.show(style.expression);
+    this.showcase.remainingMs -= deltaMs;
+    this.face.show(this.showcase.remainingMs > 0 ? SHOWCASE[this.showcase.index] : style.expression);
     const eyes = this.body.toGlobal({ x: 0, y: this.character.face.eyesY });
     this.face.look(clamp((this.pointer.x - eyes.x) / 150, -1, 1), clamp((this.pointer.y - eyes.y) / 150, -1, 1));
     this.face.update(deltaMs);
   }
+}
+
+function sameOutfit(a: Accessories, b: Accessories): boolean {
+  return a.hat === b.hat && a.face === b.face && a.neck === b.neck;
 }

@@ -1,6 +1,6 @@
 /** Renders the game layer: player level, daily quests and trophies. */
-import type { History } from "../shared/bridge";
-import { achievements, dailyQuests, experience, levelFor } from "../shared/progress";
+import type { History, Settings } from "../shared/bridge";
+import { achievements, dailyQuests, experience, levelFor, weeklyQuests, type Quest } from "../shared/progress";
 import { drinksToday } from "../shared/stats";
 
 /** Achievements already celebrated, so each one only pops up once. */
@@ -13,9 +13,20 @@ const $ = (id: string): HTMLElement => {
   return element;
 };
 
-export function renderGame(history: History, goal: number, toast: (message: string) => void): void {
+export interface GameState {
+  level: number;
+  /** Ids of unlocked trophies. */
+  trophies: Set<string>;
+}
+
+export function renderGame(history: History, settings: Settings, toast: (message: string) => void): GameState {
+  const goal = settings.dailyGoal;
   // Player card.
   const level = levelFor(experience(history, goal));
+  const name = settings.profile.name.trim();
+  $("player-name").textContent = name
+    ? `${settings.profile.avatar} ${name} · Lv ${level.level}`
+    : `Level ${level.level}`;
   const badge = $("level-badge");
   badge.textContent = String(level.level);
   $("level-title").textContent = level.title;
@@ -32,27 +43,16 @@ export function renderGame(history: History, goal: number, toast: (message: stri
   }
   localStorage.setItem(LEVEL_KEY, String(level.level));
 
-  // Daily quests.
+  // Daily and weekly quests.
   const quests = dailyQuests(history, goal);
   const done = quests.filter((quest) => quest.value >= quest.target).length;
-  $("quests-label").textContent = `${done} of ${quests.length} done · resets at midnight`;
-  $("quests").replaceChildren(
-    ...quests.map((quest) => {
-      const item = document.createElement("li");
-      item.className = quest.value >= quest.target ? "quest done" : "quest";
-      item.innerHTML = `
-        <div class="quest-head"><span class="quest-icon"></span><span class="quest-xp"></span></div>
-        <span class="quest-title"></span>
-        <div class="quest-bar"><span></span></div>
-        <span class="quest-count"></span>`;
-      item.querySelector(".quest-icon")!.textContent = quest.icon;
-      item.querySelector(".quest-xp")!.textContent = `+${quest.xp} XP`;
-      item.querySelector(".quest-title")!.textContent = quest.title;
-      item.querySelector<HTMLElement>(".quest-bar span")!.style.width = `${(quest.value / quest.target) * 100}%`;
-      item.querySelector(".quest-count")!.textContent = `${quest.value} / ${quest.target}`;
-      return item;
-    }),
-  );
+  $("quests-label").textContent =
+    done === quests.length ? "All done! +100 XP bonus 🎉" : `${done} of ${quests.length} done · new ones at midnight`;
+  $("quests").replaceChildren(...quests.map(questItem));
+  const weekly = weeklyQuests(history, goal);
+  const weeklyDone = weekly.filter((quest) => quest.value >= quest.target).length;
+  $("weekly-label").textContent = `${weeklyDone} of ${weekly.length} done · new ones on Monday`;
+  $("weekly").replaceChildren(...weekly.map(questItem));
 
   // Trophies.
   const list = achievements(history, goal);
@@ -84,4 +84,22 @@ export function renderGame(history: History, goal: number, toast: (message: stri
     toast(`🏆 Trophy unlocked: ${fresh[0].name}!`);
   }
   localStorage.setItem(SEEN_KEY, JSON.stringify(unlocked.map((achievement) => achievement.id)));
+
+  return { level: level.level, trophies: new Set(unlocked.map((achievement) => achievement.id)) };
+}
+
+function questItem(quest: Quest): HTMLLIElement {
+  const item = document.createElement("li");
+  item.className = quest.value >= quest.target ? "quest done" : "quest";
+  item.innerHTML = `
+    <div class="quest-head"><span class="quest-icon"></span><span class="quest-xp"></span></div>
+    <span class="quest-title"></span>
+    <div class="quest-bar"><span></span></div>
+    <span class="quest-count"></span>`;
+  item.querySelector(".quest-icon")!.textContent = quest.icon;
+  item.querySelector(".quest-xp")!.textContent = `+${quest.xp} XP`;
+  item.querySelector(".quest-title")!.textContent = quest.title;
+  item.querySelector<HTMLElement>(".quest-bar span")!.style.width = `${(quest.value / quest.target) * 100}%`;
+  item.querySelector(".quest-count")!.textContent = `${quest.value} / ${quest.target}`;
+  return item;
 }

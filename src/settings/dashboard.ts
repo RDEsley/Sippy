@@ -33,12 +33,20 @@ export function renderDashboard(history: History, settings: Settings, status: Re
 
   // Greeting and status.
   const hour = new Date().getHours();
-  text("greeting", hour < 12 ? "Good morning! ☀️" : hour < 18 ? "Good afternoon! 🌤️" : "Good evening! 🌙");
+  const name = settings.profile.name.trim();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const icon = hour < 12 ? "☀️" : hour < 18 ? "🌤️" : "🌙";
+  text("greeting", `${greeting}${name ? `, ${name}` : ""}! ${icon}`);
   text("status-line", statusLine(status));
   const pill = $("status-pill");
   pill.textContent = pillText(status);
   pill.className = `pill ${status.mood === "calm" && !status.holding ? "good" : status.holding ? "" : "warn"}`;
-  text("pause", status.pausedUntil ? "Resume" : "Pause 1 h");
+  const pause = $("pause");
+  pause.textContent = status.paused ? "▶ Bring pet back" : "⏸ Pause pet";
+  pause.setAttribute("aria-pressed", String(status.paused));
+  pause.title = status.paused
+    ? "Your pet comes back and reminders resume"
+    : "Your pet leaves the desktop until you bring it back";
 
   // Today.
   const progress = Math.min(1, today / goal);
@@ -51,7 +59,8 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   // KPIs.
   const streak = goalStreak(history.drinks, goal);
   text("streak", `${streak} ${streak === 1 ? "day" : "days"}`);
-  text("best-streak", `Best: ${Math.max(streak, bestStreak(history.drinks, goal))} days`);
+  const best = Math.max(streak, bestStreak(history.drinks, goal));
+  text("best-streak", `Best: ${best} ${best === 1 ? "day" : "days"}`);
   const reaction = median(responseTimes(history.reminders, history.drinks));
   text("reaction", reaction === null ? "–" : formatDuration(reaction));
   text("uptime", formatDuration(activeTimeOn(history.sessions)));
@@ -77,7 +86,8 @@ export function renderDashboard(history: History, settings: Settings, status: Re
       bar.style.height = `${(day.count / most) * 82}%`;
       bar.dataset.count = `${day.count} ${day.count === 1 ? "glass" : "glasses"}`;
       const label = document.createElement("span");
-      label.textContent = day.date.toLocaleDateString(undefined, { weekday: "narrow" });
+      label.textContent = String(day.date.getDate());
+      label.title = day.date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
       column.append(bar, label);
       return column;
     }),
@@ -146,6 +156,7 @@ function statusLine(status: ReminderStatus): string {
     const until = new Date(status.pausedUntil).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     return `Reminders are paused until ${until}.`;
   }
+  if (status.paused) return "Your pet is on a break, and so are reminders. Bring it back whenever you like.";
   if (status.holding === "quiet hours") return "Quiet hours: your pet is sleeping too.";
   if (status.holding === "full screen") return "Game mode: your pet is hiding until you're done.";
   if (status.mood === "calm") return "All good. Your pet will let you know when it's time.";
@@ -153,7 +164,7 @@ function statusLine(status: ReminderStatus): string {
 }
 
 function pillText(status: ReminderStatus): string {
-  if (status.pausedUntil) return "⏸ Paused";
+  if (status.paused) return "⏸ Paused";
   if (status.holding === "quiet hours") return "🌙 Quiet hours";
   if (status.holding === "full screen") return "🎮 Game mode";
   return {
