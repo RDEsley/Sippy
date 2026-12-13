@@ -5,7 +5,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::shortcuts::{DRINK_SHORTCUT_LABEL, PANIC_SHORTCUT_LABEL};
+use crate::shortcuts::{PANIC_SHORTCUT_LABEL, drink_label};
 use crate::{hydration, settings_window};
 
 const MENU_DRANK: &str = "drank";
@@ -78,6 +78,7 @@ pub fn sync_language(app: &AppHandle) {
     };
     let words = labels(app);
     let _ = items.drank.set_text(words.drank);
+    let _ = items.drank.set_accelerator(Some(drink_label(app).as_str()));
     let _ = items.remind.set_text(words.remind);
     let _ = items.settings.set_text(words.settings);
     let _ = items
@@ -91,13 +92,7 @@ pub fn sync_language(app: &AppHandle) {
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let drank = MenuItem::with_id(
-        app,
-        MENU_DRANK,
-        "I drank water 💧",
-        true,
-        Some(DRINK_SHORTCUT_LABEL),
-    )?;
+    let drank = MenuItem::with_id(app, MENU_DRANK, "I drank water 💧", true, None::<&str>)?;
     let remind = MenuItem::with_id(app, MENU_REMIND, "Remind me now", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, MENU_PAUSE, EN.pause, true, None::<&str>)?;
     let settings = MenuItem::with_id(

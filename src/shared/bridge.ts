@@ -68,6 +68,8 @@ export interface Settings {
   reminders: CustomReminder[];
   /** Interface language: "pt" (default) or "en". */
   language: "pt" | "en";
+  /** Global shortcut that confirms a drink, like "ctrl+alt+shift+d". */
+  drinkShortcut: string;
 }
 
 /** Something else the pet reminds you of: stretching, eye breaks, meds... */
@@ -111,6 +113,8 @@ export interface History {
   tasks: number[];
   /** Periods the computer was in use: [start, end]. */
   sessions: [number, number][];
+  /** Time each pet has spent on the desktop with you, in ms, by character id. */
+  petTime: Record<string, number>;
 }
 
 export interface ReminderStatus {
@@ -210,6 +214,11 @@ export type PetEvent = "pet" | "throw" | "spill" | "chat" | "trick" | "task";
 
 export function recordEvent(kind: PetEvent): Promise<void> {
   return invoke("record_event", { kind });
+}
+
+/** Registers a new drink shortcut and saves it; rejects if it is taken or invalid. */
+export function setDrinkShortcut(shortcut: string): Promise<void> {
+  return invoke("set_drink_shortcut", { shortcut });
 }
 
 /** The foreground app and how long the user has been idle. Never leaves the computer. */

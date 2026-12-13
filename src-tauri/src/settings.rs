@@ -1,6 +1,7 @@
 //! User settings and drink history, persisted as JSON in the app's config
 //! folder, and the commands the settings window uses to read and change them.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -104,6 +105,8 @@ pub struct Settings {
     pub goal_ml: u32,
     /// Interface language: "pt" (default) or "en".
     pub language: String,
+    /// Global shortcut that confirms a drink, like "ctrl+alt+shift+d".
+    pub drink_shortcut: String,
     pub accessories: Accessories,
     pub profile: Profile,
     /// The user's own reminders, besides water.
@@ -180,6 +183,7 @@ impl Default for Settings {
             planned: false,
             goal_ml: 2000,
             language: "pt".into(),
+            drink_shortcut: crate::shortcuts::DEFAULT_DRINK_SHORTCUT.into(),
             accessories: Accessories::default(),
             profile: Profile::default(),
             reminders: Vec::new(),
@@ -237,6 +241,10 @@ pub struct History {
     pub tasks: Vec<u64>,
     /// Periods the computer was on with the pet running: [start, end].
     pub sessions: Vec<[u64; 2]>,
+    /// Time each pet has spent on the desktop with you, in ms, by character
+    /// id: pets level up with it.
+    #[serde(rename = "petTime")]
+    pub pet_time: HashMap<String, u64>,
 }
 
 pub struct Store {
@@ -268,6 +276,12 @@ impl Store {
         self.data.lock().unwrap().settings.clone()
     }
 
+    /// Replaces the settings and saves them (without applying them).
+    pub fn set_settings(&self, settings: Settings) {
+        self.data.lock().unwrap().settings = settings;
+        self.save();
+    }
+
     pub fn record(&self, event: Event) {
         let mut data = self.data.lock().unwrap();
         let history = &mut data.history;
@@ -294,12 +308,22 @@ impl Store {
     pub fn record_activity(&self) {
         let now = now_ms();
         let mut data = self.data.lock().unwrap();
+        let character = data.settings.character.clone();
+        let paused = data.paused;
         let sessions = &mut data.history.sessions;
+        let mut spent = 0;
         match sessions.last_mut() {
-            Some(last) if now.saturating_sub(last[1]) < SESSION_GAP_MS => last[1] = now,
+            Some(last) if now.saturating_sub(last[1]) < SESSION_GAP_MS => {
+                spent = now.saturating_sub(last[1]);
+                last[1] = now;
+            }
             _ => sessions.push([now, now]),
         }
         trim(sessions);
+        // The pet on the desktop (not away on a break) earns the time.
+        if !paused && spent > 0 {
+            *data.history.pet_time.entry(character).or_default() += spent;
+        }
         drop(data);
         self.save();
     }
@@ -325,6 +349,9 @@ impl Store {
 /// Applies settings that live outside the UI: schedule and autostart.
 pub fn apply(app: &AppHandle, settings: &Settings) {
     hydration::reschedule(app, settings.schedule());
+    if let Err(error) = crate::shortcuts::set_drink(app, &settings.drink_shortcut) {
+        eprintln!("Could not set the drink shortcut: {error}");
+    }
     crate::tray::sync_language(app);
 
     // Autostart only makes sense for an installed build: in development it

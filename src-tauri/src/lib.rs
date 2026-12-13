@@ -64,6 +64,7 @@ pub fn run() {
             settings::save_settings,
             settings::get_history,
             settings::record_event,
+            shortcuts::set_drink_shortcut,
             focus::foreground_activity,
             focus::key_presses,
             mischief::push_cursor,
