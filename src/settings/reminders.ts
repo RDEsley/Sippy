@@ -86,7 +86,7 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
             <span class="emoji"></span>
             <span class="text"><strong></strong><small></small></span>
             <label class="toggle" title="${tr("On / off")}"><input type="checkbox" /><i></i></label>
-            <button type="button" class="icon-btn" aria-label="${tr("Delete")}">🗑</button>`;
+            <button type="button" class="icon-btn" aria-label="${tr("Delete")}" title="${tr("Delete")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13" /><path d="M10 11v5M14 11v5" fill="none" /></svg></button>`;
           item.querySelector(".emoji")!.textContent = reminder.emoji;
           item.querySelector("strong")!.textContent = tr(reminder.text);
           item.querySelector("small")!.textContent = describe(reminder);

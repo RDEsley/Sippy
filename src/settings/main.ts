@@ -23,6 +23,7 @@ import {
   remindMeNow,
   resumeReminders,
   saveSettings,
+  setDrinkShortcut,
   type Mood,
   type Personality,
   type Settings,
@@ -32,6 +33,8 @@ import { CHARACTERS, characterById } from "../pet/characters";
 import { L, setLang, tr, translatePage } from "../shared/i18n";
 import { goalFromWeight, litres } from "../shared/plan";
 import { renderDashboard } from "./dashboard";
+import { renderPetLevel } from "./petCard";
+import { petLevel } from "../shared/petLevel";
 import { renderGame, type GameState } from "./game";
 import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
@@ -42,6 +45,16 @@ import { setUpUpdates } from "./updates";
 const SAVE_DELAY_MS = 250;
 const REFRESH_MS = 30_000;
 const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck" };
+
+/** "KeyD" -> "D", "ctrl" -> "Ctrl", "Digit1" -> "1". */
+function keyLabel(part: string): string {
+  const key = part
+    .replace(/^Key/, "")
+    .replace(/^Digit/, "")
+    .replace(/^Numpad/, "Num ");
+  const names: Record<string, string> = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", super: "Win", Space: "Space" };
+  return names[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+}
 
 /** "Level 5", or the trophy that unlocks an accessory. */
 const unlockText = (accessory: (typeof ACCESSORIES)[number]): string =>
@@ -92,6 +105,11 @@ async function main(): Promise<void> {
       renderDashboard(history, settings, status);
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
+      renderPetLevel(history, settings);
+      for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
+        const level = petLevel(history.petTime?.[button.dataset.id ?? ""]);
+        button.querySelector(".char-level")!.textContent = level.mastered ? "👑" : `${L("Lv", "Nv")} ${level.level}`;
+      }
       renderAccessories();
       translatePage(document.body);
     } catch (error) {
@@ -120,6 +138,82 @@ async function main(): Promise<void> {
   });
   $("#quit").addEventListener("click", () => void quitApp());
 
+  // The glass on the dashboard is a button too: click it when you drink one.
+  const glass = $("#today-glass");
+  const drinkFromGlass = async (): Promise<void> => {
+    glass.classList.remove("gulp");
+    void glass.offsetWidth; // Restart the animation.
+    glass.classList.add("gulp");
+    await confirmDrink();
+    toast("Nice! Glass logged 💧");
+  };
+  glass.addEventListener("click", () => void drinkFromGlass());
+  glass.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      void drinkFromGlass();
+    }
+  });
+
+  // --- Drink shortcut --------------------------------------------------
+
+  const shortcutButton = $("#drink-shortcut");
+  const showShortcut = (shortcut: string): void => {
+    shortcutButton.replaceChildren(
+      ...shortcut.split("+").map((part) => {
+        const key = document.createElement("kbd");
+        key.textContent = keyLabel(part);
+        return key;
+      }),
+    );
+  };
+  let listening = false;
+  const stopListening = (): void => {
+    listening = false;
+    shortcutButton.classList.remove("is-listening");
+    showShortcut(settings.drinkShortcut || "ctrl+alt+shift+d");
+  };
+  shortcutButton.addEventListener("click", () => {
+    if (listening) return stopListening();
+    listening = true;
+    shortcutButton.classList.add("is-listening");
+    const hint = document.createElement("kbd");
+    hint.textContent = L("Press the keys…", "Aperte as teclas…");
+    shortcutButton.replaceChildren(hint);
+  });
+  shortcutButton.addEventListener("blur", () => listening && stopListening());
+  window.addEventListener(
+    "keydown",
+    async (event) => {
+      if (!listening) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "Escape") return stopListening();
+      if (["Control", "Alt", "Shift", "Meta"].includes(event.key)) return; // Wait for the real key.
+      const modifiers = [
+        event.ctrlKey && "ctrl",
+        event.altKey && "alt",
+        event.shiftKey && "shift",
+        event.metaKey && "super",
+      ].filter(Boolean);
+      if (modifiers.length === 0) {
+        toast(L("Use Ctrl, Alt or Shift with a key", "Use Ctrl, Alt ou Shift junto com uma tecla"));
+        return;
+      }
+      const shortcut = [...modifiers, event.code].join("+");
+      try {
+        await setDrinkShortcut(shortcut);
+        settings = { ...settings, drinkShortcut: shortcut };
+        toast(L("Shortcut saved ✓", "Atalho salvo ✓"));
+      } catch (error) {
+        console.error(error);
+        toast(L("That shortcut is taken. Try another one.", "Esse atalho já está em uso. Tente outro."));
+      }
+      stopListening();
+    },
+    true,
+  );
+
   // --- Pet page --------------------------------------------------------
 
   preview = await Preview.create($("#preview"));
@@ -134,7 +228,9 @@ async function main(): Promise<void> {
     const image = document.createElement("img");
     image.alt = "";
     image.src = await preview.thumbnail(character);
-    button.append(image, character.name);
+    const level = document.createElement("span");
+    level.className = "char-level";
+    button.append(level, image, character.name);
     button.addEventListener("click", () => update({ character: character.id }));
     picker.append(button);
   }
@@ -258,6 +354,7 @@ async function main(): Promise<void> {
     field("escalationMinutes").value = String(settings.escalationMinutes);
     field("hobbies").value = String(settings.hobbies);
     field("language").value = settings.language === "en" ? "en" : "pt";
+    if (!listening) showShortcut(settings.drinkShortcut || "ctrl+alt+shift+d");
     for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "curious"] as const) {
       field<HTMLInputElement>(name).checked = settings[name];
     }

@@ -32,24 +32,6 @@
             ></span>
             Dashboard
           </button>
-          <button role="tab" class="tab" data-tab="profile" aria-selected="false">
-            <span class="icon"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z" />
-                <circle cx="12" cy="8" r="4.5" /></svg
-            ></span>
-            Profile
-          </button>
-          <button role="tab" class="tab" data-tab="trophies" aria-selected="false">
-            <span class="icon"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 5H3.5a3.5 3.5 0 0 0 4 5M17 5h3.5a3.5 3.5 0 0 1-4 5" fill="none" />
-                <path d="M10 14h4l.8 4H9.2z" />
-                <path d="M7 3h10v6a5 5 0 0 1-10 0z" />
-                <rect x="6.5" y="18" width="11" height="3" rx="1" /></svg
-            ></span>
-            Trophies
-          </button>
           <button role="tab" class="tab" data-tab="pet" aria-selected="false">
             <span class="icon"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -63,6 +45,12 @@
             ></span>
             Pet
           </button>
+          <button role="tab" class="tab" data-tab="behavior" aria-selected="false">
+            <span class="icon"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z" /></svg
+            ></span>
+            Behavior
+          </button>
           <button role="tab" class="tab" data-tab="reminders" aria-selected="false">
             <span class="icon"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -71,11 +59,23 @@
             ></span>
             Reminders
           </button>
-          <button role="tab" class="tab" data-tab="behavior" aria-selected="false">
+          <button role="tab" class="tab" data-tab="trophies" aria-selected="false">
             <span class="icon"
-              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z" /></svg
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 5H3.5a3.5 3.5 0 0 0 4 5M17 5h3.5a3.5 3.5 0 0 1-4 5" fill="none" />
+                <path d="M10 14h4l.8 4H9.2z" />
+                <path d="M7 3h10v6a5 5 0 0 1-10 0z" />
+                <rect x="6.5" y="18" width="11" height="3" rx="1" /></svg
             ></span>
-            Behavior
+            Trophies
+          </button>
+          <button role="tab" class="tab" data-tab="profile" aria-selected="false">
+            <span class="icon"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z" />
+                <circle cx="12" cy="8" r="4.5" /></svg
+            ></span>
+            Profile
           </button>
           <button role="tab" class="tab" data-tab="general" aria-selected="false">
             <span class="icon"
@@ -138,7 +138,13 @@
 
           <div class="grid">
             <article class="card hero">
-              <div class="glass-meter" id="today-glass">
+              <div
+                class="glass-meter"
+                id="today-glass"
+                role="button"
+                tabindex="0"
+                title="Click the glass when you drink one"
+              >
                 <svg viewBox="0 0 120 140" aria-hidden="true">
                   <defs>
                     <clipPath id="glass-clip">
@@ -375,34 +381,23 @@
             </div>
           </header>
           <div class="pet-layout">
-            <article class="card preview-card">
-              <div id="preview" class="preview" aria-label="Preview of your pet"></div>
-              <div class="preview-caption">
-                <strong id="preview-name"></strong>
-                <span id="preview-tagline" class="muted"></span>
-                <span class="hobby"><span class="eyebrow">Hobby</span> <strong id="preview-hobby"></strong></span>
-                <span id="preview-hobby-text" class="muted small-text"></span>
-              </div>
-              <button type="button" class="btn secondary full" id="trick">✨ Show me its hobby</button>
-              <div class="segmented" role="group" aria-label="Preview a mood">
-                <button type="button" data-mood="calm" class="is-active">Calm</button>
-                <button type="button" data-mood="reminding">Reminding</button>
-                <button type="button" data-mood="pouting">Pouting</button>
-                <button type="button" data-mood="mischievous">Cheeky</button>
-                <button type="button" data-mood="hungry">Hungry</button>
-              </div>
-            </article>
             <div class="stack">
-              <article class="card">
-                <h2>Character</h2>
-                <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
-              </article>
-              <article class="card">
-                <div class="card-header">
-                  <h2>Accessories</h2>
-                  <span class="muted">Unlock more by levelling up and winning trophies</span>
+              <article class="card preview-card">
+                <div id="preview" class="preview" aria-label="Preview of your pet"></div>
+                <div class="preview-caption">
+                  <strong id="preview-name"></strong>
+                  <span id="preview-tagline" class="muted"></span>
+                  <span class="hobby"><span class="eyebrow">Hobby</span> <strong id="preview-hobby"></strong></span>
+                  <span id="preview-hobby-text" class="muted small-text"></span>
                 </div>
-                <div class="slots" id="accessories"></div>
+                <div class="segmented" role="group" aria-label="Preview a mood">
+                  <button type="button" data-mood="calm" class="is-active">Calm</button>
+                  <button type="button" data-mood="reminding">Reminding</button>
+                  <button type="button" data-mood="pouting">Pouting</button>
+                  <button type="button" data-mood="mischievous">Cheeky</button>
+                  <button type="button" data-mood="hungry">Hungry</button>
+                </div>
+                <button type="button" class="btn secondary full" id="trick">✨ Show me its hobby</button>
               </article>
               <article class="card">
                 <h2>Appearance</h2>
@@ -417,6 +412,34 @@
                   <span><strong>Speech bubbles</strong><small>Let the pet talk to you</small></span>
                   <span class="toggle"><input type="checkbox" name="speechBubbles" /><i></i></span>
                 </label>
+              </article>
+            </div>
+            <div class="stack">
+              <article class="card">
+                <h2>Character</h2>
+                <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
+              </article>
+              <article class="card pet-level-card">
+                <div class="card-header">
+                  <h2>Pet level</h2>
+                  <span class="muted">Pets level up with the time they spend with you</span>
+                </div>
+                <div class="pet-level">
+                  <div class="level-badge big" id="pet-level-badge">1</div>
+                  <div class="pet-level-text">
+                    <strong id="pet-level-name">Lv 1</strong>
+                    <div class="xp-bar"><span id="pet-level-progress"></span></div>
+                    <span class="muted small-text" id="pet-level-time">0 min together</span>
+                  </div>
+                </div>
+                <ol class="unlocks" id="pet-unlocks"></ol>
+              </article>
+              <article class="card">
+                <div class="card-header">
+                  <h2>Accessories</h2>
+                  <span class="muted">Unlock more by levelling up and winning trophies</span>
+                </div>
+                <div class="slots" id="accessories"></div>
               </article>
             </div>
           </div>
@@ -692,8 +715,12 @@
           <article class="card">
             <h2>Shortcuts</h2>
             <div class="row">
-              <span><strong>I drank water</strong></span>
-              <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>D</kbd></span>
+              <span
+                ><strong>I drank water</strong><small>Works anywhere, even in games. Click to change it.</small></span
+              >
+              <button type="button" class="keys shortcut-picker" id="drink-shortcut" title="Change the shortcut">
+                <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>D</kbd>
+              </button>
             </div>
             <div class="row">
               <span><strong>Calm down and free the mouse</strong></span>

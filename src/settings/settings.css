@@ -1184,8 +1184,8 @@ output {
 .toggle {
   position: relative;
   display: inline-block;
-  width: 50px;
-  height: 28px;
+  width: 52px;
+  height: 30px;
   flex: none;
   cursor: pointer;
 }
@@ -1208,8 +1208,8 @@ output {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: #ffffff;
@@ -1226,8 +1226,8 @@ output {
 }
 
 .toggle input:focus-visible + i {
-  outline: 3px solid var(--water);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--water-soft);
 }
 
 .keys {
@@ -1246,27 +1246,23 @@ kbd {
   box-shadow: 0 2px 0 var(--ink);
 }
 
+/* Mood previews: a row of chips that wraps instead of overflowing. */
 .segmented {
   display: flex;
-  overflow: hidden;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: var(--field);
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
 }
 
 .segmented button {
-  flex: 1;
-  padding: 8px 4px;
-  border: 0;
-  border-left: 2px solid var(--ink);
-  background: none;
+  padding: 5px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--field);
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-}
-
-.segmented button:first-child {
-  border-left: 0;
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .segmented button:hover {
@@ -1398,8 +1394,6 @@ kbd {
 
 .preview-card {
   display: flex;
-  position: sticky;
-  top: 0;
   flex-direction: column;
   gap: 14px;
 }
@@ -1766,7 +1760,9 @@ kbd {
   display: grid;
   width: 58px;
   height: 58px;
+  flex: none;
   place-items: center;
+  line-height: 1;
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff3c4, var(--sun) 60%);
@@ -1800,23 +1796,27 @@ kbd {
   color: var(--ink-2);
 }
 
+/* Progress bars line up at the bottom, whatever the description length. */
 .trophy .quest-bar {
   width: 100%;
-  margin-top: 4px;
+  margin-top: auto;
 }
 
 .trophy.unlocked::after {
   position: absolute;
-  top: -10px;
-  right: -8px;
-  padding: 1px 8px;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
   border: 2px solid var(--ink);
-  border-radius: 99px;
+  border-radius: 50%;
   background: var(--mint);
   content: "✓";
   font-size: 12px;
   font-weight: 900;
-  transform: rotate(8deg);
+  line-height: 1;
 }
 
 .showcase .trophy {
@@ -2253,4 +2253,182 @@ kbd {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* --- Pet level ------------------------------------------------------------ */
+
+.level-badge.big {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  font-size: 26px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.level-badge.master {
+  background: var(--lilac);
+}
+
+.pet-level {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.pet-level-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pet-level-text strong {
+  font-family: var(--display);
+  font-size: 18px;
+}
+
+.pet-level-card .xp-bar {
+  height: 14px;
+  border-color: var(--ink);
+  background: var(--card-2);
+}
+
+.unlocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unlocks li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.unlocks li.locked {
+  border-style: dashed;
+  background: var(--card-2);
+  color: var(--ink-2);
+}
+
+.unlocks .unlock-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--sun-soft);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.unlocks li.locked .unlock-icon {
+  background: #e7dfcd;
+  filter: grayscale(1);
+}
+
+.unlocks .unlock-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.unlocks .unlock-text strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.unlocks .unlock-text small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* --- Clickable glass and shortcut picker --------------------------------- */
+
+.glass-meter[role="button"] {
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.glass-meter[role="button"]:hover {
+  transform: rotate(-3deg) scale(1.03);
+}
+
+.glass-meter[role="button"]:active,
+.glass-meter.gulp {
+  animation: gulp 520ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes gulp {
+  30% {
+    transform: scale(0.92, 1.06);
+  }
+  60% {
+    transform: scale(1.05, 0.96);
+  }
+}
+
+.shortcut-picker {
+  padding: 4px;
+  border: 2px dashed transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.shortcut-picker:hover {
+  border-color: var(--ink-2);
+  background: var(--card-2);
+}
+
+.shortcut-picker.is-listening {
+  border-color: var(--water-deep);
+  background: var(--water-soft);
+}
+
+.shortcut-picker.is-listening kbd {
+  animation: key-wiggle 700ms ease-in-out infinite;
+}
+
+@keyframes key-wiggle {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.character {
+  position: relative;
+}
+
+.char-level {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--sun);
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 16px;
 }
