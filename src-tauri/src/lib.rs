@@ -65,6 +65,7 @@ pub fn run() {
             settings::get_history,
             settings::record_event,
             focus::foreground_activity,
+            focus::key_presses,
             mischief::push_cursor,
             settings_window::open_settings,
             settings_window::quit_app,

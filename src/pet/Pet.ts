@@ -7,18 +7,20 @@ import type {
   Mischief,
   Mood,
   PetEvent,
+  Personality,
   Point,
   Rect,
 } from "../shared/bridge";
 import type { ScreenLayout } from "../overlay/screens";
 import { clamp, pick, randomBetween } from "../shared/math";
+import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { createSwallowedCursor, type Character } from "./characters";
 import { appName, commentOn, IDLE_LINES, QUESTIONS, WELCOME_BACK, type Question } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { Glass } from "./Glass";
-import { NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
+import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, type MoodStyle } from "./moods";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
@@ -76,6 +78,18 @@ const COMMENT_COOLDOWN_MS = 2.5 * 60_000;
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
 const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [150_000, 320_000], 2: [45_000, 100_000] };
+
+/**
+ * One switch for how much the pet bothers you between reminders. `pace`
+ * stretches every timer (hobbies, chatter, comments), `comment` is the
+ * chance it remarks on an app you switch to, `push` scales how hard
+ * hobbies shove the cursor. Reminders themselves are untouched.
+ */
+const TEMPERS: Record<Personality, { pace: number; comment: number; nag: number; push: number; sniff: boolean }> = {
+  chill: { pace: 2.2, comment: 0.15, nag: 0.1, push: 0, sniff: false },
+  normal: { pace: 1, comment: 0.45, nag: 0.3, push: 1, sniff: true },
+  chaotic: { pace: 0.45, comment: 0.8, nag: 0.6, push: 1.6, sniff: true },
+};
 
 const LINES = {
   poke: ["Hi there! 💧", "Have you had water today?", "Hehe, that tickles!", "Stay hydrated!", "Glub glub!"],
@@ -141,6 +155,7 @@ export class Pet {
   private speech = true;
   private curious = true;
   private hobbyLevel = 1;
+  private temper = TEMPERS.normal;
   private paused = false;
   private presence: Presence = "here";
   private userName = "";
@@ -179,6 +194,10 @@ export class Pet {
   private activity: Activity | null = null;
   private readonly pose: Pose = { ...NEUTRAL_POSE };
   private hobbyInMs = 0;
+  private focusInMs = randomBetween(6, 12) * 60_000;
+  private focusing = false;
+  private keyTaps = 0;
+  private servingMl = 0;
   private chatterInMs = randomBetween(4, 8) * 60_000;
   private pendingTrickMs = 0;
   private lastTapMs = -Infinity;
@@ -335,6 +354,20 @@ export class Pet {
     this.scheduleHobby();
   }
 
+  /** How much the user drinks per reminder, for the pet to ask for. */
+  setServing(ml: number): void {
+    this.servingMl = ml;
+  }
+
+  /** Chill, normal or chaotic: how much it bothers you between reminders. */
+  setPersonality(personality: Personality): void {
+    const temper = TEMPERS[personality] ?? TEMPERS.normal;
+    if (temper === this.temper) return;
+    this.temper = temper;
+    this.scheduleHobby();
+    this.chatterInMs = Math.min(this.chatterInMs, randomBetween(4, 9) * 60_000 * temper.pace);
+  }
+
   /** The user's name from their profile, to greet them with. */
   setUserName(name: string): void {
     this.userName = name.trim();
@@ -447,7 +480,34 @@ export class Pet {
   }
 
   /** The core reported what the user is doing (foreground app, idle time). */
+  /** Whether the pet is typing along and wants to hear about key presses. */
+  get wantsKeys(): boolean {
+    return this.focusing && this.activity !== null;
+  }
+
+  /** Key presses since the last report, only while typing along. */
+  onKeys(count: number): void {
+    if (this.wantsKeys) this.keyTaps += count;
+  }
+
+  /** Pulls up a chair and a laptop and types along with the user. */
+  startFocus(): void {
+    const wasAsleep = this.asleep;
+    this.asleep = false; // the clacking wakes it up
+    if (!this.canChat()) {
+      this.asleep = wasAsleep;
+      return;
+    }
+    this.wake();
+    this.enterIdle();
+    this.activity = focusMode(this.handle);
+    this.focusing = true;
+    this.focusInMs = randomBetween(15, 30) * 60_000 * this.temper.pace;
+  }
+
   onActivity(activity: UserActivity): void {
+    // Busy typing: now and then, the pet joins in.
+    if (activity.idleMs < 1500 && this.focusInMs <= 0 && this.curious) this.startFocus();
     // Away and back.
     if (activity.idleMs > AWAY_AFTER_MS) {
       this.away = true;
@@ -1122,7 +1182,7 @@ export class Pet {
 
   private scheduleHobby(): void {
     const range = HOBBY_DELAY_MS[this.hobbyLevel];
-    this.hobbyInMs = range ? randomBetween(range[0], range[1]) : Infinity;
+    this.hobbyInMs = range ? randomBetween(range[0], range[1]) * this.temper.pace : Infinity;
   }
 
   private updateSchedule(deltaMs: number): void {
@@ -1132,6 +1192,7 @@ export class Pet {
     }
     if (!this.canChat() || this.paused) return;
 
+    this.focusInMs -= deltaMs;
     this.hobbyInMs -= deltaMs;
     if (this.hobbyInMs <= 0) {
       this.scheduleHobby();
@@ -1141,7 +1202,7 @@ export class Pet {
 
     this.chatterInMs -= deltaMs;
     if (this.chatterInMs <= 0) {
-      this.chatterInMs = randomBetween(4, 9) * 60_000;
+      this.chatterInMs = randomBetween(4, 9) * 60_000 * this.temper.pace;
       if (Math.random() < 0.4) this.ask(pick(QUESTIONS));
       else this.say(pick([...IDLE_LINES, ...this.character.lines.idle]), 4500);
     }
@@ -1155,6 +1216,7 @@ export class Pet {
     this.cancelActivity();
     this.enterIdle();
     this.activity = startHobby(this.handle);
+    this.focusing = false;
     this.options.record("trick");
   }
 
@@ -1166,6 +1228,7 @@ export class Pet {
 
   private endActivity(): void {
     this.activity = null;
+    this.focusing = false;
     Object.assign(this.pose, NEUTRAL_POSE);
     if (this.presence === "leaving") {
       this.presence = "gone";
@@ -1212,23 +1275,27 @@ export class Pet {
       choices: [
         { label: "💬 Talk", reply: () => (setTimeout(() => this.ask(pick(QUESTIONS)), 50), "Hmm, let me think...") },
         { label: "✨ Trick", reply: "Okay, watch this!", action: "trick" },
+        {
+          label: "💻 Work with me",
+          reply: () => (setTimeout(() => this.startFocus(), 1300), "Grabbing my laptop!"),
+        },
         { label: "💧 I drank", reply: "Yay! Good human! 💧", action: "drink" },
       ],
     });
   }
 
   private onAppSwitched(process: string, title: string): void {
-    if (this.paused || this.clockMs - this.lastCommentMs < COMMENT_COOLDOWN_MS) return;
+    if (this.paused || this.clockMs - this.lastCommentMs < COMMENT_COOLDOWN_MS * this.temper.pace) return;
 
     // While waiting for a drink, switching apps gets called out.
-    if (this.mood !== "calm" && this.belly === "empty" && Math.random() < 0.3) {
+    if (this.mood !== "calm" && this.belly === "empty" && Math.random() < this.temper.nag) {
       this.lastCommentMs = this.clockMs;
       this.react({ eyes: "half", mouth: "pout", brows: "sly", puffed: true }, 1500);
       this.say(pick(LINES.nagApp), 2500);
       return;
     }
 
-    if (!this.curious || !this.canChat() || Math.random() > 0.45) return;
+    if (!this.curious || !this.canChat() || Math.random() > this.temper.comment) return;
     const line = commentOn(process, title);
     if (!line) return;
     this.lastCommentMs = this.clockMs;
@@ -1263,7 +1330,13 @@ export class Pet {
     // A cursor resting near the pet gets sniffed.
     const near = Math.abs(cursor.x - this.view.x) < 220 && Math.abs(cursor.y - (this.view.y - this.height / 2)) < 220;
     this.cursorStillMs = near && moved < 3 ? this.cursorStillMs + 120 : 0;
-    if (this.cursorStillMs > 5000 && now - this.lastSniffMs > 120_000 && this.canChat() && this.curious) {
+    if (
+      this.cursorStillMs > 5000 &&
+      now - this.lastSniffMs > 120_000 &&
+      this.canChat() &&
+      this.curious &&
+      this.temper.sniff
+    ) {
       this.lastSniffMs = now;
       this.cursorStillMs = 0;
       this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
@@ -1544,7 +1617,12 @@ export class Pet {
   private updateSpeech(deltaMs: number): void {
     if (this.style.lines.length > 0 && this.belly === "empty" && this.mode !== "fetching") {
       this.nextLineMs -= deltaMs;
-      if (this.nextLineMs <= 0) this.say(pick(this.style.lines), LINE_EVERY_MS + 500);
+      if (this.nextLineMs <= 0) {
+        const [few, many] = sipsFor(this.servingMl);
+        const amount = `Time for ${this.servingMl} ml! 💧\nThat's about ${few}-${many} sips.`;
+        const useAmount = this.mood === "reminding" && this.servingMl > 0 && Math.random() < 0.5;
+        this.say(useAmount ? amount : pick(this.style.lines), LINE_EVERY_MS + 500);
+      }
     }
 
     this.bubble.update(deltaMs);
@@ -1747,7 +1825,14 @@ export class Pet {
         const span = pet.screens.span;
         return pet.stepTowards(clamp(x, span.left + EDGE_MARGIN, span.right - EDGE_MARGIN), speed, deltaMs);
       },
-      pushCursor: (dx, dy) => pet.options.pushCursor(dx, dy),
+      pushCursor: (dx, dy) => {
+        if (pet.temper.push > 0) pet.options.pushCursor(dx * pet.temper.push, dy * pet.temper.push);
+      },
+      takeKeys: () => {
+        const taps = pet.keyTaps;
+        pet.keyTaps = 0;
+        return taps;
+      },
     };
   }
 }

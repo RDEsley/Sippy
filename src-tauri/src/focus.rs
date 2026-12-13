@@ -150,6 +150,24 @@ fn foreground_app() -> Option<(String, String)> {
     }
 }
 
+/// How many keys were pressed since the last call. Only a count: which keys
+/// is never looked at, kept or sent anywhere. Used while the pet types along.
+#[tauri::command]
+#[cfg(windows)]
+pub fn key_presses() -> u32 {
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    // Skip the mouse buttons (0x01-0x06); the low bit means "pressed since
+    // the last query".
+    (0x08..=0xFE)
+        .filter(|&key| unsafe { GetAsyncKeyState(key) } & 1 != 0)
+        .count() as u32
+}
+
+#[tauri::command]
+#[cfg(not(windows))]
+pub fn key_presses() -> u32 {
+    0
+}
 /// Time since the last keyboard or mouse input, in ms.
 #[cfg(windows)]
 pub fn idle_ms() -> u64 {

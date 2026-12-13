@@ -35,6 +35,8 @@ export interface PetHandle {
   /** Steps towards `x`; true once there. */
   walkTowards(x: number, speed: number, deltaMs: number): boolean;
   pushCursor(dx: number, dy: number): void;
+  /** Key presses since the last call (just a count, never which keys). */
+  takeKeys(): number;
 }
 
 export interface Pose {
@@ -605,6 +607,155 @@ function meditate(pet: PetHandle): Activity {
         ),
     },
   ]);
+}
+
+/**
+ * Focus mode: the pet pulls up a chair and a laptop and types along with
+ * you, one paw tap per key you press. It only learns *that* a key was
+ * pressed, never which one.
+ */
+export function focusMode(pet: PetHandle): Activity {
+  const s = pet.scale;
+  const height = pet.character.height * s;
+  const color = pet.character.color;
+  const seat = 16 * s; // how high the chair lifts the pet
+  const side = pet.x < (pet.screens.span.left + pet.screens.span.right) / 2 ? 1 : -1; // laptop faces the middle
+  const laptopX = pet.x + side * (height * 0.42 + 26 * s);
+
+  const chair = new Graphics();
+  const laptop = new Graphics();
+  const paws = new Graphics();
+  let slide = 0; // 0 hidden, 1 in place
+  let left = false;
+  let tapMs = [0, 0];
+  let typed = 0;
+  let quietMs = 0;
+  let glow = 0;
+
+  const draw = (): void => {
+    const ground = pet.ground;
+    const offset = (1 - slide) * 220 * -side;
+    // Chair: a seat under the pet and a backrest on the far side.
+    const cx = pet.x + offset;
+    const back = cx - side * height * 0.42;
+    chair
+      .clear()
+      .roundRect(cx - height * 0.4, ground - seat, height * 0.8, 6 * s, 3 * s)
+      .fill(0x6b4f3a)
+      .rect(cx - 3 * s, ground - seat + 6 * s, 6 * s, seat - 6 * s)
+      .fill(0x4a3729)
+      .roundRect(back - 4 * s, ground - seat - height * 0.55, 8 * s, height * 0.55, 3 * s)
+      .fill(0x6b4f3a)
+      .ellipse(cx, ground - 1, height * 0.3, 3 * s)
+      .fill({ color: 0x000000, alpha: 0.18 });
+
+    // Laptop on a little stand, lid towards the pet.
+    const lx = laptopX - offset;
+    const top = ground - 30 * s;
+    laptop
+      .clear()
+      .rect(lx - 2 * s, top, 4 * s, 30 * s)
+      .fill(0x4a3729)
+      .roundRect(lx - 26 * s, top - 4 * s, 52 * s, 5 * s, 2 * s)
+      .fill(0x2b2f45)
+      .moveTo(lx + side * 22 * s, top - 4 * s)
+      .lineTo(lx + side * 30 * s, top - 34 * s)
+      .stroke({ width: 4 * s, color: 0x2b2f45, cap: "round" })
+      .moveTo(lx + side * 23 * s, top - 7 * s)
+      .lineTo(lx + side * 29 * s, top - 31 * s)
+      .stroke({ width: 2 * s, color: 0x7cf0ff, alpha: 0.35 + glow * 0.5, cap: "round" });
+
+    // Two paws on the keyboard; a paw dips when it taps.
+    paws.clear();
+    if (slide > 0.95) {
+      for (const [i, dx] of [-9, 9].entries()) {
+        const dip = tapMs[i] > 0 ? 4 * s : 0;
+        paws
+          .ellipse(lx + dx * s - side * 4 * s, top - 9 * s + dip, 6 * s, 4.5 * s)
+          .fill(color)
+          .stroke({ width: 2, color: PALETTE.outline });
+      }
+    }
+  };
+
+  const tap = (): void => {
+    left = !left;
+    tapMs[left ? 0 : 1] = 90;
+    glow = 1;
+    typed += 1;
+    quietMs = 0;
+    pet.pose.scaleY = 0.97;
+    if (typed % 25 === 0) pet.effects.emote(pet.headTop(), pick(["⌨️", "💻", "✨", "🔥"]));
+    else if (Math.random() < 0.08) pet.effects.emote({ x: laptopX, y: pet.ground - 70 * s }, "tap", 0x7cf0ff);
+  };
+
+  const focused = { eyes: "half", mouth: "cat", brows: "focused" } as const;
+
+  return new Sequence(
+    [
+      {
+        ms: 900,
+        enter: () => {
+          pet.effects.thing(chair, { x: 0, y: 0 }, { lifeMs: 600_000, fade: "none" });
+          pet.effects.thing(laptop, { x: 0, y: 0 }, { lifeMs: 600_000, fade: "none" });
+          pet.effects.thing(paws, { x: 0, y: 0 }, { lifeMs: 600_000, fade: "none" });
+          pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
+          pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 900);
+        },
+        tick: (t) => {
+          slide = ease(t);
+          pet.pose.hover = seat * ease(Math.min(1, t * 1.5));
+          draw();
+        },
+      },
+      {
+        ms: randomBetween(45_000, 90_000),
+        enter: () => pet.takeKeys(),
+        tick: (_t, deltaMs) => {
+          const keys = Math.min(pet.takeKeys(), 4);
+          for (let i = 0; i < keys; i++) tap();
+          tapMs = tapMs.map((ms) => ms - deltaMs);
+          glow = Math.max(0, glow - deltaMs / 400);
+          pet.pose.scaleY += (1 - pet.pose.scaleY) * 0.2;
+          pet.pose.hover = seat;
+          quietMs += deltaMs;
+          if (quietMs > 9000 && quietMs - deltaMs <= 9000) {
+            pet.react({ eyes: "normal", mouth: "flat", brows: "raised" }, 1800);
+            pet.say(pick(["...writer's block?", "Hello? Keep typing!", "Need help? 👀"]), 2000);
+          } else {
+            pet.react(focused, 300);
+          }
+          draw();
+        },
+        // Nobody typing for a while: pack up.
+        until: () => quietMs > 25_000,
+      },
+      {
+        ms: 1000,
+        enter: () => {
+          pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
+          pet.say(
+            typed > 50
+              ? `${typed} keys! We make a great team. 💪`
+              : pick(["Break time!", "Good work today.", "Done! 💾"]),
+            2200,
+          );
+        },
+        tick: (t) => {
+          slide = 1 - ease(t);
+          pet.pose.hover = seat * (1 - ease(Math.min(1, t * 2)));
+          draw();
+        },
+      },
+    ],
+    () => {
+      pet.effects.remove(chair);
+      pet.effects.remove(laptop);
+      pet.effects.remove(paws);
+      pet.pose.hover = 0;
+      pet.pose.scaleY = 1;
+    },
+  );
 }
 
 const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {

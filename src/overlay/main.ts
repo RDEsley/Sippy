@@ -6,6 +6,7 @@ import {
   currentMood,
   cursorPosition,
   foregroundActivity,
+  keyPresses,
   getHistory,
   getSettings,
   onHydrationConfirmed,
@@ -39,6 +40,8 @@ const CURSOR_POLL_MS = 120;
 const CURSOR_POLL_GRABBING_MS = 33;
 /** How often the pet checks which app you're in and whether you're away. */
 const ACTIVITY_POLL_MS = 5000;
+const KEY_POLL_MS = 50;
+const KEY_IDLE_POLL_MS = 1000;
 
 async function main(): Promise<void> {
   const app = new Application();
@@ -81,6 +84,8 @@ async function main(): Promise<void> {
     pet.setSpeechBubbles(next.speechBubbles);
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
+    pet.setPersonality(next.personality);
+    pet.setServing(next.glassMl);
     pet.setAccessories(next.accessories);
     pet.setUserName(next.profile.name);
   };
@@ -129,6 +134,19 @@ async function main(): Promise<void> {
   };
   void pollActivity();
 
+  // While the pet types along with you, it hears how many keys you press.
+  const pollKeys = async (): Promise<void> => {
+    if (pet.wantsKeys) {
+      try {
+        pet.onKeys(await keyPresses());
+      } catch {
+        // Not fatal: the pet just types a little less.
+      }
+    }
+    setTimeout(pollKeys, pet.wantsKeys ? KEY_POLL_MS : KEY_IDLE_POLL_MS);
+  };
+  void pollKeys();
+
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {
     const today = drinksToday((await getHistory().catch(() => null))?.drinks ?? []);
@@ -144,7 +162,12 @@ async function main(): Promise<void> {
     done: () => void recordEvent("task").catch(() => {}),
     canRemind: async () => {
       const status = await reminderStatus().catch(() => null);
-      return !!status && !status.paused && status.holding === null && status.mood === "calm";
+      return (
+        !!status &&
+        !status.paused &&
+        (status.holding === null || status.holding === "water reminders off") &&
+        status.mood === "calm"
+      );
     },
   });
   pet.setMood(await currentMood());
