@@ -157,7 +157,8 @@ function statusLine(status: ReminderStatus): string {
     return `Reminders are paused until ${until}.`;
   }
   if (status.paused) return "Your pet is on a break, and so are reminders. Bring it back whenever you like.";
-  if (status.holding === "quiet hours") return "Quiet hours: your pet is sleeping too.";
+  if (status.holding === "quiet hours") return "Outside your hours: no water reminders until your day starts.";
+  if (status.holding === "water reminders off") return "Water reminders are off. Your pet is just hanging out.";
   if (status.holding === "full screen") return "Game mode: your pet is hiding until you're done.";
   if (status.mood === "calm") return "All good. Your pet will let you know when it's time.";
   return "Your pet is waiting for you to drink some water!";
@@ -165,7 +166,8 @@ function statusLine(status: ReminderStatus): string {
 
 function pillText(status: ReminderStatus): string {
   if (status.paused) return "⏸ Paused";
-  if (status.holding === "quiet hours") return "🌙 Quiet hours";
+  if (status.holding === "quiet hours") return "🌙 Off hours";
+  if (status.holding === "water reminders off") return "🐾 Just the pet";
   if (status.holding === "full screen") return "🎮 Game mode";
   return {
     calm: "😊 Calm",

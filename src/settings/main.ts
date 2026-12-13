@@ -22,14 +22,17 @@ import {
   resumeReminders,
   saveSettings,
   type Mood,
+  type Personality,
   type Settings,
 } from "../shared/bridge";
 import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
+import { goalFromWeight, litres } from "../shared/plan";
 import { renderDashboard } from "./dashboard";
 import { renderGame, type GameState } from "./game";
 import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
+import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
 import { setUpUpdates } from "./updates";
 
@@ -42,13 +45,6 @@ const $ = <T extends Element = HTMLElement>(selector: string): T => {
   if (!element) throw new Error(`Missing element: ${selector}`);
   return element;
 };
-
-const toMinutes = (time: string): number => {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-};
-const toTime = (minutes: number): string =>
-  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 async function main(): Promise<void> {
   let settings = await getSettings();
@@ -223,10 +219,10 @@ async function main(): Promise<void> {
   );
   $("#avatar-button").addEventListener("click", () => (avatars.hidden = !avatars.hidden));
   $("#use-suggestion").addEventListener("click", () => {
-    const goal = Number($("#use-suggestion").dataset.goal);
-    if (goal) {
-      update({ dailyGoal: goal });
-      toast(`Daily goal set to ${goal} glasses 🎯`);
+    const goalMl = goalFromWeight(settings.profile.weightKg);
+    if (settings.profile.weightKg) {
+      plan.setGoal(goalMl);
+      toast(`Daily goal set to ${litres(goalMl)} 🎯`);
     }
   });
 
@@ -247,19 +243,16 @@ async function main(): Promise<void> {
 
     field("scale").value = String(settings.scale);
     $("#scale-value").textContent = `${Math.round(settings.scale * 100)}%`;
-    field("reminderMinutes").value = String(settings.reminderMinutes);
     field("escalationMinutes").value = String(settings.escalationMinutes);
-    field("dailyGoal").value = String(settings.dailyGoal);
-    field("glassMl").value = String(settings.glassMl);
-    field("quietStart").value = toTime(settings.quietStart);
-    field("quietEnd").value = toTime(settings.quietEnd);
     field("hobbies").value = String(settings.hobbies);
-    $("#quiet-range").classList.toggle("is-disabled", !settings.quietHours);
-    for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "quietHours", "curious"] as const) {
+    for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "curious"] as const) {
       field<HTMLInputElement>(name).checked = settings[name];
     }
     for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="maxMood"]')) {
       radio.checked = radio.value === settings.maxMood;
+    }
+    for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="personality"]')) {
+      radio.checked = radio.value === (settings.personality || "normal");
     }
 
     // Don't fight the user while they type.
@@ -273,6 +266,8 @@ async function main(): Promise<void> {
       button.setAttribute("aria-pressed", String(button.textContent === settings.profile.avatar));
     }
     renderReminders();
+    plan.render();
+    renderBanner(settings);
   };
 
   let saveTimer: number | undefined;
@@ -296,35 +291,28 @@ async function main(): Promise<void> {
     () => settings,
     (reminders) => update({ reminders }),
   );
+  const plan = setUpPlan(() => settings, update, toast);
+  const renderBanner = setUpBanner(update, () => showTab("reminders"));
 
   form.addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement | HTMLSelectElement;
     switch (input.name) {
       case "scale":
-      case "reminderMinutes":
       case "escalationMinutes":
-      case "glassMl":
       case "hobbies":
         update({ [input.name]: Number(input.value) });
-        break;
-      case "dailyGoal": {
-        const goal = Math.round(Number(input.value));
-        if (goal >= 1 && goal <= 30) update({ dailyGoal: goal });
-        break;
-      }
-      case "quietStart":
-      case "quietEnd":
-        if (input.value) update({ [input.name]: toMinutes(input.value) });
         break;
       case "startWithWindows":
       case "speechBubbles":
       case "hideInFullScreen":
-      case "quietHours":
       case "curious":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
       case "maxMood":
         update({ maxMood: input.value as Mood });
+        break;
+      case "personality":
+        update({ personality: input.value as Personality });
         break;
       case "profileName":
         update({ profile: { ...settings.profile, name: input.value.slice(0, 24) } }, true);
@@ -338,13 +326,6 @@ async function main(): Promise<void> {
       }
     }
   });
-
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-step]")) {
-    button.addEventListener("click", () => {
-      const goal = Math.min(30, Math.max(1, settings.dailyGoal + Number(button.dataset.step)));
-      update({ dailyGoal: goal });
-    });
-  }
 
   // --- Live updates ----------------------------------------------------
 

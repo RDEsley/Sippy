@@ -94,6 +94,14 @@ pub struct Settings {
     pub curious: bool,
     /// How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often.
     pub hobbies: u32,
+    /// How much the pet bothers you between reminders: chill, normal or chaotic.
+    pub personality: String,
+    /// Water reminders at all. Off, the pet is just a pet.
+    pub water_reminders: bool,
+    /// Whether the user has set up their water plan.
+    pub planned: bool,
+    /// Daily goal in ml; the plan turns it into `daily_goal` drinks of `glass_ml`.
+    pub goal_ml: u32,
     pub accessories: Accessories,
     pub profile: Profile,
     /// The user's own reminders, besides water.
@@ -165,6 +173,10 @@ impl Default for Settings {
             glass_ml: 250,
             curious: true,
             hobbies: 1,
+            personality: "normal".into(),
+            water_reminders: true,
+            planned: false,
+            goal_ml: 2000,
             accessories: Accessories::default(),
             profile: Profile::default(),
             reminders: Vec::new(),

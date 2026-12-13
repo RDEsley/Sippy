@@ -106,6 +106,18 @@
             </div>
           </header>
 
+          <aside class="setup-banner" id="setup-banner" hidden>
+            <span class="setup-emoji">💧</span>
+            <div>
+              <strong>Let's set up your water plan</strong>
+              <span class="muted"
+                >Three quick questions and your pet reminds you just often enough, with the right amount.</span
+              >
+            </div>
+            <button type="button" class="btn primary" id="setup-start">Set it up</button>
+            <button type="button" class="btn ghost" id="setup-skip">Just the pet</button>
+          </aside>
+
           <div class="grid">
             <article class="card hero">
               <div class="ring" id="today-ring">
@@ -383,21 +395,101 @@
               <p class="muted">When and how often your pet asks you to drink.</p>
             </div>
           </header>
+          <article class="card plan" id="plan">
+            <div class="card-header">
+              <h2>💧 Your water plan</h2>
+              <label class="inline-toggle">
+                <span class="muted">Water reminders</span>
+                <span class="toggle"><input type="checkbox" name="waterReminders" /><i></i></span>
+              </label>
+            </div>
+            <p class="muted" id="plan-off" hidden>
+              Water reminders are off: your pet just hangs out. Turn them back on whenever you like.
+            </p>
+
+            <div id="plan-steps">
+              <section class="plan-step" data-step="1">
+                <span class="step-number">1</span>
+                <div class="step-body">
+                  <strong>How much water do you want to drink a day?</strong>
+                  <div class="step-controls">
+                    <span class="unit-input"
+                      ><input type="number" name="goalL" min="0.5" max="6" step="0.1" /><span>L</span></span
+                    >
+                    <div class="chips" id="goal-chips"></div>
+                  </div>
+                  <small class="muted" id="goal-hint"></small>
+                </div>
+              </section>
+
+              <section class="plan-step" data-step="2">
+                <span class="step-number">2</span>
+                <div class="step-body">
+                  <strong>When are you usually at the computer?</strong>
+                  <div class="step-controls">
+                    <input type="time" name="dayStart" />
+                    <span class="muted">to</span>
+                    <input type="time" name="dayEnd" />
+                  </div>
+                  <small class="muted">Your pet only reminds you in this window.</small>
+                </div>
+              </section>
+
+              <section class="plan-step" data-step="3">
+                <span class="step-number">3</span>
+                <div class="step-body">
+                  <strong>How much do you drink each time it reminds you?</strong>
+                  <div class="step-controls">
+                    <span class="unit-input"
+                      ><input type="number" name="servingMl" min="25" max="1000" step="10" /><span>ml</span></span
+                    >
+                    <div class="chips" id="serving-chips"></div>
+                  </div>
+                  <small class="muted" id="serving-hint"></small>
+                </div>
+              </section>
+
+              <section class="plan-result" id="plan-result" aria-live="polite">
+                <div class="plan-numbers">
+                  <div><b id="plan-drinks">–</b><span>reminders a day</span></div>
+                  <div><b id="plan-interval">–</b><span>between them</span></div>
+                  <div><b id="plan-serving">–</b><span id="plan-sips">each time</span></div>
+                </div>
+                <p id="plan-summary"></p>
+                <p class="plan-warning" id="plan-warning" hidden></p>
+                <label class="row compact">
+                  <span
+                    ><strong>Prefer a fixed gap?</strong><small>Pick one and the amount per drink adjusts</small></span
+                  >
+                  <select name="reminderMinutes">
+                    <option value="15">Every 15 min</option>
+                    <option value="20">Every 20 min</option>
+                    <option value="30">Every 30 min</option>
+                    <option value="40">Every 40 min</option>
+                    <option value="45">Every 45 min</option>
+                    <option value="50">Every 50 min</option>
+                    <option value="60">Every hour</option>
+                    <option value="75">Every 1 h 15</option>
+                    <option value="90">Every 1 h 30</option>
+                    <option value="120">Every 2 hours</option>
+                    <option value="150">Every 2 h 30</option>
+                    <option value="180">Every 3 hours</option>
+                  </select>
+                </label>
+              </section>
+            </div>
+
+            <div class="plan-actions" id="plan-actions">
+              <button type="button" class="btn" id="plan-next">Next →</button>
+              <button type="button" class="btn ghost" id="plan-skip">Just the pet, no reminders</button>
+            </div>
+          </article>
+
           <article class="card">
             <label class="row">
-              <span><strong>Remind me every</strong><small>Counted from your last glass</small></span>
-              <select name="reminderMinutes">
-                <option value="15">15 minutes</option>
-                <option value="20">20 minutes</option>
-                <option value="30">30 minutes</option>
-                <option value="45">45 minutes</option>
-                <option value="60">1 hour</option>
-                <option value="90">1 hour 30</option>
-                <option value="120">2 hours</option>
-              </select>
-            </label>
-            <label class="row">
-              <span><strong>Patience</strong><small>Time in each mood before the next one</small></span>
+              <span
+                ><strong>Patience</strong><small>Time in each mood before the next one, if you don't drink</small></span
+              >
               <select name="escalationMinutes">
                 <option value="1">1 minute</option>
                 <option value="2">2 minutes</option>
@@ -406,41 +498,7 @@
                 <option value="10">10 minutes</option>
               </select>
             </label>
-            <label class="row">
-              <span><strong>Daily goal</strong><small>Glasses per day</small></span>
-              <span class="stepper">
-                <button type="button" data-step="-1" aria-label="One glass less">−</button>
-                <input type="number" name="dailyGoal" min="1" max="30" />
-                <button type="button" data-step="1" aria-label="One glass more">+</button>
-              </span>
-            </label>
-            <label class="row">
-              <span><strong>Glass size</strong><small>Used for the litres on the dashboard</small></span>
-              <select name="glassMl">
-                <option value="150">150 ml</option>
-                <option value="200">200 ml</option>
-                <option value="250">250 ml</option>
-                <option value="300">300 ml</option>
-                <option value="350">350 ml</option>
-                <option value="500">500 ml</option>
-              </select>
-            </label>
           </article>
-          <article class="card">
-            <label class="row">
-              <span><strong>Quiet hours</strong><small>No reminders at night</small></span>
-              <span class="toggle"><input type="checkbox" name="quietHours" /><i></i></span>
-            </label>
-            <div class="row" id="quiet-range">
-              <span><strong>From</strong><small>Reminders resume at the end time</small></span>
-              <span class="control">
-                <input type="time" name="quietStart" />
-                <span class="muted">to</span>
-                <input type="time" name="quietEnd" />
-              </span>
-            </div>
-          </article>
-
           <article class="card">
             <div class="card-header">
               <h2>Other reminders</h2>
@@ -517,6 +575,27 @@
           </div>
           <article class="card">
             <h2>Personality</h2>
+            <p class="muted">How much your pet bothers you between water reminders. Reminders stay the same.</p>
+            <div class="levels three" role="radiogroup" aria-label="Personality">
+              <label class="level">
+                <input type="radio" name="personality" value="chill" />
+                <span class="level-emoji">😌</span>
+                <strong>Chill</strong>
+                <span class="muted">Rarely talks, never touches your cursor.</span>
+              </label>
+              <label class="level">
+                <input type="radio" name="personality" value="normal" />
+                <span class="level-emoji">🙂</span>
+                <strong>Normal</strong>
+                <span class="muted">Chats, shows off now and then, gets curious.</span>
+              </label>
+              <label class="level">
+                <input type="radio" name="personality" value="chaotic" />
+                <span class="level-emoji">🤪</span>
+                <strong>Chaotic</strong>
+                <span class="muted">Comments on everything, shows off all the time.</span>
+              </label>
+            </div>
             <label class="row">
               <span>
                 <strong>Curious</strong>

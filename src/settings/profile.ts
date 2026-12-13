@@ -1,7 +1,8 @@
 /** Renders the profile page: who you are, your level and how you get along with your pet. */
 import type { History, Settings } from "../shared/bridge";
 import { characterById } from "../pet/characters";
-import { achievements, experience, levelFor, suggestedGoal, xpBreakdown } from "../shared/progress";
+import { goalFromWeight } from "../shared/plan";
+import { achievements, experience, levelFor, xpBreakdown } from "../shared/progress";
 import { bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
 import { formatVolume } from "./dashboard";
 
@@ -152,21 +153,21 @@ export function renderProfile(history: History, settings: Settings): void {
     .replaceChildren(...rows, footer);
 
   // Suggested goal.
-  const suggestion = suggestedGoal(settings.profile.weightKg, settings.glassMl);
   const use = $("use-suggestion") as HTMLButtonElement;
-  if (suggestion === null) {
+  const current = settings.goalMl || goal * settings.glassMl;
+  if (!settings.profile.weightKg) {
     text("suggestion-text", "Suggested goal");
     text("suggestion-hint", "Enter your weight to get a suggestion");
     use.disabled = true;
   } else {
-    text("suggestion-text", `Suggested goal: ${suggestion} glasses a day`);
+    const suggestion = goalFromWeight(settings.profile.weightKg);
+    text("suggestion-text", `Suggested goal: ${formatVolume(suggestion)} a day`);
     text(
       "suggestion-hint",
-      suggestion === goal
+      suggestion === current
         ? "That's your current goal. 👌"
-        : `About ${formatVolume(suggestion * settings.glassMl)} with ${settings.glassMl} ml glasses (yours is ${goal}).`,
+        : `Your water plan aims for ${formatVolume(current)}. Using this updates the plan.`,
     );
-    use.disabled = suggestion === goal;
-    use.dataset.goal = String(suggestion);
+    use.disabled = suggestion === current;
   }
 }

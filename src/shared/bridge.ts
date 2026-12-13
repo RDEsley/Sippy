@@ -19,6 +19,9 @@ export interface Point {
 }
 
 /** How hard the pet is trying to get you to drink, from harmless to most disruptive. */
+/** How much the pet bothers you between reminders. */
+export type Personality = "chill" | "normal" | "chaotic";
+
 export type Mood = "calm" | "reminding" | "pouting" | "mischievous" | "hungry";
 
 export const MOODS: readonly Mood[] = ["calm", "reminding", "pouting", "mischievous", "hungry"];
@@ -52,6 +55,13 @@ export interface Settings {
   curious: boolean;
   /** How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often. */
   hobbies: number;
+  personality: Personality;
+  /** Water reminders at all; off, the pet is just a pet. */
+  waterReminders: boolean;
+  /** Whether the water plan has been set up. */
+  planned: boolean;
+  /** Daily goal in ml (the plan turns it into dailyGoal drinks of glassMl). */
+  goalMl: number;
   accessories: Accessories;
   profile: Profile;
   /** The user's own reminders, besides water. */
@@ -106,7 +116,7 @@ export interface ReminderStatus {
   paused: boolean;
   /** When a timed pause ends; null while paused until resumed. */
   pausedUntil: number | null;
-  holding: "paused" | "quiet hours" | "full screen" | null;
+  holding: "paused" | "quiet hours" | "full screen" | "water reminders off" | null;
 }
 
 // --- Overlay ---------------------------------------------------------------
@@ -209,6 +219,11 @@ export interface Activity {
 
 export function foregroundActivity(): Promise<Activity> {
   return invoke("foreground_activity");
+}
+
+/** How many keys were pressed since the last call (a count only). */
+export function keyPresses(): Promise<number> {
+  return invoke("key_presses");
 }
 
 /** Pushes the cursor by (dx, dy) CSS pixels, for a pet's hobby. */
