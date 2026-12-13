@@ -33,6 +33,7 @@ import { Pet } from "../pet/Pet";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
+import { L, setLang } from "../shared/i18n";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -79,6 +80,7 @@ async function main(): Promise<void> {
 
   const applySettings = (next: Settings): void => {
     settings = next;
+    setLang(next.language);
     pet.setCharacter(characterById(next.character));
     pet.setScale(next.scale);
     pet.setSpeechBubbles(next.speechBubbles);
@@ -153,7 +155,14 @@ async function main(): Promise<void> {
     pet.celebrate(today, settings.dailyGoal);
   });
   await onSnoozed(() => pet.sulk());
-  await onUpdateAvailable((update) => pet.announce(`New version ${update.version}! ✨\nRight-click me to update.`));
+  await onUpdateAvailable((update) =>
+    pet.announce(
+      L(
+        `New version ${update.version}! ✨\nRight-click me to update.`,
+        `Versão nova ${update.version}! ✨\nClique com o botão direito em mim pra atualizar.`,
+      ),
+    ),
+  );
   await onMischief((mischief) => pet.onMischief(mischief));
   await onStatusChanged((status) => pet.setPaused(status.paused));
   await listen("pet:trick", () => pet.performTrick());

@@ -1,5 +1,7 @@
 import { Container, Graphics, Text } from "pixi.js";
 
+import { tr } from "../shared/i18n";
+
 const PADDING_X = 12;
 const PADDING_Y = 8;
 const TAIL_SIZE = 8;
@@ -60,7 +62,7 @@ export class SpeechBubble extends Container {
     for (const choice of choices) {
       const button = new Container();
       const label = new Text({
-        text: choice.label,
+        text: tr(choice.label),
         style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0x06213a },
       });
       const width = Math.max(44, label.width + 20);
@@ -120,7 +122,8 @@ export class SpeechBubble extends Container {
   }
 
   private layout(text: string): void {
-    this.text.text = text;
+    // Texts are written in English; the dictionary has the other language.
+    this.text.text = tr(text);
 
     // Answers go in a row (or two) under the text.
     const rows: Container[][] = [[]];

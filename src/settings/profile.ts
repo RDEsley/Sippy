@@ -5,6 +5,7 @@ import { goalFromWeight } from "../shared/plan";
 import { achievements, experience, levelFor, xpBreakdown } from "../shared/progress";
 import { bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
 import { formatVolume } from "./dashboard";
+import { L, plural, tr } from "../shared/i18n";
 
 export const AVATARS = [
   "🧑",
@@ -40,7 +41,7 @@ const $ = (id: string): HTMLElement => {
 };
 
 const text = (id: string, value: string): void => {
-  $(id).textContent = value;
+  $(id).textContent = tr(value);
 };
 
 /** How close you and your pet are, from how much you play together. */
@@ -61,9 +62,12 @@ export function renderProfile(history: History, settings: Settings): void {
   $("avatar-button").textContent = settings.profile.avatar || "🧑";
   text("profile-level", String(level.level));
   text("profile-title", level.title);
-  text("profile-next", next.title !== level.title ? `Next: ${next.title}` : "Max title reached! 👑");
+  text(
+    "profile-next",
+    next.title !== level.title ? `${L("Next", "Próximo")}: ${tr(next.title)}` : "Max title reached! 👑",
+  );
   $("profile-xp").style.width = `${(level.into / level.needed) * 100}%`;
-  text("profile-xp-label", `${level.into} / ${level.needed} XP · ${xp.toLocaleString()} XP total`);
+  text("profile-xp-label", `${level.into} / ${level.needed} XP · ${xp.toLocaleString(L("en", "pt-BR"))} XP total`);
 
   // Stats.
   const firstSeen = Math.min(
@@ -72,15 +76,18 @@ export function renderProfile(history: History, settings: Settings): void {
   if (Number.isFinite(firstSeen)) {
     text(
       "member-since",
-      new Date(firstSeen).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
+      new Date(firstSeen).toLocaleDateString(L("en", "pt-BR"), { day: "numeric", month: "short", year: "numeric" }),
     );
     const days = Math.floor((startOfToday() - new Date(firstSeen).setHours(0, 0, 0, 0)) / 86_400_000) + 1;
-    text("member-days", `day ${days} together`);
+    text("member-days", L(`day ${days} together`, `${days}º dia juntos`));
   }
   text("profile-litres", formatVolume(history.drinks.length * settings.glassMl));
-  text("profile-glasses", `${history.drinks.length} ${history.drinks.length === 1 ? "glass" : "glasses"}`);
+  text(
+    "profile-glasses",
+    `${history.drinks.length} ${plural(history.drinks.length, "glass", "glasses", "copo", "copos")}`,
+  );
   const best = Math.max(goalStreak(history.drinks, goal), bestStreak(history.drinks, goal));
-  text("profile-streak", `${best} ${best === 1 ? "day" : "days"}`);
+  text("profile-streak", `${best} ${plural(best, "day", "days", "dia", "dias")}`);
   const hours = byHour(history.drinks, 0);
   const peak = Math.max(...hours);
   text("profile-hour", peak > 0 ? `${hours.indexOf(peak)}:00` : "–");
@@ -103,15 +110,15 @@ export function renderProfile(history: History, settings: Settings): void {
       item.innerHTML = `<span></span><div><strong></strong><small></small></div>`;
       item.querySelector("span")!.textContent = icon;
       item.querySelector("strong")!.textContent = String(count);
-      item.querySelector("small")!.textContent = label;
+      item.querySelector("small")!.textContent = tr(label);
       return item;
     }),
   );
-  $("bond").title = `With ${pet.name}`;
+  $("bond").title = `${L("With", "Com")} ${pet.name}`;
 
   // Showcase: the three most recent... well, the three rarest unlocked trophies.
   const unlocked = achievements(history, goal).filter((achievement) => achievement.unlocked);
-  text("showcase-label", `${unlocked.length} ${unlocked.length === 1 ? "trophy" : "trophies"}`);
+  text("showcase-label", `${unlocked.length} ${plural(unlocked.length, "trophy", "trophies", "troféu", "troféus")}`);
   const shown = unlocked.slice(-3).reverse();
   $("showcase").replaceChildren(
     ...(shown.length
@@ -120,14 +127,14 @@ export function renderProfile(history: History, settings: Settings): void {
           card.className = "trophy unlocked";
           card.innerHTML = `<div class="medal"></div><strong></strong>`;
           card.querySelector(".medal")!.textContent = achievement.icon;
-          card.querySelector("strong")!.textContent = achievement.name;
-          card.title = achievement.description;
+          card.querySelector("strong")!.textContent = tr(achievement.name);
+          card.title = tr(achievement.description);
           return card;
         })
       : [
           Object.assign(document.createElement("p"), {
             className: "empty",
-            textContent: "Your best trophies will show up here.",
+            textContent: tr("Your best trophies will show up here."),
           }),
         ]),
   );
@@ -138,14 +145,14 @@ export function renderProfile(history: History, settings: Settings): void {
   const rows = total.map((source, i) => {
     const row = document.createElement("tr");
     row.innerHTML = `<td></td><td></td><td></td>`;
-    row.cells[0].textContent = `${source.icon} ${source.label}`;
+    row.cells[0].textContent = `${source.icon} ${tr(source.label)}`;
     row.cells[1].textContent = `+${today[i].xp}`;
     row.cells[2].textContent = source.xp.toLocaleString();
     return row;
   });
   const sum = (list: { xp: number }[]): number => list.reduce((a, b) => a + b.xp, 0);
   const footer = document.createElement("tr");
-  footer.innerHTML = `<td><strong>Total</strong></td><td></td><td></td>`;
+  footer.innerHTML = `<td><strong>${tr("Total")}</strong></td><td></td><td></td>`;
   footer.cells[1].textContent = `+${sum(today)}`;
   footer.cells[2].textContent = sum(total).toLocaleString();
   $("xp-table")
@@ -161,12 +168,18 @@ export function renderProfile(history: History, settings: Settings): void {
     use.disabled = true;
   } else {
     const suggestion = goalFromWeight(settings.profile.weightKg);
-    text("suggestion-text", `Suggested goal: ${formatVolume(suggestion)} a day`);
+    text(
+      "suggestion-text",
+      L(`Suggested goal: ${formatVolume(suggestion)} a day`, `Meta sugerida: ${formatVolume(suggestion)} por dia`),
+    );
     text(
       "suggestion-hint",
       suggestion === current
         ? "That's your current goal. 👌"
-        : `Your water plan aims for ${formatVolume(current)}. Using this updates the plan.`,
+        : L(
+            `Your water plan aims for ${formatVolume(current)}. Using this updates the plan.`,
+            `Seu plano de água mira em ${formatVolume(current)}. Usar esta meta atualiza o plano.`,
+          ),
     );
     use.disabled = suggestion === current;
   }

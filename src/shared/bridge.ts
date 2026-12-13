@@ -66,6 +66,8 @@ export interface Settings {
   profile: Profile;
   /** The user's own reminders, besides water. */
   reminders: CustomReminder[];
+  /** Interface language: "pt" (default) or "en". */
+  language: "pt" | "en";
 }
 
 /** Something else the pet reminds you of: stretching, eye breaks, meds... */

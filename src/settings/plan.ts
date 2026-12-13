@@ -5,6 +5,7 @@
  * change updates the plan live.
  */
 import type { Settings } from "../shared/bridge";
+import { L, tr } from "../shared/i18n";
 import { duration, goalFromWeight, litres, makePlan, servingFor, sipsFor, windowMinutes } from "../shared/plan";
 
 const GOALS_L = [1.5, 2, 2.5, 3, 3.5];
@@ -152,7 +153,7 @@ export function setUpPlan(
     $("#plan-off").hidden = current.waterReminders || !current.planned;
     field<HTMLInputElement>("waterReminders").checked = current.waterReminders;
     $("#plan-actions").hidden = !wizard;
-    next.textContent = wizardStep < 3 ? "Next →" : "Start reminders ✓";
+    next.textContent = tr(wizardStep < 3 ? "Next →" : "Start reminders ✓");
     steps.forEach((step, index) => {
       step.hidden = index + 1 > wizardStep;
       step.classList.toggle("is-done", index + 1 < wizardStep || !wizard);
@@ -166,8 +167,11 @@ export function setUpPlan(
     );
     const weight = current.profile.weightKg;
     $("#goal-hint").textContent = weight
-      ? `For ${weight} kg, about ${litres(goalFromWeight(weight))} a day is a good target.`
-      : "Tip: about 35 ml per kg of body weight. Add your weight in your profile for a suggestion.";
+      ? L(
+          `For ${weight} kg, about ${litres(goalFromWeight(weight))} a day is a good target.`,
+          `Para ${weight} kg, cerca de ${litres(goalFromWeight(weight))} por dia é uma boa meta.`,
+        )
+      : tr("Tip: about 35 ml per kg of body weight. Add your weight in your profile for a suggestion.");
 
     // 2. Hours.
     setValue("dayStart", toTime(draft.start));
@@ -179,16 +183,22 @@ export function setUpPlan(
     $("#serving-chips").replaceChildren(
       ...SERVINGS_ML.map((ml) => chip(`${ml} ml`, draft.servingMl === ml, () => change({ servingMl: ml }))),
     );
-    $("#serving-hint").textContent = `That's about ${few}–${many} sips (a 250 ml glass is 8 to 12).`;
+    $("#serving-hint").textContent = L(
+      `That's about ${few}–${many} sips (a 250 ml glass is 8 to 12).`,
+      `Isso dá uns ${few}–${many} goles (um copo de 250 ml tem de 8 a 12).`,
+    );
 
     // Result.
     $("#plan-drinks").textContent = String(plan.drinks);
     $("#plan-interval").textContent = duration(plan.interval);
     $("#plan-serving").textContent = `${draft.servingMl} ml`;
-    $("#plan-sips").textContent = `≈ ${few}–${many} sips each time`;
-    $("#plan-summary").textContent =
+    $("#plan-sips").textContent = L(`≈ ${few}–${many} sips each time`, `≈ ${few}–${many} goles por vez`);
+    $("#plan-summary").textContent = L(
       `Drink ${draft.servingMl} ml every ${duration(plan.interval)} between ${toTime(draft.start)} and ${toTime(draft.end)} ` +
-      `and you'll reach ${litres(plan.totalMl)} by the end of your day.`;
+        `and you'll reach ${litres(plan.totalMl)} by the end of your day.`,
+      `Beba ${draft.servingMl} ml a cada ${duration(plan.interval)} entre ${toTime(draft.start)} e ${toTime(draft.end)} ` +
+        `e você chega a ${litres(plan.totalMl)} no fim do seu dia.`,
+    );
     setValue("reminderMinutes", String(nearestOption(plan.interval)));
 
     const warning = $("#plan-warning");
@@ -196,12 +206,18 @@ export function setUpPlan(
     if (plan.pace !== "ok") {
       warning.textContent =
         plan.pace === "often"
-          ? `A reminder every ${duration(plan.interval)} gets tiring. Drinking a bit more each time spaces them out. `
-          : `${duration(plan.interval)} between drinks is a long wait. Smaller drinks more often are easier on you. `;
+          ? L(
+              `A reminder every ${duration(plan.interval)} gets tiring. Drinking a bit more each time spaces them out. `,
+              `Um lembrete a cada ${duration(plan.interval)} cansa. Beber um pouco mais por vez espaça os lembretes. `,
+            )
+          : L(
+              `${duration(plan.interval)} between drinks is a long wait. Smaller drinks more often are easier on you. `,
+              `${duration(plan.interval)} entre um gole e outro é muito tempo. Doses menores e mais frequentes são mais leves. `,
+            );
       const fix = document.createElement("button");
       fix.type = "button";
       fix.className = "btn secondary";
-      fix.textContent = `Use ${plan.suggestedServingMl} ml`;
+      fix.textContent = `${L("Use", "Usar")} ${plan.suggestedServingMl} ml`;
       fix.addEventListener("click", () => change({ servingMl: plan.suggestedServingMl }));
       warning.append(fix);
     }

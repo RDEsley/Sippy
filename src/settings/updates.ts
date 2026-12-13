@@ -8,6 +8,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 
 import { availableUpdate, onUpdateAvailable, type Update } from "../shared/bridge";
+import { L } from "../shared/i18n";
 
 const $ = (id: string): HTMLElement => {
   const element = document.getElementById(id);
@@ -18,13 +19,29 @@ const $ = (id: string): HTMLElement => {
 export async function setUpUpdates(toast: (message: string) => void): Promise<void> {
   const current = await getVersion().catch(() => "?");
   const text = $("update-text");
-  text.textContent = `Version ${current}. You're on the latest version.`;
+  let available: Update | null = null;
+  const render = (): void => {
+    if (!available) {
+      text.textContent = L(
+        `Version ${current}. You're on the latest version.`,
+        `Versão ${current}. Você está na versão mais recente.`,
+      );
+      return;
+    }
+    text.textContent = L(
+      `Version ${available.version} is available (you have ${current}).`,
+      `A versão ${available.version} está disponível (você tem a ${current}).`,
+    );
+    $("banner-version").textContent = `${L("Version", "Versão")} ${available.version}`;
+  };
+  render();
+  window.addEventListener("pdsw:language", render);
 
   const show = (update: Update): void => {
-    text.textContent = `Version ${update.version} is available (you have ${current}).`;
+    available = update;
+    render();
     $("update-install").hidden = false;
     $("update-banner").hidden = false;
-    $("banner-version").textContent = `Version ${update.version}`;
   };
 
   const install = async (): Promise<void> => {
@@ -40,9 +57,9 @@ export async function setUpUpdates(toast: (message: string) => void): Promise<vo
         if (event.event === "Started") total = event.data.contentLength ?? 0;
         if (event.event === "Progress") {
           downloaded += event.data.chunkLength;
-          if (total) text.textContent = `Downloading… ${Math.round((downloaded / total) * 100)}%`;
+          if (total) text.textContent = `${L("Downloading", "Baixando")}… ${Math.round((downloaded / total) * 100)}%`;
         }
-        if (event.event === "Finished") text.textContent = "Installing…";
+        if (event.event === "Finished") text.textContent = L("Installing…", "Instalando…");
       });
       await relaunch();
     } catch (error) {

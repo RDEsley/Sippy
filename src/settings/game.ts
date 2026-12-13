@@ -2,6 +2,7 @@
 import type { History, Settings } from "../shared/bridge";
 import { achievements, dailyQuests, experience, levelFor, weeklyQuests, type Quest } from "../shared/progress";
 import { drinksToday } from "../shared/stats";
+import { L, tr } from "../shared/i18n";
 
 /** Achievements already celebrated, so each one only pops up once. */
 const SEEN_KEY = "pdsw.seen-achievements";
@@ -25,11 +26,11 @@ export function renderGame(history: History, settings: Settings, toast: (message
   const level = levelFor(experience(history, goal));
   const name = settings.profile.name.trim();
   $("player-name").textContent = name
-    ? `${settings.profile.avatar} ${name} · Lv ${level.level}`
-    : `Level ${level.level}`;
+    ? `${settings.profile.avatar} ${name} · ${L("Lv", "Nv")} ${level.level}`
+    : `${L("Level", "Nível")} ${level.level}`;
   const badge = $("level-badge");
   badge.textContent = String(level.level);
-  $("level-title").textContent = level.title;
+  $("level-title").textContent = tr(level.title);
   $("xp-progress").style.width = `${(level.into / level.needed) * 100}%`;
   $("xp-label").textContent = `${level.into} / ${level.needed} XP`;
   $("mini-label").textContent = `💧 ${drinksToday(history.drinks)}/${goal}`;
@@ -39,7 +40,7 @@ export function renderGame(history: History, settings: Settings, toast: (message
     badge.classList.remove("level-up");
     void badge.offsetWidth; // Restart the animation.
     badge.classList.add("level-up");
-    toast(`⭐ Level up! You're now a ${level.title}`);
+    toast(L(`⭐ Level up! You're now a ${level.title}`, `⭐ Subiu de nível! Agora você é ${tr(level.title)}`));
   }
   localStorage.setItem(LEVEL_KEY, String(level.level));
 
@@ -47,25 +48,36 @@ export function renderGame(history: History, settings: Settings, toast: (message
   const quests = dailyQuests(history, goal);
   const done = quests.filter((quest) => quest.value >= quest.target).length;
   $("quests-label").textContent =
-    done === quests.length ? "All done! +100 XP bonus 🎉" : `${done} of ${quests.length} done · new ones at midnight`;
+    done === quests.length
+      ? tr("All done! +100 XP bonus 🎉")
+      : L(
+          `${done} of ${quests.length} done · new ones at midnight`,
+          `${done} de ${quests.length} feitas · novas à meia-noite`,
+        );
   $("quests").replaceChildren(...quests.map(questItem));
   const weekly = weeklyQuests(history, goal);
   const weeklyDone = weekly.filter((quest) => quest.value >= quest.target).length;
-  $("weekly-label").textContent = `${weeklyDone} of ${weekly.length} done · new ones on Monday`;
+  $("weekly-label").textContent = L(
+    `${weeklyDone} of ${weekly.length} done · new ones on Monday`,
+    `${weeklyDone} de ${weekly.length} feitas · novas na segunda`,
+  );
   $("weekly").replaceChildren(...weekly.map(questItem));
 
   // Trophies.
   const list = achievements(history, goal);
   const unlocked = list.filter((achievement) => achievement.unlocked);
-  $("trophies-label").textContent = `${unlocked.length} of ${list.length} unlocked`;
+  $("trophies-label").textContent = L(
+    `${unlocked.length} of ${list.length} unlocked`,
+    `${unlocked.length} de ${list.length} desbloqueados`,
+  );
   $("trophies").replaceChildren(
     ...list.map((achievement) => {
       const card = document.createElement("article");
       card.className = `trophy ${achievement.unlocked ? "unlocked" : "locked"}`;
       card.innerHTML = `<div class="medal"></div><strong></strong><span class="muted"></span>`;
       card.querySelector(".medal")!.textContent = achievement.unlocked ? achievement.icon : "🔒";
-      card.querySelector("strong")!.textContent = achievement.name;
-      card.querySelector(".muted")!.textContent = achievement.description;
+      card.querySelector("strong")!.textContent = tr(achievement.name);
+      card.querySelector(".muted")!.textContent = tr(achievement.description);
       if (!achievement.unlocked && achievement.progress !== undefined && achievement.progress > 0) {
         const bar = document.createElement("div");
         bar.className = "quest-bar";
@@ -81,11 +93,17 @@ export function renderGame(history: History, settings: Settings, toast: (message
   const fresh = unlocked.filter((achievement) => !seen.has(achievement.id));
   // On the very first run, don't flood the user with old achievements.
   if (localStorage.getItem(SEEN_KEY) !== null && fresh.length > 0) {
-    toast(`🏆 Trophy unlocked: ${fresh[0].name}!`);
+    toast(`🏆 ${L("Trophy unlocked", "Troféu desbloqueado")}: ${tr(fresh[0].name)}!`);
   }
   localStorage.setItem(SEEN_KEY, JSON.stringify(unlocked.map((achievement) => achievement.id)));
 
   return { level: level.level, trophies: new Set(unlocked.map((achievement) => achievement.id)) };
+}
+
+/** Quest titles, with the one that has the daily goal in it. */
+function questTitle(title: string): string {
+  const goal = /^Drink (\d+) glasses$/.exec(title);
+  return goal ? L(title, `Beba ${goal[1]} copos`) : tr(title);
 }
 
 function questItem(quest: Quest): HTMLLIElement {
@@ -98,7 +116,7 @@ function questItem(quest: Quest): HTMLLIElement {
     <span class="quest-count"></span>`;
   item.querySelector(".quest-icon")!.textContent = quest.icon;
   item.querySelector(".quest-xp")!.textContent = `+${quest.xp} XP`;
-  item.querySelector(".quest-title")!.textContent = quest.title;
+  item.querySelector(".quest-title")!.textContent = questTitle(quest.title);
   item.querySelector<HTMLElement>(".quest-bar span")!.style.width = `${(quest.value / quest.target) * 100}%`;
   item.querySelector(".quest-count")!.textContent = `${quest.value} / ${quest.target}`;
   return item;

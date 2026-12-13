@@ -4,6 +4,7 @@
  * and window title only pick a line here; they never leave the computer
  * and are never shown back in full.
  */
+import { L } from "../shared/i18n";
 import { pick } from "../shared/math";
 import type { Expression } from "./Face";
 
@@ -31,8 +32,14 @@ const SMUG: Expression = { eyes: "half", mouth: "smirk", brows: "sly" };
 const rps = (yours: "🪨" | "📄" | "✂️") => (): string => {
   const mine = pick(["🪨", "📄", "✂️"] as const);
   const beats = { "🪨": "✂️", "📄": "🪨", "✂️": "📄" } as const;
-  if (mine === yours) return `I picked ${mine} too! Tie. Rematch after a glass? 💧`;
-  return beats[yours] === mine ? `I picked ${mine}. You win! 🏆` : `I picked ${mine}. I WIN! 😎`;
+  if (mine === yours)
+    return L(
+      `I picked ${mine} too! Tie. Rematch after a glass? 💧`,
+      `Eu também escolhi ${mine}! Empate. Revanche depois de um copo? 💧`,
+    );
+  return beats[yours] === mine
+    ? L(`I picked ${mine}. You win! 🏆`, `Escolhi ${mine}. Você ganhou! 🏆`)
+    : L(`I picked ${mine}. I WIN! 😎`, `Escolhi ${mine}. EU GANHEI! 😎`);
 };
 
 export const QUESTIONS: readonly Question[] = [
@@ -297,7 +304,11 @@ export function commentOn(process: string, title: string): string | null {
   if (!category) {
     const name = process.replace(/\.exe$/, "");
     const pretty = name.charAt(0).toUpperCase() + name.slice(1);
-    return pick([`What's ${pretty}? 🤔`, "Hmm, what are you doing? 🧐", `Ooh, ${pretty}! Is it fun?`]);
+    return pick([
+      L(`What's ${pretty}? 🤔`, `O que é ${pretty}? 🤔`),
+      "Hmm, what are you doing? 🧐",
+      L(`Ooh, ${pretty}! Is it fun?`, `Ooh, ${pretty}! É divertido?`),
+    ]);
   }
   const lowered = ` ${title.toLowerCase()} `;
   const byTitle = category.titles?.find((t) => t.words.some((word) => lowered.includes(word)));

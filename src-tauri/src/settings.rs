@@ -102,6 +102,8 @@ pub struct Settings {
     pub planned: bool,
     /// Daily goal in ml; the plan turns it into `daily_goal` drinks of `glass_ml`.
     pub goal_ml: u32,
+    /// Interface language: "pt" (default) or "en".
+    pub language: String,
     pub accessories: Accessories,
     pub profile: Profile,
     /// The user's own reminders, besides water.
@@ -177,6 +179,7 @@ impl Default for Settings {
             water_reminders: true,
             planned: false,
             goal_ml: 2000,
+            language: "pt".into(),
             accessories: Accessories::default(),
             profile: Profile::default(),
             reminders: Vec::new(),
@@ -322,6 +325,7 @@ impl Store {
 /// Applies settings that live outside the UI: schedule and autostart.
 pub fn apply(app: &AppHandle, settings: &Settings) {
     hydration::reschedule(app, settings.schedule());
+    crate::tray::sync_language(app);
 
     // Autostart only makes sense for an installed build: in development it
     // would register the debug executable.

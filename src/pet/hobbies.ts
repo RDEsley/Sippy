@@ -7,6 +7,7 @@ import { Container, Graphics, Text } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import type { ScreenLayout } from "../overlay/screens";
+import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
 import type { Character } from "./characters";
 import type { Effects } from "./Effects";
@@ -736,7 +737,7 @@ export function focusMode(pet: PetHandle): Activity {
           pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
           pet.say(
             typed > 50
-              ? `${typed} keys! We make a great team. 💪`
+              ? L(`${typed} keys! We make a great team. 💪`, `${typed} teclas! Somos uma ótima dupla. 💪`)
               : pick(["Break time!", "Good work today.", "Done! 💾"]),
             2200,
           );

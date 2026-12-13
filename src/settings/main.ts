@@ -4,6 +4,8 @@
  * made and the pet on the desktop picks them up live. Closing it never
  * stops the pet.
  */
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/nunito";
 import { getVersion } from "@tauri-apps/api/app";
 import { emit } from "@tauri-apps/api/event";
 
@@ -27,6 +29,7 @@ import {
 } from "../shared/bridge";
 import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
+import { L, setLang, tr, translatePage } from "../shared/i18n";
 import { goalFromWeight, litres } from "../shared/plan";
 import { renderDashboard } from "./dashboard";
 import { renderGame, type GameState } from "./game";
@@ -40,6 +43,10 @@ const SAVE_DELAY_MS = 250;
 const REFRESH_MS = 30_000;
 const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck" };
 
+/** "Level 5", or the trophy that unlocks an accessory. */
+const unlockText = (accessory: (typeof ACCESSORIES)[number]): string =>
+  "level" in accessory.unlock ? `${L("Level", "Nível")} ${accessory.unlock.level}` : tr(unlockLabel(accessory));
+
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
   if (!element) throw new Error(`Missing element: ${selector}`);
@@ -48,6 +55,8 @@ const $ = <T extends Element = HTMLElement>(selector: string): T => {
 
 async function main(): Promise<void> {
   let settings = await getSettings();
+  setLang(settings.language);
+  translatePage(document.body);
   let game: GameState = { level: 1, trophies: new Set() };
   const form = document.body;
 
@@ -69,7 +78,7 @@ async function main(): Promise<void> {
   let toastTimer: number | undefined;
   const toast = (message: string): void => {
     const element = $("#toast");
-    element.textContent = message;
+    element.textContent = tr(message);
     element.classList.add("is-visible");
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => element.classList.remove("is-visible"), 1800);
@@ -84,6 +93,7 @@ async function main(): Promise<void> {
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
       renderAccessories();
+      translatePage(document.body);
     } catch (error) {
       console.error("Could not refresh the dashboard:", error);
     }
@@ -120,7 +130,7 @@ async function main(): Promise<void> {
     button.className = "character";
     button.setAttribute("role", "radio");
     button.dataset.id = character.id;
-    button.title = character.tagline;
+    button.title = tr(character.tagline);
     const image = document.createElement("img");
     image.alt = "";
     image.src = await preview.thumbnail(character);
@@ -159,14 +169,14 @@ async function main(): Promise<void> {
       row.className = "slot-row";
       const title = document.createElement("span");
       title.className = "eyebrow";
-      title.textContent = SLOT_NAMES[slot];
+      title.textContent = tr(SLOT_NAMES[slot]);
       const items = document.createElement("div");
       items.className = "slot-items";
 
       const none = document.createElement("button");
       none.type = "button";
       none.className = "accessory";
-      none.innerHTML = `<span class="none">✕</span>None`;
+      none.innerHTML = `<span class="none">✕</span>${tr("None")}`;
       none.setAttribute("aria-pressed", String(!settings.accessories[slot]));
       none.addEventListener("click", () => update({ accessories: { ...settings.accessories, [slot]: "" } }));
       items.append(none);
@@ -177,18 +187,20 @@ async function main(): Promise<void> {
         button.type = "button";
         button.className = "accessory";
         button.disabled = !unlocked;
-        button.title = unlocked ? accessory.name : `${accessory.name}: unlocks at ${unlockLabel(accessory)}`;
+        button.title = unlocked
+          ? tr(accessory.name)
+          : `${tr(accessory.name)}: ${L("unlocks at", "libera no")} ${unlockText(accessory)}`;
         button.setAttribute("aria-pressed", String(settings.accessories[slot] === accessory.id));
         const image = document.createElement("img");
         image.alt = "";
         image.src = thumbnails.get(accessory.id) ?? "";
         const label = document.createElement("span");
-        label.textContent = accessory.name;
+        label.textContent = tr(accessory.name);
         button.append(image, label);
         if (!unlocked) {
           const lock = document.createElement("span");
           lock.className = "lock";
-          lock.textContent = `🔒 ${unlockLabel(accessory)}`;
+          lock.textContent = `🔒 ${unlockText(accessory)}`;
           button.append(lock);
         }
         button.addEventListener("click", () =>
@@ -222,7 +234,7 @@ async function main(): Promise<void> {
     const goalMl = goalFromWeight(settings.profile.weightKg);
     if (settings.profile.weightKg) {
       plan.setGoal(goalMl);
-      toast(`Daily goal set to ${litres(goalMl)} 🎯`);
+      toast(L(`Daily goal set to ${litres(goalMl)} 🎯`, `Meta diária: ${litres(goalMl)} 🎯`));
     }
   });
 
@@ -234,9 +246,9 @@ async function main(): Promise<void> {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
     $("#preview-name").textContent = character.name;
-    $("#preview-tagline").textContent = character.tagline;
-    $("#preview-hobby").textContent = character.hobby.name;
-    $("#preview-hobby-text").textContent = character.hobby.description;
+    $("#preview-tagline").textContent = tr(character.tagline);
+    $("#preview-hobby").textContent = tr(character.hobby.name);
+    $("#preview-hobby-text").textContent = tr(character.hobby.description);
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
       button.setAttribute("aria-checked", String(button.dataset.id === character.id));
     }
@@ -245,6 +257,7 @@ async function main(): Promise<void> {
     $("#scale-value").textContent = `${Math.round(settings.scale * 100)}%`;
     field("escalationMinutes").value = String(settings.escalationMinutes);
     field("hobbies").value = String(settings.hobbies);
+    field("language").value = settings.language === "en" ? "en" : "pt";
     for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "curious"] as const) {
       field<HTMLInputElement>(name).checked = settings[name];
     }
@@ -268,6 +281,7 @@ async function main(): Promise<void> {
     renderReminders();
     plan.render();
     renderBanner(settings);
+    translatePage(document.body);
   };
 
   let saveTimer: number | undefined;
@@ -308,6 +322,12 @@ async function main(): Promise<void> {
       case "curious":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
+      case "language":
+        setLang(input.value);
+        update({ language: input.value === "en" ? "en" : "pt" });
+        window.dispatchEvent(new Event("pdsw:language"));
+        $("#about-version").textContent = aboutVersion();
+        break;
       case "maxMood":
         update({ maxMood: input.value as Mood });
         break;
@@ -335,7 +355,9 @@ async function main(): Promise<void> {
   window.setInterval(() => void refresh(), REFRESH_MS);
 
   const version = await getVersion().catch(() => "");
-  $("#about-version").textContent = `${version ? `Version ${version} · ` : ""}Made by Richard Oliveira · MIT license`;
+  const aboutVersion = (): string =>
+    `${version ? `${L("Version", "Versão")} ${version} · ` : ""}${L("Made by", "Feito por")} Richard Oliveira · ${L("MIT license", "licença MIT")}`;
+  $("#about-version").textContent = aboutVersion();
 
   render();
   await refresh();

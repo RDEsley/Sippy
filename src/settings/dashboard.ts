@@ -1,5 +1,6 @@
 /** Renders the dashboard page from the history and the reminder status. */
 import type { History, ReminderStatus, Settings } from "../shared/bridge";
+import { L, plural, tr } from "../shared/i18n";
 import {
   activeTimeOn,
   bestStreak,
@@ -13,7 +14,9 @@ import {
   startOfToday,
 } from "../shared/stats";
 
-const RING_LENGTH = 2 * Math.PI * 52;
+// The glass's inside runs from y=14 (rim) to y=133 (bottom) in its SVG.
+const GLASS_TOP = 14;
+const GLASS_BOTTOM = 133;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const $ = (id: string): HTMLElement => {
@@ -34,39 +37,47 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   // Greeting and status.
   const hour = new Date().getHours();
   const name = settings.profile.name.trim();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = tr(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
   const icon = hour < 12 ? "☀️" : hour < 18 ? "🌤️" : "🌙";
   text("greeting", `${greeting}${name ? `, ${name}` : ""}! ${icon}`);
-  text("status-line", statusLine(status));
+  text("status-line", tr(statusLine(status)));
   const pill = $("status-pill");
-  pill.textContent = pillText(status);
+  pill.textContent = tr(pillText(status));
   pill.className = `pill ${status.mood === "calm" && !status.holding ? "good" : status.holding ? "" : "warn"}`;
   const pause = $("pause");
-  pause.textContent = status.paused ? "▶ Bring pet back" : "⏸ Pause pet";
+  pause.textContent = tr(status.paused ? "▶ Bring pet back" : "⏸ Pause pet");
   pause.setAttribute("aria-pressed", String(status.paused));
-  pause.title = status.paused
-    ? "Your pet comes back and reminders resume"
-    : "Your pet leaves the desktop until you bring it back";
+  pause.title = tr(
+    status.paused ? "Your pet comes back and reminders resume" : "Your pet leaves the desktop until you bring it back",
+  );
 
   // Today.
   const progress = Math.min(1, today / goal);
-  ($("ring-fill") as unknown as SVGCircleElement).style.strokeDashoffset = String(RING_LENGTH * (1 - progress));
+  // Water rises with progress; a full glass still shows a bit of rim.
+  const waterTop = progress === 0 ? 150 : GLASS_BOTTOM - (GLASS_BOTTOM - GLASS_TOP - 8) * progress - 6;
+  $("glass-water").style.transform = `translateY(${waterTop}px)`;
+  $("today-glass").classList.toggle("full", today >= goal);
   text("today-count", String(today));
-  text("today-goal", `of ${goal}`);
+  text("today-goal", L(`of ${goal}`, `de ${goal}`));
   text("today-ml", formatVolume(today * settings.glassMl));
-  text("today-hint", today >= goal ? "Goal reached, amazing! 🏆" : `${goal - today} more to reach your goal`);
+  text(
+    "today-hint",
+    today >= goal
+      ? tr("Goal reached, amazing! 🏆")
+      : L(`${goal - today} more to reach your goal`, `faltam ${goal - today} para a meta`),
+  );
 
   // KPIs.
   const streak = goalStreak(history.drinks, goal);
-  text("streak", `${streak} ${streak === 1 ? "day" : "days"}`);
+  text("streak", `${streak} ${plural(streak, "day", "days", "dia", "dias")}`);
   const best = Math.max(streak, bestStreak(history.drinks, goal));
-  text("best-streak", `Best: ${best} ${best === 1 ? "day" : "days"}`);
+  text("best-streak", `${L("Best", "Recorde")}: ${best} ${plural(best, "day", "days", "dia", "dias")}`);
   const reaction = median(responseTimes(history.reminders, history.drinks));
   text("reaction", reaction === null ? "–" : formatDuration(reaction));
   text("uptime", formatDuration(activeTimeOn(history.sessions)));
   const swallowedToday = countSince(history.swallows, todayStart);
   text("swallows", String(swallowedToday));
-  text("swallows-hint", `today · ${history.swallows.length} all time`);
+  text("swallows-hint", L(`today · ${history.swallows.length} all time`, `hoje · ${history.swallows.length} no total`));
 
   // 14-day chart.
   const days = lastDays(history.drinks, 14);
@@ -75,7 +86,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   const goalLine = document.createElement("div");
   goalLine.className = "goal-line";
   goalLine.style.bottom = `${(goal / most) * 100 * 0.82 + 12}%`;
-  goalLine.innerHTML = `<span>goal ${goal}</span>`;
+  goalLine.innerHTML = `<span>${L("goal", "meta")} ${goal}</span>`;
   chart.replaceChildren(
     goalLine,
     ...days.map((day, index) => {
@@ -84,16 +95,19 @@ export function renderDashboard(history: History, settings: Settings, status: Re
       const bar = document.createElement("div");
       bar.className = day.count >= goal ? "bar met" : "bar";
       bar.style.height = `${(day.count / most) * 82}%`;
-      bar.dataset.count = `${day.count} ${day.count === 1 ? "glass" : "glasses"}`;
+      bar.dataset.count = `${day.count} ${plural(day.count, "glass", "glasses", "copo", "copos")}`;
       const label = document.createElement("span");
       label.textContent = String(day.date.getDate());
-      label.title = day.date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+      label.title = day.date.toLocaleDateString(L("en", "pt-BR"), { weekday: "long", day: "numeric", month: "short" });
       column.append(bar, label);
       return column;
     }),
   );
   const lastWeek = days.slice(-7).reduce((sum, day) => sum + day.count, 0) / 7;
-  text("avg-label", `${lastWeek.toFixed(1)} glasses a day this week`);
+  text(
+    "avg-label",
+    L(`${lastWeek.toFixed(1)} glasses a day this week`, `${lastWeek.toFixed(1)} copos por dia nesta semana`),
+  );
 
   // Hour heatmap.
   const hours = byHour(history.drinks, Date.now() - 30 * DAY_MS);
@@ -102,7 +116,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
     ...hours.map((count, hour) => {
       const cell = document.createElement("span");
       cell.style.opacity = String(0.08 + (count / peak) * 0.92);
-      cell.title = `${hour}:00 · ${count} ${count === 1 ? "glass" : "glasses"}`;
+      cell.title = `${hour}:00 · ${count} ${plural(count, "glass", "glasses", "copo", "copos")}`;
       return cell;
     }),
   );
@@ -131,7 +145,7 @@ function renderTimeline(history: History): void {
 
   const timeline = $("timeline");
   if (events.length === 0) {
-    timeline.innerHTML = `<li class="empty">Nothing yet. Your first glass will show up here.</li>`;
+    timeline.innerHTML = `<li class="empty">${tr("Nothing yet. Your first glass will show up here.")}</li>`;
     return;
   }
   timeline.replaceChildren(
@@ -141,7 +155,7 @@ function renderTimeline(history: History): void {
       icon.className = "icon";
       icon.textContent = event.icon;
       const label = document.createElement("span");
-      label.textContent = event.label;
+      label.textContent = tr(event.label);
       const time = document.createElement("time");
       time.dateTime = new Date(event.time).toISOString();
       time.textContent = relativeTime(event.time);
@@ -153,8 +167,11 @@ function renderTimeline(history: History): void {
 
 function statusLine(status: ReminderStatus): string {
   if (status.pausedUntil) {
-    const until = new Date(status.pausedUntil).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    return `Reminders are paused until ${until}.`;
+    const until = new Date(status.pausedUntil).toLocaleTimeString(L("en", "pt-BR"), {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return L(`Reminders are paused until ${until}.`, `Lembretes pausados até ${until}.`);
   }
   if (status.paused) return "Your pet is on a break, and so are reminders. Bring it back whenever you like.";
   if (status.holding === "quiet hours") return "Outside your hours: no water reminders until your day starts.";
@@ -192,10 +209,11 @@ export function formatDuration(ms: number): string {
 
 function relativeTime(time: number): string {
   const elapsed = Date.now() - time;
-  if (elapsed < 60_000) return "just now";
-  if (elapsed < 60 * 60_000) return `${Math.floor(elapsed / 60_000)} min ago`;
+  if (elapsed < 60_000) return tr("just now");
+  if (elapsed < 60 * 60_000)
+    return L(`${Math.floor(elapsed / 60_000)} min ago`, `há ${Math.floor(elapsed / 60_000)} min`);
   if (time >= startOfToday()) {
-    return new Date(time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    return new Date(time).toLocaleTimeString(L("en", "pt-BR"), { hour: "2-digit", minute: "2-digit" });
   }
-  return new Date(time).toLocaleDateString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(time).toLocaleDateString(L("en", "pt-BR"), { weekday: "short", hour: "2-digit", minute: "2-digit" });
 }

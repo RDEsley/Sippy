@@ -1,5 +1,6 @@
 /** The "Other reminders" card: the user's own reminders, besides water. */
 import type { CustomReminder, Settings } from "../shared/bridge";
+import { L, tr } from "../shared/i18n";
 
 const PRESETS: readonly Omit<CustomReminder, "id" | "enabled">[] = [
   { emoji: "🙆", text: "Time to stretch!", kind: "every", minutes: 60 },
@@ -20,10 +21,14 @@ const clock = (minutes: number): string =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 export function describe(reminder: Pick<CustomReminder, "kind" | "minutes">): string {
-  if (reminder.kind === "daily") return `Every day at ${clock(reminder.minutes)}`;
-  if (reminder.minutes % 60 === 0)
-    return `Every ${reminder.minutes / 60 === 1 ? "hour" : `${reminder.minutes / 60} hours`}`;
-  return `Every ${reminder.minutes >= 60 ? `${Math.floor(reminder.minutes / 60)} h ${reminder.minutes % 60}` : `${reminder.minutes} min`}`;
+  if (reminder.kind === "daily")
+    return L(`Every day at ${clock(reminder.minutes)}`, `Todo dia às ${clock(reminder.minutes)}`);
+  const hours = reminder.minutes / 60;
+  if (reminder.minutes % 60 === 0) {
+    return hours === 1 ? L("Every hour", "A cada hora") : L(`Every ${hours} hours`, `A cada ${hours} horas`);
+  }
+  const span = reminder.minutes >= 60 ? `${Math.floor(hours)} h ${reminder.minutes % 60}` : `${reminder.minutes} min`;
+  return L(`Every ${span}`, `A cada ${span}`);
 }
 
 const newId = (): string => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -71,7 +76,7 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
   const render = (): void => {
     const reminders = settings().reminders;
     if (reminders.length === 0) {
-      list.innerHTML = `<li class="empty">No other reminders yet. Pick one below or write your own.</li>`;
+      list.innerHTML = `<li class="empty">${tr("No other reminders yet. Pick one below or write your own.")}</li>`;
     } else {
       list.replaceChildren(
         ...reminders.map((reminder) => {
@@ -80,10 +85,10 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
           item.innerHTML = `
             <span class="emoji"></span>
             <span class="text"><strong></strong><small></small></span>
-            <label class="toggle" title="On / off"><input type="checkbox" /><i></i></label>
-            <button type="button" class="icon-btn" aria-label="Delete">🗑</button>`;
+            <label class="toggle" title="${tr("On / off")}"><input type="checkbox" /><i></i></label>
+            <button type="button" class="icon-btn" aria-label="${tr("Delete")}">🗑</button>`;
           item.querySelector(".emoji")!.textContent = reminder.emoji;
-          item.querySelector("strong")!.textContent = reminder.text;
+          item.querySelector("strong")!.textContent = tr(reminder.text);
           item.querySelector("small")!.textContent = describe(reminder);
           const toggle = item.querySelector<HTMLInputElement>("input")!;
           toggle.checked = reminder.enabled;
@@ -104,7 +109,7 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "chip";
-        chip.textContent = `+ ${preset.emoji} ${preset.text.replace(/[.!]$/, "")} · ${describe(preset).toLowerCase()}`;
+        chip.textContent = `+ ${preset.emoji} ${tr(preset.text).replace(/[.!]$/, "")} · ${describe(preset).toLowerCase()}`;
         chip.addEventListener("click", () => add(preset));
         return chip;
       }),
