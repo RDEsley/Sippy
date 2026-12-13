@@ -3,6 +3,7 @@
  * computed from the history so nothing extra has to be stored.
  */
 import type { History } from "./bridge";
+import { MAX_PET_LEVEL, petLevel } from "./petLevel";
 import { bestStreak, drinksToday, goalStreak, lastDays, responseTimes, startOfToday } from "./stats";
 
 /*
@@ -202,6 +203,7 @@ export function achievements(history: History, goal: number): Achievement[] {
   const fastest = Math.min(Infinity, ...responseTimes(history.reminders, drinks));
   const litres = drinks.length * 0.25;
   const goalDays = daysMeetingGoal(drinks, goal);
+  const bestPet = Math.max(1, ...Object.values(history.petTime ?? {}).map((ms) => petLevel(ms).level));
 
   const counter = (value: number, target: number) => ({
     unlocked: value >= target,
@@ -318,6 +320,20 @@ export function achievements(history: History, goal: number): Achievement[] {
       name: "Overachiever",
       description: "Finish every daily quest in one day.",
       unlocked: activeDays(history).some((day) => dailyQuests(history, goal, day).every((q) => q.value >= q.target)),
+    },
+    {
+      id: "pet-10",
+      icon: "🌟",
+      name: "Rising Star",
+      description: "Get a pet to level 10.",
+      ...counter(bestPet, 10),
+    },
+    {
+      id: "pet-master",
+      icon: "👑",
+      name: "Pet Master",
+      description: "Master a pet: level 99.",
+      ...counter(bestPet, MAX_PET_LEVEL),
     },
   ];
 }

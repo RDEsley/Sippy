@@ -8,8 +8,9 @@ const TAIL_SIZE = 8;
 const FADE_MS = 250;
 const BUTTON_GAP = 6;
 const BUTTON_HEIGHT = 26;
-const BUBBLE_FILL = 0xffffff;
-const BUBBLE_STROKE = { width: 2, color: 0x2a8fd6, join: "round" } as const;
+const INK = 0x23304d;
+const BUBBLE_FILL = 0xfffaf0;
+const BUBBLE_STROKE = { width: 2.5, color: INK, join: "round" } as const;
 const FONT = "Segoe UI, Segoe UI Emoji, sans-serif";
 
 export interface BubbleChoice {
@@ -29,7 +30,7 @@ export class SpeechBubble extends Container {
       fontFamily: FONT,
       fontSize: 14,
       fontWeight: "600",
-      fill: 0x1b2a4a,
+      fill: INK,
       align: "center",
       wordWrap: true,
       wordWrapWidth: 190,
@@ -63,16 +64,18 @@ export class SpeechBubble extends Container {
       const button = new Container();
       const label = new Text({
         text: tr(choice.label),
-        style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0x06213a },
+        style: { fontFamily: FONT, fontSize: 13, fontWeight: "800", fill: INK },
       });
       const width = Math.max(44, label.width + 20);
       const background = new Graphics();
       const paint = (hover: boolean): void => {
         background
           .clear()
-          .roundRect(0, 0, width, BUTTON_HEIGHT, 13)
-          .fill(hover ? 0x7cf0ff : 0xbfeeff)
-          .stroke({ width: 2, color: 0x2a8fd6 });
+          .roundRect(0, 2, width, BUTTON_HEIGHT, 13)
+          .fill(INK)
+          .roundRect(0, hover ? -1 : 0, width, BUTTON_HEIGHT, 13)
+          .fill(hover ? 0xffcc4d : 0xd9f0fc)
+          .stroke({ width: 2, color: INK });
       };
       paint(false);
       label.position.set((width - label.width) / 2, (BUTTON_HEIGHT - label.height) / 2);
@@ -156,6 +159,9 @@ export class SpeechBubble extends Container {
 
     this.background
       .clear()
+      // A hard, flat shadow under the bubble, like a sticker.
+      .roundRect(-width / 2, top + 3, width, height, 12)
+      .fill(INK)
       .roundRect(-width / 2, top, width, height, 12)
       .fill(BUBBLE_FILL)
       .stroke(BUBBLE_STROKE)

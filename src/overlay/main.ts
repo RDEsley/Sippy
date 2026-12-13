@@ -34,6 +34,7 @@ import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
 import { L, setLang } from "../shared/i18n";
+import { petLevel } from "../shared/petLevel";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -76,12 +77,26 @@ async function main(): Promise<void> {
     record: (event) => void recordEvent(event).catch(() => {}),
     pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
   });
-  app.stage.addChild(effects, pet.view);
+  app.stage.addChild(effects, pet.view, pet.front);
+
+  // The pet's own level, from the time it has spent with you. Switching
+  // pets shows the new one's level without a level-up party.
+  let levelCharacter = "";
+  async function syncLevel(): Promise<void> {
+    const history = await getHistory().catch(() => null);
+    if (!history) return;
+    const quietly = levelCharacter !== settings.character;
+    levelCharacter = settings.character;
+    const level = petLevel(history.petTime?.[settings.character]);
+    pet.levelProgress = level.into / level.needed;
+    pet.setLevel(level.level, quietly);
+  }
 
   const applySettings = (next: Settings): void => {
     settings = next;
     setLang(next.language);
     pet.setCharacter(characterById(next.character));
+    if (next.character !== levelCharacter) void syncLevel();
     pet.setScale(next.scale);
     pet.setSpeechBubbles(next.speechBubbles);
     pet.setCurious(next.curious);
@@ -148,6 +163,9 @@ async function main(): Promise<void> {
     setTimeout(pollKeys, pet.wantsKeys ? KEY_POLL_MS : KEY_IDLE_POLL_MS);
   };
   void pollKeys();
+
+  await syncLevel();
+  setInterval(() => void syncLevel(), 60_000);
 
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {

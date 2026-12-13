@@ -23,6 +23,9 @@ import { Face, type Expression } from "./Face";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, type MoodStyle } from "./moods";
+import { PetMenu, type MenuItem } from "./PetMenu";
+import { grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
+import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
 import { appear, vanish } from "./transitions";
@@ -134,6 +137,8 @@ const LINES = {
  */
 export class Pet {
   readonly view = new Container();
+  /** Things drawn in front of the pet (a desk...), in overlay coordinates. */
+  readonly front = new Container();
 
   /** The body and the glass, scaled together. */
   private readonly figure = new Container();
@@ -143,6 +148,11 @@ export class Pet {
   private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
   private readonly bubble = new SpeechBubble();
+  private readonly menu = new PetMenu();
+  private level = 1;
+  /** Lumi stopping herself in mid-air with magic, instead of crashing. */
+  private brake: { ms: number; side: number; smug: boolean } | null = null;
+  private nextStardustMs = 0;
   private readonly inhaleFx = new Graphics();
   private readonly effects: Effects;
   private character!: Character;
@@ -201,6 +211,8 @@ export class Pet {
   private servingMl = 0;
   private chatterInMs = randomBetween(4, 8) * 60_000;
   private pendingTrickMs = 0;
+  private pendingDanceMs = 0;
+  private pendingFinaleMs = 0;
   private lastTapMs = -Infinity;
 
   private app = { process: "", since: 0, nagged: false };
@@ -236,7 +248,8 @@ export class Pet {
     this.inhaleFx.eventMode = "none";
 
     this.figure.addChild(this.glass);
-    this.view.addChild(this.figure, this.bubble);
+    this.view.addChild(this.figure, this.menu, this.bubble);
+    this.front.eventMode = "none";
     this.effects.addChild(this.inhaleFx);
     this.setCharacter(character);
     this.handle = this.createHandle();
@@ -275,8 +288,9 @@ export class Pet {
   hitbox(): Rect | null {
     if (this.presence === "gone") return null;
     const figure = this.figure.getBounds();
-    if (!this.bubble.hasChoices) return { x: figure.x, y: figure.y, width: figure.width, height: figure.height };
-    const bubble = this.bubble.getBounds();
+    const extra = this.menu.isOpen ? this.menu.getBounds() : this.bubble.hasChoices ? this.bubble.getBounds() : null;
+    if (!extra) return { x: figure.x, y: figure.y, width: figure.width, height: figure.height };
+    const bubble = extra;
     const x = Math.min(figure.x, bubble.x);
     const y = Math.min(figure.y, bubble.y);
     return {
@@ -422,6 +436,30 @@ export class Pet {
     return true;
   }
 
+  /**
+   * The pet's own level, from the time it has spent with you. Going up
+   * celebrates, and reaching a new move says so.
+   */
+  setLevel(level: number, quietly = false): void {
+    const previous = this.level;
+    this.level = level;
+    if (quietly) return;
+    if (level <= previous || this.presence !== "here") return;
+    this.wake();
+    this.hopMs = HOP_MS;
+    levelUpBurst(this.handle, level);
+    this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
+    const unlocked = PET_UNLOCKS.find((unlock) => unlock.level > previous && unlock.level <= level);
+    if (level >= MAX_PET_LEVEL) {
+      this.say(L("I'm a master now! 👑", "Agora eu sou mestre! 👑"), 3000);
+      this.pendingFinaleMs = 2500;
+    } else if (unlocked) {
+      this.say(L(`New move: ${unlocked.name}! ✨`, `Golpe novo: ${tr(unlocked.name)}! ✨`), 3500);
+    } else {
+      this.say(L(`Level ${level}! ✨`, `Nível ${level}! ✨`), 2200);
+    }
+  }
+
   /** Shows off the pet's hobby right now (from the app window). */
   performTrick(): void {
     if (this.presence !== "here" || this.mood !== "calm") return;
@@ -431,6 +469,7 @@ export class Pet {
   private leave(quietly: boolean): void {
     this.press = null;
     this.bubble.hide();
+    this.menu.close();
     this.cancelActivity();
     this.digest();
     this.cancelFetch();
@@ -617,6 +656,7 @@ export class Pet {
     this.effects.confetti(this.headTop());
     if (today === goal) {
       this.effects.confetti(this.headTop(), 40);
+      if (hasUnlocked(this.level, "dance")) this.pendingDanceMs = 1500;
       this.say(L(`Daily goal reached! ${today}/${goal} 🏆`, `Meta do dia batida! ${today}/${goal} 🏆`), 4000);
     } else {
       this.say(L(`Yay! Thank you! 💧 ${today}/${goal} today`, `Eba! Obrigado! 💧 ${today}/${goal} hoje`), 3000);
@@ -648,6 +688,8 @@ export class Pet {
     this.jiggle *= Math.pow(0.996, deltaMs);
 
     if (this.activity && !this.activity.update(deltaMs)) this.endActivity();
+    this.menu.update(deltaMs);
+    this.front.visible = this.view.visible;
 
     switch (this.mode) {
       case "idle":
@@ -788,6 +830,10 @@ export class Pet {
   private updateFlying(deltaMs: number): void {
     const t = this.traits;
     this.flightMs += deltaMs;
+    if (this.brake || (t.levitates && this.aboutToCrash())) {
+      this.updateBrake(deltaMs);
+      return;
+    }
     const keep = Math.pow(AIR_DRAG, deltaMs);
     this.vx *= keep;
     this.vy = this.grounded ? 0 : (this.vy + GRAVITY * t.gravity * deltaMs) * keep;
@@ -846,6 +892,65 @@ export class Pet {
     }
   }
 
+  /** Flying fast towards a wall, or dropping fast towards the floor. */
+  private aboutToCrash(): boolean {
+    if (this.grounded || this.flightMs < 120) return false;
+    const span = this.screens.span;
+    const half = this.halfWidth;
+    const lookAheadMs = 140;
+    const nextX = this.view.x + this.vx * lookAheadMs;
+    const wall = (nextX < span.left + half && this.vx < -0.6) || (nextX > span.right - half && this.vx > 0.6);
+    const floor = this.vy > 0.7 && this.view.y + this.vy * lookAheadMs >= this.groundY;
+    if (!wall && !floor) return false;
+    this.brake = { ms: 0, side: wall ? Math.sign(this.vx) : 0, smug: false };
+    return true;
+  }
+
+  /**
+   * Lumi doesn't crash: she stops in mid-air, annoyed, floats for a moment,
+   * then looks very pleased with herself and drifts down.
+   */
+  private updateBrake(deltaMs: number): void {
+    const brake = this.brake!;
+    brake.ms += deltaMs;
+    const span = this.screens.span;
+    const half = this.halfWidth;
+    if (brake.ms - deltaMs <= 0) {
+      this.react({ eyes: "half", mouth: "pout", brows: "focused", puffed: true }, 900);
+      this.effects.ring({ x: this.view.x, y: this.view.y - this.height / 2 }, 0xb48cff, 50, 400, 2);
+      if (Math.random() < 0.7) this.say(pick(["Hmph!", "Excuse me?!", "Rude."]), 1000);
+    }
+    // Magic brakes: slow right down, no gravity, straighten up.
+    const keep = Math.pow(0.985, deltaMs);
+    this.vx *= keep;
+    this.vy *= keep;
+    this.view.x = clamp(this.view.x + this.vx * deltaMs, span.left + half, span.right - half);
+    const ceiling = this.screens.areaAt(this.view.x).y + this.height;
+    this.view.y = clamp(this.view.y + this.vy * deltaMs, ceiling, this.groundY);
+    this.body.rotation *= Math.pow(0.99, deltaMs);
+    if (Math.random() < 0.15)
+      this.effects.sparkles({ x: this.view.x, y: this.view.y }, 1, this.halfWidth, [0xb48cff, 0xffffff, 0xfff3a6]);
+
+    if (brake.ms > 1000 && !brake.smug) {
+      brake.smug = true;
+      this.react({ eyes: "half", mouth: "smirk", brows: "sly" }, 2200);
+      this.say(
+        pick(["Did you really think that would work? ✨", "A thousand years. Never once crashed.", "Hehe. Too slow."]),
+        2200,
+      );
+    }
+    if (brake.ms > 1600) {
+      // Drift gently down to the floor.
+      this.vx = 0;
+      this.vy = 0;
+      this.view.y = Math.min(this.groundY, this.view.y + 0.12 * deltaMs);
+      if (this.view.y >= this.groundY) {
+        this.brake = null;
+        this.land();
+      }
+    }
+  }
+
   /** Feet on the floor: slide to a stop. */
   private touchDown(speed: number): void {
     this.grounded = true;
@@ -857,6 +962,7 @@ export class Pet {
   }
 
   private land(): void {
+    this.brake = null;
     this.view.y = this.groundY;
     this.body.rotation = 0;
     this.vx = 0;
@@ -1212,6 +1318,14 @@ export class Pet {
       this.pendingTrickMs -= deltaMs;
       if (this.pendingTrickMs <= 0) this.doTrick();
     }
+    if (this.pendingDanceMs > 0) {
+      this.pendingDanceMs -= deltaMs;
+      if (this.pendingDanceMs <= 0) this.perform("dance");
+    }
+    if (this.pendingFinaleMs > 0) {
+      this.pendingFinaleMs -= deltaMs;
+      if (this.pendingFinaleMs <= 0) this.perform("finale");
+    }
     if (!this.canChat() || this.paused) return;
 
     this.focusInMs -= deltaMs;
@@ -1289,23 +1403,80 @@ export class Pet {
     this.nextLineMs = 20_000;
   }
 
-  /** The chat menu, on a double-click. */
+  /** The pet's menu, on a double-click. */
   private openMenu(): void {
+    if (this.menu.isOpen) {
+      this.menu.close();
+      return;
+    }
+    this.wake();
     this.hopMs = HOP_MS;
-    this.ask({
-      text: pick(["What's up? 💬", "Yes? 👀", "You called?"]),
-      choices: [
-        { label: "💬 Talk", reply: () => (setTimeout(() => this.ask(pick(QUESTIONS)), 50), "Hmm, let me think...") },
-        { label: "✨ Trick", reply: "Okay, watch this!", action: "trick" },
-        {
-          label: "💻 Work with me",
-          reply: () => (setTimeout(() => this.startFocus(), 1300), "Grabbing my laptop!"),
+    this.bubble.hide();
+    this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1500);
+    const lockedAt = (id: Parameters<typeof hasUnlocked>[1]): string | undefined => {
+      const unlock = PET_UNLOCKS.find((u) => u.id === id);
+      return unlock && this.level < unlock.level ? L(`Level ${unlock.level}`, `Nível ${unlock.level}`) : undefined;
+    };
+    const busy = (): boolean => this.mood !== "calm" || this.belly !== "empty";
+    const items: MenuItem[] = [
+      { icon: "💬", label: "Talk", onPick: () => this.ask(pick(QUESTIONS)) },
+      {
+        icon: "🎪",
+        label: this.character.hobby.name,
+        onPick: () => (busy() ? this.say("Water first! 💧") : this.doTrick()),
+      },
+      {
+        icon: "✨",
+        label: SPECIAL_NAMES[this.character.id] ?? "Special move",
+        locked: lockedAt("special"),
+        onPick: () => (busy() ? this.say("Water first! 💧") : this.perform("special")),
+      },
+      {
+        icon: "💃",
+        label: "Happy dance",
+        locked: lockedAt("dance"),
+        onPick: () => this.perform("dance"),
+      },
+      { icon: "💻", label: "Work with me", onPick: () => this.startFocus() },
+      {
+        icon: "💧",
+        label: "I drank",
+        onPick: () => {
+          this.say("Yay! Good human! 💧", 2000);
+          this.options.onDrink();
         },
-        { label: "💧 I drank", reply: "Yay! Good human! 💧", action: "drink" },
-      ],
-    });
+      },
+    ];
+    if (this.level >= MAX_PET_LEVEL)
+      items.push({ icon: "👑", label: "Grand finale", onPick: () => this.perform("finale") });
+    items.push({ icon: "⚙️", label: "Settings", onPick: () => this.options.onOpenSettings() });
+    const heading =
+      this.level >= MAX_PET_LEVEL
+        ? `${this.character.name} · 👑`
+        : `${this.character.name} · ${L("Lv", "Nv")} ${this.level}`;
+    this.menu.open(items, heading, this.levelProgress, this.character.height * this.figure.scale.y, this.halfWidth * 2);
   }
 
+  /** How far into its current level the pet is (0 to 1), for the menu. */
+  levelProgress = 0;
+
+  /** Plays one of the moves the pet learned by levelling up. */
+  private perform(move: "special" | "dance" | "finale"): void {
+    if (this.presence !== "here" || this.belly !== "empty") return;
+    if (this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching") return;
+    this.wake();
+    this.cancelActivity();
+    this.enterIdle();
+    this.bubble.hide();
+    this.activity =
+      move === "special"
+        ? startSpecial(this.handle)
+        : move === "dance"
+          ? happyDance(this.handle)
+          : grandFinale(this.handle);
+    this.focusing = false;
+    this.options.record("trick");
+  }
   private onAppSwitched(process: string, title: string): void {
     if (this.paused || this.clockMs - this.lastCommentMs < COMMENT_COOLDOWN_MS * this.temper.pace) return;
 
@@ -1629,6 +1800,19 @@ export class Pet {
       }
     }
 
+    // Level 50: a trail of stardust while flying.
+    if (this.mode === "flying" && !this.grounded && hasUnlocked(this.level, "stardust")) {
+      this.nextStardustMs -= deltaMs;
+      if (this.nextStardustMs <= 0) {
+        this.nextStardustMs = 40;
+        this.effects.sparkles({ x: this.view.x, y: this.view.y - this.height / 2 }, 1, this.halfWidth * 0.6, [
+          0xffd166,
+          0xffffff,
+          this.character.color,
+        ]);
+      }
+    }
+
     // Soft wind streaks rushing past while falling or flying fast.
     if (this.mode === "flying" && !this.grounded) {
       const speed = Math.hypot(this.vx, this.vy);
@@ -1713,6 +1897,8 @@ export class Pet {
       if (Math.hypot(x - this.press.x, y - this.press.y) < DRAG_THRESHOLD) return;
       if (this.fetch) this.finishFetch(false);
       this.cancelActivity();
+      this.menu.close();
+      this.brake = null;
       this.mode = "dragging";
       this.hopMs = 0;
       this.dizzyMs = 0;
@@ -1838,6 +2024,10 @@ export class Pet {
         return pet.figure.scale.x;
       },
       pose: this.pose,
+      front: this.front,
+      get level() {
+        return pet.level;
+      },
       toGlobal: (local) => {
         const { x, y } = pet.body.toGlobal(local);
         return { x, y };

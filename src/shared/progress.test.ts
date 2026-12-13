@@ -15,6 +15,7 @@ const empty: History = {
   tricks: [],
   tasks: [],
   sessions: [],
+  petTime: {},
 };
 const NOW = new Date(2026, 11, 12, 15, 0);
 const at = (hour: number, minute = 0): number => new Date(2026, 11, 12, hour, minute).getTime();

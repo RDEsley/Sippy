@@ -38,6 +38,10 @@ export interface PetHandle {
   pushCursor(dx: number, dy: number): void;
   /** Key presses since the last call (just a count, never which keys). */
   takeKeys(): number;
+  /** Drawn in front of the pet, in overlay coordinates (a desk...). */
+  readonly front: Container;
+  /** The pet's own level, from its time with you. */
+  readonly level: number;
 }
 
 export interface Pose {
@@ -285,7 +289,7 @@ function arcaneBlast(pet: PetHandle): Activity {
           y: randomBetween(area.y + 100, area.y + area.height - 150),
         };
         pet.react({ eyes: "wide", mouth: "o", brows: "focused" }, 1500);
-        pet.say(pick(["Ex... plo... SION! ✨", "Behold, a thousand years of magic!", "Stand back, mortal."]), 2000);
+        pet.say(pick(["Arcane... BLAST! ✨", "Behold, a thousand years of magic!", "Stand back, mortal."]), 2000);
       },
       tick: (t, deltaMs) => {
         charge(t, deltaMs);
@@ -611,72 +615,180 @@ function meditate(pet: PetHandle): Activity {
 }
 
 /**
- * Focus mode: the pet pulls up a chair and a laptop and types along with
- * you, one paw tap per key you press. It only learns *that* a key was
- * pressed, never which one.
+ * Focus mode: the pet sits down at a little desk, with a keyboard, a
+ * monitor and a glass of water, and types along with you: one paw tap per
+ * key you press, and a line of "code" grows on its screen. It only learns
+ * *that* a key was pressed, never which one.
  */
 export function focusMode(pet: PetHandle): Activity {
   const s = pet.scale;
   const height = pet.character.height * s;
   const color = pet.character.color;
-  const seat = 16 * s; // how high the chair lifts the pet
-  const side = pet.x < (pet.screens.span.left + pet.screens.span.right) / 2 ? 1 : -1; // laptop faces the middle
-  const laptopX = pet.x + side * (height * 0.42 + 26 * s);
+  const span = pet.screens.span;
+  const side = pet.x < (span.left + span.right) / 2 ? 1 : -1; // the monitor sits towards the middle
+  const halfBody = Math.max(30 * s, height * 0.42);
+  const seat = 8 * s;
+  const deskTop = -clamp(height * 0.36, 24 * s, 42 * s);
+  const deskLeft = side > 0 ? -halfBody - 26 * s : -halfBody - 96 * s;
+  const deskRight = side > 0 ? halfBody + 96 * s : halfBody + 26 * s;
+  const monitorX = side * (halfBody + 52 * s);
+  const glassX = -side * (halfBody + 6 * s);
+  const codeColors = [0x7cf0ff, 0xffd166, 0xff8fb1, 0x8ef0a8, 0xb48cff];
 
-  const chair = new Graphics();
-  const laptop = new Graphics();
+  const rig = new Container(); // desk, keyboard, monitor: in front of the pet
+  const back = new Graphics(); // the chair's backrest: behind the pet
+  const desk = new Graphics();
+  const screen = new Graphics();
   const paws = new Graphics();
-  let slide = 0; // 0 hidden, 1 in place
+  rig.addChild(desk, screen, paws);
+
+  let pop = 0;
   let left = false;
   let tapMs = [0, 0];
   let typed = 0;
   let quietMs = 0;
   let glow = 0;
+  const lines: { width: number; color: number }[] = [{ width: 0, color: codeColors[0] }];
 
-  const draw = (): void => {
-    const ground = pet.ground;
-    const offset = (1 - slide) * 220 * -side;
-    // Chair: a seat under the pet and a backrest on the far side.
-    const cx = pet.x + offset;
-    const back = cx - side * height * 0.42;
-    chair
+  const drawStatic = (): void => {
+    const ink = { width: 2, color: PALETTE.outline, join: "round" } as const;
+    back
       .clear()
-      .roundRect(cx - height * 0.4, ground - seat, height * 0.8, 6 * s, 3 * s)
-      .fill(0x6b4f3a)
-      .rect(cx - 3 * s, ground - seat + 6 * s, 6 * s, seat - 6 * s)
-      .fill(0x4a3729)
-      .roundRect(back - 4 * s, ground - seat - height * 0.55, 8 * s, height * 0.55, 3 * s)
-      .fill(0x6b4f3a)
-      .ellipse(cx, ground - 1, height * 0.3, 3 * s)
-      .fill({ color: 0x000000, alpha: 0.18 });
+      .roundRect(-halfBody * 0.95, -height * 0.86, halfBody * 1.9, height * 0.86 + deskTop + 6 * s, 14 * s)
+      .fill(0xff8a65)
+      .stroke(ink)
+      .roundRect(-halfBody * 0.7, -height * 0.8, halfBody * 1.4, 10 * s, 5 * s)
+      .fill({ color: 0xffffff, alpha: 0.25 });
+    desk.clear();
+    // Monitor on a stand, facing out a little so we can peek at the screen.
+    desk
+      .rect(monitorX - 3 * s, deskTop - 14 * s, 6 * s, 14 * s)
+      .fill(0x4a5068)
+      .stroke(ink)
+      .roundRect(monitorX - 14 * s, deskTop - 3 * s, 28 * s, 4 * s, 2 * s)
+      .fill(0x4a5068)
+      .stroke(ink)
+      .roundRect(monitorX - 36 * s, deskTop - 58 * s, 72 * s, 46 * s, 6 * s)
+      .fill(0x4a5068)
+      .stroke(ink)
+      .roundRect(monitorX - 31 * s, deskTop - 53 * s, 62 * s, 36 * s, 3 * s)
+      .fill(0x1e2740);
+    // A glass of water on the desk, of course.
+    desk
+      .poly([
+        glassX - 8 * s,
+        deskTop - 22 * s,
+        glassX + 8 * s,
+        deskTop - 22 * s,
+        glassX + 6 * s,
+        deskTop,
+        glassX - 6 * s,
+        deskTop,
+      ])
+      .fill({ color: 0xe8f7ff, alpha: 0.9 })
+      .stroke(ink)
+      .poly([
+        glassX - 7 * s,
+        deskTop - 13 * s,
+        glassX + 7 * s,
+        deskTop - 13 * s,
+        glassX + 6 * s,
+        deskTop - 1,
+        glassX - 6 * s,
+        deskTop - 1,
+      ])
+      .fill({ color: PALETTE.water, alpha: 0.85 });
+    // The desk: a wooden top and a front panel that hides the pet's lap.
+    desk
+      .roundRect(deskLeft + 6 * s, deskTop + 4 * s, deskRight - deskLeft - 12 * s, -deskTop - 4 * s, 4 * s)
+      .fill(0xb97a4a)
+      .stroke(ink)
+      .moveTo(deskLeft + 18 * s, deskTop * 0.45)
+      .lineTo(deskRight - 18 * s, deskTop * 0.45)
+      .stroke({ width: 1.5, color: 0x8a5634 })
+      .roundRect(-8 * s, deskTop * 0.45 + 4 * s, 16 * s, 4 * s, 2 * s)
+      .fill(0x8a5634)
+      .roundRect(deskLeft, deskTop - 3 * s, deskRight - deskLeft, 9 * s, 4 * s)
+      .fill(0xd99a63)
+      .stroke(ink)
+      .moveTo(deskLeft + 6 * s, deskTop)
+      .lineTo(deskRight - 6 * s, deskTop)
+      .stroke({ width: 1.5, color: 0xffffff, alpha: 0.35 });
+  };
 
-    // Laptop on a little stand, lid towards the pet.
-    const lx = laptopX - offset;
-    const top = ground - 30 * s;
-    laptop
-      .clear()
-      .rect(lx - 2 * s, top, 4 * s, 30 * s)
-      .fill(0x4a3729)
-      .roundRect(lx - 26 * s, top - 4 * s, 52 * s, 5 * s, 2 * s)
-      .fill(0x2b2f45)
-      .moveTo(lx + side * 22 * s, top - 4 * s)
-      .lineTo(lx + side * 30 * s, top - 34 * s)
-      .stroke({ width: 4 * s, color: 0x2b2f45, cap: "round" })
-      .moveTo(lx + side * 23 * s, top - 7 * s)
-      .lineTo(lx + side * 29 * s, top - 31 * s)
-      .stroke({ width: 2 * s, color: 0x7cf0ff, alpha: 0.35 + glow * 0.5, cap: "round" });
-
-    // Two paws on the keyboard; a paw dips when it taps.
+  /** Keyboard, paws and the code on the screen, which change while typing. */
+  const drawLive = (): void => {
+    const ink = { width: 2, color: PALETTE.outline, join: "round" } as const;
+    const kbWidth = Math.min(halfBody * 1.6, 70 * s);
+    const kbTop = deskTop - 7 * s;
     paws.clear();
-    if (slide > 0.95) {
-      for (const [i, dx] of [-9, 9].entries()) {
-        const dip = tapMs[i] > 0 ? 4 * s : 0;
-        paws
-          .ellipse(lx + dx * s - side * 4 * s, top - 9 * s + dip, 6 * s, 4.5 * s)
-          .fill(color)
-          .stroke({ width: 2, color: PALETTE.outline });
-      }
+    paws
+      .roundRect(-kbWidth / 2, kbTop, kbWidth, 7 * s, 3 * s)
+      .fill(0xf4efe3)
+      .stroke(ink);
+    // Keys: a row of little caps, the tapped ones light up.
+    const keys = 7;
+    for (let i = 0; i < keys; i++) {
+      const lit = (tapMs[0] > 0 && i === 2) || (tapMs[1] > 0 && i === 4);
+      paws
+        .roundRect(
+          -kbWidth / 2 + 4 * s + i * ((kbWidth - 8 * s) / keys),
+          kbTop + 1.5 * s,
+          (kbWidth - 8 * s) / keys - 2 * s,
+          3 * s,
+          1 * s,
+        )
+        .fill(lit ? 0x7cf0ff : 0xd9d2c0);
     }
+    // Two paws on the keys; a paw dips when it taps.
+    for (const [i, dx] of [-kbWidth * 0.22, kbWidth * 0.22].entries()) {
+      const dip = tapMs[i] > 0 ? 3 * s : 0;
+      paws
+        .ellipse(dx, kbTop - 2 * s + dip, 8 * s, 5.5 * s)
+        .fill(color)
+        .stroke(ink);
+    }
+
+    // The code on the screen: colorful lines that grow as you type.
+    screen.clear();
+    const x0 = monitorX - 27 * s;
+    const maxWidth = 50 * s;
+    lines.slice(-6).forEach((line, row) => {
+      screen
+        .roundRect(
+          x0 + (row % 2) * 6 * s,
+          deskTop - 49 * s + row * 5.5 * s,
+          Math.min(maxWidth, line.width),
+          3 * s,
+          1.5 * s,
+        )
+        .fill(line.color);
+    });
+    // A blinking cursor and a soft glow when typing.
+    if (Math.floor(performance.now() / 400) % 2 === 0) {
+      const row = Math.min(5, lines.length - 1);
+      const last = lines[lines.length - 1];
+      screen
+        .rect(
+          x0 + (row % 2) * 6 * s + Math.min(maxWidth, last.width) + 1.5 * s,
+          deskTop - 49 * s + row * 5.5 * s,
+          2 * s,
+          3.5 * s,
+        )
+        .fill(0xffffff);
+    }
+    if (glow > 0.01)
+      screen
+        .roundRect(monitorX - 31 * s, deskTop - 53 * s, 62 * s, 36 * s, 3 * s)
+        .fill({ color: 0x7cf0ff, alpha: glow * 0.12 });
+  };
+
+  const place = (): void => {
+    const k = pop <= 0 ? 0.001 : pop * (1 + Math.sin(pop * Math.PI) * 0.12);
+    rig.position.set(pet.x, pet.ground);
+    rig.scale.set(k);
+    back.position.set(pet.x, pet.ground);
+    back.scale.set(k);
   };
 
   const tap = (): void => {
@@ -686,8 +798,13 @@ export function focusMode(pet: PetHandle): Activity {
     typed += 1;
     quietMs = 0;
     pet.pose.scaleY = 0.97;
+    const line = lines[lines.length - 1];
+    line.width += randomBetween(3, 6) * s;
+    if (line.width > randomBetween(30, 50) * s) {
+      lines.push({ width: 0, color: pick(codeColors) });
+      if (lines.length > 6) lines.shift();
+    }
     if (typed % 25 === 0) pet.effects.emote(pet.headTop(), pick(["⌨️", "💻", "✨", "🔥"]));
-    else if (Math.random() < 0.08) pet.effects.emote({ x: laptopX, y: pet.ground - 70 * s }, "tap", 0x7cf0ff);
   };
 
   const focused = { eyes: "half", mouth: "cat", brows: "focused" } as const;
@@ -695,18 +812,19 @@ export function focusMode(pet: PetHandle): Activity {
   return new Sequence(
     [
       {
-        ms: 900,
+        ms: 700,
         enter: () => {
-          pet.effects.thing(chair, { x: 0, y: 0 }, { lifeMs: 600_000, fade: "none" });
-          pet.effects.thing(laptop, { x: 0, y: 0 }, { lifeMs: 600_000, fade: "none" });
-          pet.effects.thing(paws, { x: 0, y: 0 }, { lifeMs: 600_000, fade: "none" });
+          drawStatic();
+          pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: 600_000, fade: "none" });
+          pet.front.addChild(rig);
           pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 900);
         },
         tick: (t) => {
-          slide = ease(t);
-          pet.pose.hover = seat * ease(Math.min(1, t * 1.5));
-          draw();
+          pop = ease(t);
+          pet.pose.hover = seat * pop;
+          place();
+          drawLive();
         },
       },
       {
@@ -726,13 +844,14 @@ export function focusMode(pet: PetHandle): Activity {
           } else {
             pet.react(focused, 300);
           }
-          draw();
+          place();
+          drawLive();
         },
         // Nobody typing for a while: pack up.
         until: () => quietMs > 25_000,
       },
       {
-        ms: 1000,
+        ms: 600,
         enter: () => {
           pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
           pet.say(
@@ -743,23 +862,81 @@ export function focusMode(pet: PetHandle): Activity {
           );
         },
         tick: (t) => {
-          slide = 1 - ease(t);
-          pet.pose.hover = seat * (1 - ease(Math.min(1, t * 2)));
-          draw();
+          pop = 1 - ease(t);
+          pet.pose.hover = seat * pop;
+          place();
+          drawLive();
         },
       },
     ],
     () => {
-      pet.effects.remove(chair);
-      pet.effects.remove(laptop);
-      pet.effects.remove(paws);
+      pet.effects.remove(back);
+      rig.destroy({ children: true });
       pet.pose.hover = 0;
       pet.pose.scaleY = 1;
     },
   );
 }
+/** Kaboo: a small practice spell. It goes off. Mostly where she aimed. */
+function practiceSpell(pet: PetHandle): Activity {
+  const wandTip = (): Point => pet.toGlobal({ x: 34, y: -92 });
+  let target: Point = { x: pet.x, y: pet.ground - 100 };
+  let backfire = false;
+  return new Sequence([
+    {
+      ms: 1000,
+      enter: () => {
+        backfire = Math.random() < 0.35;
+        const area = pet.screens.areaAt(pet.x);
+        target = {
+          x: clamp(pet.x + randomBetween(-260, 260), area.x + 60, area.x + area.width - 60),
+          y: pet.ground - randomBetween(80, 220),
+        };
+        pet.react({ eyes: "normal", mouth: "flat", brows: "focused" }, 1000);
+        pet.say(pick(["Practice spell, take one!", "Tiny explosion. Very tiny. Promise.", "Fire, please!"]), 1500);
+      },
+      tick: every(110, () => pet.effects.charge(wandTip(), 40)),
+    },
+    {
+      ms: 500,
+      enter: () => {
+        if (backfire) {
+          pet.effects.explosion(wandTip());
+          pet.effects.dust(wandTip(), 0, -1, 10);
+        } else {
+          pet.effects.bolt(wandTip(), target, 350, 0xff8a4c, () => {
+            pet.effects.ring(target, 0xffb347, 60, 400, 4);
+            pet.effects.sparkles(target, 18, 26, [0xff7b3d, 0xffb347, 0xffe08a, 0xffffff]);
+            pet.effects.dust(target, 0, -1, 6);
+          });
+        }
+      },
+      tick: (t) => (pet.pose.lean = (backfire ? 0.15 : -0.06) * Math.sin(t * Math.PI)),
+    },
+    {
+      ms: 1800,
+      enter: () => {
+        if (backfire) {
+          pet.react({ eyes: "dizzy", mouth: "wavy", brows: "none", sweat: true }, 1800);
+          pet.say(
+            pick([
+              "*cough* ...that was on purpose.",
+              "Okay. Okay. Wrong end of the wand.",
+              "My eyebrows! ...still there. Phew.",
+            ]),
+            2000,
+          );
+        } else {
+          pet.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1800);
+          pet.say(pick(["Bullseye! 🔥", "Getting better every day!", "Next time: a BIG one."]), 1800);
+        }
+      },
+    },
+  ]);
+}
 
 const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
+  mage: practiceSpell,
   droplet: bubbles,
   mochi: snack,
   cloud: thunderstorm,
