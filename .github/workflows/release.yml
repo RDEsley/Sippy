@@ -1,5 +1,5 @@
 # Builds the Windows installers and publishes them as a GitHub release
-# whenever a version tag is pushed: git tag v0.1.0 && git push origin v0.1.0
+# whenever a version tag is pushed. `npm run release` bumps, tags and pushes.
 name: Release
 
 on:
@@ -15,6 +15,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the release notes need the history since the last tag
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -24,6 +26,15 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo 'body<<EOF_NOTES'
+            node scripts/release-notes.mjs "${{ github.ref_name }}"
+            echo 'EOF_NOTES'
+          } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -36,6 +47,8 @@ jobs:
             Download the `-setup.exe` below, run it, and your pet moves in. 💧
 
             Windows may show a SmartScreen warning because the app isn't code-signed yet:
-            click **More info → Run anyway**.
+            click **More info → Run anyway**. Already have it? It updates itself.
+
+            ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false

@@ -61,13 +61,19 @@ Every stage's timing and the maximum intensity are configurable.
 ![The dashboard](docs/dashboard.jpg)
 
 - **Living desktop pet** in a transparent, always-on-top, click-through window that spans every monitor. Only the character itself is clickable, so it never blocks the rest of your desktop.
-- **Five original characters**: Drip, Mochi, Nimbus, Boba and Lumi, switchable live.
-- **Interactions**: poke it, pet it (rub the cursor over it for hearts), drag it, drop it (from high enough and it gets dizzy), leave it alone and it falls asleep.
-- **Expressive face**: eyes that follow your cursor, brows, cheeks and a mouth for every mood, plus sweat drops, drool and sparkles.
-- **Escalating reminders** driven by a tested state machine. The glass only appears when it's time to drink.
+- **Ten original characters**: Drip, Mochi, Nimbus, Boba, Lumi, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the ghost (you can't grab a ghost) and Pebble the rock (it doesn't walk; it's a rock).
+- **A hobby for each pet**: Lumi charges an arcane blast that flashes the screen and blows your cursor away, Nimbus flies up and zaps the cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp vanishes and says BOO next to your cursor, and more.
+- **Throw it**: drag and let go mid-swing and it keeps its momentum, bounces off the screen edges, splats on walls, squashes on landing, screams on the way down and spills its glass, then goes to fetch a new one. Slimes splash goo everywhere.
+- **Talk to it**: double-click for a menu, answer its questions, play rock-paper-scissors, ask for a trick. It's curious about what you're doing, comments on the app you switch to and nags you about the hour you've spent in it.
+- **Expressive face**: eyes that follow your cursor, brows, blush, tears, star, heart and wink eyes, plus sweat drops, drool and sparkles.
+- **Escalating reminders** driven by a tested state machine. The glass only appears when it's time to drink, and each pet swallows the cursor its own way.
+- **Other reminders**: stretch, eye breaks, posture, meds or your own, every N minutes or daily at a set time. The pet delivers them too.
+- **Pause**: the pet says goodbye and leaves with its own vanish animation until you bring it back.
+- **Game layer**: XP for time spent together (1 per active minute), glasses, goals, streaks, daily and weekly quests, levels with titles, trophies and accessories to unlock (hats, glasses, scarves and more).
+- **Profile**: name, avatar, level, friendship with the pet, a trophy showcase, where your XP came from and a daily goal suggested from your weight.
 - **Kirby-style mouse mischief** using native Windows APIs: shoving the cursor, then inhaling and swallowing it.
 - **Game mode (on by default)**: the pet hides and reminders pause while a game or any app is full screen, borderless windows included.
-- **Quiet hours** and **pause for 1 hour**.
+- **Quiet hours**.
 - **Dashboard**: today's progress ring, litres, goal streak and best streak, median reaction time to a reminder, screen time, cursors swallowed, a 14-day chart with the goal line, a drink-by-hour heatmap, recent activity and all-time totals.
 - **Settings app** with tabs for the pet (live animated preview), reminders, behaviour and general options. Everything saves instantly.
 - **One-click confirmation**: click the glass, use a global hotkey or the tray menu.
@@ -198,6 +204,17 @@ npm run tauri build
 ```
 
 The installers are written to `src-tauri/target/release/bundle/`.
+
+### Ship a new version
+
+```powershell
+npm run release              # patch, or minor when there are new features
+npm run release -- minor     # or patch, major, 1.2.3
+npm run release -- --dry-run # preview the version and the release notes
+npm run release -- --watch   # follow the GitHub build until it's published
+```
+
+The script checks you're on an up-to-date, clean `main`, runs the same checks as CI, bumps the version in every file that holds it, commits, tags with notes built from the `feat:` and `fix:` commits and pushes. The Release workflow builds the signed installers, publishes them on GitHub and installed apps update themselves.
 
 ## Project structure
 
