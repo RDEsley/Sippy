@@ -29,16 +29,18 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 ### 🐾 A pet with personality
 
-- **Ten original characters**: Drip, Mochi, Nimbus, Boba, Lumi, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the ghost (you can't grab a ghost) and Pebble the rock (it doesn't walk; it's a rock).
-- **A hobby for each one**: Lumi charges an arcane blast that flashes the screen, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp says BOO next to your cursor.
-- **Typing buddy**: now and then, while you type, it pulls up a chair and a laptop and taps along with every key you press.
-- **Throw it**: let go mid-swing and it keeps its momentum, bounces off the screen edges, splats on walls, screams on the way down and spills its glass, then goes to fetch a new one.
-- **Talk to it**: double-click for a menu, answer its questions, play rock-paper-scissors. It's curious about the app you're in and tells you when you've been staring at it for an hour.
+- **Eleven original characters**: Drip, Mochi, Nimbus, Boba, Lumi the elf mage, Kaboo the tiny fire witch, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the ghost (you can't grab a ghost) and Pebble the rock (it doesn't walk; it's a rock).
+- **A hobby for each one**: Lumi charges an arcane blast that flashes the screen, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp says BOO next to your cursor, Kaboo practises spells that sometimes backfire.
+- **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi's Prism lance, Kaboo's Grand explosion with a chant and a mushroom cloud, Nimbus's joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale** with a trophy and a title.
+- **Typing buddy**: now and then, while you type, it pulls up a desk, a monitor and a keyboard and codes along with every key you press.
+- **Throw it**: let go mid-swing and it keeps its momentum, bounces off the screen edges, splats on walls, screams on the way down and spills its glass, then goes to fetch a new one. Lumi refuses: she stops herself in mid-air with magic and looks very pleased with herself.
+- **Talk to it**: double-click for a radial menu of moves, answer its questions, play rock-paper-scissors. It's curious about the app you're in and tells you when you've been staring at it for an hour.
 - **Expressive face**: eyes that follow your cursor, brows, blush, tears, sweat and sparkles. Moods show on its face, never through scary colors.
 - **Personality**: chill, normal or chaotic, for how much it bothers you between reminders.
 
 ### 💧 Reminders that fit your day
 
+- **Log a drink anywhere**: the I drank button, a click on the glass in the app window or a global shortcut you choose yourself (Ctrl + Alt + Shift + D by default).
 - **Water plan**: tell it your daily goal in litres, the hours you're at the computer and how much you drink each time. It works out how many reminders you need and how far apart, and warns you when they'd be too frequent or too far apart.
 - **Sips, not just glasses**: every reminder says how much to drink and about how many sips that is.
 - **Escalation** driven by a tested state machine. The glass only appears when it's time to drink.
