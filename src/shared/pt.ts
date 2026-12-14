@@ -1513,4 +1513,9 @@ export const PT: Record<string, string> = {
   "Not a single hair out of place.": "Nenhum fio de cabelo fora do lugar.",
   "Ten out of ten. As always.": "Nota dez. Como sempre.",
   "See? Gracefully.": "Viu? Com elegância.",
+  "Not the ceiling. Elves have standards.": "O teto não. Elfas têm padrões.",
+  "Mind the sky, please.": "Cuidado com o céu, por favor.",
+  "Up is fine. Through is not.": "Pra cima tudo bem. Atravessar, não.",
+  "I've touched the clouds before. This isn't one.": "Já toquei nas nuvens. Isso aqui não é uma.",
+  "Whoa. Low ceiling.": "Opa. Teto baixo.",
 };

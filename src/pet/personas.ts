@@ -67,7 +67,13 @@ export interface Persona {
    * For pets that levitate: stopping short of a wall or the floor, floating
    * there looking pleased with herself, then touching down.
    */
-  brake?: { wall: readonly string[]; floor: readonly string[]; smug: readonly string[]; landed: readonly string[] };
+  brake?: {
+    wall: readonly string[];
+    floor: readonly string[];
+    ceiling: readonly string[];
+    smug: readonly string[];
+    landed: readonly string[];
+  };
 }
 
 /** How often a star speaks in her own voice instead of the shared lines. */
@@ -318,6 +324,14 @@ const LUMI: Persona = {
       "I don't do crash landings.",
       "Gravity. Manners, please.",
       "Not today, gravity.",
+    ],
+    ceiling: [
+      "Not the ceiling. Elves have standards.",
+      "Mind the sky, please.",
+      "Up is fine. Through is not.",
+      "I've touched the clouds before. This isn't one.",
+      "Whoa. Low ceiling.",
+      "Hmph!",
     ],
     smug: [
       "Did you really think that would work? ✨",

@@ -27,6 +27,7 @@ describe("Lumi and Kaboo's own voice", () => {
     const brake = PERSONAS.elf.brake!;
     expect(brake.wall.length).toBeGreaterThanOrEqual(6);
     expect(brake.floor.length).toBeGreaterThanOrEqual(6);
+    expect(brake.ceiling.length).toBeGreaterThanOrEqual(5);
     expect(brake.smug.length).toBeGreaterThanOrEqual(10);
     expect(brake.landed.length).toBeGreaterThanOrEqual(3);
   });

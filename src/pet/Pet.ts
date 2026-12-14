@@ -169,7 +169,7 @@ export class Pet {
   private readonly menu = new PetMenu();
   private level = 1;
   /** Lumi stopping herself in mid-air with magic, instead of crashing. */
-  private brake: { ms: number; side: number; smug: boolean } | null = null;
+  private brake: { ms: number; side: number; up: boolean; smug: boolean } | null = null;
   private nextStardustMs = 0;
   private readonly inhaleFx = new Graphics();
   private readonly effects: Effects;
@@ -1030,7 +1030,7 @@ export class Pet {
     }
   }
 
-  /** Flying fast towards a wall, or dropping fast towards the floor. */
+  /** Flying fast towards a wall or the top of the screen, or dropping fast towards the floor. */
   private aboutToCrash(): boolean {
     if (this.grounded || this.flightMs < 120) return false;
     const span = this.screens.span;
@@ -1039,8 +1039,10 @@ export class Pet {
     const nextX = this.view.x + this.vx * lookAheadMs;
     const wall = (nextX < span.left + half && this.vx < -0.6) || (nextX > span.right - half && this.vx > 0.6);
     const floor = this.vy > 0.7 && this.view.y + this.vy * lookAheadMs >= this.groundY;
-    if (!wall && !floor) return false;
-    this.brake = { ms: 0, side: wall ? Math.sign(this.vx) : 0, smug: false };
+    const ceiling = this.screens.areaAt(this.view.x).y + this.height;
+    const up = this.vy < -0.5 && this.view.y + this.vy * lookAheadMs <= ceiling;
+    if (!wall && !floor && !up) return false;
+    this.brake = { ms: 0, side: wall ? Math.sign(this.vx) : 0, up: !wall && up, smug: false };
     return true;
   }
 
@@ -1058,13 +1060,16 @@ export class Pet {
       // A spell circle between her and whatever she was about to hit.
       const at = brake.side
         ? { x: this.view.x + brake.side * (this.halfWidth + 10), y: this.view.y - this.height / 2 }
-        : { x: this.view.x, y: this.view.y + 8 };
+        : brake.up
+          ? { x: this.view.x, y: this.view.y - this.height - 8 }
+          : { x: this.view.x, y: this.view.y + 8 };
       castCircle({ effects: this.effects }, at, 44, 0xe3f4ff, 1500, {
         flatten: 0.32,
         tilt: brake.side ? Math.PI / 2 : 0,
         spin: 0.004,
       });
-      const stop = brake.side ? this.persona?.brake?.wall : this.persona?.brake?.floor;
+      const lines = this.persona?.brake;
+      const stop = brake.side ? lines?.wall : brake.up ? lines?.ceiling : lines?.floor;
       if (Math.random() < 0.7) this.say(pick(stop ?? ["Hmph!", "Excuse me?!", "Rude."]), 1200);
     }
     // Magic brakes: slow right down, no gravity, straighten up.
