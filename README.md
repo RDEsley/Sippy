@@ -33,6 +33,7 @@ Yes. Windows **SmartScreen** may say _"Windows protected your PC"_ the first tim
 - **Built by GitHub Actions**, never on a personal computer: each release links to the exact build and commit, and every installer has a signed [build provenance attestation](https://github.com/RDEsley/PleaseDrinkSomeWater/attestations) and a SHA-256 checksum in `SHA256SUMS.txt`.
 - **Private**: no account, no ads, no telemetry. The only network request is the update check, and updates must be signed with the project's key or they're refused.
 - **Never stuck**: `Ctrl` + `Alt` + `Shift` + `W` always calms the pet and gives your mouse back.
+- **Code signing**: the project has applied for free signing from SignPath Foundation; see the [code signing policy](CODE_SIGNING_POLICY.md).
 
 To check a download yourself, run `Get-FileHash .\Please*setup.exe` in PowerShell and compare it with `SHA256SUMS.txt`, scan it on [VirusTotal](https://www.virustotal.com/gui/home/upload), or verify where it was built with `gh attestation verify <file> --repo RDEsley/PleaseDrinkSomeWater`.
 
