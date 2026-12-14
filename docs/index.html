@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sippy · a desktop pet that makes you drink water</title>
+    <meta
+      name="description"
+      content="Sippy is a free, open-source Windows desktop pet that reminds you to drink water and gets more and more mischievous until you do."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./">
+        <svg viewBox="0 0 40 48" aria-hidden="true">
+          <path
+            d="M20 3C14 13 5 21 5 31a15 15 0 0 0 30 0C35 21 26 13 20 3z"
+            fill="#45b4f0"
+            stroke="#23304d"
+            stroke-width="3"
+          />
+          <path d="M12 30a8 8 0 0 0 5 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        Sippy
+      </a>
+      <nav>
+        <a href="#install">Install</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/RDEsley/Sippy">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <h1>Please drink some water.</h1>
+        <p class="tagline">
+          Sippy is a little pet that lives on your desktop, reminds you to drink water and gets more and more
+          mischievous until you do.
+        </p>
+        <a class="btn" id="download" href="https://github.com/RDEsley/Sippy/releases/latest">⬇️ Download for Windows</a>
+        <p class="meta" id="meta">Free and open source · Windows 10 and 11 · 64-bit</p>
+      </div>
+
+      <img class="shot" src="dashboard.jpg" alt="The Sippy app window: today's glasses, goal streak and quests" />
+
+      <div class="cards">
+        <div class="card">
+          <h3>🐾 Eleven original pets</h3>
+          <p>Each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.</p>
+        </div>
+        <div class="card">
+          <h3>💧 Reminders that fit your day</h3>
+          <p>Set a daily goal and your hours; Sippy works out when to remind you and how much to drink.</p>
+        </div>
+        <div class="card">
+          <h3>😈 Ignore it at your peril</h3>
+          <p>It pouts, shoves your cursor, then swallows it. One glass of water and it's sweet again.</p>
+        </div>
+        <div class="card">
+          <h3>🔒 Private by design</h3>
+          <p>No account, no ads, no tracking. Everything stays on your computer.</p>
+        </div>
+      </div>
+
+      <section id="install" class="doc">
+        <h2>How to install</h2>
+        <ol>
+          <li>
+            Click <strong>Download for Windows</strong> above. You get one file ending in <code>_x64-setup.exe</code>.
+          </li>
+          <li>
+            Open it. If Windows shows <em>"Windows protected your PC"</em>, click
+            <strong>More info → Run anyway</strong>. This happens to new apps that are not yet code-signed; see
+            <a href="code-signing.html">code signing</a>.
+          </li>
+          <li>Sippy starts right away and lives next to the clock in the system tray. It updates itself.</li>
+        </ol>
+        <p>To uninstall: <strong>Settings → Apps → Sippy → Uninstall</strong>.</p>
+        <h2>Is it safe?</h2>
+        <ul>
+          <li>
+            The full source code is public on <a href="https://github.com/RDEsley/Sippy">GitHub</a> under the MIT
+            license.
+          </li>
+          <li>
+            Every installer is built by GitHub Actions from that code, never on a personal computer, with a SHA-256
+            checksum and a <a href="https://github.com/RDEsley/Sippy/attestations">build provenance attestation</a>.
+          </li>
+          <li>It collects nothing. Read the <a href="privacy.html">privacy policy</a>.</li>
+        </ul>
+        <p>All versions and release notes: <a href="https://github.com/RDEsley/Sippy/releases">releases page</a>.</p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms of use</a>
+      <a href="code-signing.html">Code signing policy</a>
+      <a href="https://github.com/RDEsley/Sippy/issues">Report a problem</a>
+      <p>Made by <a href="https://github.com/RDEsley">Richard Oliveira</a> · MIT license</p>
+    </footer>
+
+    <script>
+      // Point the button straight at the latest installer, when GitHub answers.
+      fetch("https://api.github.com/repos/RDEsley/Sippy/releases/latest")
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((release) => {
+          const setup = release.assets.find((asset) => asset.name.endsWith("_x64-setup.exe"));
+          if (!setup) return;
+          document.getElementById("download").href = setup.browser_download_url;
+          const megabytes = (setup.size / 1048576).toFixed(1);
+          document.getElementById("meta").textContent =
+            `Version ${release.tag_name.replace(/^v/, "")} · ${megabytes} MB · Windows 10 and 11 · Free and open source`;
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

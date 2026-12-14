@@ -13,7 +13,7 @@ _Please drink some water._
 
 _Polite reminders are easy to ignore. A tiny companion holding your mouse hostage is not._
 
-**[⬇️ Download for Windows](https://github.com/RDEsley/Sippy/releases/latest)** · [How to install](#install) · [Is it safe?](#is-it-safe)
+**[⬇️ Download for Windows](https://github.com/RDEsley/Sippy/releases/latest)** · [Website](https://rdesley.github.io/Sippy/) · [How to install](#install) · [Is it safe?](#is-it-safe) · [Privacy](https://rdesley.github.io/Sippy/privacy.html)
 
 <img src="docs/dashboard.jpg" alt="The app window: today's progress, streaks, quests and stats" width="820" />
 

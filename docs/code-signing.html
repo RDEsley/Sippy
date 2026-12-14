@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code signing policy · Sippy</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./">💧 Sippy</a>
+      <nav>
+        <a href="./#install">Install</a>
+        <a href="https://github.com/RDEsley/Sippy">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="doc">
+      <h1>Code signing policy</h1>
+      <p class="updated">Last updated: December 14, 2026</p>
+
+      <p>
+        Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by
+        <a href="https://signpath.org">SignPath Foundation</a>.
+      </p>
+      <p>
+        Windows installers of Sippy are meant to be signed with this certificate as soon as the project is accepted by
+        SignPath Foundation. Until then, releases are unsigned and Windows SmartScreen may show a warning.
+      </p>
+
+      <h2>What gets signed</h2>
+      <p>
+        Only the Windows installers (<code>…_x64-setup.exe</code> and <code>…_x64_en-US.msi</code>) and the app
+        executable inside them, built from the <a href="https://github.com/RDEsley/Sippy">source repository</a> by the
+        <a href="https://github.com/RDEsley/Sippy/blob/main/.github/workflows/release.yml">Release workflow</a> on
+        GitHub Actions. Nothing built on a personal computer is ever signed.
+      </p>
+
+      <h2>Team roles</h2>
+      <table>
+        <tr>
+          <th>Role</th>
+          <th>Members</th>
+        </tr>
+        <tr>
+          <td>Committers and reviewers</td>
+          <td>
+            <a href="https://github.com/RDEsley">Richard Oliveira (@RDEsley)</a> and collaborators with write access
+          </td>
+        </tr>
+        <tr>
+          <td>Approvers</td>
+          <td><a href="https://github.com/RDEsley">Richard Oliveira (@RDEsley)</a></td>
+        </tr>
+      </table>
+      <p>
+        Every member uses multi-factor authentication on GitHub and SignPath. Changes from outside contributors are
+        reviewed before they are merged.
+      </p>
+
+      <h2>Privacy</h2>
+      <p>
+        This program will not transfer any information to other networked systems unless specifically requested by the
+        user or the person installing or operating it. Details: <a href="privacy.html">privacy policy</a>.
+      </p>
+
+      <h2>Reporting</h2>
+      <p>
+        If you think a signed file from this project is malicious or compromised, please
+        <a href="https://github.com/RDEsley/Sippy/issues">open an issue</a>.
+      </p>
+    </main>
+
+    <footer>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms of use</a>
+      <a href="code-signing.html">Code signing policy</a>
+      <p>Made by <a href="https://github.com/RDEsley">Richard Oliveira</a> · MIT license</p>
+    </footer>
+  </body>
+</html>
