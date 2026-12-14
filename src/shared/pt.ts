@@ -5,8 +5,8 @@
 export const PT: Record<string, string> = {
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
-  "Please Drink": "Please Drink",
-  "Some Water": "Some Water",
+  Sippy: "Sippy",
+  "Drink some water": "Beba água",
   Dashboard: "Painel",
   Profile: "Perfil",
   Trophies: "Troféus",

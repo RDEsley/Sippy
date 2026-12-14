@@ -185,7 +185,7 @@ export async function drawShareCard(
 
   // --- Footer ---
   text(ctx, "💧", 48, 600, `28px ${EMOJI}`);
-  text(ctx, "Please Drink Some Water", 88, 598, `800 26px ${DISPLAY}`, INK);
+  text(ctx, "Sippy", 88, 598, `800 26px ${DISPLAY}`, INK);
   const date = new Date().toLocaleDateString(L("en", "pt-BR"), { day: "numeric", month: "long", year: "numeric" });
   text(ctx, date, 1152, 598, `700 18px ${BODY}`, MUTED, "right");
 

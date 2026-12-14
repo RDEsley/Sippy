@@ -1,4 +1,4 @@
-//! Native core of Please Drink Some Water.
+//! Native core of Sippy.
 //!
 //! The pet is rendered by the web UI inside a transparent, always-on-top
 //! overlay that covers the desktop. The core makes that overlay behave like

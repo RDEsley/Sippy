@@ -2,7 +2,7 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-Windows installers of Please Drink Some Water are meant to be signed with this certificate as soon as the project is accepted by SignPath Foundation. Until then, releases are unsigned and Windows SmartScreen may show a warning.
+Windows installers of Sippy are meant to be signed with this certificate as soon as the project is accepted by SignPath Foundation. Until then, releases are unsigned and Windows SmartScreen may show a warning.
 
 ## What gets signed
 
@@ -25,4 +25,4 @@ The only network request it makes on its own is the update check against this re
 
 ## Reporting
 
-If you think a signed file from this project is malicious or compromised, please open an issue at https://github.com/RDEsley/PleaseDrinkSomeWater/issues.
+If you think a signed file from this project is malicious or compromised, please open an issue at https://github.com/RDEsley/Sippy/issues.

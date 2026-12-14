@@ -1,17 +1,19 @@
 <div align="center">
 
-# 💧 Please Drink Some Water
+# 💧 Sippy
+
+_Please drink some water._
 
 **A desktop pet that lives on your screen and gets increasingly unhinged until you drink water.**
 
-[![Release](https://img.shields.io/github/v/release/RDEsley/PleaseDrinkSomeWater?style=flat-square&color=38c6ff)](https://github.com/RDEsley/PleaseDrinkSomeWater/releases/latest)
+[![Release](https://img.shields.io/github/v/release/RDEsley/Sippy?style=flat-square&color=38c6ff)](https://github.com/RDEsley/Sippy/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows)
 ![Stack](https://img.shields.io/badge/Tauri%202%20%C2%B7%20Rust%20%C2%B7%20TypeScript-24C8DB?style=flat-square&logo=tauri&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
 
 _Polite reminders are easy to ignore. A tiny companion holding your mouse hostage is not._
 
-**[⬇️ Download for Windows](https://github.com/RDEsley/PleaseDrinkSomeWater/releases/latest)** · [How to install](#install) · [Is it safe?](#is-it-safe)
+**[⬇️ Download for Windows](https://github.com/RDEsley/Sippy/releases/latest)** · [How to install](#install) · [Is it safe?](#is-it-safe)
 
 <img src="docs/dashboard.jpg" alt="The app window: today's progress, streaks, quests and stats" width="820" />
 
@@ -19,27 +21,27 @@ _Polite reminders are easy to ignore. A tiny companion holding your mouse hostag
 
 ## Install
 
-1. Open the [latest release](https://github.com/RDEsley/PleaseDrinkSomeWater/releases/latest) and, under **Assets**, download **only** the file ending in **`_x64-setup.exe`**. The other files are for IT admins and for auto-updates.
+1. Open the [latest release](https://github.com/RDEsley/Sippy/releases/latest) and, under **Assets**, download **only** the file ending in **`_x64-setup.exe`**. The other files are for IT admins and for auto-updates.
 2. Run it. No admin rights needed; the pet moves in and the app opens.
 3. That's it. From then on the app **updates itself**.
 
-To uninstall: **Settings → Apps → Please Drink Some Water → Uninstall**.
+To uninstall: **Settings → Apps → Sippy → Uninstall**.
 
 ### Is it safe?
 
 Yes. Windows **SmartScreen** may say _"Windows protected your PC"_ the first time: it shows that for new apps from independent developers that don't have a paid code-signing certificate yet. It doesn't mean anything was found. Click **More info → Run anyway**.
 
 - **Open source** (MIT): everything the app does is in this repository.
-- **Built by GitHub Actions**, never on a personal computer: each release links to the exact build and commit, and every installer has a signed [build provenance attestation](https://github.com/RDEsley/PleaseDrinkSomeWater/attestations) and a SHA-256 checksum in `SHA256SUMS.txt`.
+- **Built by GitHub Actions**, never on a personal computer: each release links to the exact build and commit, and every installer has a signed [build provenance attestation](https://github.com/RDEsley/Sippy/attestations) and a SHA-256 checksum in `SHA256SUMS.txt`.
 - **Private**: no account, no ads, no telemetry. The only network request is the update check, and updates must be signed with the project's key or they're refused.
 - **Never stuck**: `Ctrl` + `Alt` + `Shift` + `W` always calms the pet and gives your mouse back.
 - **Code signing**: the project has applied for free signing from SignPath Foundation; see the [code signing policy](CODE_SIGNING_POLICY.md).
 
-To check a download yourself, run `Get-FileHash .\Please*setup.exe` in PowerShell and compare it with `SHA256SUMS.txt`, scan it on [VirusTotal](https://www.virustotal.com/gui/home/upload), or verify where it was built with `gh attestation verify <file> --repo RDEsley/PleaseDrinkSomeWater`.
+To check a download yourself, run `Get-FileHash .\Sippy*setup.exe` in PowerShell and compare it with `SHA256SUMS.txt`, scan it on [VirusTotal](https://www.virustotal.com/gui/home/upload), or verify where it was built with `gh attestation verify <file> --repo RDEsley/Sippy`.
 
 ## The idea
 
-Most hydration apps send a notification, and most people dismiss it without a second thought. **Please Drink Some Water** puts a small animated companion on your desktop instead. It sits above the taskbar, wanders around, reacts when you poke it and asks you to drink every so often.
+Most hydration apps send a notification, and most people dismiss it without a second thought. **Sippy** puts a small animated companion on your desktop instead. It sits above the taskbar, wanders around, reacts when you poke it and asks you to drink every so often.
 
 If you ignore it, it stops being polite. It pouts, then gets cheeky and shoves your cursor around, and finally it **inhales your cursor and swallows it**. Moving the mouse then carries the pet around the screen until it spits the cursor back out. Forgot the shortcut? Click the pet and it gives the cursor back, then waits a few seconds so you can go and drink. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
 
@@ -180,8 +182,8 @@ flowchart LR
 You need Windows 10 or 11, [Node.js](https://nodejs.org) 20+, [Rust](https://rustup.rs) (MSVC) and the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**.
 
 ```powershell
-git clone https://github.com/RDEsley/PleaseDrinkSomeWater.git
-cd PleaseDrinkSomeWater
+git clone https://github.com/RDEsley/Sippy.git
+cd Sippy
 npm install
 npm run tauri dev
 ```

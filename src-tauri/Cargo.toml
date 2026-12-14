@@ -4,7 +4,7 @@ version = "0.13.0"
 description = "A desktop pet that reminds you to drink water, and gets increasingly unhinged if you don't."
 authors = ["Richard Oliveira"]
 license = "MIT"
-repository = "https://github.com/RDEsley/PleaseDrinkSomeWater"
+repository = "https://github.com/RDEsley/Sippy"
 edition = "2024"
 
 [lib]

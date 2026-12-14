@@ -18,7 +18,7 @@ pub fn open(app: &AppHandle) {
         SETTINGS_WINDOW,
         WebviewUrl::App("settings.html".into()),
     )
-    .title("Please Drink Some Water")
+    .title("Sippy")
     .inner_size(1180.0, 780.0)
     .min_inner_size(860.0, 600.0)
     .center()
