@@ -11,6 +11,9 @@ import {
   letGo,
   getHistory,
   getSettings,
+  getWallet,
+  claimRewards,
+  onWalletChanged,
   onHydrationConfirmed,
   onMischief,
   onMoodChanged,
@@ -25,8 +28,10 @@ import {
   reminderStatus,
   screenLayout,
   updatePetBounds,
+  type History,
   type Rect,
   type Settings,
+  type Wallet,
 } from "../shared/bridge";
 import { BoundsReporter } from "./hitbox";
 import { characterById } from "../pet/characters";
@@ -37,6 +42,7 @@ import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
 import { L, setLang } from "../shared/i18n";
 import { MAX_PET_LEVEL, petLevel } from "../shared/petLevel";
+import { newRewards } from "../shared/wallet";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -89,6 +95,7 @@ async function main(): Promise<void> {
   async function syncLevel(): Promise<void> {
     const history = await getHistory().catch(() => null);
     if (!history) return;
+    void payRewards(history);
     const quietly = levelCharacter !== settings.character;
     levelCharacter = settings.character;
     // Tester mode: a master pet, so every move can be tried.
@@ -98,6 +105,24 @@ async function main(): Promise<void> {
     pet.levelProgress = level.into / level.needed;
     pet.setLevel(level.level, quietly);
   }
+
+  // Drops: the core pays the rewards found in the history (goals, quests,
+  // trophies, levels, challenges) once each. Whichever window claims a new
+  // pet, the desktop pet throws it a welcome party.
+  let ownedPets: Set<string> | null = null;
+  const greetNewPets = (wallet: Wallet): void => {
+    const added = ownedPets ? wallet.pets.filter((id) => !ownedPets!.has(id)) : [];
+    ownedPets = new Set(wallet.pets);
+    pet.welcomeFriends(added.map((id) => characterById(id).name));
+  };
+  async function payRewards(history: History): Promise<void> {
+    const wallet = await getWallet().catch(() => null);
+    if (!wallet) return;
+    ownedPets ??= new Set(wallet.pets);
+    const ids = newRewards(history, settings.dailyGoal, wallet);
+    if (ids.length > 0) await claimRewards(ids).catch(() => null);
+  }
+  await onWalletChanged(greetNewPets);
 
   const applySettings = (next: Settings): void => {
     settings = next;
@@ -181,8 +206,9 @@ async function main(): Promise<void> {
 
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {
-    const today = drinksToday((await getHistory().catch(() => null))?.drinks ?? []);
-    pet.celebrate(today, settings.dailyGoal);
+    const history = await getHistory().catch(() => null);
+    pet.celebrate(drinksToday(history?.drinks ?? []), settings.dailyGoal);
+    if (history) void payRewards(history);
   });
   await onSnoozed(() => pet.sulk());
   await onUpdateAvailable((update) =>

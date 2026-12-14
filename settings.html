@@ -100,8 +100,14 @@
           <div class="xp-bar"><span id="xp-progress"></span></div>
           <div class="player-meta">
             <span id="xp-label">0 / 60 XP</span>
-            <span id="mini-label">💧 0/8</span>
+            <span id="mini-label">🥤 0/8</span>
           </div>
+        </button>
+        <button type="button" class="drops-chip" id="drops-chip" title="Your drops: spend them on new pets">
+          <span class="drops-icon" aria-hidden="true">💧</span>
+          <strong id="drops-count">0</strong>
+          <span class="drops-label">drops</span>
+          <span class="drops-go" aria-hidden="true">🛍️</span>
         </button>
       </nav>
 
@@ -436,9 +442,16 @@
             <article class="card character-card">
               <div class="card-header">
                 <h2>Character</h2>
-                <span class="muted">Each pet levels up on its own</span>
+                <span class="wallet-pill" title="Drops to spend on new pets"
+                  >💧 <strong id="wallet-drops">0</strong> <span>drops</span></span
+                >
               </div>
               <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
+              <p class="shop-hint">
+                <strong>Locked pets</strong> unlock with their challenge, or with drops. Earn drops by drinking water
+                (+5), reaching your daily goal (+20), finishing quests (+10, weekly +50), winning trophies (+40) and
+                levelling up.
+              </p>
             </article>
             <article class="card pet-level-card">
               <div class="card-header">
@@ -818,5 +831,6 @@
       </main>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="shop-dialog" id="shop-dialog" aria-labelledby="shop-title"></dialog>
   </body>
 </html>

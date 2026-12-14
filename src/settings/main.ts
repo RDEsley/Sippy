@@ -35,12 +35,12 @@ import { L, setLang, tr, translatePage } from "../shared/i18n";
 import { goalFromWeight, litres } from "../shared/plan";
 import { renderDashboard } from "./dashboard";
 import { renderPetLevel } from "./petCard";
-import { petLevel } from "../shared/petLevel";
 import { renderGame, type GameState } from "./game";
 import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
 import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
+import { setUpShop, type Shop } from "./shop";
 import { drawShareCard, shareCard } from "./shareCard";
 import { setUpUpdates } from "./updates";
 
@@ -87,6 +87,7 @@ async function main(): Promise<void> {
   };
   for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "dashboard"));
   $("#player-card").addEventListener("click", () => showTab("profile"));
+  $("#drops-chip").addEventListener("click", () => showTab("pet"));
 
   // --- Toast -----------------------------------------------------------
 
@@ -108,10 +109,7 @@ async function main(): Promise<void> {
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
       renderPetLevel(history, settings);
-      for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
-        const level = petLevel(history.petTime?.[button.dataset.id ?? ""]);
-        button.querySelector(".char-level")!.textContent = level.mastered ? "👑" : `${L("Lv", "Nv")} ${level.level}`;
-      }
+      await shop?.sync(history);
       renderAccessories();
       translatePage(document.body);
     } catch (error) {
@@ -236,9 +234,16 @@ async function main(): Promise<void> {
     const level = document.createElement("span");
     level.className = "char-level";
     button.append(image, name, level);
-    button.addEventListener("click", () => update({ character: character.id }));
+    button.addEventListener("click", () => shop?.pick(character.id));
     picker.append(button);
   }
+  // Locked pets open the shop; owned ones are picked right away.
+  let shop: Shop | undefined = await setUpShop({
+    picker,
+    settings: () => settings,
+    choose: (id) => update({ character: id }),
+    toast,
+  });
 
   const shareButton = $<HTMLButtonElement>("#share-card");
   shareButton.addEventListener("click", async () => {
@@ -435,6 +440,7 @@ async function main(): Promise<void> {
       button.setAttribute("aria-pressed", String(button.textContent === settings.profile.avatar));
     }
     $("#test-lab").hidden = !settings.testerMode;
+    shop?.render();
     renderReminders();
     plan.render();
     renderBanner(settings);
@@ -449,7 +455,12 @@ async function main(): Promise<void> {
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(async () => {
       try {
-        await saveSettings(settings);
+        const saved = await saveSettings(settings);
+        // The core swaps back a pet you don't own (say, after leaving tester mode).
+        if (saved && saved.character !== settings.character) {
+          settings = { ...settings, character: saved.character };
+          render();
+        }
         if (!quiet) toast("Saved ✓");
       } catch (error) {
         toast("Could not save settings");

@@ -2721,3 +2721,363 @@ kbd {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+
+/* --- Drops and the pet shop ---------------------------------------------- */
+
+.drops-chip {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: -12px 16px 0 0;
+  padding: 8px 12px;
+  border: 2px solid var(--side-ink);
+  border-radius: 99px;
+  background: var(--water);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #151d31;
+  transition: transform 120ms;
+}
+
+.drops-chip:hover {
+  transform: translateY(-2px);
+}
+
+.drops-chip strong {
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.drops-label {
+  font-size: 12px;
+}
+
+.drops-go {
+  margin-left: auto;
+}
+
+.wallet-pill {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--water-soft);
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.wallet-pill strong {
+  font-family: var(--display);
+  font-size: 15px;
+}
+
+.drops-chip.bump,
+.wallet-pill.bump {
+  animation: drops-bump 600ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes drops-bump {
+  35% {
+    transform: scale(1.18) rotate(-3deg);
+  }
+}
+
+.shop-hint {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.shop-hint strong {
+  color: var(--ink);
+}
+
+/* Locked pets: a faded sticker with its price. */
+.character.is-locked {
+  border-style: dashed;
+  background: var(--card-2);
+  box-shadow: none;
+}
+
+.character.is-locked img {
+  filter: grayscale(0.85) brightness(1.05);
+  opacity: 0.55;
+}
+
+.character.is-locked .char-name {
+  color: var(--ink-2);
+}
+
+.character.is-locked .char-level {
+  color: var(--water-deep);
+  white-space: nowrap;
+}
+
+.character.is-locked:hover img {
+  filter: grayscale(0.3);
+  opacity: 0.85;
+}
+
+.char-tag {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--lilac-soft);
+  font-size: 12px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.shop-dialog {
+  width: min(400px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  padding: 0;
+  overflow: visible;
+  border: var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.shop-dialog[open] {
+  animation: shop-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.shop-dialog::backdrop {
+  background: rgb(35 48 77 / 0.45);
+}
+
+@keyframes shop-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+
+.shop-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 24px 24px;
+  text-align: center;
+}
+
+.shop-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.shop-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 24px;
+}
+
+.shop-tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.shop-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.shop-art {
+  position: relative;
+  display: grid;
+  width: 128px;
+  height: 128px;
+  margin-bottom: 4px;
+  place-items: center;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--water-soft);
+  overflow: hidden;
+}
+
+.shop-art img {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+}
+
+.shop-rays {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg, var(--sun-soft) 0 12deg, transparent 12deg 24deg);
+  opacity: 0;
+}
+
+.shop-label {
+  margin-top: 6px;
+}
+
+.shop-mission {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card-2);
+  text-align: left;
+}
+
+.shop-mission-icon {
+  grid-row: span 3;
+  font-size: 26px;
+}
+
+.shop-mission .quest-bar span {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+}
+
+.shop-or {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.shop-or::before,
+.shop-or::after {
+  height: 2px;
+  flex: 1;
+  background: var(--line);
+  content: "";
+}
+
+.shop-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.shop-actions .btn:disabled {
+  border-style: dashed;
+  border-color: var(--muted);
+  background: var(--card-2);
+  box-shadow: none;
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.shop-confirm {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.shop-confirm-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.shop-confirm-row .btn {
+  flex: 1;
+}
+
+/* The unlock party: spinning rays behind the pet, a pop and confetti. */
+.shop-dialog.celebrating .shop-art {
+  background: var(--sun);
+  animation: shop-pop 700ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.shop-dialog.celebrating .shop-rays {
+  opacity: 1;
+  animation: shop-rays 6s linear infinite;
+}
+
+.shop-dialog.celebrating .shop-art img {
+  animation: shop-hop 1.6s 700ms ease-in-out infinite;
+}
+
+@keyframes shop-pop {
+  0% {
+    transform: scale(0.3) rotate(-20deg);
+  }
+  60% {
+    transform: scale(1.15) rotate(6deg);
+  }
+}
+
+@keyframes shop-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shop-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-8px) scale(1.04, 0.97);
+  }
+}
+
+.shop-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  pointer-events: none;
+}
+
+.shop-confetti i {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: shop-confetti 1.9s var(--delay) cubic-bezier(0.25, 0.6, 0.5, 1) forwards;
+}
+
+@keyframes shop-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 520px) rotate(var(--spin));
+  }
+}

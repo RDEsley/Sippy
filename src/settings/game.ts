@@ -33,7 +33,7 @@ export function renderGame(history: History, settings: Settings, toast: (message
   $("level-title").textContent = tr(level.title);
   $("xp-progress").style.width = `${(level.into / level.needed) * 100}%`;
   $("xp-label").textContent = `${num(level.into)} / ${num(level.needed)} XP`;
-  $("mini-label").textContent = `💧 ${drinksToday(history.drinks)}/${goal}`;
+  $("mini-label").textContent = `🥤 ${drinksToday(history.drinks)}/${goal}`;
 
   const previousLevel = Number(localStorage.getItem(LEVEL_KEY) ?? level.level);
   if (level.level > previousLevel) {

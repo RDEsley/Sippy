@@ -730,6 +730,32 @@ export class Pet {
     this.say(text, 6000);
   }
 
+  /** New pets were unlocked: a little party for the new friends. */
+  welcomeFriends(names: readonly string[]): void {
+    if (this.presence !== "here" || names.length === 0) return;
+    this.wake();
+    this.hopMs = HOP_MS;
+    sounds.play("levelUp");
+    const head = this.headTop();
+    this.effects.confetti(head, 34);
+    this.effects.sparkles(head, 12, 34);
+    this.effects.ring(head, 0xffd166, 46, 700);
+    this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2500);
+    const list = names.join(", ");
+    this.say(
+      names.length > 1
+        ? L(
+            `New friends unlocked: ${list}! 🎉\nPick them in the app.`,
+            `Novos amigos desbloqueados: ${list}! 🎉\nEscolha no app.`,
+          )
+        : L(
+            `New friend unlocked: ${list}! 🎉\nPick them in the app.`,
+            `Novo amigo desbloqueado: ${list}! 🎉\nEscolha no app.`,
+          ),
+      5000,
+    );
+  }
+
   /** Reaction to the panic hotkey. */
   sulk(): void {
     this.digest();
