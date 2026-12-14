@@ -40,6 +40,7 @@ import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
 import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
+import { drawShareCard, shareCard } from "./shareCard";
 import { setUpUpdates } from "./updates";
 
 const SAVE_DELAY_MS = 250;
@@ -228,20 +229,40 @@ async function main(): Promise<void> {
     const image = document.createElement("img");
     image.alt = "";
     image.src = await preview.thumbnail(character);
+    const name = document.createElement("span");
+    name.className = "char-name";
+    name.textContent = character.name;
     const level = document.createElement("span");
     level.className = "char-level";
-    button.append(level, image, character.name);
+    button.append(image, name, level);
     button.addEventListener("click", () => update({ character: character.id }));
     picker.append(button);
   }
 
-  const moodButtons = document.querySelectorAll<HTMLButtonElement>(".segmented button");
+  const shareButton = $<HTMLButtonElement>("#share-card");
+  shareButton.addEventListener("click", async () => {
+    shareButton.disabled = true;
+    try {
+      const thumb = picker.querySelector<HTMLImageElement>(`.character[data-id="${settings.character}"] img`);
+      const card = await drawShareCard(await getHistory(), settings, thumb?.src ?? "");
+      const result = await shareCard(card);
+      toast(result === "copied" ? "Card copied! Paste it anywhere (Ctrl+V) 📸" : "Card saved as an image 📸");
+    } catch (error) {
+      console.error("Could not make the share card:", error);
+      toast("Could not make the card 😕");
+    } finally {
+      shareButton.disabled = false;
+    }
+  });
+
+  const moodButtons = document.querySelectorAll<HTMLButtonElement>(".moods button");
   for (const button of moodButtons) {
     button.addEventListener("click", () => {
       const mood = button.dataset.mood as Mood;
       if (!MOODS.includes(mood)) return;
       preview.setMood(mood);
       for (const other of moodButtons) other.classList.toggle("is-active", other === button);
+      $("#mood-name").textContent = tr(button.title);
     });
   }
 
@@ -351,6 +372,8 @@ async function main(): Promise<void> {
 
     field("scale").value = String(settings.scale);
     $("#scale-value").textContent = `${Math.round(settings.scale * 100)}%`;
+    field("soundVolume").value = String(settings.soundVolume ?? 40);
+    $("#sound-value").textContent = settings.soundVolume ? `${settings.soundVolume}%` : tr("Off");
     field("escalationMinutes").value = String(settings.escalationMinutes);
     field("hobbies").value = String(settings.hobbies);
     field("language").value = settings.language === "en" ? "en" : "pt";
@@ -409,6 +432,7 @@ async function main(): Promise<void> {
     const input = event.target as HTMLInputElement | HTMLSelectElement;
     switch (input.name) {
       case "scale":
+      case "soundVolume":
       case "escalationMinutes":
       case "hobbies":
         update({ [input.name]: Number(input.value) });

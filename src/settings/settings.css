@@ -1266,33 +1266,6 @@ kbd {
   box-shadow: 0 2px 0 var(--ink);
 }
 
-/* Mood previews: a row of chips that wraps instead of overflowing. */
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-}
-
-.segmented button {
-  padding: 5px 11px;
-  border: 2px solid var(--ink);
-  border-radius: 99px;
-  background: var(--field);
-  font-size: 12.5px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 2px 0 var(--ink);
-}
-
-.segmented button:hover {
-  background: var(--card-2);
-}
-
-.segmented button.is-active {
-  background: var(--sun);
-}
-
 .chip {
   padding: 6px 12px;
   border: 2px solid var(--ink);
@@ -1403,29 +1376,67 @@ kbd {
   outline-offset: 2px;
 }
 
-/* --- Pet page ------------------------------------------------------------ */
+/* --- Pet page -------------------------------------------------------------
+ * Left: the stage (live preview, moods, hobby) and how the pet looks.
+ * Right: who it is (character), how far along it is (level) and what it wears.
+ */
 
 .pet-layout {
   display: grid;
-  grid-template-columns: 330px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
 
-.preview-card {
+.stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+
+.stage-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stage-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stage-title h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.stage-level {
+  flex: none;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--sun);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.stage-level.master {
+  background: var(--lilac);
 }
 
 .preview {
-  height: 250px;
+  height: 240px;
   overflow: hidden;
   border: 2px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 14px;
   background:
     linear-gradient(transparent 76%, #d6eecf 76% 78%, #c4e5ba 78%),
-    radial-gradient(circle at 80% 20%, #ffffff 0 18px, transparent 19px), linear-gradient(#cdeefe, #eaf8ff 76%);
+    radial-gradient(circle at 82% 22%, #ffffff 0 18px, transparent 19px), linear-gradient(#cdeefe, #eaf8ff 76%);
   cursor: pointer;
 }
 
@@ -1433,39 +1444,121 @@ kbd {
   display: block;
 }
 
-.preview-caption {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.preview-caption > strong {
-  font-family: var(--display);
-  font-size: 22px;
-}
-
-.hobby {
-  display: flex;
+/* Five equal mood buttons: the preview's face changes, nothing else does. */
+.moods {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
-  align-items: center;
-  margin-top: 6px;
 }
 
+.moods button {
+  display: grid;
+  height: 42px;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+  transition: transform 120ms;
+}
+
+.moods button:hover {
+  background: var(--card-2);
+  transform: translateY(-1px);
+}
+
+.moods button.is-active {
+  background: var(--sun);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.mood-caption {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.mood-caption strong {
+  color: var(--ink);
+}
+
+.stage-tagline {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 2px dotted var(--line);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.stage-hobby {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+
+.stage-hobby > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.stage-hobby small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.stage-hobby-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--sun-soft);
+  font-size: 18px;
+}
+
+/* In the narrow column, sliders go under their label. */
+.row.stacked {
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.row.stacked .control input {
+  flex: 1;
+}
+
+/* Character picker: equal tiles, six to a row. */
 .characters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 
 .character {
+  position: relative;
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
-  padding: 10px 6px 8px;
+  padding: 10px 4px 8px;
   border: 2px solid var(--ink);
   border-radius: 14px;
   background: var(--field);
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 2px 0 var(--ink);
@@ -1473,7 +1566,7 @@ kbd {
 }
 
 .character:hover {
-  transform: translateY(-2px) rotate(-1deg);
+  transform: translateY(-2px);
 }
 
 .character[aria-checked="true"] {
@@ -1482,15 +1575,165 @@ kbd {
 }
 
 .character img {
-  width: 70px;
-  height: 70px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
 }
 
+.char-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.char-level {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.character[aria-checked="true"] .char-level {
+  color: var(--ink);
+}
+
+/* Pet level: the badge and progress, then a track of what each level unlocks. */
+.level-badge.big {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  font-size: 26px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.level-badge.master {
+  background: var(--lilac);
+}
+
+.pet-level {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.pet-level-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pet-level-text strong {
+  font-family: var(--display);
+  font-size: 18px;
+}
+
+.pet-level-card .xp-bar {
+  height: 14px;
+  border-color: var(--ink);
+  background: var(--card-2);
+}
+
+.unlock-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line the milestones sit on. */
+.unlock-track::before {
+  position: absolute;
+  top: 19px;
+  right: 10%;
+  left: 10%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  content: "";
+}
+
+.unlock-track li {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+}
+
+.unlock-dot {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--mint-soft);
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.unlock-track li.next .unlock-dot {
+  background: var(--sun);
+  animation: next-pulse 1.8s ease-in-out infinite;
+}
+
+.unlock-track li.locked .unlock-dot {
+  border-style: dashed;
+  background: var(--card-2);
+  box-shadow: none;
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.unlock-track strong {
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.unlock-track small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.unlock-track li.locked strong {
+  color: var(--ink-2);
+}
+
+@keyframes next-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.next-unlock {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.next-unlock:empty {
+  display: none;
+}
+
+/* Accessories: one row per slot, equal tiles. */
 .slots {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .slot-row {
@@ -1500,15 +1743,15 @@ kbd {
 }
 
 .slot-items {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 8px;
 }
 
 .accessory {
   position: relative;
   display: flex;
-  width: 84px;
+  min-width: 0;
   flex-direction: column;
   gap: 2px;
   align-items: center;
@@ -1520,6 +1763,16 @@ kbd {
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 2px 0 var(--ink);
+}
+
+.accessory > span:last-child {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.2;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .accessory img {
@@ -1562,13 +1815,29 @@ kbd {
 .accessory .lock {
   position: absolute;
   top: 4px;
-  left: 4px;
   right: 4px;
+  left: 4px;
   padding: 1px 3px;
   border-radius: 6px;
   background: var(--card);
   font-size: 9.5px;
   text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .pet-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .characters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .pet-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* --- Profile ------------------------------------------------------------- */
@@ -2263,105 +2532,6 @@ kbd {
   }
 }
 
-/* --- Pet level ------------------------------------------------------------ */
-
-.level-badge.big {
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
-  font-size: 26px;
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-.level-badge.master {
-  background: var(--lilac);
-}
-
-.pet-level {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 14px;
-}
-
-.pet-level-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pet-level-text strong {
-  font-family: var(--display);
-  font-size: 18px;
-}
-
-.pet-level-card .xp-bar {
-  height: 14px;
-  border-color: var(--ink);
-  background: var(--card-2);
-}
-
-.unlocks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.unlocks li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: var(--field);
-}
-
-.unlocks li.locked {
-  border-style: dashed;
-  background: var(--card-2);
-  color: var(--ink-2);
-}
-
-.unlocks .unlock-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--sun-soft);
-  font-size: 16px;
-  line-height: 1;
-}
-
-.unlocks li.locked .unlock-icon {
-  background: #e7dfcd;
-  filter: grayscale(1);
-}
-
-.unlocks .unlock-text {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.unlocks .unlock-text strong {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.unlocks .unlock-text small {
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
 /* --- Clickable glass and shortcut picker --------------------------------- */
 
 .glass-meter[role="button"] {
@@ -2427,20 +2597,4 @@ kbd {
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
-}
-.character {
-  position: relative;
-}
-
-.char-level {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  padding: 0 6px;
-  border: 2px solid var(--ink);
-  border-radius: 99px;
-  background: var(--sun);
-  font-size: 10.5px;
-  font-weight: 900;
-  line-height: 16px;
 }

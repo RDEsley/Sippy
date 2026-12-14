@@ -37,6 +37,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 - **Talk to it**: double-click for a radial menu of moves, answer its questions, play rock-paper-scissors. It's curious about the app you're in and tells you when you've been staring at it for an hour.
 - **Expressive face**: eyes that follow your cursor, brows, blush, tears, sweat and sparkles. Moods show on its face, never through scary colors.
 - **Personality**: chill, normal or chaotic, for how much it bothers you between reminders.
+- **Sound effects**: little pops, splashes, chimes and booming spells, all synthesized on the fly (no audio files). A volume slider lives in Pet > Appearance; set it to 0 to keep things silent.
 
 ### 💧 Reminders that fit your day
 
@@ -54,6 +55,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 - **Daily and weekly quests**, levels with titles and trophies.
 - **Accessories** to unlock: hats, glasses, scarves, bells and a crown.
 - **Profile** with your avatar, friendship level, trophy showcase and where your XP came from.
+- **Share your stats**: one button draws a card with your level, litres, streak, trophies and pet, and copies it to the clipboard, ready to paste anywhere.
 
 ### 🖥️ A good desktop citizen
 

@@ -259,6 +259,9 @@
               <h1>Your profile</h1>
               <p class="muted">Your pet uses your name. Everything stays on this computer.</p>
             </div>
+            <div class="header-actions">
+              <button type="button" class="btn primary" id="share-card">📸 Share my stats</button>
+            </div>
           </header>
 
           <article class="card profile-hero">
@@ -382,30 +385,48 @@
           </header>
           <div class="pet-layout">
             <div class="stack">
-              <article class="card preview-card">
-                <div id="preview" class="preview" aria-label="Preview of your pet"></div>
-                <div class="preview-caption">
-                  <strong id="preview-name"></strong>
-                  <span id="preview-tagline" class="muted"></span>
-                  <span class="hobby"><span class="eyebrow">Hobby</span> <strong id="preview-hobby"></strong></span>
-                  <span id="preview-hobby-text" class="muted small-text"></span>
+              <article class="card stage">
+                <div class="stage-head">
+                  <div class="stage-title">
+                    <span class="eyebrow">Your companion</span>
+                    <h2 id="preview-name"></h2>
+                  </div>
+                  <span class="stage-level" id="stage-level"></span>
                 </div>
-                <div class="segmented" role="group" aria-label="Preview a mood">
-                  <button type="button" data-mood="calm" class="is-active">Calm</button>
-                  <button type="button" data-mood="reminding">Reminding</button>
-                  <button type="button" data-mood="pouting">Pouting</button>
-                  <button type="button" data-mood="mischievous">Cheeky</button>
-                  <button type="button" data-mood="hungry">Hungry</button>
+                <div id="preview" class="preview" aria-label="Preview of your pet"></div>
+                <div class="moods" role="group" aria-label="Preview a mood">
+                  <button type="button" data-mood="calm" class="is-active" title="Calm" aria-label="Calm">😌</button>
+                  <button type="button" data-mood="reminding" title="Reminding" aria-label="Reminding">🥤</button>
+                  <button type="button" data-mood="pouting" title="Pouting" aria-label="Pouting">😗</button>
+                  <button type="button" data-mood="mischievous" title="Cheeky" aria-label="Cheeky">😏</button>
+                  <button type="button" data-mood="hungry" title="Hungry" aria-label="Hungry">🤤</button>
+                </div>
+                <p class="mood-caption"><span>Mood</span> <strong id="mood-name">Calm</strong></p>
+                <p id="preview-tagline" class="stage-tagline"></p>
+                <div class="stage-hobby">
+                  <span class="stage-hobby-icon" aria-hidden="true">🎪</span>
+                  <div>
+                    <span class="eyebrow">Hobby</span>
+                    <strong id="preview-hobby"></strong>
+                    <small id="preview-hobby-text"></small>
+                  </div>
                 </div>
                 <button type="button" class="btn secondary full" id="trick">✨ Show me its hobby</button>
               </article>
-              <article class="card">
+              <article class="card appearance">
                 <h2>Appearance</h2>
-                <label class="row">
+                <label class="row stacked">
                   <span><strong>Size</strong><small>How big the pet is on the desktop</small></span>
                   <span class="control">
                     <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
                     <output id="scale-value"></output>
+                  </span>
+                </label>
+                <label class="row stacked">
+                  <span><strong>Sounds</strong><small>Little pops, splashes and spells</small></span>
+                  <span class="control">
+                    <input type="range" name="soundVolume" min="0" max="100" step="10" />
+                    <output id="sound-value"></output>
                   </span>
                 </label>
                 <label class="row">
@@ -416,7 +437,10 @@
             </div>
             <div class="stack">
               <article class="card">
-                <h2>Character</h2>
+                <div class="card-header">
+                  <h2>Character</h2>
+                  <span class="muted">Each pet levels up on its own</span>
+                </div>
                 <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
               </article>
               <article class="card pet-level-card">
@@ -427,12 +451,13 @@
                 <div class="pet-level">
                   <div class="level-badge big" id="pet-level-badge">1</div>
                   <div class="pet-level-text">
-                    <strong id="pet-level-name">Lv 1</strong>
+                    <strong id="pet-level-name"></strong>
                     <div class="xp-bar"><span id="pet-level-progress"></span></div>
-                    <span class="muted small-text" id="pet-level-time">0 min together</span>
+                    <span class="muted small-text" id="pet-level-time"></span>
                   </div>
                 </div>
-                <ol class="unlocks" id="pet-unlocks"></ol>
+                <ol class="unlock-track" id="pet-unlocks"></ol>
+                <p class="next-unlock" id="pet-next-unlock"></p>
               </article>
               <article class="card">
                 <div class="card-header">
