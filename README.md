@@ -21,7 +21,7 @@ _Polite reminders are easy to ignore. A tiny companion holding your mouse hostag
 
 Most hydration apps send a notification, and most people dismiss it without a second thought. **Please Drink Some Water** puts a small animated companion on your desktop instead. It sits above the taskbar, wanders around, reacts when you poke it and asks you to drink every so often.
 
-If you ignore it, it stops being polite. It pouts, then gets cheeky and shoves your cursor around, and finally it **inhales your cursor and swallows it**. Moving the mouse then carries the pet around the screen until it spits the cursor back out. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
+If you ignore it, it stops being polite. It pouts, then gets cheeky and shoves your cursor around, and finally it **inhales your cursor and swallows it**. Moving the mouse then carries the pet around the screen until it spits the cursor back out. Forgot the shortcut? Click the pet and it gives the cursor back, then waits a few seconds so you can go and drink. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
 
 It's a playful take on the desktop-companion genre, built around one useful habit, with original characters only.
 
@@ -85,7 +85,7 @@ stateDiagram-v2
 | 🥤 **Reminding**   | Holds out a glass and says how much to drink   | A gentle nudge                                         |
 | 😗 **Pouting**     | Half-lidded eyes, puffed cheeks, taps its foot | Hard to ignore                                         |
 | 😏 **Mischievous** | Sly brow and a smirk                           | Shoves your cursor around                              |
-| 🤤 **Hungry**      | Sparkly eyes, drooling                         | Swallows your cursor; moving the mouse carries the pet |
+| 🤤 **Hungry**      | Sparkly eyes, licking its lips                 | Swallows your cursor; moving the mouse carries the pet |
 
 You choose how far it may go and how long it waits at each stage.
 

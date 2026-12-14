@@ -250,3 +250,22 @@ pub fn pause_reminders(app: AppHandle, minutes: Option<u32>) {
 pub fn reminder_status(app: AppHandle) -> Status {
     status(&app)
 }
+
+/// Tester mode only: jumps to any mood right away, without recording a
+/// reminder or a snooze, so testing never touches the real stats.
+#[tauri::command]
+pub fn test_mood(app: AppHandle, mood: Mood) {
+    if !app.state::<Store>().settings().tester_mode {
+        return;
+    }
+    if app.state::<Hydration>().pause().is_some() {
+        pause(&app, Some(0));
+    }
+    app.state::<Hydration>()
+        .escalation
+        .lock()
+        .unwrap()
+        .force(mood, Instant::now());
+    let _ = app.emit(MOOD_CHANGED, mood);
+    let _ = app.emit(STATUS_CHANGED, status(&app));
+}

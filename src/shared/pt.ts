@@ -249,6 +249,29 @@ export const PT: Record<string, string> = {
   "Your pet is on a break. Bring it back first!": "Seu pet está de folga. Chame ele de volta primeiro!",
   "It's busy reminding you to drink! 💧": "Ele está ocupado te lembrando de beber! 💧",
   "Look at your desktop! ✨": "Olha a sua área de trabalho! ✨",
+  "Get your mouse back": "Pegar o mouse de volta",
+  "Click the pet while it holds the cursor": "Clique no pet enquanto ele segura o cursor",
+  "🧪 Test lab": "🧪 Laboratório de testes",
+  "Tester mode: everything unlocked. Nothing here counts in your stats.":
+    "Modo teste: tudo liberado. Nada aqui conta nas suas estatísticas.",
+  "Jump straight to a reminder stage": "Pula direto para uma fase do lembrete",
+  "😌 Calm": "😌 Calmo",
+  "💧 Reminding": "💧 Lembrando",
+  "😤 Pouting": "😤 Emburrado",
+  "😈 Mischievous": "😈 Travesso",
+  "😋 Hungry": "😋 Faminto",
+  Moves: "Golpes",
+  "Plays it now on the desktop": "Faz agora na área de trabalho",
+  "🎨 Hobby": "🎨 Hobby",
+  "✨ Special": "✨ Especial",
+  "💃 Dance": "💃 Dança",
+  "👑 Grand finale": "👑 Grande final",
+  "⭐ Level up": "⭐ Subir de nível",
+  "Leave tester mode": "Sair do modo teste",
+  "Back to your real progress": "Volta para o seu progresso real",
+  "Turn off": "Desligar",
+  "🧪 Tester mode on: everything unlocked": "🧪 Modo teste ligado: tudo liberado",
+  "Tester mode off": "Modo teste desligado",
 
   // --- Reminders page ------------------------------------------------------------
   "When and how often your pet asks you to drink.": "Quando e com que frequência seu pet te pede para beber.",
@@ -329,7 +352,7 @@ export const PT: Record<string, string> = {
   Clingy: "Grudento",
   "Pouts and follows your cursor around.": "Faz bico e segue seu cursor por aí.",
   "Shoves your cursor now and then.": "Empurra seu cursor de vez em quando.",
-  "Swallows your cursor. The 2nd time, it won't let go.": "Engole seu cursor. Na 2ª vez, não solta mais.",
+  "Swallows your cursor. Click the pet to get it back.": "Engole seu cursor. Clique no pet pra pegar de volta.",
   Personality: "Personalidade",
   "How much your pet bothers you between water reminders. Reminders stay the same.":
     "Quanto seu pet te perturba entre os lembretes de água. Os lembretes continuam iguais.",
@@ -492,12 +515,19 @@ export const PT: Record<string, string> = {
   "Hhhhhhhhhh!! 😮": "Hhhhhhhhhh!! 😮",
   "Come here, little cursor...": "Vem cá, cursorzinho...",
   "Aaaaah-": "Aaaaah-",
-  "Gulp! You're in my belly now 😋 Move the mouse, I dare you.":
-    "Glup! Agora você tá na minha barriga 😋\nMexe o mouse, duvido.",
-  "Gulp! 😋 Wanna go for a ride?": "Glup! 😋 Bora dar uma volta?",
-  "Too heavy to lift now! 😝": "Pesado demais pra levantar agora! 😝",
-  "Nope. Not moving. I'm a rock now.": "Não. Não saio daqui. Agora eu sou uma pedra.",
-  "Second helping! Can't. Move. 🤤": "Repeteco! Não. Consigo. Mexer. 🤤",
+  "Gulp! You're in my belly now 😋 Click me if you want it back.":
+    "Glup! Agora você tá na minha barriga 😋\nClica em mim se quiser ele de volta.",
+  "Gulp! 😋 Wanna go for a ride? (Click me to get your mouse back.)":
+    "Glup! 😋 Bora dar uma volta?\n(Clica em mim pra pegar o mouse de volta.)",
+  "Too heavy to lift now! 😝 Click me if you want it back.":
+    "Pesado demais pra levantar agora! 😝\nClica em mim se quiser ele de volta.",
+  "Nope. Not moving. I'm a rock now. (Click me to get your mouse back.)":
+    "Não. Não saio daqui. Agora eu sou uma pedra.\n(Clica em mim pra pegar o mouse de volta.)",
+  "Second helping! Can't. Move. 🤤 Click me to free your mouse.":
+    "Repeteco! Não. Consigo. Mexer. 🤤\nClica em mim pra soltar o mouse.",
+  "Fine, fine! Ptui! 💦 Now go drink. I'm watching. 👀": "Tá bom, tá bom! Ptui! 💦\nAgora vai beber. Tô de olho. 👀",
+  "Okay, it's yours! Water, now. 💧": "Tá, é seu! Água, agora. 💧",
+  "Bleh! Here. Glass. Go. 🥤": "Blé! Toma. Copo. Vai. 🥤",
   "Nope! 😝": "Nada disso! 😝",
   "Hnngh... nope!": "Hnngh... não!",
   "Too full!": "Cheio demais!",

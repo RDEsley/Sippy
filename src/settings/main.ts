@@ -24,6 +24,7 @@ import {
   resumeReminders,
   saveSettings,
   setDrinkShortcut,
+  testMood,
   type Mood,
   type Personality,
   type Settings,
@@ -280,55 +281,90 @@ async function main(): Promise<void> {
   // the level and trophies change.
   const thumbnails = new Map<string, string>();
   for (const accessory of ACCESSORIES) thumbnails.set(accessory.id, await preview.render(accessory.draw()));
+  // One tab per slot (head, face, neck), so the card stays compact.
+  let accessoryTab: Slot = "hat";
+  // Tester mode wears anything; otherwise it's earned.
+  const owns = (accessory: (typeof ACCESSORIES)[number]): boolean =>
+    !!settings.testerMode || isUnlocked(accessory, game.level, game.trophies);
   const renderAccessories = (): void => {
-    const slots = (["hat", "face", "neck"] as const).map((slot) => {
-      const row = document.createElement("div");
-      row.className = "slot-row";
-      const title = document.createElement("span");
-      title.className = "eyebrow";
-      title.textContent = tr(SLOT_NAMES[slot]);
-      const items = document.createElement("div");
-      items.className = "slot-items";
-
-      const none = document.createElement("button");
-      none.type = "button";
-      none.className = "accessory";
-      none.innerHTML = `<span class="none">✕</span>${tr("None")}`;
-      none.setAttribute("aria-pressed", String(!settings.accessories[slot]));
-      none.addEventListener("click", () => update({ accessories: { ...settings.accessories, [slot]: "" } }));
-      items.append(none);
-
-      for (const accessory of ACCESSORIES.filter((a) => a.slot === slot)) {
-        const unlocked = isUnlocked(accessory, game.level, game.trophies);
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "accessory";
-        button.disabled = !unlocked;
-        button.title = unlocked
-          ? tr(accessory.name)
-          : `${tr(accessory.name)}: ${L("unlocks at", "libera no")} ${unlockText(accessory)}`;
-        button.setAttribute("aria-pressed", String(settings.accessories[slot] === accessory.id));
+    const slots = ["hat", "face", "neck"] as const;
+    const tabs = document.createElement("div");
+    tabs.className = "slot-tabs";
+    tabs.setAttribute("role", "tablist");
+    for (const slot of slots) {
+      const all = ACCESSORIES.filter((a) => a.slot === slot);
+      const owned = all.filter(owns).length;
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(slot === accessoryTab));
+      const worn = ACCESSORIES.find((a) => a.id === settings.accessories[slot]);
+      const icon = document.createElement("span");
+      icon.className = "slot-tab-icon";
+      if (worn && thumbnails.get(worn.id)) {
         const image = document.createElement("img");
         image.alt = "";
-        image.src = thumbnails.get(accessory.id) ?? "";
-        const label = document.createElement("span");
-        label.textContent = tr(accessory.name);
-        button.append(image, label);
-        if (!unlocked) {
-          const lock = document.createElement("span");
-          lock.className = "lock";
-          lock.textContent = `🔒 ${unlockText(accessory)}`;
-          button.append(lock);
-        }
-        button.addEventListener("click", () =>
-          update({ accessories: { ...settings.accessories, [slot]: accessory.id } }),
-        );
-        items.append(button);
+        image.src = thumbnails.get(worn.id)!;
+        icon.append(image);
+      } else {
+        icon.textContent = "–";
       }
-      row.append(title, items);
-      return row;
-    });
-    $("#accessories").replaceChildren(...slots);
+      const name = document.createElement("strong");
+      name.textContent = tr(SLOT_NAMES[slot]);
+      const count = document.createElement("small");
+      count.textContent = `${owned}/${all.length}`;
+      tab.append(icon, name, count);
+      tab.addEventListener("click", () => {
+        accessoryTab = slot;
+        renderAccessories();
+      });
+      tabs.append(tab);
+    }
+
+    const slot = accessoryTab;
+    const items = document.createElement("div");
+    items.className = "slot-items";
+    items.setAttribute("role", "tabpanel");
+
+    const none = document.createElement("button");
+    none.type = "button";
+    none.className = "accessory";
+    none.innerHTML = `<span class="none">✕</span><span class="accessory-name">${tr("None")}</span>`;
+    none.setAttribute("aria-pressed", String(!settings.accessories[slot]));
+    none.addEventListener("click", () => update({ accessories: { ...settings.accessories, [slot]: "" } }));
+    items.append(none);
+
+    for (const accessory of ACCESSORIES.filter((a) => a.slot === slot)) {
+      const unlocked = owns(accessory);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "accessory";
+      button.disabled = !unlocked;
+      button.title = unlocked
+        ? tr(accessory.name)
+        : `${tr(accessory.name)}: ${L("unlocks at", "libera no")} ${unlockText(accessory)}`;
+      button.setAttribute("aria-pressed", String(settings.accessories[slot] === accessory.id));
+      const image = document.createElement("img");
+      image.alt = "";
+      image.src = thumbnails.get(accessory.id) ?? "";
+      const label = document.createElement("span");
+      label.className = "accessory-name";
+      label.textContent = tr(accessory.name);
+      button.append(image, label);
+      if (!unlocked) {
+        // Short on the tile; the tooltip has the full condition.
+        const lock = document.createElement("span");
+        lock.className = "lock";
+        lock.textContent =
+          "level" in accessory.unlock ? `🔒 ${L("Lv", "Nv")} ${accessory.unlock.level}` : `🔒 ${L("Trophy", "Troféu")}`;
+        button.append(lock);
+      }
+      button.addEventListener("click", () =>
+        update({ accessories: { ...settings.accessories, [slot]: accessory.id } }),
+      );
+      items.append(button);
+    }
+    $("#accessories").replaceChildren(tabs, items);
   };
 
   // --- Profile ---------------------------------------------------------
@@ -398,6 +434,7 @@ async function main(): Promise<void> {
     for (const button of avatars.querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.textContent === settings.profile.avatar));
     }
+    $("#test-lab").hidden = !settings.testerMode;
     renderReminders();
     plan.render();
     renderBanner(settings);
@@ -467,6 +504,39 @@ async function main(): Promise<void> {
       }
     }
   });
+
+  // --- Tester mode -------------------------------------------------------
+  // A hidden switch for the beta: click the version line 7 times. It lives
+  // in this computer's settings only and never changes the real stats.
+
+  let secretClicks = 0;
+  let secretTimer: number | undefined;
+  const setTesterMode = (on: boolean): void => {
+    update({ testerMode: on }, true);
+    toast(on ? "🧪 Tester mode on: everything unlocked" : "Tester mode off");
+  };
+  $("#about-version").addEventListener("click", () => {
+    window.clearTimeout(secretTimer);
+    secretTimer = window.setTimeout(() => (secretClicks = 0), 1500);
+    if (++secretClicks < 7) return;
+    secretClicks = 0;
+    setTesterMode(!settings.testerMode);
+  });
+  $("#lab-off").addEventListener("click", () => setTesterMode(false));
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#lab-moods button")) {
+    button.addEventListener("click", async () => {
+      const mood = button.dataset.mood as Mood;
+      if (!MOODS.includes(mood)) return;
+      await testMood(mood);
+      toast("Look at your desktop! ✨");
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#lab-moves button")) {
+    button.addEventListener("click", async () => {
+      await emit("pet:test", button.dataset.move);
+      toast("Look at your desktop! ✨");
+    });
+  }
 
   // --- Live updates ----------------------------------------------------
 

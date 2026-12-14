@@ -8,6 +8,7 @@ import {
   cursorPosition,
   foregroundActivity,
   keyPresses,
+  letGo,
   getHistory,
   getSettings,
   onHydrationConfirmed,
@@ -35,7 +36,7 @@ import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
 import { L, setLang } from "../shared/i18n";
-import { petLevel } from "../shared/petLevel";
+import { MAX_PET_LEVEL, petLevel } from "../shared/petLevel";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -77,18 +78,23 @@ async function main(): Promise<void> {
     onOpenSettings: () => void openSettings(),
     record: (event) => void recordEvent(event).catch(() => {}),
     pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
+    onLetGo: () => void letGo().catch(() => {}),
   });
   app.stage.addChild(effects, pet.view, pet.front);
 
   // The pet's own level, from the time it has spent with you. Switching
   // pets shows the new one's level without a level-up party.
   let levelCharacter = "";
+  let testing = false;
   async function syncLevel(): Promise<void> {
     const history = await getHistory().catch(() => null);
     if (!history) return;
     const quietly = levelCharacter !== settings.character;
     levelCharacter = settings.character;
-    const level = petLevel(history.petTime?.[settings.character]);
+    // Tester mode: a master pet, so every move can be tried.
+    const level = testing
+      ? { level: MAX_PET_LEVEL, into: 1, needed: 1 }
+      : petLevel(history.petTime?.[settings.character]);
     pet.levelProgress = level.into / level.needed;
     pet.setLevel(level.level, quietly);
   }
@@ -97,7 +103,11 @@ async function main(): Promise<void> {
     settings = next;
     setLang(next.language);
     pet.setCharacter(characterById(next.character));
-    if (next.character !== levelCharacter) void syncLevel();
+    if (next.character !== levelCharacter || !!next.testerMode !== testing) {
+      testing = !!next.testerMode;
+      levelCharacter = ""; // Switching shows the level quietly, without a party.
+      void syncLevel();
+    }
     pet.setScale(next.scale);
     pet.setSpeechBubbles(next.speechBubbles);
     sounds.setVolume(next.soundVolume ?? 40);
@@ -186,6 +196,9 @@ async function main(): Promise<void> {
   await onMischief((mischief) => pet.onMischief(mischief));
   await onStatusChanged((status) => pet.setPaused(status.paused));
   await listen("pet:trick", () => pet.performTrick());
+  await listen<"trick" | "special" | "dance" | "finale" | "levelUp">("pet:test", (event) => {
+    if (settings.testerMode) pet.test(event.payload);
+  });
   startReminders(() => settings.reminders, {
     remind: (reminder, onDone, onSnooze) => pet.remind(reminder, onDone, onSnooze),
     done: () => void recordEvent("task").catch(() => {}),

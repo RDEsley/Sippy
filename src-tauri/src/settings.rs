@@ -113,6 +113,9 @@ pub struct Settings {
     pub profile: Profile,
     /// The user's own reminders, besides water.
     pub reminders: Vec<CustomReminder>,
+    /// Beta testing: every accessory and move unlocked, plus a test lab in the
+    /// app window. Hidden; it never touches the real stats.
+    pub tester_mode: bool,
 }
 
 /// Something else the pet reminds you of: stretching, eye breaks, meds...
@@ -190,6 +193,7 @@ impl Default for Settings {
             accessories: Accessories::default(),
             profile: Profile::default(),
             reminders: Vec::new(),
+            tester_mode: false,
         }
     }
 }

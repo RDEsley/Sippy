@@ -1384,8 +1384,37 @@ kbd {
 .pet-layout {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-areas:
+    "stage character"
+    "stage level"
+    "appearance accessories";
+  grid-template-rows: auto 1fr auto;
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
+}
+
+.pet-layout > .stage {
+  grid-area: stage;
+}
+
+.pet-layout > .appearance {
+  grid-area: appearance;
+}
+
+.pet-layout > .character-card {
+  grid-area: character;
+}
+
+.pet-layout > .pet-level-card {
+  grid-area: level;
+}
+
+.pet-layout > .accessories-card {
+  grid-area: accessories;
+}
+
+.pet-layout > .card {
+  margin: 0;
 }
 
 .stage {
@@ -1729,17 +1758,74 @@ kbd {
   display: none;
 }
 
-/* Accessories: one row per slot, equal tiles. */
+/* Accessories: a tab per slot (head, face, neck), equal tiles. */
 .slots {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-.slot-row {
-  display: flex;
-  flex-direction: column;
+.slot-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.slot-tabs button {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 10px 6px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.slot-tabs button:hover {
+  background: var(--water-soft);
+}
+
+.slot-tabs button[aria-selected="true"] {
+  background: var(--sun-soft);
+  box-shadow: 0 3px 0 var(--ink);
+  transform: translateY(-1px);
+}
+
+.slot-tab-icon {
+  display: grid;
+  grid-row: span 2;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.slot-tab-icon img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.slot-tabs strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-tabs small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .slot-items {
@@ -1765,7 +1851,7 @@ kbd {
   box-shadow: 0 2px 0 var(--ink);
 }
 
-.accessory > span:last-child {
+.accessory .accessory-name {
   display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
@@ -1814,14 +1900,19 @@ kbd {
 
 .accessory .lock {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  left: 4px;
-  padding: 1px 3px;
-  border-radius: 6px;
+  top: -9px;
+  left: 50%;
+  padding: 1px 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
   background: var(--card);
   font-size: 9.5px;
-  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.slot-items {
+  padding-top: 6px;
 }
 
 @media (max-width: 1000px) {
@@ -1837,6 +1928,8 @@ kbd {
 @media (max-width: 820px) {
   .pet-layout {
     grid-template-columns: 1fr;
+    grid-template-areas: "stage" "character" "level" "appearance" "accessories";
+    grid-template-rows: none;
   }
 }
 
@@ -2446,6 +2539,34 @@ kbd {
   font-size: 17px;
 }
 
+/* Tester mode: the version line is the secret door (7 clicks). */
+#about-version {
+  cursor: default;
+  user-select: none;
+}
+
+.test-lab {
+  border-style: dashed;
+  background: var(--lilac-soft);
+}
+
+.test-lab .row {
+  align-items: flex-start;
+}
+
+.lab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  max-width: 580px;
+}
+
+.lab-buttons .btn {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
 .banner {
   display: flex;
   gap: 12px;
@@ -2516,6 +2637,8 @@ kbd {
 
   .pet-layout {
     grid-template-columns: 1fr;
+    grid-template-areas: "stage" "character" "level" "appearance" "accessories";
+    grid-template-rows: none;
   }
 
   .preview-card {

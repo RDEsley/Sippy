@@ -125,6 +125,11 @@ impl Escalation {
         })
     }
 
+    /// Jumps straight to a mood (tester mode). It escalates from there as usual.
+    pub fn force(&mut self, mood: Mood, now: Instant) {
+        self.set(mood, now);
+    }
+
     fn set(&mut self, mood: Mood, now: Instant) {
         self.mood = mood;
         self.since = now;
@@ -148,6 +153,15 @@ mod tests {
 
     fn escalation(start: Instant) -> Escalation {
         Escalation::new(schedule(Mood::Hungry), start)
+    }
+
+    #[test]
+    fn force_jumps_to_a_mood_and_escalates_from_there() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        e.force(Mood::Mischievous, start);
+        assert_eq!(e.mood(), Mood::Mischievous);
+        assert_eq!(e.tick(start + STEP), Some(Mood::Hungry));
     }
 
     #[test]

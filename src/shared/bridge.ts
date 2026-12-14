@@ -68,6 +68,8 @@ export interface Settings {
   profile: Profile;
   /** The user's own reminders, besides water. */
   reminders: CustomReminder[];
+  /** Beta testing: everything unlocked and a test lab. Never touches the stats. */
+  testerMode?: boolean;
   /** Interface language: "pt" (default) or "en". */
   language: "pt" | "en";
   /** Global shortcut that confirms a drink, like "ctrl+alt+shift+d". */
@@ -240,6 +242,16 @@ export function keyPresses(): Promise<number> {
 }
 
 /** Pushes the cursor by (dx, dy) CSS pixels, for a pet's hobby. */
+/** The user clicked the pet that has the cursor: it spits it out and waits a bit. */
+export function letGo(): Promise<void> {
+  return invoke("let_go");
+}
+
+/** Tester mode: jump straight to a mood, without recording anything. */
+export function testMood(mood: Mood): Promise<void> {
+  return invoke("test_mood", { mood });
+}
+
 export function pushCursor(dx: number, dy: number): Promise<void> {
   return invoke("push_cursor", { dx, dy });
 }

@@ -11,6 +11,7 @@
 //! app or after the panic hotkey. Each action is announced to the UI so the
 //! pet can animate it.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -45,6 +46,13 @@ const HEAVY_FROM_SWALLOW: u32 = 2;
 const HEAVY_DRAG: f64 = 0.15;
 const STRUGGLE_COOLDOWN: Duration = Duration::from_millis(900);
 const SWALLOW_PAUSE_SECS: (f64, f64) = (3.0, 5.0);
+/// After the user clicks the pet to get the cursor back: time to go and drink.
+const LET_GO_PAUSE_SECS: f64 = 12.0;
+
+/// Set when the user clicks the pet that has the cursor: spit it out now.
+static LET_GO: AtomicBool = AtomicBool::new(false);
+/// Set alongside [`LET_GO`]: the next pause is a long one.
+static GRACE: AtomicBool = AtomicBool::new(false);
 
 /// What the pet is doing to the cursor, as announced to the UI.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -124,6 +132,8 @@ impl MischiefLoop {
             }
             self.action = Action::Waiting;
             self.swallows = 0;
+            LET_GO.store(false, Ordering::SeqCst);
+            GRACE.store(false, Ordering::SeqCst);
             self.next_action_at = Instant::now() + Duration::from_secs(2);
             return;
         }
@@ -195,6 +205,9 @@ impl MischiefLoop {
 
         if distance(cursor, mouth) <= SWALLOW_DISTANCE {
             self.swallows += 1;
+            // A click that came too late for the last swallow doesn't count for this one.
+            LET_GO.store(false, Ordering::SeqCst);
+            GRACE.store(false, Ordering::SeqCst);
             self.window.state::<Store>().record(Event::Swallow);
             let _ = self.window.emit(STATS_CHANGED, ());
             let heavy = self.swallows >= HEAVY_FROM_SWALLOW;
@@ -225,7 +238,7 @@ impl MischiefLoop {
     /// The cursor is in the belly: whatever the user does with the mouse
     /// moves the pet instead, and the cursor stays inside it.
     fn digest(&mut self, mut belly: LogicalPosition<f64>, heavy: bool, frames_left: u32) -> Action {
-        if frames_left == 0 {
+        if frames_left == 0 || LET_GO.swap(false, Ordering::SeqCst) {
             // Ptui! Pop the cursor out, upwards.
             let dx = self.rng.range(-80.0, 80.0);
             let dy = -self.rng.range(120.0, 200.0);
@@ -273,6 +286,10 @@ impl MischiefLoop {
     }
 
     fn pause(&mut self, mood: Mood) -> Action {
+        if GRACE.swap(false, Ordering::SeqCst) {
+            self.next_action_at = Instant::now() + Duration::from_secs_f64(LET_GO_PAUSE_SECS);
+            return Action::Waiting;
+        }
         let (min, max) = match mood {
             Mood::Hungry => SWALLOW_PAUSE_SECS,
             _ => SHOVE_PAUSE_SECS,
@@ -297,6 +314,14 @@ impl MischiefLoop {
     fn announce(&self, mischief: Mischief) {
         let _ = self.window.emit(MISCHIEF, mischief);
     }
+}
+
+/// The user clicked the pet while it has the cursor: it spits it out right
+/// away and leaves it alone for a while, so they can go and drink.
+#[tauri::command]
+pub fn let_go() {
+    LET_GO.store(true, Ordering::SeqCst);
+    GRACE.store(true, Ordering::SeqCst);
 }
 
 /// A pet's hobby hit the cursor (lightning, a tongue, a spell...): push it

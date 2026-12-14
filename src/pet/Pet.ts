@@ -53,6 +53,8 @@ export interface PetOptions {
   record: (event: PetEvent) => void;
   /** Pushes the cursor, for hobbies like lightning or a frog's tongue. */
   pushCursor: (dx: number, dy: number) => void;
+  /** The user clicked the pet while it has the cursor: ask for it back. */
+  onLetGo?: () => void;
 }
 
 const GROUND_MARGIN = 2; // px between the pet's feet and the taskbar
@@ -103,8 +105,20 @@ const LINES = {
   wakeUp: ["Huh?! I'm up! I'm up!", "Five more minutes... 😪", "I wasn't sleeping!"],
   nudge: ["Boop!", "Oops! 😏", "Shove!", "Hehe, slippery mouse!"],
   inhale: ["Hhhhhhhhhh!! 😮", "Come here, little cursor...", "Aaaaah-"],
-  swallow: ["Gulp! You're in my belly now 😋\nMove the mouse, I dare you.", "Gulp! 😋 Wanna go for a ride?"],
-  heavy: ["Too heavy to lift now! 😝", "Nope. Not moving. I'm a rock now.", "Second helping! Can't. Move. 🤤"],
+  swallow: [
+    "Gulp! You're in my belly now 😋\nClick me if you want it back.",
+    "Gulp! 😋 Wanna go for a ride?\n(Click me to get your mouse back.)",
+  ],
+  letGo: [
+    "Fine, fine! Ptui! 💦\nNow go drink. I'm watching. 👀",
+    "Okay, it's yours! Water, now. 💧",
+    "Bleh! Here. Glass. Go. 🥤",
+  ],
+  heavy: [
+    "Too heavy to lift now! 😝\nClick me if you want it back.",
+    "Nope. Not moving. I'm a rock now.\n(Click me to get your mouse back.)",
+    "Second helping! Can't. Move. 🤤\nClick me to free your mouse.",
+  ],
   struggle: ["Nope! 😝", "Hnngh... nope!", "Too full!", "Not budging!"],
   carried: ["Wheee! 🎈", "Faster! Faster!", "Whoa, where are we going?"],
   spit: ["Ptui! 💦", "Bleh, tastes like procrastination.", "*burp* Here, have it back."],
@@ -148,6 +162,8 @@ export class Pet {
   private outfit: Container = new Container();
   private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
+  /** The user clicked to get the cursor back: the next spit says so. */
+  private askedForCursor = false;
   private readonly bubble = new SpeechBubble();
   private readonly menu = new PetMenu();
   private level = 1;
@@ -463,6 +479,18 @@ export class Pet {
     }
   }
 
+  /** Tester mode: plays a move on demand, in any mood, without counting it in the stats. */
+  test(move: "trick" | "special" | "dance" | "finale" | "levelUp"): void {
+    if (this.presence !== "here") return;
+    if (move === "trick") return this.doTrick(false);
+    if (move !== "levelUp") return this.perform(move, false);
+    this.wake();
+    this.hopMs = HOP_MS;
+    levelUpBurst(this.handle, this.level);
+    sounds.play("levelUp");
+    this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
+  }
+
   /** Shows off the pet's hobby right now (from the app window). */
   performTrick(): void {
     if (this.presence !== "here" || this.mood !== "calm") return;
@@ -625,6 +653,8 @@ export class Pet {
       case "swallow":
         this.belly = mischief.heavy ? "heavy" : "full";
         this.swallowed.visible = true;
+        // The real cursor sits in the mouth: hide it, so it looks swallowed.
+        this.body.cursor = "none";
         sounds.play("chomp");
         this.squashNow("y", 1);
         this.mode = mischief.heavy ? "idle" : "carried";
@@ -643,7 +673,8 @@ export class Pet {
         sounds.play("spit");
         this.effects.burp(this.mouth());
         this.react({ eyes: "happy", mouth: "shout", brows: "none" }, 700);
-        this.say(pick(LINES.spit), 2000);
+        this.say(this.askedForCursor ? pick(LINES.letGo) : pick(LINES.spit), this.askedForCursor ? 3500 : 2000);
+        this.askedForCursor = false;
         this.digest();
         break;
       case "release":
@@ -1236,6 +1267,7 @@ export class Pet {
   private digest(): void {
     this.belly = "empty";
     this.swallowed.visible = false;
+    this.body.cursor = this.traits.grabbable ? "grab" : "pointer";
     if (this.mode === "carried" || (this.mode !== "flying" && this.view.y < this.groundY - 1)) {
       this.launch(0, 0);
     }
@@ -1361,7 +1393,7 @@ export class Pet {
     }
   }
 
-  private doTrick(): void {
+  private doTrick(record = true): void {
     if (this.presence !== "here") return;
     if (this.belly !== "empty" || this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching")
       return;
@@ -1370,7 +1402,7 @@ export class Pet {
     this.enterIdle();
     this.activity = startHobby(this.handle);
     this.focusing = false;
-    this.options.record("trick");
+    if (record) this.options.record("trick");
   }
 
   private cancelActivity(): void {
@@ -1479,7 +1511,7 @@ export class Pet {
   levelProgress = 0;
 
   /** Plays one of the moves the pet learned by levelling up. */
-  private perform(move: "special" | "dance" | "finale"): void {
+  private perform(move: "special" | "dance" | "finale", record = true): void {
     if (this.presence !== "here" || this.belly !== "empty") return;
     if (this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching") return;
     this.wake();
@@ -1493,7 +1525,7 @@ export class Pet {
           ? happyDance(this.handle)
           : grandFinale(this.handle);
     this.focusing = false;
-    this.options.record("trick");
+    if (record) this.options.record("trick");
   }
   private onAppSwitched(process: string, title: string): void {
     if (this.paused || this.clockMs - this.lastCommentMs < COMMENT_COOLDOWN_MS * this.temper.pace) return;
@@ -1876,6 +1908,13 @@ export class Pet {
   // --- Input -----------------------------------------------------------
 
   private readonly onPointerDown = (event: FederatedPointerEvent): void => {
+    if (event.button === 0 && (this.belly === "full" || this.belly === "heavy")) {
+      // A click while it has the cursor: it gives it back, so you can go and drink.
+      this.options.onLetGo?.();
+      this.react({ eyes: "squeeze", mouth: "full", brows: "worried", puffed: true }, 400);
+      this.askedForCursor = true;
+      return;
+    }
     if (event.button !== 0 || this.belly !== "empty" || this.presence !== "here") return;
     if (!this.traits.grabbable) {
       // Nothing to hold on to: the hand goes right through.
