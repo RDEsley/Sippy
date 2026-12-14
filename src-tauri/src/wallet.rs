@@ -1,0 +1,434 @@
+//! Drops 💧, the currency for unlocking pets, and which pets the user owns.
+//!
+//! The balance lives here, not in the UI, and is never derived from the
+//! history (which is trimmed): drops are credited as they are earned and
+//! every reward pays out once. The UI works out *which* rewards the history
+//! has earned (it knows the local time zone, the quests and the trophies);
+//! the amount each one pays is decided here.
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, State};
+
+use crate::settings::{History, Settings, Store};
+
+/// Sent with the new [`WalletView`] after the balance or the pets change.
+pub const WALLET_CHANGED: &str = "wallet:changed";
+
+/// Pets everyone has from the start.
+pub const STARTER_PETS: [&str; 4] = ["droplet", "mochi", "cloud", "boba"];
+
+/// Drops for each glass of water.
+pub const DROPS_PER_GLASS: u64 = 5;
+
+/// What each locked pet costs in the shop. Lumi and Kaboo are the stars.
+const PRICES: [(&str, u64); 7] = [
+    ("rock", 300),
+    ("frog", 400),
+    ("penguin", 500),
+    ("slime", 500),
+    ("ghost", 650),
+    ("elf", 1800),
+    ("mage", 2000),
+];
+
+/// Drops for reaching a pet level milestone.
+const PET_MILESTONES: [(u32, u64); 5] = [(5, 30), (10, 60), (25, 150), (50, 300), (99, 1000)];
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Wallet {
+    /// Drops to spend.
+    pub drops: u64,
+    /// Every drop ever earned, spent or not.
+    pub earned: u64,
+    /// Pets bought or unlocked, besides the starters.
+    pub pets: Vec<String>,
+    /// Rewards already paid out, so each one pays only once.
+    pub claimed: Vec<String>,
+    /// Set once the wallet was opened for an existing user (see [`Wallet::open`]).
+    pub started: bool,
+}
+
+/// What a reward id is worth.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Reward {
+    Drops(u64),
+    Pet(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Paid {
+    pub id: String,
+    pub drops: u64,
+    /// A pet unlocked for free, by its mission.
+    pub pet: Option<String>,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum BuyError {
+    NotForSale,
+    AlreadyOwned,
+    NotEnoughDrops { missing: u64 },
+}
+
+impl Wallet {
+    /// Opens the wallet the first time this version runs. Existing users keep
+    /// the pet they use and every pet they have spent time with, and get the
+    /// drops for the glasses they already drank; rewards for goals, trophies
+    /// and levels from before are paid by the UI's first claim.
+    pub fn open(&mut self, settings: &Settings, history: &History) {
+        if self.started {
+            return;
+        }
+        self.started = true;
+        let drops = history.drinks.len() as u64 * DROPS_PER_GLASS;
+        self.drops += drops;
+        self.earned += drops;
+        let mut pets: Vec<&str> = history
+            .pet_time
+            .iter()
+            .filter(|(_, ms)| **ms > 0)
+            .map(|(id, _)| id.as_str())
+            .collect();
+        pets.push(&settings.character);
+        for pet in pets {
+            self.add_pet(pet);
+        }
+    }
+
+    pub fn owns(&self, pet: &str) -> bool {
+        STARTER_PETS.contains(&pet) || self.pets.iter().any(|owned| owned == pet)
+    }
+
+    /// Every pet the user can pick: the starters first, then the rest.
+    pub fn owned(&self) -> Vec<String> {
+        let mut owned: Vec<String> = STARTER_PETS.iter().map(|id| id.to_string()).collect();
+        owned.extend(self.pets.iter().cloned()); // Never starters: see `add_pet`.
+        owned
+    }
+
+    pub fn credit(&mut self, drops: u64) {
+        self.drops += drops;
+        self.earned += drops;
+    }
+
+    /// Pays every reward in `ids` that wasn't paid yet and is a real reward.
+    pub fn claim(&mut self, ids: &[String]) -> Vec<Paid> {
+        let mut paid = Vec::new();
+        for id in ids {
+            if self.claimed.contains(id) {
+                continue;
+            }
+            let Some(reward) = reward_for(id) else {
+                continue;
+            };
+            self.claimed.push(id.clone());
+            match reward {
+                Reward::Drops(drops) => {
+                    self.credit(drops);
+                    paid.push(Paid {
+                        id: id.clone(),
+                        drops,
+                        pet: None,
+                    });
+                }
+                Reward::Pet(pet) => {
+                    if !self.owns(&pet) {
+                        self.add_pet(&pet);
+                        paid.push(Paid {
+                            id: id.clone(),
+                            drops: 0,
+                            pet: Some(pet),
+                        });
+                    }
+                }
+            }
+        }
+        paid
+    }
+
+    /// Buys a pet from the shop, if there are enough drops.
+    pub fn buy(&mut self, pet: &str) -> Result<u64, BuyError> {
+        let price = price_of(pet).ok_or(BuyError::NotForSale)?;
+        if self.owns(pet) {
+            return Err(BuyError::AlreadyOwned);
+        }
+        if self.drops < price {
+            return Err(BuyError::NotEnoughDrops {
+                missing: price - self.drops,
+            });
+        }
+        self.drops -= price;
+        self.add_pet(pet);
+        Ok(price)
+    }
+
+    fn add_pet(&mut self, pet: &str) {
+        if !pet.is_empty() && !self.owns(pet) {
+            self.pets.push(pet.to_string());
+        }
+    }
+}
+
+pub fn price_of(pet: &str) -> Option<u64> {
+    PRICES
+        .iter()
+        .find(|(id, _)| *id == pet)
+        .map(|(_, price)| *price)
+}
+
+/// What a reward is worth, from its id:
+///
+/// * `goal:<day>`: the daily goal reached that day.
+/// * `daily:<day>:<quest>` and `dailies:<day>`: a daily quest, and all of them.
+/// * `weekly:<monday>:<quest>`: a weekly quest.
+/// * `trophy:<id>`: a trophy.
+/// * `level:<n>`: the player reached level n.
+/// * `petlevel:<pet>:<level>`: a pet reached a milestone level.
+/// * `unlock:<pet>`: a pet's mission is done, so it's free.
+pub fn reward_for(id: &str) -> Option<Reward> {
+    let mut parts = id.split(':');
+    let kind = parts.next()?;
+    let rest: Vec<&str> = parts.collect();
+    let drops = match (kind, rest.as_slice()) {
+        ("goal", [day]) if !day.is_empty() => 20,
+        ("daily", [day, quest]) if !day.is_empty() && !quest.is_empty() => 10,
+        ("dailies", [day]) if !day.is_empty() => 15,
+        ("weekly", [week, quest]) if !week.is_empty() && !quest.is_empty() => 50,
+        ("trophy", [trophy]) if !trophy.is_empty() => 40,
+        ("level", [level]) => {
+            let level: u64 = level.parse().ok()?;
+            if !(2..=999).contains(&level) {
+                return None;
+            }
+            level * 5
+        }
+        ("petlevel", [pet, level]) if !pet.is_empty() => {
+            let level: u32 = level.parse().ok()?;
+            PET_MILESTONES
+                .iter()
+                .find(|(milestone, _)| *milestone == level)?
+                .1
+        }
+        ("unlock", [pet]) => {
+            price_of(pet)?;
+            return Some(Reward::Pet(pet.to_string()));
+        }
+        _ => return None,
+    };
+    Some(Reward::Drops(drops))
+}
+
+/// The wallet as the UI sees it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WalletView {
+    pub drops: u64,
+    pub earned: u64,
+    /// Pets the user owns, starters included.
+    pub pets: Vec<String>,
+    pub prices: Vec<PriceTag>,
+    /// Rewards already paid out.
+    pub claimed: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PriceTag {
+    pub id: String,
+    pub price: u64,
+}
+
+impl From<&Wallet> for WalletView {
+    fn from(wallet: &Wallet) -> Self {
+        Self {
+            drops: wallet.drops,
+            earned: wallet.earned,
+            pets: wallet.owned(),
+            prices: PRICES
+                .iter()
+                .map(|(id, price)| PriceTag {
+                    id: id.to_string(),
+                    price: *price,
+                })
+                .collect(),
+            claimed: wallet.claimed.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Claimed {
+    pub wallet: WalletView,
+    pub paid: Vec<Paid>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Purchase {
+    pub wallet: WalletView,
+    /// Tester mode: it went through, but no real drops were spent.
+    pub simulated: bool,
+}
+
+#[tauri::command]
+pub fn get_wallet(store: State<'_, Store>) -> WalletView {
+    store.wallet(|wallet, _| WalletView::from(wallet))
+}
+
+/// Pays the rewards the UI found in the history (only new ones count).
+#[tauri::command]
+pub fn claim_rewards(app: AppHandle, store: State<'_, Store>, ids: Vec<String>) -> Claimed {
+    let (paid, wallet) = store.wallet_mut(|wallet, _| {
+        let paid = wallet.claim(&ids);
+        (paid, WalletView::from(&*wallet))
+    });
+    if !paid.is_empty() {
+        let _ = app.emit(WALLET_CHANGED, &wallet);
+    }
+    Claimed { wallet, paid }
+}
+
+/// Buys a pet with drops. In tester mode it always goes through and spends
+/// nothing, so the shop can be tried without touching the real balance.
+#[tauri::command]
+pub fn buy_pet(app: AppHandle, store: State<'_, Store>, id: String) -> Result<Purchase, String> {
+    let result = store.wallet_mut(|wallet, settings| {
+        if settings.tester_mode {
+            return price_of(&id)
+                .map(|_| (WalletView::from(&*wallet), true))
+                .ok_or(BuyError::NotForSale);
+        }
+        wallet.buy(&id).map(|_| (WalletView::from(&*wallet), false))
+    });
+    match result {
+        Ok((wallet, simulated)) => {
+            if !simulated {
+                let _ = app.emit(WALLET_CHANGED, &wallet);
+            }
+            Ok(Purchase { wallet, simulated })
+        }
+        Err(BuyError::NotForSale) => Err("not-for-sale".into()),
+        Err(BuyError::AlreadyOwned) => Err("already-owned".into()),
+        Err(BuyError::NotEnoughDrops { missing }) => Err(format!("missing:{missing}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn history(drinks: usize, pets: &[(&str, u64)]) -> History {
+        History {
+            drinks: vec![1; drinks],
+            pet_time: pets.iter().map(|(id, ms)| (id.to_string(), *ms)).collect(),
+            ..History::default()
+        }
+    }
+
+    fn settings(character: &str) -> Settings {
+        Settings {
+            character: character.into(),
+            ..Settings::default()
+        }
+    }
+
+    #[test]
+    fn starters_are_owned_and_the_rest_are_for_sale() {
+        let wallet = Wallet::default();
+        for pet in STARTER_PETS {
+            assert!(wallet.owns(pet));
+            assert_eq!(price_of(pet), None);
+        }
+        for (pet, _) in PRICES {
+            assert!(!wallet.owns(pet));
+        }
+        assert!(price_of("elf").unwrap() > price_of("ghost").unwrap());
+        assert!(price_of("mage").unwrap() >= price_of("elf").unwrap());
+    }
+
+    #[test]
+    fn opening_keeps_the_pets_in_use_and_pays_past_glasses() {
+        let mut wallet = Wallet::default();
+        wallet.open(
+            &settings("mage"),
+            &history(30, &[("frog", 60_000), ("ghost", 0), ("droplet", 5)]),
+        );
+        assert_eq!(wallet.drops, 30 * DROPS_PER_GLASS);
+        assert!(wallet.owns("mage"));
+        assert!(wallet.owns("frog"));
+        assert!(!wallet.owns("ghost"), "no time with it, no pet");
+
+        // Only once.
+        wallet.open(&settings("mage"), &history(30, &[]));
+        assert_eq!(wallet.drops, 30 * DROPS_PER_GLASS);
+    }
+
+    #[test]
+    fn a_new_user_starts_with_nothing() {
+        let mut wallet = Wallet::default();
+        wallet.open(&Settings::default(), &History::default());
+        assert_eq!(wallet.drops, 0);
+        assert!(wallet.pets.is_empty());
+        assert!(wallet.started);
+    }
+
+    #[test]
+    fn rewards_pay_once() {
+        let mut wallet = Wallet::default();
+        let ids = vec![
+            "goal:2026-12-12".to_string(),
+            "trophy:first-sip".into(),
+            "level:3".into(),
+            "petlevel:droplet:10".into(),
+        ];
+        let paid = wallet.claim(&ids);
+        assert_eq!(paid.iter().map(|p| p.drops).sum::<u64>(), 20 + 40 + 15 + 60);
+        assert_eq!(wallet.drops, 135);
+        assert!(wallet.claim(&ids).is_empty());
+        assert_eq!(wallet.drops, 135);
+    }
+
+    #[test]
+    fn unknown_or_odd_rewards_pay_nothing() {
+        for id in [
+            "",
+            "goal",
+            "goal:",
+            "level:1",
+            "level:x",
+            "petlevel:droplet:7",
+            "unlock:droplet",
+            "unlock:nobody",
+            "jackpot:1000000",
+        ] {
+            assert_eq!(reward_for(id), None, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_finished_mission_unlocks_its_pet() {
+        let mut wallet = Wallet::default();
+        let paid = wallet.claim(&["unlock:frog".to_string()]);
+        assert_eq!(paid[0].pet.as_deref(), Some("frog"));
+        assert!(wallet.owns("frog"));
+        assert_eq!(wallet.drops, 0);
+    }
+
+    #[test]
+    fn buying_needs_enough_drops() {
+        let mut wallet = Wallet::default();
+        wallet.credit(450);
+        assert_eq!(
+            wallet.buy("elf"),
+            Err(BuyError::NotEnoughDrops { missing: 1350 })
+        );
+        assert_eq!(wallet.buy("droplet"), Err(BuyError::NotForSale));
+        assert_eq!(wallet.buy("frog"), Ok(400));
+        assert_eq!(wallet.drops, 50);
+        assert_eq!(wallet.earned, 450);
+        assert!(wallet.owns("frog"));
+        assert_eq!(wallet.buy("frog"), Err(BuyError::AlreadyOwned));
+    }
+}

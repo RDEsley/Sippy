@@ -9,6 +9,7 @@
 //! * [`escalation`] and [`hydration`]: reminder timer and mood state machine.
 //! * [`mischief`]: what the pet does to the mouse when ignored.
 //! * [`settings`] and [`settings_window`]: persisted preferences and stats.
+//! * [`wallet`]: drops 💧, the currency that unlocks pets.
 //! * [`presence`]: game mode (hide in full screen) and uptime.
 //! * [`updates`]: background check for new signed releases.
 //! * [`shortcuts`] and [`tray`]: global hotkeys and tray menu.
@@ -28,6 +29,7 @@ mod settings_window;
 mod shortcuts;
 mod tray;
 mod updates;
+mod wallet;
 
 use tauri::Manager;
 
@@ -73,6 +75,9 @@ pub fn run() {
             settings_window::open_settings,
             settings_window::quit_app,
             updates::available_update,
+            wallet::get_wallet,
+            wallet::claim_rewards,
+            wallet::buy_pet,
         ])
         .setup(|app| {
             let store = settings::Store::load(app.handle());

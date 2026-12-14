@@ -192,7 +192,8 @@ export function getSettings(): Promise<Settings> {
   return invoke("get_settings");
 }
 
-export function saveSettings(settings: Settings): Promise<void> {
+/** Saves the settings and returns them as saved (a pet you don't own is swapped back). */
+export function saveSettings(settings: Settings): Promise<Settings> {
   return invoke("save_settings", { settings });
 }
 
@@ -287,4 +288,44 @@ export function openSettings(): Promise<void> {
 
 export function quitApp(): Promise<void> {
   return invoke("quit_app");
+}
+
+// --- Drops and the pet shop ---------------------------------------------------
+
+export interface Wallet {
+  /** Drops to spend. */
+  drops: number;
+  /** Every drop ever earned. */
+  earned: number;
+  /** Pets the user owns, starters included. */
+  pets: string[];
+  /** What each locked pet costs. */
+  prices: { id: string; price: number }[];
+  /** Rewards already paid out. */
+  claimed: string[];
+}
+
+export interface PaidReward {
+  id: string;
+  drops: number;
+  /** A pet unlocked by its mission. */
+  pet: string | null;
+}
+
+export function getWallet(): Promise<Wallet> {
+  return invoke("get_wallet");
+}
+
+/** Pays the rewards found in the history; only the new ones count. */
+export function claimRewards(ids: string[]): Promise<{ wallet: Wallet; paid: PaidReward[] }> {
+  return invoke("claim_rewards", { ids });
+}
+
+/** Buys a pet with drops. Rejects with "missing:<n>", "already-owned" or "not-for-sale". */
+export function buyPet(id: string): Promise<{ wallet: Wallet; simulated: boolean }> {
+  return invoke("buy_pet", { id });
+}
+
+export function onWalletChanged(handler: (wallet: Wallet) => void): Promise<UnlistenFn> {
+  return listen<Wallet>("wallet:changed", (event) => handler(event.payload));
 }

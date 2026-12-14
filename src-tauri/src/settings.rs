@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::escalation::{Mood, Schedule};
 use crate::hydration;
+use crate::wallet::{DROPS_PER_GLASS, Wallet};
 
 /// Sent with the new [`Settings`] after they change.
 pub const SETTINGS_CHANGED: &str = "settings:changed";
@@ -229,6 +230,8 @@ struct SavedData {
     paused: bool,
     #[serde(flatten)]
     history: History,
+    /// Drops and the pets bought or unlocked with them.
+    wallet: Wallet,
 }
 
 /// When things happened, in milliseconds since the Unix epoch. Grouping
@@ -272,11 +275,44 @@ impl Store {
             .as_ref()
             .and_then(|path| fs::read_to_string(path).ok())
             .and_then(|json| serde_json::from_str::<SavedData>(&json).ok());
-        Self {
-            first_run: saved.is_none(),
-            data: Mutex::new(saved.unwrap_or_default()),
+        let first_run = saved.is_none();
+        let mut data = saved.unwrap_or_default();
+        // The first run of a version with drops: keep the user's pets and progress.
+        let opening = !data.wallet.started;
+        let SavedData {
+            settings,
+            history,
+            wallet,
+            ..
+        } = &mut data;
+        wallet.open(settings, history);
+        let store = Self {
+            first_run,
+            data: Mutex::new(data),
             path,
+        };
+        if opening {
+            store.save();
         }
+        store
+    }
+
+    /// Reads the wallet, with the settings for context (tester mode...).
+    pub fn wallet<R>(&self, read: impl FnOnce(&Wallet, &Settings) -> R) -> R {
+        let data = self.data.lock().unwrap();
+        read(&data.wallet, &data.settings)
+    }
+
+    /// Changes the wallet and saves it.
+    pub fn wallet_mut<R>(&self, change: impl FnOnce(&mut Wallet, &Settings) -> R) -> R {
+        let mut data = self.data.lock().unwrap();
+        let SavedData {
+            settings, wallet, ..
+        } = &mut *data;
+        let result = change(wallet, settings);
+        drop(data);
+        self.save();
+        result
     }
 
     pub fn settings(&self) -> Settings {
@@ -306,6 +342,9 @@ impl Store {
         };
         list.push(now_ms());
         trim(list);
+        if matches!(event, Event::Drink) {
+            data.wallet.credit(DROPS_PER_GLASS);
+        }
         drop(data);
         self.save();
     }
@@ -382,12 +421,27 @@ pub fn get_settings(store: State<'_, Store>) -> Settings {
     store.settings()
 }
 
+/// Saves the settings and returns them as saved: a pet the user doesn't own
+/// (outside tester mode) is swapped back for the one they had.
 #[tauri::command]
-pub fn save_settings(app: AppHandle, store: State<'_, Store>, settings: Settings) {
-    store.data.lock().unwrap().settings = settings.clone();
+pub fn save_settings(app: AppHandle, store: State<'_, Store>, settings: Settings) -> Settings {
+    let mut settings = settings;
+    {
+        let mut data = store.data.lock().unwrap();
+        if !settings.tester_mode && !data.wallet.owns(&settings.character) {
+            let previous = &data.settings.character;
+            settings.character = if data.wallet.owns(previous) {
+                previous.clone()
+            } else {
+                Settings::default().character
+            };
+        }
+        data.settings = settings.clone();
+    }
     store.save();
     apply(&app, &settings);
-    let _ = app.emit(SETTINGS_CHANGED, settings);
+    let _ = app.emit(SETTINGS_CHANGED, settings.clone());
+    settings
 }
 
 #[tauri::command]
@@ -413,4 +467,31 @@ fn now_ms() -> u64 {
 fn trim<T>(list: &mut Vec<T>) {
     let excess = list.len().saturating_sub(HISTORY_LIMIT);
     list.drain(..excess);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_saves_load_with_a_wallet_to_open() {
+        let json = r#"{"settings":{"character":"frog"},"paused":false,"drinks":[1,2,3],"petTime":{"ghost":5000}}"#;
+        let mut data: SavedData = serde_json::from_str(json).unwrap();
+        assert!(!data.wallet.started);
+        let SavedData {
+            settings,
+            history,
+            wallet,
+            ..
+        } = &mut data;
+        wallet.open(settings, history);
+        assert!(wallet.owns("frog") && wallet.owns("ghost"));
+        assert_eq!(wallet.drops, 3 * DROPS_PER_GLASS);
+        assert_eq!(data.history.drinks.len(), 3, "the history is untouched");
+
+        // Saved next to the history, and read back the same.
+        let json = serde_json::to_string(&data).unwrap();
+        let again: SavedData = serde_json::from_str(&json).unwrap();
+        assert_eq!(again.wallet, data.wallet);
+    }
 }
