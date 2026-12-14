@@ -61,6 +61,8 @@ export interface FaceLayout {
   cheekY: number;
   /** Skin color, used for eyelids. */
   skin: number;
+  /** Iris color for anime-style eyes; plain ink when left out. */
+  iris?: number;
 }
 
 const BLINK_MS = 140;
@@ -92,8 +94,8 @@ export class Face extends Container {
 
   constructor(private readonly layout: FaceLayout) {
     super();
-    this.leftEye = new Eye(-1, layout.skin);
-    this.rightEye = new Eye(1, layout.skin);
+    this.leftEye = new Eye(-1, layout.skin, layout.iris);
+    this.rightEye = new Eye(1, layout.skin, layout.iris);
     this.eyes.position.set(0, layout.eyesY);
     this.leftEye.x = -layout.eyeSpacing;
     this.rightEye.x = layout.eyeSpacing;
@@ -264,9 +266,21 @@ class Eye extends Container {
   constructor(
     private readonly side: -1 | 1,
     private readonly skin: number,
+    private readonly iris?: number,
   ) {
     super();
     this.addChild(this.shape);
+  }
+
+  /** A colored iris with a darker top, drawn over the ink of an open eye. */
+  private drawIris(g: Graphics, x: number, y: number, rx: number, ry: number): void {
+    if (this.iris === undefined) return;
+    g.ellipse(x, y + ry * 0.18, rx, ry * 0.8)
+      .fill(this.iris)
+      .ellipse(x, y - ry * 0.35, rx * 0.95, ry * 0.4)
+      .fill({ color: PALETTE.ink, alpha: 0.35 })
+      .ellipse(x, y + ry * 0.2, rx * 0.42, ry * 0.42)
+      .fill({ color: PALETTE.ink, alpha: 0.7 });
   }
 
   draw(style: Eyes): void {
@@ -276,13 +290,15 @@ class Eye extends Container {
 
     switch (style) {
       case "normal":
-        g.ellipse(0, 0, 5, 7).fill(PALETTE.ink).circle(2, -3, 2).fill(PALETTE.shine);
+        g.ellipse(0, 0, 5, 7).fill(PALETTE.ink);
+        this.drawIris(g, 0, 0.5, 3.6, 5.4);
+        g.circle(2, -3, 2).fill(PALETTE.shine);
         break;
       case "half":
         // Unimpressed (or up to something): the upper lid covers half the eye.
-        g.ellipse(0, 1, 5, 6)
-          .fill(PALETTE.ink)
-          .circle(2, 2, 1.5)
+        g.ellipse(0, 1, 5, 6).fill(PALETTE.ink);
+        this.drawIris(g, 0, 2, 3.5, 4.5);
+        g.circle(2, 2, 1.5)
           .fill(PALETTE.shine)
           .rect(-7, -8, 14, 8)
           .fill(this.skin)
@@ -291,7 +307,9 @@ class Eye extends Container {
           .stroke(ink(2.5));
         break;
       case "wide":
-        g.ellipse(0, 0, 6, 8.5).fill(PALETTE.ink).circle(2.5, -3.5, 2.5).fill(PALETTE.shine);
+        g.ellipse(0, 0, 6, 8.5).fill(PALETTE.ink);
+        this.drawIris(g, 0, 0.8, 4.4, 6.6);
+        g.circle(2.5, -3.5, 2.5).fill(PALETTE.shine);
         break;
       case "sparkle":
         // Big hungry eyes with star-shaped highlights.
@@ -328,9 +346,9 @@ class Eye extends Container {
         break;
       case "teary":
         // Big, wobbly, about-to-cry eyes.
-        g.ellipse(0, 0, 6, 8)
-          .fill(PALETTE.ink)
-          .circle(2.5, -3, 2.4)
+        g.ellipse(0, 0, 6, 8).fill(PALETTE.ink);
+        this.drawIris(g, 0, 0.8, 4.2, 6);
+        g.circle(2.5, -3, 2.4)
           .fill(PALETTE.shine)
           .circle(-2, 2.5, 1.4)
           .fill(PALETTE.shine)

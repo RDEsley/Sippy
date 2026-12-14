@@ -135,10 +135,70 @@ export const QUESTIONS: readonly Question[] = [
       { label: "❄️ Cold", reply: "You still need water when it's cold! Warm tea counts. 🍵", expression: HAPPY },
     ],
   },
+  {
+    text: "Snack check! What did you eat last?",
+    choices: [
+      {
+        label: "🍎 Something healthy",
+        reply: "Look at you! Add a glass of water and it's a perfect combo. 🏆",
+        expression: PROUD,
+      },
+      { label: "🍫 Something sweet", reply: "Sweet tooth! Water helps with that too. 😏", expression: SMUG },
+      { label: "🤔 I forgot to eat", reply: "Hey! Food AND water, please. I'll wait. 🥺", expression: SAD },
+    ],
+  },
+  {
+    text: "How did you sleep last night?",
+    choices: [
+      { label: "😴 Great", reply: "Yay! Rested and hydrated is the dream combo.", expression: HAPPY },
+      {
+        label: "🥱 Not much",
+        reply: "Oof. Water can help you feel less foggy. Go easy on yourself today.",
+        expression: { eyes: "teary", mouth: "pout", brows: "worried" },
+      },
+    ],
+  },
+  {
+    text: "Would you rather fight one giant glass or a hundred tiny glasses?",
+    choices: [
+      { label: "One giant", reply: "Brave! Very brave. Start with a normal one. 💪", expression: PROUD },
+      { label: "100 tiny", reply: "Smart. Sip by sip. That's the way. 🥤", expression: HAPPY },
+    ],
+  },
+  {
+    text: "Pick my next hat!",
+    choices: [
+      { label: "🎩 Fancy", reply: "Ooh la la. Check the Accessories in settings! 🎩", expression: LOVE },
+      { label: "👑 Royal", reply: "A crown? I'll have to level up for that one. 👑", expression: PROUD },
+      { label: "🙅 No hat", reply: "Au naturel. Respect.", expression: SMUG },
+    ],
+  },
+  {
+    text: "Quick! Shoulders up or down?",
+    choices: [
+      {
+        label: "Up... oops",
+        reply: "Drop them! Deep breath. Better? 🙆",
+        expression: { eyes: "normal", mouth: "smile", brows: "worried" },
+      },
+      { label: "Down", reply: "Relaxed and ready. Nice posture! 🪑", expression: PROUD },
+    ],
+  },
+  {
+    text: "Is your water bottle full right now?",
+    choices: [
+      { label: "Yes", reply: "Then take a sip! It's not decoration. 😄", expression: SMUG },
+      {
+        label: "Empty",
+        reply: "Refill mission! Go go go! 🚰",
+        expression: { eyes: "wide", mouth: "grin", brows: "raised" },
+      },
+      { label: "What bottle?", reply: "...We need to talk. Get a bottle. 😤", expression: SAD },
+    ],
+  },
 ];
 
-/** Asked when the user comes back after a while away. */
-export const WELCOME_BACK: Question = {
+/** Asked when the user comes back after a while away. */ export const WELCOME_BACK: Question = {
   text: "Welcome back! Did you drink water while you were away? 👀",
   choices: [
     { label: "Yes! 💧", reply: "Good human! Logged it. ✍️", expression: PROUD, action: "drink" },
@@ -158,8 +218,42 @@ export const IDLE_LINES: readonly string[] = [
   "If you drag me fast and let go, I fly! Wanna try?",
   "Rub the cursor on me for pats. ♥",
   "A glass of water a day keeps... me happy.",
+  "Your plants get water. Do you? 🪴",
+  "Breathe in... breathe out... now sip. 🧘",
+  "I believe in you. And in water. Mostly water.",
+  "Tiny reminder: you're doing great today. 💙",
+  "Ever notice you get thirsty right after a reminder? Coincidence? 👀",
+  "Fun fact: by the time you feel thirsty, you're already a bit dehydrated.",
+  "Fun fact: water helps you focus. You're welcome, brain.",
+  "If you look away from the screen for 20 seconds, I'll do a little dance.",
+  "Unclench your jaw. Yes, you. 😌",
 ];
 
+/** Lines for the time of day and the day of the week, so the pet notices the clock. */
+export function timeLines(now: Date): string[] {
+  const hour = now.getHours();
+  const day = now.getDay();
+  const lines: string[] = [];
+  if (hour >= 5 && hour < 10)
+    lines.push("Good morning! Start the day with a glass of water. ☀️", "Morning! Water first, coffee second. Deal?");
+  else if (hour >= 11 && hour < 14) lines.push("Lunch time soon? Bring a glass of water with you. 🍽️");
+  else if (hour >= 14 && hour < 17)
+    lines.push(
+      "Afternoon slump? Water and a stretch work wonders. 🙆",
+      "The 3 pm sleepies are here. Fight them with water!",
+    );
+  else if (hour >= 18 && hour < 22)
+    lines.push("Evening already? You did good today. 🌙", "Winding down? A last glass before bed is nice.");
+  else if (hour >= 22 || hour < 5)
+    lines.push(
+      "It's late... are you sure you shouldn't sleep? 🌙",
+      "Night owl mode. At least keep your water close. 🦉",
+    );
+  if (day === 1) lines.push("Monday! New week, new chance to drink water. 💪");
+  if (day === 5) lines.push("It's Friday! Hydrate for the weekend. 🎉");
+  if (day === 0 || day === 6) lines.push("Weekend at the computer? I'm not judging. I'm here too. 😄");
+  return lines;
+}
 interface Category {
   processes: readonly string[];
   lines: readonly string[];
@@ -189,6 +283,10 @@ const CATEGORIES: readonly Category[] = [
       "Did you try turning it off and on again?",
       "I'd help, but I don't have fingers. 🙃",
       "Commit, then sip. Deal?",
+      "Tests green? Glass full? Then we're good.",
+      "Missing a bracket somewhere. I can feel it.",
+      "Rubber duck debugging? I'm right here. Explain it to me.",
+      "Ship it! ...after a sip.",
     ],
   },
   {
@@ -207,6 +305,8 @@ const CATEGORIES: readonly Category[] = [
       "Searching for 'how to drink water'?",
       "So many tabs... 😵",
       "Can I see? I can't see. 🥲",
+      "Researching something important? Hydrate the brain first.",
+      "Close a tab, drink a glass. Fair trade.",
     ],
     titles: [
       { words: ["youtube"], lines: ["Watching videos? Can I watch too? 👀", "One more video, then water. Promise?"] },
@@ -215,7 +315,17 @@ const CATEGORIES: readonly Category[] = [
         lines: ["Movie time? Grab some water first! 🍿💧", "Is it a good one? No spoilers!"],
       },
       { words: ["github", "gitlab"], lines: ["Shipping code? 🚀", "Is the build green? Is YOUR water glass full?"] },
-      { words: ["stack overflow"], lines: ["Copying from Stack Overflow again? 😏"] },
+      {
+        words: ["stack overflow"],
+        lines: ["Copying from Stack Overflow again? 😏", "Marked as duplicate. Of a glass of water. 💧"],
+      },
+      { words: ["docs", "documentation", "mdn"], lines: ["Reading the docs? A true professional. 🧐"] },
+      { words: ["figma"], lines: ["Pixel pushing? Push a glass of water too."] },
+      { words: ["linkedin"], lines: ["Networking? Tell them about me. I'm very hydrated."] },
+      { words: ["wikipedia"], lines: ["Wiki rabbit hole? Bring water, it's a long way down. 🐇"] },
+      { words: ["maps", "booking", "airbnb"], lines: ["Planning a trip? Pack a water bottle! 🧳"] },
+      { words: ["recipe", "receita", "ifood", "ubereats", "rappi"], lines: ["Food! Can I have some? With water? 🍜"] },
+      { words: ["anime", "manga"], lines: ["Anime time? Hydrate between episodes! 📺"] },
       {
         words: ["reddit", "twitter", " x ", "instagram", "tiktok"],
         lines: ["Just one more scroll, right? 😏", "Doomscrolling detected. Hydrate to escape!"],
@@ -250,6 +360,8 @@ const CATEGORIES: readonly Category[] = [
       "Who are you talking to? Tell them to drink water!",
       "Say hi from me! 👋",
       "Gossip? 👀 Tell me everything.",
+      "Send a water reminder to your friends too. Spread the hydration.",
+      "Typing... typing... still typing. Sip while you wait for a reply.",
     ],
   },
   {
@@ -261,7 +373,13 @@ const CATEGORIES: readonly Category[] = [
   { processes: ["powerpnt.exe"], lines: ["Slides! Add one about hydration. 📊"] },
   {
     processes: ["windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "wt.exe", "conhost.exe"],
-    lines: ["Hacker mode activated 💻", "Typing scary commands? 😨", "sudo drink water"],
+    lines: [
+      "Hacker mode activated 💻",
+      "Typing scary commands? 😨",
+      "sudo drink water",
+      'git commit -m "drank water"',
+      "Please don't rm -rf me. 🥺",
+    ],
   },
   {
     processes: [
@@ -282,9 +400,30 @@ const CATEGORIES: readonly Category[] = [
   { processes: ["explorer.exe"], lines: ["Looking for something? 🔍", "Lost a file? I didn't eat it. Probably."] },
   {
     processes: ["steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "battle.net.exe", "riotclientservices.exe"],
-    lines: ["Gaming? Hydrate before the boss fight! 🎮", "Which game? Can I be player 2?"],
+    lines: [
+      "Gaming? Hydrate before the boss fight! 🎮",
+      "Which game? Can I be player 2?",
+      "Health potion = glass of water. Use it.",
+      "Remember to save. And to drink.",
+    ],
   },
-  { processes: ["obs64.exe"], lines: ["Are we live?! 😳 *fixes hair*"] },
+  {
+    processes: ["obs64.exe"],
+    lines: ["Are we live?! 😳 *fixes hair*", "Say hi to chat for me! And tell them to drink water."],
+  },
+  {
+    processes: ["zoom.exe", "webex.exe", "skype.exe"],
+    lines: ["In a meeting? I'll be quiet. Mostly. 🤫", "Meetings are thirsty work. Keep a glass nearby."],
+  },
+  {
+    processes: ["notion.exe", "obsidian.exe", "onenote.exe", "evernote.exe"],
+    lines: ["Taking notes? Write down: drink water. ✍️", "Organizing your life? Start with hydration."],
+  },
+  {
+    processes: ["minecraft.exe", "robloxplayerbeta.exe", "league of legends.exe", "valorant.exe", "cs2.exe"],
+    lines: ["GG! Now drink some water. 🎮", "Don't rage, hydrate. 💧"],
+  },
+  { processes: ["vlc.exe", "mpc-hc64.exe", "potplayermini64.exe"], lines: ["Movie night? Popcorn and water! 🍿"] },
 ];
 
 /** Apps the pet never comments on (system pop-ups and the like). */

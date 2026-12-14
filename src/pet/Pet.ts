@@ -17,14 +17,14 @@ import { L, tr } from "../shared/i18n";
 import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { createSwallowedCursor, type Character } from "./characters";
-import { appName, commentOn, IDLE_LINES, QUESTIONS, WELCOME_BACK, type Question } from "./dialogue";
+import { appName, commentOn, IDLE_LINES, QUESTIONS, timeLines, WELCOME_BACK, type Question } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, type MoodStyle } from "./moods";
 import { PetMenu, type MenuItem } from "./PetMenu";
-import { grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
+import { castCircle, grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
@@ -917,7 +917,15 @@ export class Pet {
     const half = this.halfWidth;
     if (brake.ms - deltaMs <= 0) {
       this.react({ eyes: "half", mouth: "pout", brows: "focused", puffed: true }, 900);
-      this.effects.ring({ x: this.view.x, y: this.view.y - this.height / 2 }, 0xb48cff, 50, 400, 2);
+      // A spell circle between her and whatever she was about to hit.
+      const at = brake.side
+        ? { x: this.view.x + brake.side * (this.halfWidth + 10), y: this.view.y - this.height / 2 }
+        : { x: this.view.x, y: this.view.y + 8 };
+      castCircle({ effects: this.effects }, at, 44, 0xe3f4ff, 1500, {
+        flatten: 0.32,
+        tilt: brake.side ? Math.PI / 2 : 0,
+        spin: 0.004,
+      });
       if (Math.random() < 0.7) this.say(pick(["Hmph!", "Excuse me?!", "Rude."]), 1000);
     }
     // Magic brakes: slow right down, no gravity, straighten up.
@@ -1340,7 +1348,7 @@ export class Pet {
     if (this.chatterInMs <= 0) {
       this.chatterInMs = randomBetween(4, 9) * 60_000 * this.temper.pace;
       if (Math.random() < 0.4) this.ask(pick(QUESTIONS));
-      else this.say(pick([...IDLE_LINES, ...this.character.lines.idle]), 4500);
+      else this.say(pick([...IDLE_LINES, ...this.character.lines.idle, ...timeLines(new Date())]), 4500);
     }
   }
 

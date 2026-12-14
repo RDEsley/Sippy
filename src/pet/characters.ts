@@ -58,6 +58,8 @@ export interface Character {
   hatScale: number;
   /** Where a scarf or bow tie goes. */
   neck: Point;
+  /** Tip of a staff or wand, for spells, relative to the feet. */
+  wand?: Point;
   traits: Traits;
   inhale: InhaleStyle;
   /** What it does for fun when left alone. */
@@ -96,8 +98,21 @@ const droplet: Character = {
   inhale: "breath",
   hobby: { name: "Bubble blower", description: "Blows soap bubbles that float up and pop." },
   lines: {
-    poke: ["Hey! I'm 100% water, be gentle! 💧", "Splish!", "Drip drop!"],
-    idle: ["Fun fact: I'm the most hydrated being on this desktop.", "*sloshes around*"],
+    poke: [
+      "Hey! I'm 100% water, be gentle! 💧",
+      "Splish!",
+      "Drip drop!",
+      "Careful, I spill when I laugh!",
+      "You poked a raindrop. How does it feel?",
+      "Plip! ...that was my happy noise.",
+    ],
+    idle: [
+      "Fun fact: I'm the most hydrated being on this desktop.",
+      "*sloshes around*",
+      "I was a cloud once. Long story.",
+      "Every glass you drink is a little cousin of mine. 💧",
+      "Stay cool. Stay wet. Stay hydrated.",
+    ],
   },
   drawBody() {
     const g = new Graphics()
@@ -129,8 +144,21 @@ const mochi: Character = {
   inhale: "breath",
   hobby: { name: "Snack hunter", description: "Spots a snack falling from the sky and runs to eat it." },
   lines: {
-    poke: ["Squish! 🍡", "I'm soft, not a stress ball!", "Hungry... always hungry."],
-    idle: ["Is it snack time? It's always snack time.", "Water goes great with snacks. Just saying."],
+    poke: [
+      "Squish! 🍡",
+      "I'm soft, not a stress ball!",
+      "Hungry... always hungry.",
+      "Poke me again and I'll stick to you. 🍡",
+      "Mochi rule: be soft, be sweet, be hydrated.",
+      "Did you bring snacks? No? Then why are you here?",
+    ],
+    idle: [
+      "Is it snack time? It's always snack time.",
+      "Water goes great with snacks. Just saying.",
+      "*dreams of strawberry filling*",
+      "Being round is a full-time job.",
+      "Tea and mochi. Water and mochi. Mochi and mochi.",
+    ],
   },
   drawBody() {
     const line = 0xd27f98;
@@ -196,8 +224,21 @@ const cloud: Character = {
   inhale: "vortex",
   hobby: { name: "Thunderstorm", description: "Flies up, rains a little and zaps your cursor with lightning." },
   lines: {
-    poke: ["Careful, I'm full of thunder! ⚡", "Pfff, a cloud doesn't feel pokes.", "Rumble rumble..."],
-    idle: ["Forecast: 100% chance of you drinking water.", "*drizzles quietly*"],
+    poke: [
+      "Careful, I'm full of thunder! ⚡",
+      "Pfff, a cloud doesn't feel pokes.",
+      "Rumble rumble...",
+      "Poking a cloud? Bold. I have lightning.",
+      "Hey! That was my fluffiest part.",
+      "*a tiny thunder grumble*",
+    ],
+    idle: [
+      "Forecast: 100% chance of you drinking water.",
+      "*drizzles quietly*",
+      "Feeling a little cloudy today. Normal for me.",
+      "If you don't drink, I'll rain on your keyboard. Kidding. Mostly.",
+      "Sunny skies are overrated. Have some water.",
+    ],
   },
   drawBody() {
     const puffs: [number, number, number][] = [
@@ -234,8 +275,21 @@ const boba: Character = {
   inhale: "straw",
   hobby: { name: "Pearl fountain", description: "Shoots tapioca pearls out of its straw. They bounce!" },
   lines: {
-    poke: ["Don't shake me, the pearls get dizzy! 🧋", "Slurp?", "Less sugar, more water."],
-    idle: ["I'm 70% tea, 30% opinions.", "*pearls rattling*"],
+    poke: [
+      "Don't shake me, the pearls get dizzy! 🧋",
+      "Slurp?",
+      "Less sugar, more water.",
+      "Hey! Mind the straw!",
+      "Shake me and I'll become a smoothie.",
+      "*pearl noises*",
+    ],
+    idle: [
+      "I'm 70% tea, 30% opinions.",
+      "*pearls rattling*",
+      "Life tip: always ask for less ice. Unless it's water.",
+      "My pearls are judging your hydration.",
+      "Boba is a meal. Water is a lifestyle.",
+    ],
   },
   drawBody() {
     const g = new Graphics()
@@ -266,163 +320,228 @@ const boba: Character = {
   },
 };
 
-/** Draws a four-pointed sparkle, used for Lumi's crystal and hair clip. */
-function sparkle(g: Graphics, x: number, y: number, r: number): Graphics {
-  return g.poly([
-    x,
-    y - r,
-    x + r * 0.3,
-    y - r * 0.3,
-    x + r,
-    y,
-    x + r * 0.3,
-    y + r * 0.3,
-    x,
-    y + r,
-    x - r * 0.3,
-    y + r * 0.3,
-    x - r,
-    y,
-    x - r * 0.3,
-    y - r * 0.3,
-  ]);
-}
-
 const elf: Character = {
   id: "elf",
   name: "Lumi",
-  tagline: "A sleepy elf mage who has lived a thousand years. Still forgets to drink water.",
-  height: 112,
-  mouth: { x: 0, y: -50 },
-  belly: { x: 6, y: -18 },
-  face: { eyesY: -62, eyeSpacing: 14, mouthY: -50, cheekX: 21, cheekY: -54, skin: 0xfff1e6 },
-  color: 0xe4def7,
-  head: { x: 0, y: -96 },
+  tagline: "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.",
+  height: 126,
+  mouth: { x: 0, y: -60 },
+  belly: { x: 4, y: -24 },
+  face: { eyesY: -72, eyeSpacing: 13, mouthY: -60, cheekX: 20, cheekY: -64, skin: 0xfff3ea, iris: 0x3fa77a },
+  color: 0xe9ecf5,
+  head: { x: 0, y: -104 },
   hatScale: 0.9,
-  neck: { x: 0, y: -38 },
+  neck: { x: 0, y: -40 },
+  wand: { x: 30, y: -118 },
   traits: traits({ gravity: 0.9, levitates: true }),
   inhale: "magic",
-  hobby: { name: "Arcane blast", description: "Charges her staff and blows up a spot on your screen. Sorry." },
+  hobby: {
+    name: "Spell collection",
+    description: "Tries a spell from her collection. Most of them are wonderfully useless.",
+  },
   lines: {
-    poke: ["A thousand years old and still getting poked.", "Careful, I know fireball. ✨", "Mm? I was napping."],
-    idle: ["In my time, we drank from enchanted springs.", "*yawns in ancient elvish*"],
+    poke: [
+      "A thousand years old and still getting poked.",
+      "Mm? I was napping.",
+      "Poke me again and I'll turn your cursor into a flower.",
+      "...Yes?",
+      "Careful. I know a lot of spells. Some are even useful.",
+      "That tickles. Mildly.",
+    ],
+    idle: [
+      "In my time, we drank from enchanted springs.",
+      "*yawns in ancient elvish*",
+      "A human's day is so short. Drink water while you can.",
+      "I found a spell that makes tea warm again. Best spell ever.",
+      "Five more minutes... or fifty years. Either is fine.",
+      "Ten years went by so fast. Wait, it was ten minutes?",
+      "If you see a grimoire lying around, it's mine.",
+      "Is that a treasure chest? ...I'm going to check anyway.",
+    ],
   },
   drawBody() {
-    const hair = 0xeeeaff;
-    const hairShade = 0xc9c0ec;
-    const hairLine = 0x8f84bd;
-    const skinLine = 0xd9a58f;
-    const robeLine = 0x8d97b5;
-    const teal = 0x3fb6a8;
-    const gold = 0xf2c14e;
+    const hair = 0xf1f1f8;
+    const hairShade = 0xd3d4e6;
+    const hairLine = 0x8a8daa;
     const skin = this.face.skin;
+    const skinLine = 0xd9a58f;
+    const cloth = 0xfdfdff;
+    const clothLine = 0x8f96b0;
+    const black = 0x2a2a36;
+    const gold = 0xe8b94a;
+    const goldLine = 0xa77d22;
     const g = new Graphics();
+    // The head sits a little higher than the body, so the capelet shows.
+    const back = new Graphics();
+    const h = new Graphics();
+    back.y = h.y = -8;
 
-    // Staff, held at her side, with a glowing water crystal.
-    g.moveTo(42, -2)
-      .lineTo(46, -94)
-      .stroke({ width: 5, color: 0x8a5a3b, cap: "round" })
-      .moveTo(42, -2)
-      .lineTo(46, -94)
-      .stroke({ width: 2, color: 0xb98157, cap: "round" })
-      .circle(46, -106, 14)
-      .fill({ color: 0x7fd4ff, alpha: 0.25 });
-    sparkle(g, 46, -106, 10).fill(0xa8e6ff).stroke({ width: 2, color: 0x3a8fd0, join: "round" });
-    g.moveTo(38, -96).quadraticCurveTo(46, -90, 54, -96).stroke({ width: 3, color: gold, cap: "round" });
+    // Twin tails, tied high on the sides and falling behind her to her knees.
+    for (const s of [-1, 1]) {
+      back
+        .moveTo(s * 24, -88)
+        .bezierCurveTo(s * 50, -84, s * 52, -52, s * 46, -28)
+        .bezierCurveTo(s * 42, -12, s * 46, -4, s * 50, 2)
+        .quadraticCurveTo(s * 38, -2, s * 34, -12)
+        .bezierCurveTo(s * 30, -30, s * 36, -60, s * 22, -76)
+        .closePath()
+        .fill(hairShade)
+        .stroke({ width: 2.5, color: hairLine, join: "round" })
+        // A couple of strands, so it reads as hair and not a ribbon.
+        .moveTo(s * 34, -74)
+        .bezierCurveTo(s * 44, -56, s * 40, -34, s * 40, -16)
+        .stroke({ width: 1.5, color: hairLine, alpha: 0.6, cap: "round" });
+    }
 
-    // Long hair flowing behind her, in a shade darker than the front.
-    g.moveTo(-30, -84)
-      .bezierCurveTo(-60, -70, -54, -30, -46, -4)
-      .quadraticCurveTo(-38, -10, -34, -4)
-      .quadraticCurveTo(-30, -30, -24, -60)
-      .closePath()
-      .moveTo(30, -84)
-      .bezierCurveTo(60, -70, 54, -30, 46, -4)
-      .quadraticCurveTo(38, -10, 34, -4)
-      .quadraticCurveTo(30, -30, 24, -60)
-      .closePath()
-      .fill(hairShade)
-      .stroke({ width: 2.5, color: hairLine, join: "round" });
-
-    // Robe: a flared white dress with a wavy hem and gold trim.
-    g.moveTo(-18, -38)
-      .lineTo(18, -38)
-      .bezierCurveTo(24, -24, 30, -12, 32, -2)
-      .quadraticCurveTo(24, 2, 16, -2)
-      .quadraticCurveTo(8, 2, 0, -2)
-      .quadraticCurveTo(-8, 2, -16, -2)
-      .quadraticCurveTo(-24, 2, -32, -2)
-      .bezierCurveTo(-30, -12, -24, -24, -18, -38)
-      .closePath()
-      .fill(0xfbfbff)
-      .stroke({ width: 2.5, color: robeLine, join: "round" })
-      .moveTo(-29, -6)
-      .quadraticCurveTo(0, -1, 29, -6)
-      .stroke({ width: 2, color: gold })
-      // Teal capelet over the shoulders, with a gold clasp.
-      .moveTo(-22, -40)
-      .quadraticCurveTo(0, -46, 22, -40)
-      .quadraticCurveTo(26, -28, 16, -24)
-      .quadraticCurveTo(0, -30, -16, -24)
-      .quadraticCurveTo(-26, -28, -22, -40)
-      .closePath()
-      .fill(teal)
-      .stroke({ width: 2, color: 0x23786e, join: "round" })
-      .circle(0, -32, 3.5)
+    // Staff, held upright at her side: dark wood, a gold collar and a red gem in a ring.
+    g.moveTo(24, -2)
+      .lineTo(29, -106)
+      .stroke({ width: 5, color: 0x5a3b28, cap: "round" })
+      .moveTo(24, -2)
+      .lineTo(29, -106)
+      .stroke({ width: 1.8, color: 0x8a6045, cap: "round" })
+      .roundRect(25, -108, 8, 6, 2)
       .fill(gold)
-      .stroke({ width: 1.5, color: 0xb4862a })
-      // Hands: one resting, one on the staff.
-      .circle(-14, -18, 4.5)
-      .circle(41, -40, 4.5)
+      .stroke({ width: 1.5, color: goldLine })
+      .circle(30, -118, 10)
+      .stroke({ width: 3.5, color: gold })
+      .circle(30, -118, 10)
+      .stroke({ width: 1, color: goldLine })
+      .circle(30, -118, 5)
+      .fill(0xd8344a)
+      .stroke({ width: 1.5, color: 0x8c1d2c })
+      .circle(28.5, -119.5, 1.6)
+      .fill({ color: 0xffffff, alpha: 0.9 });
+
+    // Legs in black tights and little brown boots.
+    g.roundRect(-11, -20, 8, 16, 3)
+      .roundRect(3, -20, 8, 16, 3)
+      .fill(black)
+      .moveTo(-14, -1)
+      .quadraticCurveTo(-14, -9, -7, -9)
+      .quadraticCurveTo(-1, -9, -1, -1)
+      .closePath()
+      .moveTo(1, -1)
+      .quadraticCurveTo(1, -9, 7, -9)
+      .quadraticCurveTo(14, -9, 14, -1)
+      .closePath()
+      .fill(0x8a5a3a)
+      .stroke({ width: 2, color: 0x4e3020, join: "round" });
+
+    // White skirt with a gold line along the hem.
+    g.moveTo(-13, -36)
+      .lineTo(13, -36)
+      .bezierCurveTo(18, -28, 22, -22, 24, -15)
+      .quadraticCurveTo(0, -11, -24, -15)
+      .bezierCurveTo(-22, -22, -18, -28, -13, -36)
+      .closePath()
+      .fill(cloth)
+      .stroke({ width: 2.5, color: clothLine, join: "round" })
+      .moveTo(-21, -18)
+      .quadraticCurveTo(0, -14.5, 21, -18)
+      .stroke({ width: 2, color: gold })
+      // Black belt with a gold buckle.
+      .roundRect(-14, -38, 28, 5, 2)
+      .fill(black)
+      .roundRect(-3, -39, 6, 7, 1.5)
+      .fill(gold)
+      .stroke({ width: 1, color: goldLine });
+
+    // Sleeves of the striped shirt, and hands: one resting, one on the staff.
+    g.moveTo(-17, -40)
+      .lineTo(-20, -24)
+      .moveTo(17, -40)
+      .lineTo(23, -42)
+      .stroke({ width: 8, color: cloth, cap: "round" })
+      .moveTo(-19.5, -28)
+      .lineTo(-17.5, -27)
+      .moveTo(21, -42)
+      .lineTo(21, -39)
+      .stroke({ width: 2, color: black, cap: "round" })
+      .circle(-20, -21, 4.2)
+      .circle(26, -44, 4.2)
       .fill(skin)
       .stroke({ width: 1.5, color: skinLine });
 
-    // Long elf ears, pointing up and out.
-    g.poly([-30, -68, -66, -86, -32, -54])
-      .poly([30, -68, 66, -86, 32, -54])
+    // White capelet with a black band and gold trim, closed with a red clasp.
+    g.moveTo(-14, -47)
+      .quadraticCurveTo(0, -50, 14, -47)
+      .bezierCurveTo(22, -42, 24, -36, 22, -32)
+      .quadraticCurveTo(0, -26, -22, -32)
+      .bezierCurveTo(-24, -36, -22, -42, -14, -47)
+      .closePath()
+      .fill(cloth)
+      .stroke({ width: 2.5, color: clothLine, join: "round" })
+      .moveTo(-21, -33.5)
+      .quadraticCurveTo(0, -28, 21, -33.5)
+      .stroke({ width: 2.2, color: gold })
+      .moveTo(-18, -38)
+      .quadraticCurveTo(0, -33, 18, -38)
+      .stroke({ width: 2.4, color: black })
+      .circle(0, -42, 3)
+      .fill(0xd8344a)
+      .stroke({ width: 1.5, color: goldLine });
+
+    // Long elf ears, pointing out to the sides, with red drop earrings.
+    h.poly([-29, -72, -64, -80, -30, -58])
+      .poly([29, -72, 64, -80, 30, -58])
       .fill(skin)
       .stroke({ width: 2, color: skinLine, join: "round" })
-      .moveTo(-34, -64)
-      .lineTo(-56, -80)
-      .moveTo(34, -64)
-      .lineTo(56, -80)
-      .stroke({ width: 1.5, color: 0xf2b8a6, cap: "round" })
-      // Tiny gold earrings.
-      .circle(-36, -54, 2.5)
-      .circle(36, -54, 2.5)
-      .fill(gold);
+      .moveTo(-34, -68)
+      .lineTo(-56, -77)
+      .moveTo(34, -68)
+      .lineTo(56, -77)
+      .stroke({ width: 1.5, color: 0xf2b8a6, cap: "round" });
+    for (const s of [-1, 1]) {
+      h.circle(s * 33, -56, 1.6)
+        .fill(gold)
+        .moveTo(s * 33, -55)
+        .quadraticCurveTo(s * 36.5, -50, s * 33, -47)
+        .quadraticCurveTo(s * 29.5, -50, s * 33, -55)
+        .fill(0xd8344a);
+    }
 
     // Big chibi head.
-    g.ellipse(0, -62, 34, 30).fill(skin).stroke({ width: 2.5, color: skinLine });
+    h.ellipse(0, -66, 32, 29).fill(skin).stroke({ width: 2.5, color: skinLine });
 
-    // Front hair: soft bangs plus two side locks framing the face.
-    g.moveTo(-35, -60)
-      .bezierCurveTo(-40, -104, 40, -104, 35, -60)
-      .quadraticCurveTo(30, -72, 24, -72)
-      .quadraticCurveTo(18, -82, 10, -76)
-      .quadraticCurveTo(2, -86, -6, -76)
-      .quadraticCurveTo(-14, -84, -20, -72)
-      .quadraticCurveTo(-28, -74, -35, -60)
+    // Silver hair: a parted fringe and two long locks framing the face.
+    h.moveTo(-33, -62)
+      .bezierCurveTo(-38, -106, 38, -106, 33, -62)
+      .quadraticCurveTo(28, -74, 22, -76)
+      .quadraticCurveTo(18, -84, 11, -80)
+      .quadraticCurveTo(6, -86, 1, -78)
+      .quadraticCurveTo(-4, -88, -10, -80)
+      .quadraticCurveTo(-16, -86, -21, -76)
+      .quadraticCurveTo(-28, -74, -33, -62)
       .closePath()
-      .moveTo(-34, -66)
-      .quadraticCurveTo(-40, -46, -30, -34)
-      .quadraticCurveTo(-28, -48, -26, -62)
+      .moveTo(-32, -70)
+      .bezierCurveTo(-38, -54, -34, -40, -28, -32)
+      .quadraticCurveTo(-27, -50, -24, -66)
       .closePath()
-      .moveTo(34, -66)
-      .quadraticCurveTo(40, -46, 30, -34)
-      .quadraticCurveTo(28, -48, 26, -62)
+      .moveTo(32, -70)
+      .bezierCurveTo(38, -54, 34, -40, 28, -32)
+      .quadraticCurveTo(27, -50, 24, -66)
       .closePath()
       .fill(hair)
       .stroke({ width: 2.5, color: hairLine, join: "round" })
-      // A single ahoge strand, because every mage has one.
-      .moveTo(2, -92)
-      .quadraticCurveTo(10, -108, 0, -112)
-      .stroke({ width: 2.5, color: hairLine, cap: "round" });
+      .moveTo(-12, -96)
+      .quadraticCurveTo(-4, -92, 2, -84)
+      .moveTo(14, -95)
+      .quadraticCurveTo(10, -90, 8, -84)
+      .stroke({ width: 1.4, color: hairLine, alpha: 0.6, cap: "round" });
 
-    // Star hair clip.
-    sparkle(g, -22, -84, 6).fill(gold).stroke({ width: 1.5, color: 0xb4862a, join: "round" });
+    // Gold hair ties where the twin tails start.
+    for (const s of [-1, 1]) {
+      h.roundRect(s * 26 - 4, -93, 8, 9, 2.5)
+        .fill(gold)
+        .stroke({ width: 1.5, color: goldLine })
+        .moveTo(s * 26 - 3, -88.5)
+        .lineTo(s * 26 + 3, -88.5)
+        .stroke({ width: 1, color: goldLine });
+    }
 
-    return wrap(shine(g, -16, -76, 0.45));
+    shine(h, -15, -80, 0.4);
+    return wrap(back, g, h);
   },
 };
 
@@ -442,8 +561,21 @@ const frog: Character = {
   inhale: "tongue",
   hobby: { name: "Fly catcher", description: "Snaps flies out of the air with its tongue. Sometimes your cursor." },
   lines: {
-    poke: ["Ribbit! 🐸", "Croak?", "Don't poke the frog."],
-    idle: ["Frogs drink through their skin. You can't. Use a glass.", "*catches an imaginary fly*"],
+    poke: [
+      "Ribbit! 🐸",
+      "Croak?",
+      "Don't poke the frog.",
+      "One more poke and I'm licking your cursor.",
+      "Ribbit means thank you. Mostly.",
+      "*blinks slowly at you*",
+    ],
+    idle: [
+      "Frogs drink through their skin. You can't. Use a glass.",
+      "*catches an imaginary fly*",
+      "This desk needs a pond.",
+      "Hop, hop, hydrate.",
+      "I could sit on a lily pad all day. Or on your taskbar.",
+    ],
   },
   drawBody() {
     const line = 0x3e8f3a;
@@ -501,8 +633,21 @@ const penguin: Character = {
   inhale: "breath",
   hobby: { name: "Belly slide", description: "Takes a running start and slides across your screen. Weee!" },
   lines: {
-    poke: ["Noot? 🐧", "Brrr, your finger is warm!", "*flaps angrily*"],
-    idle: ["Is it hot in here or is it just your CPU?", "Ice water. That's the dream."],
+    poke: [
+      "Noot? 🐧",
+      "Brrr, your finger is warm!",
+      "*flaps angrily*",
+      "I can't fly, but I can waddle away from you.",
+      "Hey! I'm wearing a tuxedo here!",
+      "Personal space, please. I'm from the South Pole.",
+    ],
+    idle: [
+      "Is it hot in here or is it just your CPU?",
+      "Ice water. That's the dream.",
+      "Slide break? Slide break.",
+      "Penguins stick together. So drink water with me.",
+      "*waddles on the spot*",
+    ],
   },
   drawBody() {
     const dark = this.color;
@@ -561,134 +706,216 @@ const penguin: Character = {
   },
 };
 
-/** Draws a little flame, for Kaboo's wand and hat band. */
-function flame(g: Graphics, x: number, y: number, size: number): Graphics {
-  return g
-    .moveTo(x, y - size)
-    .bezierCurveTo(x + size * 0.9, y - size * 0.3, x + size * 0.7, y + size * 0.6, x, y + size * 0.6)
-    .bezierCurveTo(x - size * 0.7, y + size * 0.6, x - size * 0.9, y - size * 0.2, x - size * 0.2, y - size * 0.5)
-    .quadraticCurveTo(x - size * 0.05, y - size * 0.1, x, y - size)
-    .closePath();
-}
-
 const mage: Character = {
   id: "mage",
   name: "Kaboo",
-  tagline: "A tiny fire witch in training. Her spells are 10% skill, 90% boom.",
-  height: 128,
-  mouth: { x: 0, y: -44 },
-  belly: { x: 6, y: -18 },
-  face: { eyesY: -56, eyeSpacing: 12, mouthY: -45, cheekX: 19, cheekY: -49, skin: 0xffeadb },
-  color: 0xff8a4c,
-  head: { x: 4, y: -128 },
+  tagline: "A crimson-eyed arch witch who knows exactly one spell. It's a very big one.",
+  height: 140,
+  mouth: { x: 0, y: -52 },
+  belly: { x: 4, y: -22 },
+  face: { eyesY: -64, eyeSpacing: 12, mouthY: -52, cheekX: 19, cheekY: -57, skin: 0xffefe4, iris: 0xd11f3a },
+  color: 0xc8283c,
+  head: { x: 4, y: -138 },
   hatScale: 0.6,
-  neck: { x: 0, y: -33 },
+  neck: { x: 0, y: -37 },
+  wand: { x: 33, y: -108 },
   traits: traits({ gravity: 0.95 }),
   inhale: "magic",
   hobby: { name: "Practice spell", description: "Tries a small spell. It goes off. Mostly where she aimed." },
   lines: {
-    poke: ["Careful! I'm full of fire! 🔥", "Hey! I'm concentrating!", "Do you want to see a BIG spell?"],
-    idle: ["Fire magic is thirsty work. Drink up!", "*practises wand twirls*", "One day I'll blow up a mountain."],
+    poke: [
+      "Careful! I'm full of fire! 🔥",
+      "Hey! I'm concentrating!",
+      "Do you want to see a BIG spell?",
+      "Poke me again and you'll be the target. 💥",
+      "Behold! ...okay, behold later, I'm busy.",
+      "Do NOT touch the hat.",
+    ],
+    idle: [
+      "Fire magic is thirsty work. Drink up!",
+      "*practises wand twirls*",
+      "One day I'll blow up a mountain.",
+      "One explosion a day keeps the boredom away.",
+      "Small spells? Pointless. Go big or go home.",
+      "I'm saving my mana. For something BIG.",
+      "My eyes glow when I'm excited. They're glowing right now.",
+      "Rate my last explosion. Out of ten. Be honest. It was ten.",
+    ],
   },
   drawBody() {
     const skin = this.face.skin;
     const skinLine = 0xd9a58f;
-    const hair = 0x3a8f93;
-    const hairLine = 0x23605f;
-    const poncho = this.color;
-    const ponchoLine = 0xc8521f;
-    const hat = 0x5b3f8c;
-    const hatLine = 0x35245a;
-    const gold = 0xffd166;
+    const hair = 0x2e2533;
+    const hairLine = 0x140d18;
+    const red = this.color;
+    const redLine = 0x7a1424;
+    const black = 0x26222e;
+    const blackLine = 0x0f0c14;
+    const gold = 0xf0bf4c;
+    const goldLine = 0xa47a1e;
     const g = new Graphics();
+    // The head and hat sit a little higher than the body, so the robe shows.
+    const h = new Graphics();
+    h.y = -6;
 
-    // Little boots.
-    g.ellipse(-10, -3, 9, 5).ellipse(10, -3, 9, 5).fill(0x5a3a2e).stroke({ width: 2, color: 0x3a241c });
-
-    // Wand, held up at her side, with an ember for a tip.
-    g.moveTo(26, -34)
-      .lineTo(34, -84)
-      .stroke({ width: 5, color: 0x6b4226, cap: "round" })
-      .moveTo(26, -34)
-      .lineTo(34, -84)
-      .stroke({ width: 2, color: 0xa46a3f, cap: "round" })
-      .circle(34, -92, 11)
-      .fill({ color: 0xffb347, alpha: 0.25 });
-    flame(g, 34, -92, 9).fill(0xffb347).stroke({ width: 2, color: 0xd9631e, join: "round" });
-    flame(g, 34, -90, 4.5).fill(0xfff3c4);
-
-    // Hair behind the head: a short bob.
-    g.moveTo(-31, -58)
-      .bezierCurveTo(-36, -38, -30, -30, -22, -30)
-      .lineTo(22, -30)
-      .bezierCurveTo(30, -30, 36, -38, 31, -58)
+    // A black cape behind her, flaring out, with a red lining and gold edge.
+    g.moveTo(-15, -44)
+      .bezierCurveTo(-30, -34, -36, -16, -38, 0)
+      .quadraticCurveTo(-20, -6, 0, -4)
+      .quadraticCurveTo(20, -6, 38, 0)
+      .bezierCurveTo(36, -16, 30, -34, 15, -44)
       .closePath()
-      .fill(hair)
-      .stroke({ width: 2.5, color: hairLine, join: "round" });
+      .fill(black)
+      .stroke({ width: 2.5, color: blackLine, join: "round" })
+      .moveTo(-35, -4)
+      .bezierCurveTo(-30, -20, -24, -32, -15, -40)
+      .moveTo(35, -4)
+      .bezierCurveTo(30, -20, 24, -32, 15, -40)
+      .stroke({ width: 3, color: 0xb0203a, cap: "round" })
+      .moveTo(-38, 0)
+      .quadraticCurveTo(-20, -6, 0, -4)
+      .quadraticCurveTo(20, -6, 38, 0)
+      .stroke({ width: 2, color: gold });
 
-    // A poncho with a flame pattern along the hem.
-    g.moveTo(-14, -36)
-      .lineTo(14, -36)
-      .bezierCurveTo(26, -26, 32, -14, 33, -4)
-      .lineTo(-33, -4)
-      .bezierCurveTo(-32, -14, -26, -26, -14, -36)
-      .closePath()
-      .fill(poncho)
-      .stroke({ width: 2.5, color: ponchoLine, join: "round" });
-    for (const x of [-22, -8, 8, 22]) flame(g, x, -9, 5).fill(gold);
-    g.circle(0, -30, 3.5).fill(gold).stroke({ width: 1.5, color: 0xb4862a });
-    // Hands: one free, one on the wand.
-    g.circle(-20, -22, 4.5).circle(27, -38, 4.5).fill(skin).stroke({ width: 1.5, color: skinLine });
-
-    // Big chibi head, then the fringe.
-    g.ellipse(0, -56, 29, 26).fill(skin).stroke({ width: 2.5, color: skinLine });
-    g.moveTo(-30, -56)
-      .bezierCurveTo(-32, -84, 32, -84, 30, -56)
-      .lineTo(24, -62)
-      .lineTo(17, -57)
-      .lineTo(10, -64)
-      .lineTo(2, -58)
-      .lineTo(-6, -64)
-      .lineTo(-14, -58)
-      .lineTo(-21, -63)
-      .closePath()
-      .fill(hair)
-      .stroke({ width: 2.5, color: hairLine, join: "round" });
-
-    // A wide, floppy witch hat with a bent tip.
-    g.moveTo(-20, -78)
-      .bezierCurveTo(-16, -98, -4, -116, 10, -124)
-      .quadraticCurveTo(24, -128, 26, -116)
-      .quadraticCurveTo(16, -118, 12, -110)
-      .bezierCurveTo(14, -100, 18, -88, 20, -78)
-      .closePath()
-      .fill(hat)
-      .stroke({ width: 2.5, color: hatLine, join: "round" })
-      .ellipse(0, -78, 44, 9)
-      .fill(hat)
-      .stroke({ width: 2.5, color: hatLine })
-      // Ember-orange band.
-      .moveTo(-19, -84)
-      .quadraticCurveTo(0, -80, 19, -84)
-      .lineTo(20, -79)
-      .quadraticCurveTo(0, -75, -20, -79)
-      .closePath()
-      .fill(0xff8a4c)
-      .stroke({ width: 1.5, color: ponchoLine, join: "round" });
-    flame(g, 0, -82, 4).fill(gold);
-    // Safety goggles on the brim. Explosions are serious business.
-    g.moveTo(-26, -86)
-      .lineTo(26, -86)
-      .stroke({ width: 3, color: 0x6b4226 })
-      .circle(-11, -87, 6.5)
-      .circle(11, -87, 6.5)
-      .fill(0xbfe9ff)
-      .stroke({ width: 2.5, color: 0x6b4226 })
-      .circle(-13, -89, 1.8)
-      .circle(9, -89, 1.8)
+    // Staff: dark wood, curling at the top around a glowing blue orb.
+    g.moveTo(23, -4)
+      .lineTo(31, -94)
+      .stroke({ width: 5, color: 0x5e3b22, cap: "round" })
+      .moveTo(23, -4)
+      .lineTo(31, -94)
+      .stroke({ width: 1.8, color: 0x93613a, cap: "round" })
+      .moveTo(31, -94)
+      .bezierCurveTo(32, -104, 22, -114, 28, -122)
+      .bezierCurveTo(34, -130, 48, -120, 44, -108)
+      .bezierCurveTo(42, -101, 36, -100, 35, -104)
+      .stroke({ width: 4.5, color: 0x5e3b22, cap: "round", join: "round" })
+      .circle(33, -108, 10)
+      .fill({ color: 0x7cc4ff, alpha: 0.25 })
+      .circle(33, -108, 6)
+      .fill(0x3f7fe0)
+      .stroke({ width: 1.5, color: 0x1f4a99 })
+      .circle(31, -110, 2)
       .fill({ color: 0xffffff, alpha: 0.9 });
 
-    return wrap(shine(g, -16, -66, 0.4));
+    // Legs: one in a black stocking, one wrapped in bandages; orange boots.
+    g.roundRect(-11, -20, 8, 16, 3)
+      .fill(0xfff4ec)
+      .stroke({ width: 1.5, color: skinLine })
+      .moveTo(-11, -16)
+      .lineTo(-3, -18)
+      .moveTo(-11, -12)
+      .lineTo(-3, -14)
+      .moveTo(-11, -8)
+      .lineTo(-3, -10)
+      .stroke({ width: 1.2, color: 0xc9b8aa })
+      .roundRect(3, -20, 8, 16, 3)
+      .fill(black)
+      .moveTo(-14, -1)
+      .quadraticCurveTo(-14, -9, -7, -9)
+      .quadraticCurveTo(-1, -9, -1, -1)
+      .closePath()
+      .moveTo(1, -1)
+      .quadraticCurveTo(1, -9, 7, -9)
+      .quadraticCurveTo(14, -9, 14, -1)
+      .closePath()
+      .fill(0xe9883a)
+      .stroke({ width: 2, color: 0x8a4a16, join: "round" });
+
+    // Red robe with gold trim and a dark belt.
+    g.moveTo(-13, -42)
+      .lineTo(13, -42)
+      .bezierCurveTo(18, -30, 22, -22, 24, -15)
+      .quadraticCurveTo(0, -11, -24, -15)
+      .bezierCurveTo(-22, -22, -18, -30, -13, -42)
+      .closePath()
+      .fill(red)
+      .stroke({ width: 2.5, color: redLine, join: "round" })
+      .moveTo(-21, -18)
+      .quadraticCurveTo(0, -14.5, 21, -18)
+      .stroke({ width: 2.2, color: gold })
+      .moveTo(0, -42)
+      .lineTo(0, -16)
+      .stroke({ width: 1.5, color: redLine, alpha: 0.5 })
+      .roundRect(-15, -31, 30, 4.5, 2)
+      .fill(0x3a2a22)
+      .circle(0, -28.8, 2.6)
+      .fill(gold)
+      // Collar and a black choker.
+      .moveTo(-11, -42)
+      .quadraticCurveTo(0, -36, 11, -42)
+      .stroke({ width: 2.2, color: gold })
+      .roundRect(-8, -46, 16, 3.5, 1.5)
+      .fill(black);
+
+    // Arms in red sleeves; one hand free, one on the staff.
+    g.moveTo(-13, -40)
+      .lineTo(-19, -26)
+      .moveTo(13, -40)
+      .lineTo(22, -44)
+      .stroke({ width: 8, color: red, cap: "round" })
+      .circle(-20, -23, 4.2)
+      .circle(26, -46, 4.2)
+      .fill(skin)
+      .stroke({ width: 1.5, color: skinLine });
+
+    // Short dark hair behind the head, with two longer locks at the front.
+    h.moveTo(-31, -60)
+      .bezierCurveTo(-36, -40, -30, -34, -22, -34)
+      .lineTo(22, -34)
+      .bezierCurveTo(30, -34, 36, -40, 31, -60)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2.5, color: hairLine, join: "round" });
+
+    // Big chibi head, then a choppy fringe and the side locks.
+    h.ellipse(0, -60, 29, 26).fill(skin).stroke({ width: 2.5, color: skinLine });
+    h.moveTo(-31, -58)
+      .bezierCurveTo(-33, -90, 33, -90, 31, -58)
+      .lineTo(25, -66)
+      .lineTo(18, -60)
+      .lineTo(12, -70)
+      .lineTo(5, -62)
+      .lineTo(-2, -71)
+      .lineTo(-8, -62)
+      .lineTo(-15, -70)
+      .lineTo(-20, -61)
+      .lineTo(-26, -66)
+      .closePath()
+      .moveTo(-30, -64)
+      .quadraticCurveTo(-34, -48, -27, -38)
+      .quadraticCurveTo(-25, -52, -24, -62)
+      .closePath()
+      .moveTo(30, -64)
+      .quadraticCurveTo(34, -48, 27, -38)
+      .quadraticCurveTo(25, -52, 24, -62)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2.5, color: hairLine, join: "round" });
+
+    // A big black witch hat with a wide brim, gold trim and a bent tip.
+    h.moveTo(-22, -82)
+      .bezierCurveTo(-18, -104, -6, -122, 10, -130)
+      .quadraticCurveTo(26, -134, 30, -120)
+      .quadraticCurveTo(18, -124, 13, -114)
+      .bezierCurveTo(15, -104, 20, -92, 22, -82)
+      .closePath()
+      .fill(black)
+      .stroke({ width: 2.5, color: blackLine, join: "round" })
+      .ellipse(0, -81, 48, 10)
+      .fill(black)
+      .stroke({ width: 2.5, color: blackLine })
+      .ellipse(0, -81, 45, 8)
+      .stroke({ width: 1.8, color: gold })
+      .moveTo(-20, -95)
+      .quadraticCurveTo(0, -91, 20, -95)
+      .lineTo(21, -89)
+      .quadraticCurveTo(0, -85, -21, -89)
+      .closePath()
+      .fill(gold)
+      .stroke({ width: 1.5, color: goldLine, join: "round" });
+
+    shine(h, -15, -70, 0.38);
+    return wrap(g, h);
   },
 };
 const slime: Character = {
@@ -707,8 +934,21 @@ const slime: Character = {
   inhale: "goo",
   hobby: { name: "Mitosis", description: "Splits into tiny slimes that bounce around, then merges back." },
   lines: {
-    poke: ["*squelch*", "Hey, you'll get goo on your finger!", "Bloop! 🟢"],
-    idle: ["I'm 98% water. The other 2% is attitude.", "*jiggles*"],
+    poke: [
+      "*squelch*",
+      "Hey, you'll get goo on your finger!",
+      "Bloop! 🟢",
+      "Now you have slime on your cursor. Sorry, not sorry.",
+      "Jiggle level: maximum.",
+      "Poke harder, I dare you. Splat.",
+    ],
+    idle: [
+      "I'm 98% water. The other 2% is attitude.",
+      "*jiggles*",
+      "I absorb things. Mostly water. Sometimes crumbs.",
+      "If you don't drink water, you'll end up as dry as a raisin.",
+      "I'm feeling... bouncy.",
+    ],
   },
   drawBody() {
     const line = 0x3fae6a;
@@ -754,8 +994,21 @@ const ghost: Character = {
   inhale: "spectral",
   hobby: { name: "Haunting", description: "Vanishes, then pops up next to your cursor. BOO!" },
   lines: {
-    poke: ["Your finger went right through me! 👻", "Ooooh~", "Boo? Boo."],
-    idle: ["Ghosts don't need water. You do. Life is unfair.", "*floats ominously*"],
+    poke: [
+      "Your finger went right through me! 👻",
+      "Ooooh~",
+      "Boo? Boo.",
+      "You can't touch me. I'm very spooky.",
+      "Ooh, that tickled my ectoplasm.",
+      "Was that a high five? I'll allow it.",
+    ],
+    idle: [
+      "Ghosts don't need water. You do. Life is unfair.",
+      "*floats ominously*",
+      "I haunt this desktop. Nicely.",
+      "Fun fact: ghosts love tea. Very spooky tea.",
+      "Did you hear that? ...it was me. Drink water.",
+    ],
   },
   drawBody() {
     const line = 0x9d8fe0;
@@ -819,8 +1072,22 @@ const rock: Character = {
   inhale: "gravity",
   hobby: { name: "Meditation", description: "Sits perfectly still. Like a rock. Because it is one." },
   lines: {
-    poke: ["...", "I am a rock.", "*rock noises*", "You poked a rock. Proud of yourself?"],
-    idle: ["...", "Still here. Still a rock.", "Rocks don't need water. Rocks are wise. Drink anyway."],
+    poke: [
+      "...",
+      "I am a rock.",
+      "*rock noises*",
+      "You poked a rock. Proud of yourself?",
+      "Rock solid.",
+      "*remains a rock*",
+    ],
+    idle: [
+      "...",
+      "Still here. Still a rock.",
+      "Rocks don't need water. Rocks are wise. Drink anyway.",
+      "I have been sitting here for 4 billion years. You can take a break.",
+      "Rivers made me smooth. Water is powerful.",
+      "*sits*",
+    ],
   },
   drawBody() {
     const line = 0x5d636b;

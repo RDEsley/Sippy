@@ -275,7 +275,7 @@ function pearls(pet: PetHandle): Activity {
 }
 
 function arcaneBlast(pet: PetHandle): Activity {
-  const staffTip = (): Point => pet.toGlobal({ x: 46, y: -106 });
+  const staffTip = (): Point => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
   let target: Point = { x: pet.x, y: pet.ground - 200 };
   const charge = every(90, () => pet.effects.charge(staffTip(), 70));
   const circle = every(400, () => pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 60 * pet.scale, 500, 2));
@@ -289,7 +289,7 @@ function arcaneBlast(pet: PetHandle): Activity {
           y: randomBetween(area.y + 100, area.y + area.height - 150),
         };
         pet.react({ eyes: "wide", mouth: "o", brows: "focused" }, 1500);
-        pet.say(pick(["Arcane... BLAST! ✨", "Behold, a thousand years of magic!", "Stand back, mortal."]), 2000);
+        pet.say(pick(["Arcane... BLAST! ✨", "A thousand years of magic, coming up.", "Stand back. Or don't."]), 2000);
       },
       tick: (t, deltaMs) => {
         charge(t, deltaMs);
@@ -328,6 +328,88 @@ function arcaneBlast(pet: PetHandle): Activity {
       },
     },
   ]);
+}
+
+/** Lumi's favourite kind of spell: completely useless and very pretty. Flowers bloom all around her. */
+function flowerField(pet: PetHandle): Activity {
+  const petals = [0xffffff, 0xffd6e8, 0xfff1a8, 0xd9c8ff, 0xbfe9ff] as const;
+  const bloom = (x: number, delay: number): void => {
+    const color = pick(petals);
+    const r = randomBetween(4, 6.5);
+    const flower = new Graphics()
+      .moveTo(0, 0)
+      .quadraticCurveTo(randomBetween(-4, 4), -9, 0, -16)
+      .stroke({ width: 2, color: 0x5fae6e, cap: "round" })
+      .ellipse(4, -6, 4, 2)
+      .fill(0x7cc98a);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      flower.circle(Math.cos(a) * r * 0.8, -16 + Math.sin(a) * r * 0.8, r * 0.62).fill(color);
+    }
+    flower.circle(0, -16, r * 0.45).fill(0xffc84a);
+    flower.scale.set(0);
+    const size = randomBetween(1.6, 2.4);
+    pet.effects.thing(
+      flower,
+      { x, y: pet.ground },
+      {
+        lifeMs: 5200 + delay,
+        fade: "end",
+        tick: (p) => {
+          const age = p.maxLifeMs - p.lifeMs - delay;
+          const t = clamp(age / 320, 0, 1);
+          flower.scale.set((1 - (1 - t) * (1 - t)) * pet.scale * size);
+          flower.rotation = Math.sin((p.lifeMs + x) / 400) * 0.08;
+        },
+      },
+    );
+  };
+  return new Sequence([
+    {
+      ms: 1200,
+      enter: () => {
+        pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1200);
+        pet.say(
+          pick([
+            "A spell that makes flowers bloom. Useless. My favourite.",
+            "Found this one in an old grimoire.",
+            "Watch. This one's important.",
+          ]),
+          2000,
+        );
+      },
+      tick: every(120, () => pet.effects.charge(pet.toGlobal(pet.character.wand ?? { x: 0, y: -100 }), 50)),
+    },
+    {
+      ms: 1600,
+      enter: () => {
+        pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xffffff, 70 * pet.scale, 600, 2);
+        for (let i = 0; i < 44; i++) {
+          const side = i % 2 ? 1 : -1;
+          const distance = (i / 44) * 300 + randomBetween(10, 30);
+          bloom(pet.x + side * distance * pet.scale, (distance / 260) * 900);
+        }
+      },
+      tick: every(160, () =>
+        pet.effects.sparkles({ x: pet.x + randomBetween(-200, 200), y: pet.ground - 20 }, 2, 10, petals),
+      ),
+    },
+    {
+      ms: 2200,
+      enter: () => {
+        pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 2200);
+        pet.say(
+          pick(["See? Beautiful.", "Someone I knew loved this spell.", "Now you have a garden. You're welcome."]),
+          2400,
+        );
+      },
+    },
+  ]);
+}
+
+/** Lumi tries something from her collection of spells. */
+function spellCollection(pet: PetHandle): Activity {
+  return Math.random() < 0.55 ? flowerField(pet) : arcaneBlast(pet);
 }
 
 function flyCatcher(pet: PetHandle): Activity {
@@ -879,7 +961,7 @@ export function focusMode(pet: PetHandle): Activity {
 }
 /** Kaboo: a small practice spell. It goes off. Mostly where she aimed. */
 function practiceSpell(pet: PetHandle): Activity {
-  const wandTip = (): Point => pet.toGlobal({ x: 34, y: -92 });
+  const wandTip = (): Point => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
   let target: Point = { x: pet.x, y: pet.ground - 100 };
   let backfire = false;
   return new Sequence([
@@ -941,7 +1023,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   mochi: snack,
   cloud: thunderstorm,
   boba: pearls,
-  elf: arcaneBlast,
+  elf: spellCollection,
   frog: flyCatcher,
   penguin: bellySlide,
   slime: mitosis,

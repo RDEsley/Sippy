@@ -54,6 +54,7 @@ export class Effects extends Container {
   private readonly particles: Particle[] = [];
   private readonly flashLayer = new Graphics();
   private flashMs = 0;
+  private flashStrength = 0.3;
   private flashMaxMs = 1;
 
   /** Where the floor is at `x`, for particles that land. */
@@ -118,7 +119,7 @@ export class Effects extends Container {
 
     if (this.flashMs > 0) {
       this.flashMs = Math.max(0, this.flashMs - deltaMs);
-      this.flashLayer.alpha = (this.flashMs / this.flashMaxMs) * 0.3;
+      this.flashLayer.alpha = (this.flashMs / this.flashMaxMs) * this.flashStrength;
       this.flashLayer.visible = this.flashMs > 0;
     }
   }
@@ -400,10 +401,11 @@ export class Effects extends Container {
     });
   }
 
-  /** A soft white flash over the whole desktop. */
-  flash(durationMs = 220): void {
+  /** A soft flash over the whole desktop, white unless told otherwise. */
+  flash(durationMs = 220, color = 0xffffff, strength = 0.3): void {
     const { width, height } = this.screenSize();
-    this.flashLayer.clear().rect(0, 0, width, height).fill(0xffffff);
+    this.flashLayer.clear().rect(0, 0, width, height).fill(color);
+    this.flashStrength = strength;
     this.flashMs = durationMs;
     this.flashMaxMs = durationMs;
     this.flashLayer.visible = true;
