@@ -9,6 +9,10 @@ on:
 
 permissions:
   contents: write
+  # For the build provenance attestation: proof that the installer was built
+  # here, by this workflow, from this commit.
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -44,11 +48,64 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Please Drink Some Water ${{ github.ref_name }}
           releaseBody: |
-            Download the `-setup.exe` below, run it, and your pet moves in. 💧
+            ## ⬇️ How to install · Como instalar
 
-            Windows may show a SmartScreen warning because the app isn't code-signed yet:
-            click **More info → Run anyway**. Already have it? It updates itself.
+            1. Under **Assets** below, download **only** the file ending in **`_x64-setup.exe`**.
+               Baixe **só** o arquivo que termina em **`_x64-setup.exe`**, em **Assets** aqui embaixo.
+            2. Open it. Your pet moves in, and the app opens. 💧
+               Abra o arquivo. O pet chega na sua área de trabalho e o app abre. 💧
+            3. Already installed? Nothing to do: the app updates itself.
+               Já tem instalado? Não precisa fazer nada: o app se atualiza sozinho.
+
+            | File · Arquivo | What it is · O que é |
+            | --- | --- |
+            | `…_x64-setup.exe` | ✅ **The installer. This is the one you want.** · **O instalador. É esse que você quer.** |
+            | `…_en-US.msi` | Installer for IT admins / instalação corporativa. You don't need it. · Você não precisa. |
+            | `.sig`, `latest.json`, `SHA256SUMS.txt` | Used by auto-updates and to verify the files. · Usados na atualização automática e na verificação. |
+
+            ## 🛡️ Is it safe? · É seguro?
+
+            **Windows SmartScreen** may say *"Windows protected your PC"*. That happens to new apps from independent developers that don't pay for a code-signing certificate yet; it doesn't mean a virus was found. Click **More info → Run anyway**.
+            O **SmartScreen** pode mostrar *"O Windows protegeu o computador"*. Isso acontece com apps novos de desenvolvedores independentes sem certificado pago; não quer dizer que achou vírus. Clique em **Mais informações → Executar assim mesmo**.
+
+            - **Open source (MIT)**: every line is in this repository. · **Código aberto**: tudo está neste repositório.
+            - **Built by GitHub, not on someone's PC**: the installer comes from [this workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), from commit `${{ github.sha }}`, and has a signed [build provenance attestation](${{ github.server_url }}/${{ github.repository }}/attestations). · **Compilado pelo GitHub**, com atestado de origem assinado.
+            - **Private**: no account, no ads, no tracking. The only internet request is the update check. Your history stays on your computer. · **Privado**: sem conta, sem anúncios, sem rastreamento. A única conexão é a checagem de atualização.
+            - **Never stuck**: `Ctrl` + `Alt` + `Shift` + `W` always calms the pet and frees your mouse. · Esse atalho sempre acalma o pet e solta o mouse.
+            - **Updates are signed**: the app only installs updates signed with the project's key. · **Atualizações assinadas.**
+
+            Want to check it yourself? · Quer conferir você mesmo?
+            - Compare the SHA-256 with `SHA256SUMS.txt` (and the list at the end of this page): in PowerShell, `Get-FileHash .\Please*setup.exe`.
+            - Or scan it at [VirusTotal](https://www.virustotal.com/gui/home/upload).
+            - Or, with the GitHub CLI: `gh attestation verify <file> --repo ${{ github.repository }}`.
+
+            ## ✨ What's new · Novidades
 
             ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
+
+      # Checksums and provenance for the installers just published.
+      - name: Checksums
+        id: sums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe, src-tauri/target/release/bundle/msi/*.msi
+          $lines = $files | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name.Replace(' ', '.'))" }
+          $lines | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/msi/*.msi
+      - name: Add the checksums to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber
+          $body = gh release view "${{ github.ref_name }}" --json body -q .body
+          $sums = (Get-Content SHA256SUMS.txt) -join "`n"
+          "$body`n`n## 🔐 SHA-256`n`n``````text`n$sums`n```````n" | Set-Content -Encoding utf8 notes.md
+          gh release edit "${{ github.ref_name }}" --notes-file notes.md
