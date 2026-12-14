@@ -254,7 +254,25 @@ export function timeLines(now: Date): string[] {
   if (day === 0 || day === 6) lines.push("Weekend at the computer? I'm not judging. I'm here too. 😄");
   return lines;
 }
+/** What kind of app is in front, for pets with their own take on it. */
+export type AppKind =
+  | "code"
+  | "browser"
+  | "chat"
+  | "music"
+  | "office"
+  | "terminal"
+  | "art"
+  | "gamedev"
+  | "files"
+  | "games"
+  | "stream"
+  | "meeting"
+  | "notes"
+  | "video";
+
 export interface Category {
+  kind: AppKind;
   processes: readonly string[];
   lines: readonly string[];
   /** Lines picked by a word in the window title instead. */
@@ -263,6 +281,7 @@ export interface Category {
 
 export const CATEGORIES: readonly Category[] = [
   {
+    kind: "code",
     processes: [
       "code.exe",
       "cursor.exe",
@@ -290,6 +309,7 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
+    kind: "browser",
     processes: [
       "chrome.exe",
       "msedge.exe",
@@ -346,6 +366,7 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
+    kind: "chat",
     processes: [
       "discord.exe",
       "slack.exe",
@@ -365,13 +386,19 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
+    kind: "music",
     processes: ["spotify.exe", "music.ui.exe", "applemusic.exe"],
     lines: ["What are we listening to? 🎵", "Is this a bop? *wiggles* ♪", "Turn it up! ...and drink some water. 🎶"],
   },
-  { processes: ["excel.exe"], lines: ["Spreadsheets... thrilling. 😴", "Add a column for glasses of water!"] },
-  { processes: ["winword.exe"], lines: ["Writing something? Use the word 'water'! ✍️"] },
-  { processes: ["powerpnt.exe"], lines: ["Slides! Add one about hydration. 📊"] },
   {
+    kind: "office",
+    processes: ["excel.exe"],
+    lines: ["Spreadsheets... thrilling. 😴", "Add a column for glasses of water!"],
+  },
+  { kind: "office", processes: ["winword.exe"], lines: ["Writing something? Use the word 'water'! ✍️"] },
+  { kind: "office", processes: ["powerpnt.exe"], lines: ["Slides! Add one about hydration. 📊"] },
+  {
+    kind: "terminal",
     processes: ["windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "wt.exe", "conhost.exe"],
     lines: [
       "Hacker mode activated 💻",
@@ -382,6 +409,7 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
+    kind: "art",
     processes: [
       "figma.exe",
       "photoshop.exe",
@@ -394,11 +422,17 @@ export const CATEGORIES: readonly Category[] = [
     lines: ["Ooh, pretty! Draw me next! 🎨", "Art takes time. Water takes 10 seconds."],
   },
   {
+    kind: "gamedev",
     processes: ["unity.exe", "unity hub.exe", "godot.exe", "unrealeditor.exe"],
     lines: ["Making a game? Put me in it! 🎮", "Is there a water level? There should be."],
   },
-  { processes: ["explorer.exe"], lines: ["Looking for something? 🔍", "Lost a file? I didn't eat it. Probably."] },
   {
+    kind: "files",
+    processes: ["explorer.exe"],
+    lines: ["Looking for something? 🔍", "Lost a file? I didn't eat it. Probably."],
+  },
+  {
+    kind: "games",
     processes: ["steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "battle.net.exe", "riotclientservices.exe"],
     lines: [
       "Gaming? Hydrate before the boss fight! 🎮",
@@ -408,22 +442,30 @@ export const CATEGORIES: readonly Category[] = [
     ],
   },
   {
+    kind: "stream",
     processes: ["obs64.exe"],
     lines: ["Are we live?! 😳 *fixes hair*", "Say hi to chat for me! And tell them to drink water."],
   },
   {
+    kind: "meeting",
     processes: ["zoom.exe", "webex.exe", "skype.exe"],
     lines: ["In a meeting? I'll be quiet. Mostly. 🤫", "Meetings are thirsty work. Keep a glass nearby."],
   },
   {
+    kind: "notes",
     processes: ["notion.exe", "obsidian.exe", "onenote.exe", "evernote.exe"],
     lines: ["Taking notes? Write down: drink water. ✍️", "Organizing your life? Start with hydration."],
   },
   {
+    kind: "games",
     processes: ["minecraft.exe", "robloxplayerbeta.exe", "league of legends.exe", "valorant.exe", "cs2.exe"],
     lines: ["GG! Now drink some water. 🎮", "Don't rage, hydrate. 💧"],
   },
-  { processes: ["vlc.exe", "mpc-hc64.exe", "potplayermini64.exe"], lines: ["Movie night? Popcorn and water! 🍿"] },
+  {
+    kind: "video",
+    processes: ["vlc.exe", "mpc-hc64.exe", "potplayermini64.exe"],
+    lines: ["Movie night? Popcorn and water! 🍿"],
+  },
 ];
 
 /** Apps the pet never comments on (system pop-ups and the like). */
@@ -435,6 +477,12 @@ const IGNORED = new Set([
   "lockapp.exe",
   "textinputhost.exe",
 ]);
+
+/** The kind of app in front, or null when it's unknown or not worth a remark. */
+export function appKind(process: string): AppKind | null {
+  if (IGNORED.has(process)) return null;
+  return CATEGORIES.find((c) => c.processes.includes(process))?.kind ?? null;
+}
 
 /** A curious remark about the app in front, or null to stay quiet. */
 export function commentOn(process: string, title: string): string | null {

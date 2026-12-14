@@ -11,6 +11,7 @@ import { ACCESSORIES } from "./accessories";
 import { CHARACTERS } from "./characters";
 import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
 import { MOOD_STYLES } from "./moods";
+import { PERSONAS } from "./personas";
 import { LINES } from "./Pet";
 import { SPECIAL_NAMES } from "./specials";
 
@@ -56,6 +57,26 @@ describe("Portuguese translations", () => {
     }
     const apps = CATEGORIES.flatMap((c) => [...c.lines, ...(c.titles ?? []).flatMap((t) => t.lines)]);
     expect(missing([...questions, ...IDLE_LINES, ...times, ...apps])).toEqual([]);
+  });
+
+  it("cover Lumi and Kaboo's own voice", () => {
+    const texts = Object.values(PERSONAS).flatMap((persona) => {
+      const times: string[] = [];
+      for (let hour = 0; hour < 24; hour++) times.push(...persona.times(new Date(2026, 0, 5, hour)));
+      return [
+        ...Object.values(persona.lines).flat(),
+        ...Object.values(persona.moods).flat(),
+        ...Object.values(persona.apps).flat(),
+        ...persona.idle,
+        ...times,
+        ...Object.values(persona.brake ?? {}).flat(),
+        ...persona.questions.flatMap((q) => [
+          q.text,
+          ...q.choices.flatMap((choice) => [choice.label, ...(typeof choice.reply === "string" ? [choice.reply] : [])]),
+        ]),
+      ];
+    });
+    expect(missing(texts)).toEqual([]);
   });
 
   it("cover accessory names", () => {

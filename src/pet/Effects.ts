@@ -44,6 +44,8 @@ export interface Motion {
 
 const CONFETTI_COLORS = [0x7fd4ff, PALETTE.water, PALETTE.blush, 0xffd166, 0x9b8cff] as const;
 const MAGIC_COLORS = [0xb48cff, 0x7cf0ff, 0xffd166, 0xff8fd8, 0xffffff] as const;
+const PETAL_COLORS = [0xffffff, 0xffd6e8, 0xfff1a8, 0xd9c8ff, 0xbfe9ff] as const;
+const EMBER_COLORS = [0xff7b3d, 0xffb347, 0xffe08a] as const;
 
 /**
  * Short-lived particles drawn in screen space around the pet: confetti
@@ -434,6 +436,141 @@ export class Effects extends Container {
         },
       );
     }
+  }
+
+  /** A little flower that pops open and floats away: Lumi's favourite useless spell. */
+  blossom(at: Point, colors: readonly number[] = PETAL_COLORS): void {
+    const color = pick(colors);
+    const r = randomBetween(4.5, 6.5);
+    const flower = new Graphics();
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      flower.ellipse(Math.cos(a) * r, Math.sin(a) * r, r * 0.75, r * 0.6).fill(color);
+    }
+    flower.circle(0, 0, r * 0.5).fill(0xffc84a);
+    flower.scale.set(0);
+    const drift = randomBetween(-0.025, 0.025);
+    this.spawn(
+      flower,
+      { x: at.x + randomBetween(-8, 8), y: at.y + randomBetween(-6, 6) },
+      {
+        vx: drift,
+        vy: -0.035,
+        spin: drift * 0.12,
+        lifeMs: 1500,
+        tick: (p) => {
+          const age = p.maxLifeMs - p.lifeMs;
+          const t = Math.min(1, age / 260);
+          p.view.scale.set(1 - (1 - t) * (1 - t) + Math.sin(Math.min(1, age / 420) * Math.PI) * 0.15);
+        },
+      },
+    );
+  }
+
+  /** Petals drifting down, swaying like leaves. */
+  petals(at: Point, count = 14, spread = 90, colors: readonly number[] = PETAL_COLORS): void {
+    for (let i = 0; i < count; i++) {
+      const petal = new Graphics().ellipse(0, 0, 4, 2.4).fill(pick(colors));
+      const phase = Math.random() * Math.PI * 2;
+      const sway = randomBetween(0.05, 0.09);
+      this.spawn(
+        petal,
+        { x: at.x + randomBetween(-spread, spread), y: at.y - randomBetween(0, 50) },
+        {
+          vy: randomBetween(0.03, 0.06),
+          lifeMs: randomBetween(1800, 2600),
+          tick: (p, deltaMs) => {
+            const age = p.maxLifeMs - p.lifeMs;
+            p.view.x += Math.sin(phase + age / 300) * sway * deltaMs * 0.3;
+            p.view.rotation = Math.sin(phase + age / 300) * 0.9;
+          },
+        },
+      );
+    }
+  }
+
+  /**
+   * A tiny cartoon explosion: a hot flash, a ring and a cloud of smoke
+   * puffs. Kaboo's way of saying something is great.
+   */
+  puff(at: Point, size = 1): void {
+    sounds.play("pop");
+    const flash = new Graphics()
+      .star(0, 0, 8, 16 * size, 8 * size)
+      .fill(0xffd166)
+      .circle(0, 0, 7 * size)
+      .fill(0xfff3c4);
+    this.spawn(flash, at, { lifeMs: 220, grow: 0.003, spin: 0.004, fade: "linear" });
+    this.ring(at, 0xff8a4c, 22 * size, 320, 2.5);
+    // A soft cloud: overlapping puffs of uneven size, growing as they drift out.
+    for (let i = 0; i < 9; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = randomBetween(6, 11) * size;
+      const smoke = new Graphics()
+        .circle(0, 0, r)
+        .fill({ color: pick([0xf4efe8, 0xe8e0d6, 0xfffaf2]), alpha: 0.9 })
+        .circle(-r * 0.3, -r * 0.3, r * 0.45)
+        .fill({ color: 0xffffff, alpha: 0.6 });
+      smoke.scale.set(0.5);
+      const reach = randomBetween(0, 5) * size;
+      this.spawn(
+        smoke,
+        { x: at.x + Math.cos(a) * reach, y: at.y + Math.sin(a) * reach },
+        {
+          vx: Math.cos(a) * randomBetween(0.025, 0.06) * size,
+          vy: Math.sin(a) * randomBetween(0.025, 0.06) * size - 0.025,
+          drag: 0.996,
+          grow: 0.0014,
+          lifeMs: randomBetween(550, 800),
+          fade: "linear",
+        },
+      );
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const ember = new Graphics().circle(0, 0, 1.8).fill(pick(EMBER_COLORS));
+      this.spawn(ember, at, {
+        vx: Math.cos(a) * randomBetween(0.1, 0.2) * size,
+        vy: Math.sin(a) * randomBetween(0.1, 0.2) * size - 0.05,
+        gravity: 0.0005,
+        lifeMs: 600,
+      });
+    }
+  }
+
+  /** A firework: a spark shoots up and bursts into a ring of stars. */
+  firework(from: Point, height = 160, colors: readonly number[] = MAGIC_COLORS): void {
+    const rocket = new Graphics().circle(0, 0, 2.6).fill(0xfff3c4);
+    const flight = 520;
+    this.spawn(rocket, from, {
+      vx: randomBetween(-0.04, 0.04),
+      vy: -height / flight,
+      lifeMs: flight,
+      fade: "none",
+      tick: (p) => {
+        if (Math.random() < 0.6) {
+          const trail = new Graphics().circle(0, 0, 1.4).fill(0xffd166);
+          this.spawn(trail, { x: p.view.x, y: p.view.y }, { vy: 0.02, lifeMs: 260, fade: "linear" });
+        }
+      },
+      onEnd: (p) => {
+        const at = { x: p.view.x, y: p.view.y };
+        sounds.play("sparkle");
+        this.ring(at, pick(colors), 34, 420, 2);
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const speed = randomBetween(0.1, 0.16);
+          const star = new Graphics().star(0, 0, 4, 3.6, 1.3).fill(pick(colors));
+          this.spawn(star, at, {
+            vx: Math.cos(a) * speed,
+            vy: Math.sin(a) * speed,
+            gravity: 0.00018,
+            drag: 0.997,
+            lifeMs: randomBetween(700, 1000),
+          });
+        }
+      },
+    });
   }
 
   /** Sparkles pulled in towards a point, for charging a spell. */

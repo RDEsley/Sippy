@@ -17,12 +17,13 @@ import { L, tr } from "../shared/i18n";
 import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { createSwallowedCursor, type Character } from "./characters";
-import { appName, commentOn, IDLE_LINES, QUESTIONS, timeLines, WELCOME_BACK, type Question } from "./dialogue";
+import { appKind, appName, commentOn, IDLE_LINES, QUESTIONS, timeLines, WELCOME_BACK, type Question } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, type MoodStyle } from "./moods";
+import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { sounds } from "./sounds";
 import { castCircle, grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
@@ -479,6 +480,7 @@ export class Pet {
     this.wake();
     this.hopMs = HOP_MS;
     levelUpBurst(this.handle, level);
+    this.persona?.flair.levelUp?.(this.effects, this.headTop());
     sounds.play("levelUp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
     const unlocked = PET_UNLOCKS.find((unlock) => unlock.level > previous && unlock.level <= level);
@@ -488,7 +490,7 @@ export class Pet {
     } else if (unlocked) {
       this.say(L(`New move: ${unlocked.name}! ✨`, `Golpe novo: ${tr(unlocked.name)}! ✨`), 3500);
     } else {
-      this.say(L(`Level ${level}! ✨`, `Nível ${level}! ✨`), 2200);
+      this.say(this.persona ? pick(this.persona.levelUp(level)) : L(`Level ${level}! ✨`, `Nível ${level}! ✨`), 2600);
     }
   }
 
@@ -652,7 +654,7 @@ export class Pet {
       case "nudge":
         this.leanKick = Math.sign(mischief.dx) * 0.35;
         this.react({ eyes: "wink", mouth: "grin", brows: "sly" }, 500);
-        if (Math.random() < 0.4) this.say(pick(LINES.nudge), 1500);
+        if (Math.random() < 0.4) this.say(this.line("nudge"), 1500);
         break;
       case "inhale":
         this.cancelActivity();
@@ -668,7 +670,7 @@ export class Pet {
         this.belly = "inhaling";
         sounds.play("whoosh");
         this.wake();
-        this.say(pick(LINES.inhale), 1500);
+        this.say(this.line("inhale"), 1500);
         break;
       case "swallow":
         this.belly = mischief.heavy ? "heavy" : "full";
@@ -678,7 +680,7 @@ export class Pet {
         sounds.play("chomp");
         this.squashNow("y", 1);
         this.mode = mischief.heavy ? "idle" : "carried";
-        this.say(mischief.heavy ? pick(LINES.heavy) : pick(LINES.swallow), 3000);
+        this.say(mischief.heavy ? this.line("heavy") : this.line("swallow"), 3000);
         break;
       case "carry":
         this.carryTo(mischief);
@@ -686,19 +688,19 @@ export class Pet {
       case "struggle":
         this.wobbleMs = 500;
         this.react({ eyes: "squeeze", mouth: "full", brows: "none", puffed: true, sweat: true }, 600);
-        if (Math.random() < 0.5) this.say(pick(LINES.struggle), 1200);
+        if (Math.random() < 0.5) this.say(this.line("struggle"), 1200);
         break;
       case "spit":
         this.effects.spit(this.mouth(), mischief.dx, mischief.dy);
         sounds.play("spit");
         this.effects.burp(this.mouth());
         this.react({ eyes: "happy", mouth: "shout", brows: "none" }, 700);
-        this.say(this.askedForCursor ? pick(LINES.letGo) : pick(LINES.spit), this.askedForCursor ? 3500 : 2000);
+        this.say(this.askedForCursor ? this.line("letGo") : this.line("spit"), this.askedForCursor ? 3500 : 2000);
         this.askedForCursor = false;
         this.digest();
         break;
       case "release":
-        if (this.belly === "inhaling") this.say(pick(LINES.release), 2000);
+        if (this.belly === "inhaling") this.say(this.line("release"), 2000);
         this.digest();
         break;
     }
@@ -713,12 +715,27 @@ export class Pet {
     sounds.play("gulp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2500);
     this.effects.confetti(this.headTop());
+    const own = this.persona && Math.random() < OWN_VOICE ? this.persona : undefined;
     if (today === goal) {
-      this.effects.confetti(this.headTop(), 40);
+      const head = this.headTop();
+      this.effects.confetti(head, 40);
+      this.effects.firework({ x: head.x - 40, y: head.y + 10 }, 140);
+      this.effects.firework({ x: head.x + 40, y: head.y + 10 }, 170);
+      this.persona?.flair.goal?.(this.effects, head);
       if (hasUnlocked(this.level, "dance")) this.pendingDanceMs = 1500;
-      this.say(L(`Daily goal reached! ${today}/${goal} 🏆`, `Meta do dia batida! ${today}/${goal} 🏆`), 4000);
+      this.say(
+        own
+          ? pick(own.goal(today, goal))
+          : L(`Daily goal reached! ${today}/${goal} 🏆`, `Meta do dia batida! ${today}/${goal} 🏆`),
+        4000,
+      );
     } else {
-      this.say(L(`Yay! Thank you! 💧 ${today}/${goal} today`, `Eba! Obrigado! 💧 ${today}/${goal} hoje`), 3000);
+      this.say(
+        own
+          ? pick(own.drank(today, goal))
+          : L(`Yay! Thank you! 💧 ${today}/${goal} today`, `Eba! Obrigado! 💧 ${today}/${goal} hoje`),
+        3000,
+      );
     }
   }
 
@@ -754,6 +771,40 @@ export class Pet {
           ),
       5000,
     );
+  }
+
+  // --- Voice ---------------------------------------------------------------
+
+  /** Lumi and Kaboo's own voice, or undefined for the other pets. */
+  private get persona(): Persona | undefined {
+    return personaFor(this.character.id);
+  }
+
+  /** A line for a shared moment, in a star's own words most of the time. */
+  private line(moment: Moment): string {
+    const own = this.persona?.lines[moment];
+    return own && Math.random() < OWN_VOICE ? pick(own) : pick(LINES[moment]);
+  }
+
+  /** What the pet keeps saying in its current mood. */
+  private moodLine(): string {
+    const own = this.mood === "calm" ? undefined : this.persona?.moods[this.mood];
+    return own && Math.random() < OWN_VOICE ? pick(own) : pick(this.style.lines);
+  }
+
+  /** Something to ask, for the menu's "Talk" and for chatter. */
+  private question(): Question {
+    const own = this.persona?.questions;
+    return own && Math.random() < OWN_VOICE ? pick(own) : pick(QUESTIONS);
+  }
+
+  /** Something to say out of the blue. */
+  private chatter(): string {
+    const now = new Date();
+    const persona = this.persona;
+    if (persona && Math.random() < OWN_VOICE)
+      return pick([...this.character.lines.idle, ...persona.idle, ...persona.times(now)]);
+    return pick([...IDLE_LINES, ...this.character.lines.idle, ...timeLines(now)]);
   }
 
   /** Reaction to the panic hotkey. */
@@ -1013,7 +1064,8 @@ export class Pet {
         tilt: brake.side ? Math.PI / 2 : 0,
         spin: 0.004,
       });
-      if (Math.random() < 0.7) this.say(pick(["Hmph!", "Excuse me?!", "Rude."]), 1000);
+      const stop = brake.side ? this.persona?.brake?.wall : this.persona?.brake?.floor;
+      if (Math.random() < 0.7) this.say(pick(stop ?? ["Hmph!", "Excuse me?!", "Rude."]), 1200);
     }
     // Magic brakes: slow right down, no gravity, straighten up.
     const keep = Math.pow(0.985, deltaMs);
@@ -1029,10 +1081,7 @@ export class Pet {
     if (brake.ms > 1000 && !brake.smug) {
       brake.smug = true;
       this.react({ eyes: "half", mouth: "smirk", brows: "sly" }, 2200);
-      this.say(
-        pick(["Did you really think that would work? ✨", "A thousand years. Never once crashed.", "Hehe. Too slow."]),
-        2200,
-      );
+      this.say(pick(this.persona?.brake?.smug ?? ["Hehe. Too slow."]), 2400);
     }
     if (brake.ms > 1600) {
       // Drift gently down to the floor.
@@ -1040,6 +1089,9 @@ export class Pet {
       this.vy = 0;
       this.view.y = Math.min(this.groundY, this.view.y + 0.12 * deltaMs);
       if (this.view.y >= this.groundY) {
+        // A last word on the way down, if the smug one has had its moment.
+        const landed = this.persona?.brake?.landed;
+        if (landed && brake.ms > 3400 && Math.random() < 0.5) this.say(pick(landed), 1800);
         this.brake = null;
         this.land();
       }
@@ -1052,7 +1104,7 @@ export class Pet {
     this.vy = 0;
     if (speed > DIZZY_LANDING_SPEED && this.character.id !== "rock" && this.character.id !== "ghost") {
       this.dizzyMs = DIZZY_MS;
-      this.say(pick(LINES.dizzy), 2200);
+      this.say(this.line("dizzy"), 2200);
     }
   }
 
@@ -1084,7 +1136,7 @@ export class Pet {
       this.body.rotation = 0;
       this.vx = 0;
       this.vy = 0;
-      this.say(pick(LINES.splat), 2000);
+      this.say(this.line("splat"), 2000);
       return;
     }
     this.vx = -this.vx * Math.min(0.9, this.traits.bounce + 0.2);
@@ -1128,6 +1180,7 @@ export class Pet {
       this.effects.dust(contact, -normalX, -normalY, this.character.id === "rock" ? 12 : 6);
     }
     if (speed > 1.1) this.effects.impact(contact, -normalX, -normalY);
+    if (normalX !== 0 && speed > 1) this.persona?.flair.wall?.(this.effects, contact);
     if (this.character.id === "rock" && speed > 0.8) this.shakeMs = 300;
 
     this.react(
@@ -1138,7 +1191,7 @@ export class Pet {
     );
     if (normalX !== 0 && speed > 1 && Math.random() < 0.6) {
       this.say(
-        this.character.id === "rock" ? "Clonk." : t.goo ? pick(["Splat! 🟢", "*squelch*"]) : pick(LINES.wall),
+        this.character.id === "rock" ? "Clonk." : t.goo ? pick(["Splat! 🟢", "*squelch*"]) : this.line("wall"),
         1500,
       );
     } else if (normalY > 0 && this.character.id === "rock" && speed > 1) {
@@ -1187,7 +1240,7 @@ export class Pet {
       this.glassGone = true;
       this.options.record("spill");
       this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1500);
-      this.say(pick(LINES.spill), 2000);
+      this.say(this.line("spill"), 2000);
     }
   }
 
@@ -1204,7 +1257,7 @@ export class Pet {
     this.spillPending = true;
     this.options.record("spill");
     this.react({ eyes: "tiny", mouth: "scream", brows: "worried", sweat: true }, 900);
-    this.say(pick(LINES.spill), 2000);
+    this.say(this.line("spill"), 2000);
   }
 
   private startFetch(): void {
@@ -1237,7 +1290,7 @@ export class Pet {
         this.view.y = this.groundY;
         if (fetch.ms <= 0) {
           fetch.phase = "leaving";
-          this.say(pick(LINES.fetching), 2000);
+          this.say(this.line("fetching"), 2000);
         }
         break;
       case "leaving":
@@ -1272,7 +1325,7 @@ export class Pet {
     this.enterIdle();
     this.hopMs = HOP_MS;
     this.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 1500);
-    this.say(pick(LINES.refilled), 3000);
+    this.say(this.line("refilled"), 3000);
   }
 
   private cancelFetch(): void {
@@ -1304,7 +1357,7 @@ export class Pet {
       this.view.y = Math.min(this.view.y + target.y - mouth.y, this.groundY);
       const swing = clamp(dx * 0.04, -0.5, 0.5);
       this.body.rotation += (swing - this.body.rotation) * 0.3;
-      if (Math.random() < 0.01) this.say(pick(LINES.carried), 1500);
+      if (Math.random() < 0.01) this.say(this.line("carried"), 1500);
     } else if (this.belly === "heavy") {
       this.view.x += dx; // Waddles sideways, but never leaves the floor.
       this.view.y = this.groundY;
@@ -1436,8 +1489,8 @@ export class Pet {
     this.chatterInMs -= deltaMs;
     if (this.chatterInMs <= 0) {
       this.chatterInMs = randomBetween(4, 9) * 60_000 * this.temper.pace;
-      if (Math.random() < 0.4) this.ask(pick(QUESTIONS));
-      else this.say(pick([...IDLE_LINES, ...this.character.lines.idle, ...timeLines(new Date())]), 4500);
+      if (Math.random() < 0.4) this.ask(this.question());
+      else this.say(this.chatter(), 4500);
     }
   }
 
@@ -1516,7 +1569,7 @@ export class Pet {
     };
     const busy = (): boolean => this.mood !== "calm" || this.belly !== "empty";
     const items: MenuItem[] = [
-      { icon: "💬", label: "Talk", onPick: () => this.ask(pick(QUESTIONS)) },
+      { icon: "💬", label: "Talk", onPick: () => this.ask(this.question()) },
       {
         icon: "🎪",
         label: this.character.hobby.name,
@@ -1593,12 +1646,14 @@ export class Pet {
     if (this.mood !== "calm" && this.belly === "empty" && Math.random() < this.temper.nag) {
       this.lastCommentMs = this.clockMs;
       this.react({ eyes: "half", mouth: "pout", brows: "sly", puffed: true }, 1500);
-      this.say(pick(LINES.nagApp), 2500);
+      this.say(this.line("nagApp"), 2500);
       return;
     }
 
     if (!this.curious || !this.canChat() || Math.random() > this.temper.comment) return;
-    const line = commentOn(process, title);
+    const kind = appKind(process);
+    const own = kind ? this.persona?.apps[kind] : undefined;
+    const line = own && Math.random() < OWN_VOICE ? pick(own) : commentOn(process, title);
     if (!line) return;
     this.lastCommentMs = this.clockMs;
     this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2200);
@@ -1626,7 +1681,7 @@ export class Pet {
       this.cursorTrail = [];
       this.react({ eyes: "confused", mouth: "o", brows: "confused" }, 2000);
       this.effects.emote(this.headTop(), "?!");
-      this.say(pick(LINES.cursorShake), 2500);
+      this.say(this.line("cursorShake"), 2500);
     }
 
     // A cursor resting near the pet gets sniffed.
@@ -1643,7 +1698,7 @@ export class Pet {
       this.cursorStillMs = 0;
       this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
       this.effects.emote(this.headTop(), "?");
-      this.say(pick(LINES.sniff), 2200);
+      this.say(this.line("sniff"), 2200);
       if (this.traits.walks) {
         this.targetX = clamp(cursor.x, this.screens.span.left + EDGE_MARGIN, this.screens.span.right - EDGE_MARGIN);
         this.mode = "walking";
@@ -1685,7 +1740,7 @@ export class Pet {
     if (this.asleep) {
       this.wake();
       this.react({ eyes: "wide", mouth: "shout", brows: "worried" }, 900);
-      this.say(pick(LINES.wakeUp));
+      this.say(this.line("wakeUp"));
     } else if (this.mood === "calm") {
       this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 700);
       const named = this.userName
@@ -1694,10 +1749,10 @@ export class Pet {
             L(`${this.userName}! Drink water! ...please? 🥺`, `${this.userName}! Bebe água! ...por favor? 🥺`),
           ]
         : [];
-      this.say(pick([...LINES.poke, ...this.character.lines.poke, ...named]));
+      this.say(pick([...(this.persona?.lines.poke ?? LINES.poke), ...this.character.lines.poke, ...named]));
     } else {
       this.react({ eyes: "half", mouth: "pout", brows: "worried", puffed: true }, 900);
-      this.say(pick(LINES.pokeWhileWaiting), 2500);
+      this.say(this.line("pokeWhileWaiting"), 2500);
     }
   }
 
@@ -1708,8 +1763,9 @@ export class Pet {
       const head = this.headTop();
       this.effects.heart({ x: head.x + randomBetween(-20, 20), y: head.y });
     }
+    this.persona?.flair.petted?.(this.effects, this.headTop());
     this.options.record("pet");
-    if (Math.random() < 0.5) this.say(pick(LINES.petted), 1500);
+    if (Math.random() < 0.5) this.say(this.line("petted"), 1500);
   }
 
   // --- Looks -----------------------------------------------------------
@@ -1762,7 +1818,7 @@ export class Pet {
     if (scared) {
       if (!this.scaredSaid && height > 150) {
         this.scaredSaid = true;
-        if (Math.random() < 0.6) this.say(pick(LINES.scared), 1200);
+        if (Math.random() < 0.6) this.say(this.line("scared"), 1200);
       }
       return { eyes: "tiny", mouth: "scream", brows: "worried", sweat: true };
     }
@@ -1948,7 +2004,7 @@ export class Pet {
           `Hora de ${this.servingMl} ml! 💧\nDá uns ${few}-${many} goles.`,
         );
         const useAmount = this.mood === "reminding" && this.servingMl > 0 && Math.random() < 0.5;
-        this.say(useAmount ? amount : pick(this.style.lines), LINE_EVERY_MS + 500);
+        this.say(useAmount ? amount : this.moodLine(), LINE_EVERY_MS + 500);
       }
     }
 
@@ -2057,7 +2113,7 @@ export class Pet {
       this.shakes.times = [...this.shakes.times.filter((time) => now - time < 1000), now];
       if (this.shakes.times.length >= 6 && !this.shakes.said && this.character.id !== "rock") {
         this.shakes.said = true;
-        this.say(pick(LINES.shaken), 1800);
+        this.say(this.line("shaken"), 1800);
       }
     }
 
@@ -2104,7 +2160,7 @@ export class Pet {
     if (speed > 0.8) {
       this.options.record("throw");
       if (this.mood === "calm" && vy < -0.4 && this.character.id !== "rock" && Math.random() < 0.5) {
-        this.say(pick(LINES.thrown), 1200);
+        this.say(this.line("thrown"), 1200);
       }
     }
     if (speed > SPILL_SPEED * 1.2) this.spillGlass(vx * 0.9, vy * 0.9 - 0.2);
