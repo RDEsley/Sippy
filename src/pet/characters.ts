@@ -461,59 +461,73 @@ const elf: Character = {
       .fill(0x8a5a3a)
       .stroke({ width: 2, color: 0x4e3020, join: "round" });
 
-    // White skirt with a gold line along the hem.
+    // White flared skirt with a wide gold hem.
     g.moveTo(-13, -36)
       .lineTo(13, -36)
-      .bezierCurveTo(18, -28, 22, -22, 24, -15)
-      .quadraticCurveTo(0, -11, -24, -15)
-      .bezierCurveTo(-22, -22, -18, -28, -13, -36)
+      .bezierCurveTo(19, -28, 23, -21, 26, -14)
+      .quadraticCurveTo(0, -9, -26, -14)
+      .bezierCurveTo(-23, -21, -19, -28, -13, -36)
       .closePath()
       .fill(cloth)
       .stroke({ width: 2.5, color: clothLine, join: "round" })
-      .moveTo(-21, -18)
-      .quadraticCurveTo(0, -14.5, 21, -18)
-      .stroke({ width: 2, color: gold })
-      // Black belt with a gold buckle.
-      .roundRect(-14, -38, 28, 5, 2)
-      .fill(black)
-      .roundRect(-3, -39, 6, 7, 1.5)
-      .fill(gold)
-      .stroke({ width: 1, color: goldLine });
+      .moveTo(-24.5, -16.5)
+      .quadraticCurveTo(0, -12, 24.5, -16.5)
+      .stroke({ width: 3.2, color: gold })
+      .moveTo(-24.5, -16.5)
+      .quadraticCurveTo(0, -12, 24.5, -16.5)
+      .stroke({ width: 0.8, color: goldLine, alpha: 0.6 });
 
-    // Sleeves of the striped shirt, and hands: one resting, one on the staff.
-    g.moveTo(-17, -40)
-      .lineTo(-20, -24)
-      .moveTo(17, -40)
-      .lineTo(23, -42)
+    // Black-and-white striped top, showing between the capelet's fronts.
+    g.roundRect(-9, -49, 18, 13, 2).fill(cloth);
+    for (const y of [-44.6, -40.6]) g.rect(-9, y, 18, 2.2).fill(black);
+    // Black belt with a silver buckle.
+    g.roundRect(-14, -35.5, 28, 4.5, 2)
+      .fill(black)
+      .roundRect(-3, -36.5, 6, 6.5, 1.2)
+      .stroke({ width: 1.6, color: 0xc9ccd6 });
+
+    // White sleeves with wide gold cuffs, and hands: one resting, one on the staff.
+    g.moveTo(-17, -42)
+      .lineTo(-20, -26)
+      .moveTo(17, -42)
+      .lineTo(22, -42)
       .stroke({ width: 8, color: cloth, cap: "round" })
-      .moveTo(-19.5, -28)
-      .lineTo(-17.5, -27)
-      .moveTo(21, -42)
-      .lineTo(21, -39)
-      .stroke({ width: 2, color: black, cap: "round" })
+      .moveTo(-17, -42)
+      .lineTo(-20, -26)
+      .moveTo(17, -42)
+      .lineTo(22, -42)
+      .stroke({ width: 1.2, color: clothLine, alpha: 0.5, cap: "round" })
+      .roundRect(-24.5, -28.5, 9, 5, 1.5)
+      .roundRect(20, -46.5, 5, 9, 1.5)
+      .fill(gold)
+      .stroke({ width: 1, color: goldLine })
       .circle(-20, -21, 4.2)
       .circle(26, -44, 4.2)
       .fill(skin)
       .stroke({ width: 1.5, color: skinLine });
 
-    // White capelet with a black band and gold trim, closed with a red clasp.
-    g.moveTo(-14, -47)
-      .quadraticCurveTo(0, -50, 14, -47)
-      .bezierCurveTo(22, -42, 24, -36, 22, -32)
-      .quadraticCurveTo(0, -26, -22, -32)
-      .bezierCurveTo(-24, -36, -22, -42, -14, -47)
-      .closePath()
-      .fill(cloth)
-      .stroke({ width: 2.5, color: clothLine, join: "round" })
-      .moveTo(-21, -33.5)
-      .quadraticCurveTo(0, -28, 21, -33.5)
-      .stroke({ width: 2.2, color: gold })
-      .moveTo(-18, -38)
-      .quadraticCurveTo(0, -33, 18, -38)
-      .stroke({ width: 2.4, color: black })
-      .circle(0, -42, 3)
-      .fill(0xd8344a)
-      .stroke({ width: 1.5, color: goldLine });
+    // White capelet, open at the front, trimmed in gold all round.
+    for (const s of [-1, 1]) {
+      g.moveTo(s * 5, -50)
+        .quadraticCurveTo(s * 15, -50, s * 18, -45)
+        .bezierCurveTo(s * 23, -41, s * 25, -36, s * 23, -31)
+        .quadraticCurveTo(s * 15, -29, s * 8, -32)
+        .lineTo(s * 8, -36)
+        .lineTo(s * 5, -50)
+        .closePath()
+        .fill(cloth)
+        .stroke({ width: 2.2, color: clothLine, join: "round" })
+        // Gold trim on the hem and down the open front.
+        .moveTo(s * 22.5, -32.5)
+        .quadraticCurveTo(s * 15, -30.5, s * 8.6, -33)
+        .lineTo(s * 6.2, -48.5)
+        .stroke({ width: 2.4, color: gold, join: "round", cap: "round" })
+        // A gold epaulette with a little red gem.
+        .circle(s * 16, -45.5, 1.6)
+        .fill(0xd8344a);
+    }
+    // Two red gems where the capelet closes under her chin.
+    g.circle(-6.6, -44.5, 1.7).circle(6.6, -44.5, 1.7).fill(0xd8344a).stroke({ width: 0.8, color: 0x8c1d2c });
 
     // Long elf ears, pointing out to the sides, with red drop earrings.
     h.poly([-29, -72, -64, -80, -30, -58])
