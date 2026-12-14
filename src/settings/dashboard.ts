@@ -45,7 +45,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   pill.textContent = tr(pillText(status));
   pill.className = `pill ${status.mood === "calm" && !status.holding ? "good" : status.holding ? "" : "warn"}`;
   const pause = $("pause");
-  pause.textContent = tr(status.paused ? "▶ Bring pet back" : "⏸ Pause pet");
+  pause.textContent = tr(status.paused ? "▶ Resume pet" : "⏸ Pause pet");
   pause.setAttribute("aria-pressed", String(status.paused));
   pause.title = tr(
     status.paused ? "Your pet comes back and reminders resume" : "Your pet leaves the desktop until you bring it back",

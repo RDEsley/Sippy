@@ -2,15 +2,6 @@
 import type { CustomReminder, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
 
-const PRESETS: readonly Omit<CustomReminder, "id" | "enabled">[] = [
-  { emoji: "🙆", text: "Time to stretch!", kind: "every", minutes: 60 },
-  { emoji: "👀", text: "Look at something far away for 20 seconds.", kind: "every", minutes: 20 },
-  { emoji: "🪑", text: "Check your posture!", kind: "every", minutes: 45 },
-  { emoji: "🚶", text: "Take a short walk.", kind: "every", minutes: 120 },
-  { emoji: "💊", text: "Take your meds.", kind: "daily", minutes: 9 * 60 },
-  { emoji: "🍎", text: "Have a healthy snack.", kind: "daily", minutes: 16 * 60 },
-];
-
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
   if (!element) throw new Error(`Missing element: ${selector}`);
@@ -76,7 +67,7 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
   const render = (): void => {
     const reminders = settings().reminders;
     if (reminders.length === 0) {
-      list.innerHTML = `<li class="empty">${tr("No other reminders yet. Pick one below or write your own.")}</li>`;
+      list.innerHTML = `<li class="empty">${tr("No other reminders yet. Write one below: a break, rest time, a snack...")}</li>`;
     } else {
       list.replaceChildren(
         ...reminders.map((reminder) => {
@@ -102,18 +93,6 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
         }),
       );
     }
-
-    const existing = new Set(reminders.map((r) => r.text));
-    $("#presets").replaceChildren(
-      ...PRESETS.filter((preset) => !existing.has(preset.text)).map((preset) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "chip";
-        chip.textContent = `+ ${preset.emoji} ${tr(preset.text).replace(/[.!]$/, "")} · ${describe(preset).toLowerCase()}`;
-        chip.addEventListener("click", () => add(preset));
-        return chip;
-      }),
-    );
   };
 
   return render;
