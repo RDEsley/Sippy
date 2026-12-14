@@ -61,7 +61,7 @@ export interface FaceLayout {
   cheekY: number;
   /** Skin color, used for eyelids. */
   skin: number;
-  /** Iris color for anime-style eyes; plain ink when left out. */
+  /** Iris color for anime-style eyes with lashes; a deep blue cartoon pupil when left out. */
   iris?: number;
 }
 
@@ -94,8 +94,8 @@ export class Face extends Container {
 
   constructor(private readonly layout: FaceLayout) {
     super();
-    this.leftEye = new Eye(-1, layout.skin, layout.iris);
-    this.rightEye = new Eye(1, layout.skin, layout.iris);
+    this.leftEye = new Eye(-1, layout.skin, layout.iris ?? CARTOON_IRIS, layout.iris !== undefined);
+    this.rightEye = new Eye(1, layout.skin, layout.iris ?? CARTOON_IRIS, layout.iris !== undefined);
     this.eyes.position.set(0, layout.eyesY);
     this.leftEye.x = -layout.eyeSpacing;
     this.rightEye.x = layout.eyeSpacing;
@@ -260,6 +260,9 @@ export class Face extends Container {
 /** Open-eye styles that anime-eyed characters draw with a white eye, an iris and lashes. */
 const ANIME: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "wink", "confused"]);
 
+/** Iris for pets without their own eye color: a deep, inky blue. */
+const CARTOON_IRIS = 0x2c3b63;
+
 /** Mixes a color towards white (amount > 0) or black (amount < 0). */
 function shade(color: number, amount: number): number {
   const target = amount > 0 ? 255 : 0;
@@ -284,6 +287,8 @@ class Eye extends Container {
     private readonly side: -1 | 1,
     private readonly skin: number,
     private readonly iris?: number,
+    /** Anime lashes (Lumi and Kaboo); everyone else gets a round, outlined eye. */
+    private readonly lashes = false,
   ) {
     super();
     this.addChild(this.shape);
@@ -311,6 +316,10 @@ class Eye extends Container {
     // White of the eye, a little flatter on top where the lash sits. Half-shut
     // eyes only show the lower half, under a straight lid.
     const half = style === "half";
+    if (!this.lashes) {
+      this.drawCartoon(style, size);
+      return;
+    }
     const outline = (g: Graphics): Graphics =>
       half
         ? g
@@ -386,6 +395,64 @@ class Eye extends Container {
       lids
         .moveTo(-rx * 0.9, ry * 0.75)
         .quadraticCurveTo(0, ry * 1.15, rx * 0.9, ry * 0.75)
+        .stroke({ width: 1.6, color: PALETTE.sweat });
+    }
+  }
+
+  /**
+   * Cartoon eye for every other pet: a round white eye with an ink outline
+   * and a big dark pupil with two highlights. Only the pupil moves.
+   */
+  private drawCartoon(style: Eyes, size: number): void {
+    const color = this.iris!;
+    const rx = 5.4 * size;
+    const ry = 7 * size;
+    const white = this.shape.clear();
+    const mask = this.irisMask.clear();
+    const iris = this.irisShape.clear();
+    const lids = this.lids.clear();
+    const half = style === "half";
+
+    const outline = (g: Graphics): Graphics =>
+      half
+        ? g
+            .moveTo(-rx, 0)
+            .bezierCurveTo(-rx, ry * 1.33, rx, ry * 1.33, rx, 0)
+            .closePath()
+        : g.ellipse(0, 0, rx, ry);
+    outline(white).fill(0xffffff);
+    outline(mask).fill(0xffffff);
+
+    const px = (style === "wide" ? 2.8 : 3.6) * size;
+    const py = (style === "wide" ? 3.8 : 4.9) * size;
+    const cy = 0.6 * size;
+    iris
+      .ellipse(0, cy, px, py)
+      .fill(color)
+      .ellipse(0, cy + py * 0.5, px * 0.6, py * 0.3)
+      .fill({ color: shade(color, 0.35), alpha: 0.8 });
+    if (style === "sparkle") {
+      iris.star(px * 0.3, cy - py * 0.35, 4, 2.6 * size, 1 * size).fill(0xffffff);
+    } else {
+      iris.circle(px * 0.35, cy - py * 0.38, 1.7 * size).fill(0xffffff);
+    }
+    iris.circle(-px * 0.38, cy + py * 0.45, 0.85 * size).fill({ color: 0xffffff, alpha: 0.9 });
+    if (style === "teary") {
+      iris.circle(-px * 0.15, cy - py * 0.1, 1 * size).fill({ color: 0xffffff, alpha: 0.85 });
+    }
+
+    // The outline goes on top, so the pupil never pokes out of it.
+    outline(lids).stroke({ width: 1.8, color: PALETTE.ink });
+    if (half) {
+      lids
+        .moveTo(-rx - 0.8, 0)
+        .lineTo(rx + 0.8, 0)
+        .stroke({ width: 2.4, color: PALETTE.ink, cap: "round" });
+    }
+    if (style === "teary") {
+      lids
+        .moveTo(-rx * 0.9, ry * 0.7)
+        .quadraticCurveTo(0, ry * 1.12, rx * 0.9, ry * 0.7)
         .stroke({ width: 1.6, color: PALETTE.sweat });
     }
   }
@@ -507,7 +574,8 @@ class Eye extends Container {
     if (this.anime) {
       // The eye stays put; only the iris moves, inside the white.
       this.shape.position.set(0, 0);
-      this.irisShape.position.set(x * 0.55, y * 0.6);
+      const reach = this.lashes ? 0.55 : 0.75;
+      this.irisShape.position.set(x * reach, y * reach);
       return;
     }
     this.shape.position.set(BLINKING.has(this.style) ? x : 0, BLINKING.has(this.style) ? y : 0);
