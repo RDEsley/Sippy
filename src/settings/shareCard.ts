@@ -1,7 +1,7 @@
 /** "Share my stats": draws a 1200×630 card with your stats and pet, ready to paste anywhere. */
 import type { History, Settings } from "../shared/bridge";
 import { characterById } from "../pet/characters";
-import { L, plural, tr } from "../shared/i18n";
+import { L, num, plural, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
 import { achievements, experience, levelFor } from "../shared/progress";
 import { bestStreak, goalStreak } from "../shared/stats";
@@ -107,14 +107,7 @@ export async function drawShareCard(
   text(ctx, settings.profile.avatar || "🧑", 132, 152, `64px ${EMOJI}`, INK, "center");
   text(ctx, tr(level.title).toUpperCase(), 216, 104, `800 18px ${BODY}`, "#2a8fcf");
   text(ctx, name, 216, 152, fitted(ctx, name, 46, DISPLAY, 800, 420), INK);
-  text(
-    ctx,
-    `${L("Level", "Nível")} ${level.level} · ${xp.toLocaleString(L("en", "pt-BR"))} XP`,
-    216,
-    186,
-    `700 20px ${BODY}`,
-    MUTED,
-  );
+  text(ctx, `${L("Level", "Nível")} ${level.level} · ${num(xp)} XP`, 216, 186, `700 20px ${BODY}`, MUTED);
 
   // Level medal.
   ctx.fillStyle = INK;

@@ -5,7 +5,7 @@ import { goalFromWeight } from "../shared/plan";
 import { achievements, experience, levelFor, xpBreakdown } from "../shared/progress";
 import { bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
 import { formatVolume } from "./dashboard";
-import { L, plural, tr } from "../shared/i18n";
+import { L, num, plural, tr } from "../shared/i18n";
 
 export const AVATARS = [
   "🧑",
@@ -67,7 +67,7 @@ export function renderProfile(history: History, settings: Settings): void {
     next.title !== level.title ? `${L("Next", "Próximo")}: ${tr(next.title)}` : "Max title reached! 👑",
   );
   $("profile-xp").style.width = `${(level.into / level.needed) * 100}%`;
-  text("profile-xp-label", `${level.into} / ${level.needed} XP · ${xp.toLocaleString(L("en", "pt-BR"))} XP total`);
+  text("profile-xp-label", `${num(level.into)} / ${num(level.needed)} XP · ${num(xp)} XP total`);
 
   // Stats.
   const firstSeen = Math.min(
@@ -146,15 +146,15 @@ export function renderProfile(history: History, settings: Settings): void {
     const row = document.createElement("tr");
     row.innerHTML = `<td></td><td></td><td></td>`;
     row.cells[0].textContent = `${source.icon} ${tr(source.label)}`;
-    row.cells[1].textContent = `+${today[i].xp}`;
-    row.cells[2].textContent = source.xp.toLocaleString();
+    row.cells[1].textContent = `+${num(today[i].xp)}`;
+    row.cells[2].textContent = num(source.xp);
     return row;
   });
   const sum = (list: { xp: number }[]): number => list.reduce((a, b) => a + b.xp, 0);
   const footer = document.createElement("tr");
   footer.innerHTML = `<td><strong>${tr("Total")}</strong></td><td></td><td></td>`;
-  footer.cells[1].textContent = `+${sum(today)}`;
-  footer.cells[2].textContent = sum(total).toLocaleString();
+  footer.cells[1].textContent = `+${num(sum(today))}`;
+  footer.cells[2].textContent = num(sum(total));
   $("xp-table")
     .querySelector("tbody")!
     .replaceChildren(...rows, footer);

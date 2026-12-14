@@ -30,6 +30,10 @@ export function tr(en: string): string {
   return PT[en] ?? PT[normalize(en)] ?? en;
 }
 
+/** A number written the way the current language does it: "1.5" or "1,5", "18,720" or "18.720". */
+export const num = (value: number, digits = 0): string =>
+  value.toLocaleString(current === "en" ? "en" : "pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: digits });
+
 /** Plural helper: `plural(3, "glass", "glasses", "copo", "copos")`. */
 export function plural(count: number, oneEn: string, manyEn: string, onePt: string, manyPt: string): string {
   return count === 1 ? L(oneEn, onePt) : L(manyEn, manyPt);

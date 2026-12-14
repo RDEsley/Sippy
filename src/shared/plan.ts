@@ -3,6 +3,7 @@
  * how much you drink each time, works out how many reminders you need and
  * how far apart, so the pet bothers you just often enough.
  */
+import { num } from "./i18n";
 
 /** Average sip: 250 ml takes about 8 to 12 sips. */
 const SIP_ML = { small: 21, big: 31 } as const;
@@ -77,8 +78,7 @@ export function goalFromWeight(weightKg: number): number {
   return Math.min(5000, Math.max(1000, roundTo(weightKg * 35, 250)));
 }
 
-export const litres = (ml: number): string =>
-  `${(ml / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L`;
+export const litres = (ml: number): string => `${num(ml / 1000, 2)} L`;
 
 export const duration = (minutes: number): string => {
   const h = Math.floor(minutes / 60);

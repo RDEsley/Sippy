@@ -2,7 +2,7 @@
 import type { History, Settings } from "../shared/bridge";
 import { achievements, dailyQuests, experience, levelFor, weeklyQuests, type Quest } from "../shared/progress";
 import { drinksToday } from "../shared/stats";
-import { L, tr } from "../shared/i18n";
+import { L, num, tr } from "../shared/i18n";
 
 /** Achievements already celebrated, so each one only pops up once. */
 const SEEN_KEY = "pdsw.seen-achievements";
@@ -32,7 +32,7 @@ export function renderGame(history: History, settings: Settings, toast: (message
   badge.textContent = String(level.level);
   $("level-title").textContent = tr(level.title);
   $("xp-progress").style.width = `${(level.into / level.needed) * 100}%`;
-  $("xp-label").textContent = `${level.into} / ${level.needed} XP`;
+  $("xp-label").textContent = `${num(level.into)} / ${num(level.needed)} XP`;
   $("mini-label").textContent = `💧 ${drinksToday(history.drinks)}/${goal}`;
 
   const previousLevel = Number(localStorage.getItem(LEVEL_KEY) ?? level.level);

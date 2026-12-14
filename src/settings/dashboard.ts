@@ -1,6 +1,6 @@
 /** Renders the dashboard page from the history and the reminder status. */
 import type { History, ReminderStatus, Settings } from "../shared/bridge";
-import { L, plural, tr } from "../shared/i18n";
+import { L, num, plural, tr } from "../shared/i18n";
 import {
   activeTimeOn,
   bestStreak,
@@ -104,10 +104,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
     }),
   );
   const lastWeek = days.slice(-7).reduce((sum, day) => sum + day.count, 0) / 7;
-  text(
-    "avg-label",
-    L(`${lastWeek.toFixed(1)} glasses a day this week`, `${lastWeek.toFixed(1)} copos por dia nesta semana`),
-  );
+  text("avg-label", L(`${num(lastWeek, 1)} glasses a day this week`, `${num(lastWeek, 1)} copos por dia nesta semana`));
 
   // Hour heatmap.
   const hours = byHour(history.drinks, Date.now() - 30 * DAY_MS);
@@ -196,7 +193,7 @@ function pillText(status: ReminderStatus): string {
 }
 
 export function formatVolume(ml: number): string {
-  return ml >= 1000 ? `${(ml / 1000).toFixed(ml >= 10_000 ? 0 : 1)} L` : `${ml} ml`;
+  return ml >= 1000 ? `${num(ml / 1000, ml >= 10_000 ? 0 : 1)} L` : `${ml} ml`;
 }
 
 export function formatDuration(ms: number): string {
