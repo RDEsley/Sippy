@@ -257,10 +257,27 @@ export class Face extends Container {
   }
 }
 
+/** Open-eye styles that anime-eyed characters draw with a white eye, an iris and lashes. */
+const ANIME: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "wink", "confused"]);
+
+/** Mixes a color towards white (amount > 0) or black (amount < 0). */
+function shade(color: number, amount: number): number {
+  const target = amount > 0 ? 255 : 0;
+  const t = Math.abs(amount);
+  const mix = (c: number): number => Math.round(c + (target - c) * t);
+  return (mix((color >> 16) & 255) << 16) | (mix((color >> 8) & 255) << 8) | mix(color & 255);
+}
+
 /** One eye, drawn around its own center so it can spin and look around. */
 class Eye extends Container {
   private readonly shape = new Graphics();
+  /** Anime eyes only: the iris, which moves inside the white of the eye. */
+  private readonly irisShape = new Graphics();
+  private readonly irisMask = new Graphics();
+  /** Anime eyes only: lashes and lids, drawn over the iris. */
+  private readonly lids = new Graphics();
   private style: Eyes = "normal";
+  private anime = false;
 
   /** @param side -1 for the left eye, 1 for the right one. */
   constructor(
@@ -270,34 +287,141 @@ class Eye extends Container {
   ) {
     super();
     this.addChild(this.shape);
+    if (iris !== undefined) {
+      this.addChild(this.irisMask, this.irisShape, this.lids);
+      this.irisShape.mask = this.irisMask;
+    }
   }
 
-  /** A colored iris with a darker top, drawn over the ink of an open eye. */
-  private drawIris(g: Graphics, x: number, y: number, rx: number, ry: number): void {
+  /**
+   * Anime eye: a white eye with a thin outline, a big iris that fades from
+   * dark at the top to light at the bottom, a pupil, two highlights and a
+   * thick upper lash that flicks out at the outer corner.
+   */
+  private drawAnime(style: Eyes, size = 1): void {
+    const color = this.iris!;
+    const s = this.side;
+    const rx = 5.8 * size;
+    const ry = 7.4 * size;
+    const white = this.shape.clear();
+    const mask = this.irisMask.clear();
+    const iris = this.irisShape.clear();
+    const lids = this.lids.clear();
+
+    // White of the eye, a little flatter on top where the lash sits. Half-shut
+    // eyes only show the lower half, under a straight lid.
+    const half = style === "half";
+    const outline = (g: Graphics): Graphics =>
+      half
+        ? g
+            .moveTo(-rx, -ry * 0.05)
+            .quadraticCurveTo(0, -ry * 0.18, rx, -ry * 0.05)
+            .bezierCurveTo(rx, ry * 1.05, -rx, ry * 1.05, -rx, -ry * 0.05)
+            .closePath()
+        : g
+            .moveTo(-rx, -ry * 0.15)
+            .bezierCurveTo(-rx, -ry * 0.95, rx, -ry * 0.95, rx, -ry * 0.15)
+            .bezierCurveTo(rx, ry * 1.05, -rx, ry * 1.05, -rx, -ry * 0.15)
+            .closePath();
+    outline(white).fill(0xffffff).stroke({ width: 1, color: PALETTE.ink, alpha: 0.45 });
+    outline(mask).fill(0xffffff);
+
+    // Iris: smaller when surprised.
+    const ix = (style === "wide" ? 3.6 : 4.5) * size;
+    const iy = (style === "wide" ? 5 : 6.2) * size;
+    const cy = 0.8 * size;
+    iris
+      .ellipse(0, cy, ix, iy)
+      .fill(shade(color, -0.15))
+      .ellipse(0, cy + iy * 0.25, ix * 0.85, iy * 0.62)
+      .fill(color)
+      .ellipse(0, cy + iy * 0.55, ix * 0.62, iy * 0.3)
+      .fill(shade(color, 0.35))
+      .ellipse(0, cy - iy * 0.5, ix, iy * 0.5)
+      .fill({ color: shade(color, -0.6), alpha: 0.55 })
+      .ellipse(0, cy + iy * 0.05, ix * 0.45, iy * 0.48)
+      .fill({ color: shade(color, -0.75), alpha: 0.9 })
+      .ellipse(0, cy, ix, iy)
+      .stroke({ width: 0.8, color: shade(color, -0.7) });
+    // Highlights.
+    if (style === "sparkle") {
+      iris.star(ix * 0.35, cy - iy * 0.35, 4, 2.8 * size, 1.1 * size).fill(0xffffff);
+    } else {
+      iris.ellipse(ix * 0.38, cy - iy * 0.38, 1.7 * size, 2.1 * size).fill(0xffffff);
+    }
+    iris.circle(-ix * 0.4, cy + iy * 0.45, 0.9 * size).fill({ color: 0xffffff, alpha: 0.9 });
+    if (style === "teary") {
+      iris
+        .circle(-ix * 0.2, cy - iy * 0.1, 1.1 * size)
+        .fill({ color: 0xffffff, alpha: 0.85 })
+        .ellipse(0, cy + iy * 0.75, ix * 0.9, iy * 0.25)
+        .fill({ color: 0xffffff, alpha: 0.35 });
+    }
+
+    if (half) {
+      // Unimpressed: a straight, heavy lid across the middle of the eye.
+      lids
+        .moveTo(-rx - 0.6, -ry * 0.05)
+        .quadraticCurveTo(0, -ry * 0.18, rx + 0.6, -ry * 0.05)
+        .stroke({ width: 2.6 * size, color: PALETTE.ink, cap: "round" })
+        .moveTo((rx - 0.2) * s, -ry * 0.08)
+        .lineTo((rx + 2 * size) * s, -ry * 0.3)
+        .stroke({ width: 1.6 * size, color: PALETTE.ink, cap: "round" });
+    } else {
+      // Upper lash: thick, with a little flick at the outer corner.
+      lids
+        .moveTo(-rx - 0.6, -ry * 0.05)
+        .bezierCurveTo(-rx * 0.9, -ry * 1.05, rx * 0.9, -ry * 1.05, rx + 0.6, -ry * 0.05)
+        .stroke({ width: 2.6 * size, color: PALETTE.ink, cap: "round" })
+        .moveTo((rx - 0.4) * s, -ry * 0.3)
+        .lineTo((rx + 2.2 * size) * s, -ry * 0.62)
+        .stroke({ width: 1.8 * size, color: PALETTE.ink, cap: "round" });
+    }
+    // Lower lash: a short, soft line.
+    lids
+      .moveTo(-rx * 0.35, ry * 0.88)
+      .quadraticCurveTo(0, ry * 0.97, rx * 0.35, ry * 0.88)
+      .stroke({ width: 0.9, color: PALETTE.ink, alpha: 0.35, cap: "round" });
+    if (style === "teary") {
+      lids
+        .moveTo(-rx * 0.9, ry * 0.75)
+        .quadraticCurveTo(0, ry * 1.15, rx * 0.9, ry * 0.75)
+        .stroke({ width: 1.6, color: PALETTE.sweat });
+    }
+  }
+
+  private clearAnime(): void {
     if (this.iris === undefined) return;
-    g.ellipse(x, y + ry * 0.18, rx, ry * 0.8)
-      .fill(this.iris)
-      .ellipse(x, y - ry * 0.35, rx * 0.95, ry * 0.4)
-      .fill({ color: PALETTE.ink, alpha: 0.35 })
-      .ellipse(x, y + ry * 0.2, rx * 0.42, ry * 0.42)
-      .fill({ color: PALETTE.ink, alpha: 0.7 });
+    this.irisShape.clear();
+    this.irisMask.clear();
+    this.lids.clear();
+    this.irisShape.position.set(0, 0);
   }
 
   draw(style: Eyes): void {
     this.style = style;
-    const g = this.shape.clear();
     const s = this.side;
+
+    // Anime-eyed characters: real eyes with whites and an iris.
+    const open = style !== "wink" || s !== 1;
+    const confusedSmall = style === "confused" && s !== 1;
+    this.anime = this.iris !== undefined && ANIME.has(style) && open;
+    if (this.anime) {
+      const size = style === "wide" ? 1.12 : style === "confused" ? (confusedSmall ? 0.7 : 1.15) : 1;
+      this.drawAnime(style === "wink" || style === "confused" ? "normal" : style, size);
+      return;
+    }
+    this.clearAnime();
+    const g = this.shape.clear();
 
     switch (style) {
       case "normal":
         g.ellipse(0, 0, 5, 7).fill(PALETTE.ink);
-        this.drawIris(g, 0, 0.5, 3.6, 5.4);
         g.circle(2, -3, 2).fill(PALETTE.shine);
         break;
       case "half":
         // Unimpressed (or up to something): the upper lid covers half the eye.
         g.ellipse(0, 1, 5, 6).fill(PALETTE.ink);
-        this.drawIris(g, 0, 2, 3.5, 4.5);
         g.circle(2, 2, 1.5)
           .fill(PALETTE.shine)
           .rect(-7, -8, 14, 8)
@@ -308,7 +432,6 @@ class Eye extends Container {
         break;
       case "wide":
         g.ellipse(0, 0, 6, 8.5).fill(PALETTE.ink);
-        this.drawIris(g, 0, 0.8, 4.4, 6.6);
         g.circle(2.5, -3.5, 2.5).fill(PALETTE.shine);
         break;
       case "sparkle":
@@ -347,7 +470,6 @@ class Eye extends Container {
       case "teary":
         // Big, wobbly, about-to-cry eyes.
         g.ellipse(0, 0, 6, 8).fill(PALETTE.ink);
-        this.drawIris(g, 0, 0.8, 4.2, 6);
         g.circle(2.5, -3, 2.4)
           .fill(PALETTE.shine)
           .circle(-2, 2.5, 1.4)
@@ -382,6 +504,12 @@ class Eye extends Container {
   }
 
   look(x: number, y: number): void {
+    if (this.anime) {
+      // The eye stays put; only the iris moves, inside the white.
+      this.shape.position.set(0, 0);
+      this.irisShape.position.set(x * 0.55, y * 0.6);
+      return;
+    }
     this.shape.position.set(BLINKING.has(this.style) ? x : 0, BLINKING.has(this.style) ? y : 0);
   }
 }
