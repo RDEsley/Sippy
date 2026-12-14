@@ -349,7 +349,7 @@ const boba: Character = {
     ]) {
       g.circle(x, y, 4.5).fill(0x4a2f24);
     }
-    return wrap(shine(g, -22, -42, 0.7));
+    return wrap(shine(g, -27, -58, 0.6));
   },
 };
 
@@ -638,15 +638,15 @@ const frog: Character = {
       .ellipse(16, -1, 9, 4)
       .fill(0x6fbf59)
       .stroke({ width: 2, color: line });
-    // Spots.
+    // Spots, kept clear of the cheeks.
     for (const [x, y, r] of [
-      [-26, -36, 4],
-      [24, -40, 3],
-      [30, -26, 2.5],
+      [-33, -22, 3.5],
+      [33, -27, 2.6],
+      [27, -13, 2],
     ]) {
       g.circle(x, y, r).fill({ color: 0x5aa548, alpha: 0.8 });
     }
-    return wrap(shine(g, -24, -40, 0.6));
+    return wrap(shine(g, -31, -46, 0.5));
   },
 };
 
@@ -1014,10 +1014,10 @@ const slime: Character = {
       .stroke(outline(line));
     // Bubbles floating inside.
     for (const [x, y, r] of [
-      [-28, -14, 3],
-      [24, -40, 2.5],
-      [30, -14, 4],
-      [-14, -48, 2],
+      [-34, -10, 3],
+      [27, -47, 2.5],
+      [36, -11, 4],
+      [-14, -50, 2],
     ]) {
       g.circle(x, y, r).fill({ color: 0xffffff, alpha: 0.35 }).stroke({ width: 1, color: line, alpha: 0.5 });
     }
@@ -1095,7 +1095,7 @@ const ghost: Character = {
       .quadraticCurveTo(-30, 4, -38, -6)
       .bezierCurveTo(-34, -18, -33, -36, -33, -58)
       .closePath()
-      .fill({ color: fill, alpha: 0.92 })
+      .fill(fill)
       .stroke(outline(line))
       // A lighter middle, so it looks a bit see-through.
       .ellipse(0, -44, 19, 24)
@@ -1180,7 +1180,7 @@ const rock: Character = {
     ]) {
       g.circle(x, y, 1.6).fill({ color: line, alpha: 0.6 });
     }
-    return wrap(shine(g, -22, -30, 0.5));
+    return wrap(shine(g, -31, -31, 0.5));
   },
 };
 
