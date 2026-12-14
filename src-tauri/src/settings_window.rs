@@ -28,8 +28,10 @@ pub fn open(app: &AppHandle) {
     }
 }
 
+/// Async on purpose: on Windows, building a webview window from a synchronous
+/// command blocks the main thread WebView2 needs, which leaves a blank window.
 #[tauri::command]
-pub fn open_settings(app: AppHandle) {
+pub async fn open_settings(app: AppHandle) {
     open(&app);
 }
 
