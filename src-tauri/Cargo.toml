@@ -1,6 +1,6 @@
 [package]
 name = "please-drink-some-water"
-version = "0.6.0"
+version = "0.7.0"
 description = "A desktop pet that reminds you to drink water, and gets increasingly unhinged if you don't."
 authors = ["Richard Oliveira"]
 license = "MIT"
