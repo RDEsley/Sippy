@@ -24,6 +24,7 @@ import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, type MoodStyle } from "./moods";
 import { PetMenu, type MenuItem } from "./PetMenu";
+import { sounds } from "./sounds";
 import { castCircle, grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
@@ -407,6 +408,7 @@ export class Pet {
     if (this.mode === "flying" || this.mode === "splat") this.landNow();
     this.hopMs = HOP_MS;
     this.effects.emote(this.headTop(), reminder.emoji || "⏰");
+    sounds.play("remind");
     this.react({ eyes: "wide", mouth: "smile", brows: "raised", blush: true }, 2000);
     const name = this.userName ? `${this.userName}! ` : "";
     this.bubble.ask(
@@ -448,6 +450,7 @@ export class Pet {
     this.wake();
     this.hopMs = HOP_MS;
     levelUpBurst(this.handle, level);
+    sounds.play("levelUp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
     const unlocked = PET_UNLOCKS.find((unlock) => unlock.level > previous && unlock.level <= level);
     if (level >= MAX_PET_LEVEL) {
@@ -513,6 +516,7 @@ export class Pet {
     if (this.presence !== "here") return;
     this.wake();
     this.nextLineMs = 0; // Speak up right away.
+    if (mood === "reminding") sounds.play("remind");
     if (mood === "calm") {
       this.bubble.hide();
       this.digest();
@@ -614,12 +618,14 @@ export class Pet {
         if (this.mode === "fetching") this.finishFetch(true);
         if (this.mode === "flying" || this.mode === "splat") this.landNow();
         this.belly = "inhaling";
+        sounds.play("whoosh");
         this.wake();
         this.say(pick(LINES.inhale), 1500);
         break;
       case "swallow":
         this.belly = mischief.heavy ? "heavy" : "full";
         this.swallowed.visible = true;
+        sounds.play("chomp");
         this.squashNow("y", 1);
         this.mode = mischief.heavy ? "idle" : "carried";
         this.say(mischief.heavy ? pick(LINES.heavy) : pick(LINES.swallow), 3000);
@@ -634,6 +640,7 @@ export class Pet {
         break;
       case "spit":
         this.effects.spit(this.mouth(), mischief.dx, mischief.dy);
+        sounds.play("spit");
         this.effects.burp(this.mouth());
         this.react({ eyes: "happy", mouth: "shout", brows: "none" }, 700);
         this.say(pick(LINES.spit), 2000);
@@ -652,6 +659,7 @@ export class Pet {
     this.digest();
     this.cancelFetch();
     this.hopMs = HOP_MS;
+    sounds.play("gulp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2500);
     this.effects.confetti(this.headTop());
     if (today === goal) {
@@ -992,6 +1000,7 @@ export class Pet {
     if (speed > splatSpeed && this.character.id !== "ghost") {
       this.impact(side, 0, speed);
       this.mode = "splat";
+      sounds.play("thud");
       this.splat = { side, ms: this.traits.goo ? 1800 : 900 };
       this.body.rotation = 0;
       this.vx = 0;
@@ -1462,6 +1471,7 @@ export class Pet {
       this.level >= MAX_PET_LEVEL
         ? `${this.character.name} · 👑`
         : `${this.character.name} · ${L("Lv", "Nv")} ${this.level}`;
+    sounds.play("click");
     this.menu.open(items, heading, this.levelProgress, this.character.height * this.figure.scale.y, this.halfWidth * 2);
   }
 
@@ -1580,6 +1590,7 @@ export class Pet {
 
   private poke(): void {
     this.hopMs = this.traits.walks ? HOP_MS : 0;
+    sounds.play(this.traits.walks ? "boing" : "pop");
     if (this.asleep) {
       this.wake();
       this.react({ eyes: "wide", mouth: "shout", brows: "worried" }, 900);

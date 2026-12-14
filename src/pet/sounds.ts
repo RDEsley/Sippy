@@ -1,0 +1,209 @@
+/**
+ * The pet's sound effects, made on the fly with the Web Audio API: no audio
+ * files to ship, and every sound is a few oscillators and a bit of noise.
+ * Everything is short and soft; the volume comes from the settings, and 0
+ * turns it all off.
+ */
+
+export type Sound =
+  | "pop"
+  | "boing"
+  | "splash"
+  | "gulp"
+  | "chime"
+  | "sparkle"
+  | "whoosh"
+  | "thud"
+  | "zap"
+  | "beam"
+  | "boom"
+  | "bigBoom"
+  | "levelUp"
+  | "fanfare"
+  | "click"
+  | "chomp"
+  | "spit"
+  | "remind";
+
+/** The quietest gap between two plays of the same sound, so a burst doesn't turn into a buzz. */
+const MIN_GAP_MS: Partial<Record<Sound, number>> = { splash: 180, sparkle: 120, zap: 90, pop: 60, whoosh: 250 };
+
+class Sounds {
+  private context: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private volume = 0.4;
+  private readonly lastPlayed = new Map<Sound, number>();
+
+  constructor() {
+    // Browsers only allow audio after the user interacts; the first click on the pet unlocks it.
+    const unlock = (): void => void this.ensure()?.resume();
+    window.addEventListener("pointerdown", unlock, { capture: true });
+  }
+
+  /** 0 to 100, from the settings. */
+  setVolume(percent: number): void {
+    this.volume = Math.max(0, Math.min(1, percent / 100));
+    if (this.master) this.master.gain.value = this.volume * 0.5;
+  }
+
+  play(sound: Sound): void {
+    if (this.volume <= 0) return;
+    const now = performance.now();
+    const gap = MIN_GAP_MS[sound] ?? 40;
+    if (now - (this.lastPlayed.get(sound) ?? -Infinity) < gap) return;
+    this.lastPlayed.set(sound, now);
+    const ctx = this.ensure();
+    if (!ctx || ctx.state !== "running") {
+      void ctx?.resume();
+      return;
+    }
+    try {
+      RECIPES[sound](this, ctx.currentTime);
+    } catch (error) {
+      console.warn("Sound failed", sound, error);
+    }
+  }
+
+  // --- Building blocks ---------------------------------------------------
+
+  /** A tone sliding from one pitch to another, with a quick fade in and out. */
+  tone(
+    at: number,
+    {
+      from,
+      to = from,
+      ms,
+      type = "sine",
+      gain = 0.5,
+    }: { from: number; to?: number; ms: number; type?: OscillatorType; gain?: number },
+  ): void {
+    const ctx = this.context!;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    const end = at + ms / 1000;
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), end);
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.015, ms / 4000));
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(env).connect(this.master!);
+    osc.start(at);
+    osc.stop(end + 0.02);
+  }
+
+  /** Filtered white noise: splashes, whooshes, rumbles. */
+  hiss(
+    at: number,
+    {
+      ms,
+      from,
+      to = from,
+      q = 1,
+      gain = 0.4,
+      type = "bandpass",
+    }: { ms: number; from: number; to?: number; q?: number; gain?: number; type?: BiquadFilterType },
+  ): void {
+    const ctx = this.context!;
+    const source = ctx.createBufferSource();
+    source.buffer = this.noise;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    const end = at + ms / 1000;
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(20, to), end);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.03, ms / 3000));
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    source.connect(filter).connect(env).connect(this.master!);
+    source.start(at, Math.random());
+    source.stop(end + 0.02);
+  }
+
+  private ensure(): AudioContext | null {
+    if (this.context) return this.context;
+    try {
+      const ctx = new AudioContext();
+      const master = ctx.createGain();
+      master.gain.value = this.volume * 0.5;
+      // A gentle limiter, so stacked sounds never clip.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -12;
+      limiter.ratio.value = 8;
+      master.connect(limiter).connect(ctx.destination);
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      this.context = ctx;
+      this.master = master;
+      this.noise = noise;
+      return ctx;
+    } catch {
+      return null;
+    }
+  }
+}
+
+type Recipe = (s: Sounds, t: number) => void;
+
+const notes = (s: Sounds, t: number, pitches: number[], stepMs: number, type: OscillatorType, gain: number): void =>
+  pitches.forEach((pitch, i) => s.tone(t + (i * stepMs) / 1000, { from: pitch, ms: stepMs * 2.2, type, gain }));
+
+const RECIPES: Record<Sound, Recipe> = {
+  pop: (s, t) => s.tone(t, { from: 520 + Math.random() * 200, to: 1200, ms: 70, gain: 0.35 }),
+  boing: (s, t) => s.tone(t, { from: 180, to: 520, ms: 220, type: "triangle", gain: 0.4 }),
+  click: (s, t) => s.tone(t, { from: 900, to: 700, ms: 45, type: "triangle", gain: 0.25 }),
+  splash: (s, t) => {
+    s.hiss(t, { ms: 320, from: 2400, to: 600, q: 0.8, gain: 0.35 });
+    s.tone(t, { from: 700, to: 300, ms: 120, gain: 0.15 });
+  },
+  gulp: (s, t) => {
+    s.tone(t, { from: 260, to: 120, ms: 140, gain: 0.45 });
+    s.tone(t + 0.16, { from: 220, to: 110, ms: 140, gain: 0.4 });
+  },
+  chime: (s, t) => notes(s, t, [784, 988, 1319], 80, "sine", 0.28),
+  sparkle: (s, t) => notes(s, t, [1568 + Math.random() * 300, 2093], 50, "sine", 0.12),
+  whoosh: (s, t) => s.hiss(t, { ms: 380, from: 300, to: 2200, q: 1.2, gain: 0.25 }),
+  thud: (s, t) => {
+    s.tone(t, { from: 140, to: 50, ms: 180, gain: 0.55 });
+    s.hiss(t, { ms: 120, from: 400, to: 120, type: "lowpass", gain: 0.3 });
+  },
+  zap: (s, t) => s.tone(t, { from: 1800, to: 300, ms: 140, type: "sawtooth", gain: 0.12 }),
+  beam: (s, t) => {
+    s.tone(t, { from: 220, to: 880, ms: 700, type: "sawtooth", gain: 0.12 });
+    s.tone(t, { from: 440, to: 1760, ms: 700, gain: 0.18 });
+    s.hiss(t, { ms: 800, from: 1200, to: 5000, q: 2, gain: 0.15 });
+  },
+  boom: (s, t) => {
+    s.tone(t, { from: 120, to: 40, ms: 500, gain: 0.6 });
+    s.hiss(t, { ms: 600, from: 900, to: 80, type: "lowpass", gain: 0.5 });
+  },
+  bigBoom: (s, t) => {
+    s.tone(t, { from: 90, to: 28, ms: 2600, gain: 0.8 });
+    s.tone(t, { from: 60, to: 25, ms: 3000, type: "triangle", gain: 0.6 });
+    s.hiss(t, { ms: 3400, from: 1600, to: 60, type: "lowpass", q: 0.7, gain: 0.7 });
+    s.hiss(t + 0.15, { ms: 2200, from: 400, to: 80, type: "lowpass", gain: 0.4 });
+  },
+  levelUp: (s, t) => notes(s, t, [523, 659, 784, 1047], 90, "triangle", 0.3),
+  fanfare: (s, t) => {
+    notes(s, t, [523, 523, 523, 659, 784], 120, "square", 0.08);
+    notes(s, t + 0.75, [1047], 500, "triangle", 0.3);
+    notes(s, t, [262, 330, 392], 260, "triangle", 0.15);
+  },
+  chomp: (s, t) => {
+    s.hiss(t, { ms: 90, from: 900, to: 300, q: 2, gain: 0.4 });
+    s.tone(t + 0.05, { from: 200, to: 90, ms: 160, gain: 0.45 });
+  },
+  spit: (s, t) => {
+    s.hiss(t, { ms: 160, from: 3000, to: 1200, q: 1, gain: 0.3 });
+    s.tone(t, { from: 400, to: 900, ms: 90, gain: 0.2 });
+  },
+  remind: (s, t) => notes(s, t, [988, 784], 140, "sine", 0.3),
+};
+
+/** The one set of sounds, shared by the pet and its effects. */
+export const sounds = new Sounds();

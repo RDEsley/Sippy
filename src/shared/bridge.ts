@@ -45,6 +45,8 @@ export interface Settings {
   dailyGoal: number;
   startWithWindows: boolean;
   speechBubbles: boolean;
+  /** Sound effects volume, 0 (off) to 100. */
+  soundVolume: number;
   hideInFullScreen: boolean;
   quietHours: boolean;
   /** Minutes since midnight. */

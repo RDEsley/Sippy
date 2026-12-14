@@ -83,6 +83,8 @@ pub struct Settings {
     pub daily_goal: u32,
     pub start_with_windows: bool,
     pub speech_bubbles: bool,
+    /// Volume of the pet's sound effects, 0 (off) to 100.
+    pub sound_volume: u32,
     /// Hide the pet and pause reminders during full-screen games and apps.
     pub hide_in_full_screen: bool,
     /// No reminders between these times (minutes since midnight).
@@ -171,6 +173,7 @@ impl Default for Settings {
             daily_goal: 8,
             start_with_windows: true,
             speech_bubbles: true,
+            sound_volume: 40,
             hide_in_full_screen: true,
             quiet_hours: false,
             quiet_start: 22 * 60,

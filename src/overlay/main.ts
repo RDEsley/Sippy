@@ -1,3 +1,4 @@
+import { sounds } from "../pet/sounds";
 import { listen } from "@tauri-apps/api/event";
 import { Application } from "pixi.js";
 
@@ -99,6 +100,7 @@ async function main(): Promise<void> {
     if (next.character !== levelCharacter) void syncLevel();
     pet.setScale(next.scale);
     pet.setSpeechBubbles(next.speechBubbles);
+    sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
     pet.setPersonality(next.personality);

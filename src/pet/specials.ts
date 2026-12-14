@@ -10,6 +10,7 @@ import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
+import { sounds } from "./sounds";
 
 const INK = PALETTE.outline;
 const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
@@ -456,6 +457,7 @@ function arcaneBarrage(pet: PetHandle): Activity {
       tick: (p) => orb.scale.set(Math.min(1, (p.maxLifeMs - p.lifeMs) / 200) * (1 + Math.sin(p.lifeMs / 60) * 0.08)),
     });
     pet.effects.ring(at, 0xffffff, 26, 300, 2);
+    sounds.play("sparkle");
   };
 
   const hit = (at: Point): void => {
@@ -525,6 +527,7 @@ function arcaneBarrage(pet: PetHandle): Activity {
               340,
             );
             hit(to);
+            sounds.play("zap");
             fired += 1;
           }
         },
@@ -534,6 +537,7 @@ function arcaneBarrage(pet: PetHandle): Activity {
         ms: 1000,
         enter: () => {
           pet.effects.flash(220, 0xeaf6ff, 0.35);
+          sounds.play("beam");
           pet.react({ eyes: "wide", mouth: "flat", brows: "focused" }, 1000);
           const far = { x: main.x + Math.cos(angle) * 4000, y: main.y + Math.sin(angle) * 4000 };
           beam(
@@ -675,6 +679,7 @@ export function grandExplosion(pet: PetHandle): Activity {
               spin: (i % 2 ? 1 : -1) * (0.0012 + i * 0.0002),
             });
             pet.effects.ring(at, fire[(i + 1) % 3], sizes[i] * 0.6, 400, 3);
+            sounds.play("sparkle");
             pet.effects.sparkles(at, 10, sizes[i] * 0.6, ember);
             if (i === Math.floor(sizes.length / 2)) pet.say(chant[2], 1600);
           }
@@ -799,6 +804,7 @@ function mushroomCloud(pet: PetHandle, at: Point, screenHeight: number): void {
   const fx = pet.effects;
   const tall = clamp(screenHeight * 0.5, 280, 560);
   fx.flash(700, 0xfff4e0, 0.8);
+  sounds.play("bigBoom");
   fx.ring(at, 0xffffff, 300, 600, 10);
   fx.ring(at, 0xffd36b, 480, 900, 6);
   fx.ring(at, 0xff8a3c, 700, 1300, 3);
@@ -1206,6 +1212,7 @@ export function grandFinale(pet: PetHandle): Activity {
         enter: () => {
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 1500);
           pet.say(L("Watch this. ✨ All of it.", "Olha isso. ✨ Tudinho."), 1800);
+          sounds.play("fanfare");
           spiritScale = (area.height * 0.62) / pet.character.height;
           glow.ellipse(0, -pet.character.height / 2, pet.character.height * 0.75, pet.character.height * 0.6).fill({
             color,

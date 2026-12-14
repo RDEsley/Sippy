@@ -3,6 +3,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { pick, randomBetween } from "../shared/math";
 import { PALETTE } from "./palette";
+import { sounds } from "./sounds";
 
 export interface Particle {
   view: Container;
@@ -147,6 +148,7 @@ export class Effects extends Container {
    * land on the floor and leave a small puddle.
    */
   splash(at: Point, dx: number, dy: number, color: number = PALETTE.water, count = 14, spread = 0.5): void {
+    if (count >= 10) sounds.play("splash");
     const angle = Math.atan2(dy, dx);
     const strength = Math.min(1.4, Math.hypot(dx, dy) || 0.5);
     for (let i = 0; i < count; i++) {
@@ -218,6 +220,7 @@ export class Effects extends Container {
 
   /** A celebratory burst of confetti. */
   confetti(at: Point, count = 26): void {
+    sounds.play("chime");
     for (let i = 0; i < count; i++) {
       const piece = new Graphics().rect(-3, -1.5, 6, 3).fill(pick(CONFETTI_COLORS));
       const angle = randomBetween(-Math.PI * 0.9, -Math.PI * 0.1);
@@ -449,6 +452,7 @@ export class Effects extends Container {
 
   /** A magic explosion: flash, shockwaves and a storm of sparkles. */
   explosion(at: Point): void {
+    sounds.play("boom");
     this.flash(260);
     this.ring(at, 0xffffff, 140, 500, 6);
     this.ring(at, 0xb48cff, 220, 700, 4);
@@ -489,6 +493,7 @@ export class Effects extends Container {
 
   /** A jagged lightning bolt between two points. */
   lightning(from: Point, to: Point): void {
+    sounds.play("zap");
     const bolt = new Graphics();
     const draw = (width: number, color: number, alpha: number): void => {
       bolt.moveTo(from.x, from.y);
