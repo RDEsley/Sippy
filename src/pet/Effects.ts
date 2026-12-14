@@ -587,6 +587,15 @@ export class Effects extends Container {
     if (index >= 0) this.particles[index].lifeMs = 0;
   }
 
+  /**
+   * Stops moving a particle and hands it over, still alive, so the caller can
+   * put it somewhere else (e.g. in front of the pet, to be eaten).
+   */
+  release(view: Container): void {
+    const index = this.particles.findIndex((p) => p.view === view);
+    if (index >= 0) this.particles.splice(index, 1);
+  }
+
   // --- Internals -----------------------------------------------------------
 
   private floatText(

@@ -13,6 +13,7 @@ import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
+import { sounds } from "./sounds";
 
 /** What a hobby may read and change about the pet. */
 export interface PetHandle {
@@ -157,6 +158,24 @@ function snack(pet: PetHandle): Activity {
   const food = new Text({ text: treat, style: { fontFamily: "Segoe UI Emoji", fontSize: 26 } });
   food.anchor.set(0.5, 1);
   let landed = false;
+  let start = { x: 0, y: 0 };
+  /** Moves the snack in front of the pet, so it gets eaten instead of hiding behind it. */
+  const bringToFront = (): void => {
+    if (food.destroyed || food.parent === pet.front) return;
+    pet.effects.release(food);
+    const at = pet.front.toLocal(food.getGlobalPosition());
+    food.removeFromParent();
+    food.anchor.set(0.5, 0.5);
+    food.position.set(at.x, at.y - 13);
+    food.rotation = 0;
+    pet.front.addChild(food);
+    start = { x: food.x, y: food.y };
+  };
+  const dropFood = (): void => {
+    if (food.destroyed) return;
+    if (food.parent === pet.front) food.destroy();
+    else pet.effects.remove(food);
+  };
 
   return new Sequence(
     [
@@ -187,22 +206,38 @@ function snack(pet: PetHandle): Activity {
       },
       { ms: 6000, until: (deltaMs) => landed && pet.walkTowards(target, 0.3, deltaMs) },
       {
-        ms: 500,
-        enter: () => pet.react({ eyes: "squeeze", mouth: "inhale", brows: "none" }, 500),
-        tick: (t) => (pet.pose.scaleX = 1 + Math.sin(t * Math.PI) * 0.15),
+        // Picks it up and swallows it: the snack flies into the mouth, shrinking.
+        ms: 600,
+        enter: () => {
+          bringToFront();
+          pet.react({ eyes: "squeeze", mouth: "inhale", brows: "none" }, 600);
+        },
+        tick: (t) => {
+          pet.pose.scaleX = 1 + Math.sin(t * Math.PI) * 0.15;
+          if (food.destroyed || food.parent !== pet.front) return;
+          const mouth = pet.front.toLocal(pet.mouth());
+          const k = ease(t);
+          food.position.set(
+            start.x + (mouth.x - start.x) * k,
+            start.y + (mouth.y - start.y) * k - Math.sin(t * Math.PI) * 18,
+          );
+          food.scale.set(1 - 0.8 * k);
+          food.alpha = t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2;
+        },
       },
       {
         ms: 1400,
         enter: () => {
-          pet.effects.remove(food);
-          pet.effects.crumbs({ x: target, y: pet.ground - 10 }, 0xd9a066);
+          dropFood();
+          sounds.play("chomp");
+          pet.effects.crumbs(pet.mouth(), 0xd9a066);
           pet.react({ eyes: "happy", mouth: "full", brows: "none", puffed: true }, 1400);
           pet.say(pick(["Nom! 😋", "Delicious!", "*munch munch*"]), 1500);
         },
         tick: (t) => (pet.pose.scaleY = 1 + Math.sin(t * Math.PI * 4) * 0.05),
       },
     ],
-    () => pet.effects.remove(food),
+    dropFood,
   );
 }
 
