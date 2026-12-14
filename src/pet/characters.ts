@@ -89,7 +89,15 @@ const droplet: Character = {
   height: 96,
   mouth: { x: 0, y: -19 },
   belly: { x: 10, y: -14 },
-  face: { eyesY: -36, eyeSpacing: 13, mouthY: -19, cheekX: 24, cheekY: -24, skin: 0x7fd4ff },
+  face: {
+    eyesY: -37,
+    eyeSpacing: 14,
+    mouthY: -21,
+    cheekX: 25,
+    cheekY: -25,
+    skin: 0x7fd4ff,
+    bead: { rx: 4.6, ry: 6, color: 0x1d2b4f },
+  },
   color: 0x7fd4ff,
   head: { x: 0, y: -88 },
   hatScale: 0.8,
@@ -135,7 +143,16 @@ const mochi: Character = {
   height: 72,
   mouth: { x: 0, y: -22 },
   belly: { x: 14, y: -14 },
-  face: { eyesY: -38, eyeSpacing: 16, mouthY: -24, cheekX: 29, cheekY: -28, skin: 0xfff3f5 },
+  face: {
+    eyesY: -37,
+    eyeSpacing: 18,
+    mouthY: -25,
+    cheekX: 30,
+    cheekY: -28,
+    skin: 0xfff3f5,
+    bead: { rx: 4.2, ry: 5.2, color: 0x3a2730 },
+    mouthScale: 0.9,
+  },
   color: 0xffdfe7,
   head: { x: -8, y: -70 },
   hatScale: 1,
@@ -215,7 +232,15 @@ const cloud: Character = {
   height: 76,
   mouth: { x: 0, y: -22 },
   belly: { x: 16, y: -16 },
-  face: { eyesY: -38, eyeSpacing: 14, mouthY: -22, cheekX: 28, cheekY: -27, skin: 0xf7fbff },
+  face: {
+    eyesY: -38,
+    eyeSpacing: 15,
+    mouthY: -23,
+    cheekX: 28,
+    cheekY: -27,
+    skin: 0xf7fbff,
+    bead: { rx: 4.3, ry: 5.6, color: 0x2b3550 },
+  },
   color: 0xf7fbff,
   head: { x: 0, y: -74 },
   hatScale: 1,
@@ -266,7 +291,15 @@ const boba: Character = {
   // Boba drinks your cursor through its straw.
   mouth: { x: 12, y: -100 },
   belly: { x: 12, y: -14 },
-  face: { eyesY: -48, eyeSpacing: 13, mouthY: -30, cheekX: 24, cheekY: -36, skin: 0xe9c9a5 },
+  face: {
+    eyesY: -48,
+    eyeSpacing: 13,
+    mouthY: -32,
+    cheekX: 24,
+    cheekY: -37,
+    skin: 0xe9c9a5,
+    bead: { rx: 4.2, ry: 5.4, color: 0x2e1d17 },
+  },
   color: 0xe9c9a5,
   head: { x: -12, y: -78 },
   hatScale: 0.85,
@@ -622,9 +655,18 @@ const penguin: Character = {
   name: "Waddle",
   tagline: "A tiny penguin from the South Pole. Thinks your desk is too warm.",
   height: 92,
-  mouth: { x: 0, y: -44 },
+  mouth: { x: 0, y: -51 },
   belly: { x: 10, y: -24 },
-  face: { eyesY: -61, eyeSpacing: 11, mouthY: -45, cheekX: 20, cheekY: -51, skin: 0xf7fbff },
+  face: {
+    eyesY: -62,
+    eyeSpacing: 11.5,
+    mouthY: -53,
+    cheekX: 21,
+    cheekY: -52,
+    skin: 0xf7fbff,
+    bead: { rx: 4.2, ry: 5.4, color: 0x15192b },
+    beak: { color: 0xffa94d, line: 0xc9701c },
+  },
   color: 0x34456e,
   head: { x: 0, y: -90 },
   hatScale: 0.85,
@@ -692,16 +734,8 @@ const penguin: Character = {
       .quadraticCurveTo(-4, -97, 4, -98)
       .moveTo(3, -87)
       .quadraticCurveTo(6, -94, 11, -92)
-      .stroke({ width: 2.5, color: line, cap: "round" })
-      // A small rounded beak between the eyes.
-      .moveTo(-6, -54)
-      .quadraticCurveTo(0, -58, 6, -54)
-      .quadraticCurveTo(0, -47, -6, -54)
-      .closePath()
-      .fill(orange)
-      .stroke({ width: 1.5, color: orangeLine, join: "round" })
-      .ellipse(-1.5, -54.5, 1.8, 0.9)
-      .fill({ color: 0xffffff, alpha: 0.7 });
+      .stroke({ width: 2.5, color: line, cap: "round" });
+    // The beak is part of the face: it opens and shuts with each expression.
     return wrap(shine(g, -24, -70, 0.45));
   },
 };
@@ -930,7 +964,15 @@ const slime: Character = {
   height: 64,
   mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -14 },
-  face: { eyesY: -32, eyeSpacing: 15, mouthY: -18, cheekX: 27, cheekY: -22, skin: 0x8ef0a8 },
+  face: {
+    eyesY: -33,
+    eyeSpacing: 16,
+    mouthY: -19,
+    cheekX: 28,
+    cheekY: -22,
+    skin: 0x8ef0a8,
+    bead: { rx: 5, ry: 6.4, color: 0x1c3a2c },
+  },
   color: 0x8ef0a8,
   head: { x: 0, y: -62 },
   hatScale: 1,
@@ -990,7 +1032,15 @@ const ghost: Character = {
   height: 94,
   mouth: { x: 0, y: -44 },
   belly: { x: 10, y: -26 },
-  face: { eyesY: -60, eyeSpacing: 13, mouthY: -45, cheekX: 22, cheekY: -50, skin: 0xf6f3ff },
+  face: {
+    eyesY: -61,
+    eyeSpacing: 13,
+    mouthY: -46,
+    cheekX: 23,
+    cheekY: -50,
+    skin: 0xf6f3ff,
+    bead: { rx: 4.4, ry: 6.4, color: 0x2d2452 },
+  },
   color: 0xeee9ff,
   head: { x: 0, y: -90 },
   hatScale: 0.9,
@@ -1068,7 +1118,16 @@ const rock: Character = {
   height: 52,
   mouth: { x: 0, y: -16 },
   belly: { x: 12, y: -12 },
-  face: { eyesY: -29, eyeSpacing: 12, mouthY: -16, cheekX: 22, cheekY: -21, skin: 0xa3a8b0 },
+  face: {
+    eyesY: -29,
+    eyeSpacing: 12,
+    mouthY: -17,
+    cheekX: 22,
+    cheekY: -21,
+    skin: 0xa3a8b0,
+    bead: { rx: 3.6, ry: 4.5, color: 0x2a2d33 },
+    mouthScale: 0.9,
+  },
   color: 0xa3a8b0,
   head: { x: -4, y: -50 },
   hatScale: 0.85,

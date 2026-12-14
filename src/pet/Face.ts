@@ -52,6 +52,25 @@ export interface Expression {
   blush?: boolean;
 }
 
+/**
+ * Kawaii bead eyes: a glossy dark bead with a big highlight, sized for each
+ * body. Only the bead rolls towards the cursor; the highlights barely move,
+ * like a reflection of a light that stays put.
+ */
+export interface BeadEyes {
+  /** Half width and half height of the bead, in px at scale 1. */
+  rx: number;
+  ry: number;
+  /** Bead color: a near-black tinted to match the pet. */
+  color: number;
+}
+
+/** A beak instead of a mouth (Waddle): it can only open and close. */
+export interface Beak {
+  color: number;
+  line: number;
+}
+
 /** Where a character's features sit, relative to its feet at (0, 0). */
 export interface FaceLayout {
   eyesY: number;
@@ -61,19 +80,48 @@ export interface FaceLayout {
   cheekY: number;
   /** Skin color, used for eyelids. */
   skin: number;
-  /** Iris color for anime-style eyes with lashes; a deep blue cartoon pupil when left out. */
+  /** Iris color for anime-style eyes with lashes (Lumi and Kaboo). */
   iris?: number;
   /** Plain ink eyes, for pets whose body already draws the whites (Ribbit's bulging eyes). */
   plainEyes?: boolean;
+  /** Glossy bead eyes, for every other pet. */
+  bead?: BeadEyes;
+  /** Scales the mouth, for small faces (1: normal). */
+  mouthScale?: number;
+  /** Draws a beak in place of every mouth. */
+  beak?: Beak;
 }
 
 const BLINK_MS = 140;
 const LOOK_RANGE = { x: 3, y: 2 };
+const BEAD_REACH = 0.8;
+const GLINT_REACH = 0.25;
+const TALK_FLAP_MS = 120;
 
 /** Eye styles that open and close, and so can blink. */
 const BLINKING: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "tiny", "confused"]);
 
 const ink = (width: number) => ({ width, color: PALETTE.ink, cap: "round", join: "round" }) as const;
+
+/** How open a beak is for each mouth: a beak can only open and close. */
+export type BeakState = "closed" | "open" | "wide";
+
+export function beakFor(mouth: Mouth): BeakState {
+  switch (mouth) {
+    case "shout":
+    case "scream":
+    case "inhale":
+      return "wide";
+    case "grin":
+    case "laugh":
+    case "o":
+    case "drool":
+    case "blep":
+      return "open";
+    default:
+      return "closed";
+  }
+}
 
 /**
  * A character's face: eyes, brows, mouth, cheeks and a sweat drop.
@@ -93,21 +141,42 @@ export class Face extends Container {
   private current: Expression | null = null;
   private nextBlinkMs = randomBetween(2000, 5000);
   private blinkMs = 0;
+  /** While talking, a beak flaps open and shut. */
+  private talking = false;
+  private flapMs = 0;
+  private flapOpen = false;
 
   constructor(private readonly layout: FaceLayout) {
     super();
-    const iris = layout.plainEyes ? undefined : (layout.iris ?? CARTOON_IRIS);
-    this.leftEye = new Eye(-1, layout.skin, iris, layout.iris !== undefined);
-    this.rightEye = new Eye(1, layout.skin, iris, layout.iris !== undefined);
+    const kind: EyeKind = layout.iris !== undefined ? "anime" : layout.bead ? "bead" : "plain";
+    this.leftEye = new Eye(-1, layout, kind);
+    this.rightEye = new Eye(1, layout, kind);
     this.eyes.position.set(0, layout.eyesY);
     this.leftEye.x = -layout.eyeSpacing;
     this.rightEye.x = layout.eyeSpacing;
     this.eyes.addChild(this.leftEye, this.rightEye);
     this.mouth.position.set(0, layout.mouthY);
+    this.mouth.scale.set(layout.mouthScale ?? 1);
 
     drawSweat(this.sweat);
     for (const tear of this.tears) drawTear(tear);
     this.addChild(this.cheeks, this.eyes, this.brows, this.mouth, this.sweat, ...this.tears);
+  }
+
+  /** What the face shows right now, if anything yet. */
+  get expression(): Readonly<Expression> | null {
+    return this.current;
+  }
+
+  /** A beak opens and shuts while the pet talks; other mouths keep their expression. */
+  setTalking(talking: boolean): void {
+    if (!this.layout.beak || talking === this.talking) return;
+    this.talking = talking;
+    this.flapMs = 0;
+    if (!talking && this.flapOpen) {
+      this.flapOpen = false;
+      if (this.current) this.drawMouth(this.current.mouth);
+    }
   }
 
   show(expression: Expression): void {
@@ -120,7 +189,7 @@ export class Face extends Container {
       this.rightEye.draw(expression.eyes);
     }
     if (previous?.brows !== expression.brows) this.drawBrows(expression.brows);
-    if (previous?.mouth !== expression.mouth) drawMouth(this.mouth, expression.mouth);
+    if (previous?.mouth !== expression.mouth) this.drawMouth(expression.mouth);
     if (!previous || !!previous.puffed !== !!expression.puffed || !!previous.blush !== !!expression.blush) {
       this.drawCheeks(expression.puffed ?? false, expression.blush ?? false);
     }
@@ -139,6 +208,15 @@ export class Face extends Container {
 
   update(deltaMs: number): void {
     this.updateBlink(deltaMs);
+
+    if (this.talking && this.current && beakFor(this.current.mouth) === "closed") {
+      this.flapMs -= deltaMs;
+      if (this.flapMs <= 0) {
+        this.flapMs = TALK_FLAP_MS;
+        this.flapOpen = !this.flapOpen;
+        drawBeak(this.mouth, this.flapOpen ? "open" : "closed", this.layout.beak!);
+      }
+    }
 
     const dizzy = this.current?.eyes === "dizzy";
     this.leftEye.rotation = dizzy ? this.leftEye.rotation + deltaMs * 0.012 : 0;
@@ -187,49 +265,60 @@ export class Face extends Container {
     }
   }
 
+  private drawMouth(mouth: Mouth): void {
+    if (this.layout.beak) drawBeak(this.mouth, beakFor(mouth), this.layout.beak);
+    else drawMouth(this.mouth, mouth);
+  }
+
   private drawBrows(brows: Brows): void {
     const g = this.brows.clear();
-    const y = this.layout.eyesY - 12;
+    const bead = this.layout.bead;
+    // Brows sit just above the eyes and are as wide as them: smaller eyes, smaller brows.
+    const y = bead ? this.layout.eyesY - bead.ry - 4 : this.layout.eyesY - 12;
+    const k = bead ? Math.max(0.7, Math.min(1, (bead.rx + 1.5) / 6)) : 1;
+    const w = bead ? 2.2 : 2.5;
     const s = this.layout.eyeSpacing;
+    // Points are written as if the brow were 12 px wide, then narrowed by `k` around each eye.
+    const at = (side: -1 | 1, dx: number): number => side * s + dx * k;
     switch (brows) {
       case "worried":
-        g.moveTo(-s - 6, y + 2)
-          .lineTo(-s + 5, y - 3)
-          .moveTo(s + 6, y + 2)
-          .lineTo(s - 5, y - 3)
-          .stroke(ink(2.5));
+        g.moveTo(at(-1, -6), y + 2)
+          .lineTo(at(-1, 5), y - 3)
+          .moveTo(at(1, 6), y + 2)
+          .lineTo(at(1, -5), y - 3)
+          .stroke(ink(w));
         break;
       case "sly":
         // One brow cocked up, the other flat: "hehe, I have a plan".
-        g.moveTo(-s - 6, y - 4)
-          .quadraticCurveTo(-s, y - 8, -s + 6, y - 4)
-          .moveTo(s - 6, y)
-          .lineTo(s + 6, y)
-          .stroke(ink(2.5));
+        g.moveTo(at(-1, -6), y - 4)
+          .quadraticCurveTo(at(-1, 0), y - 8, at(-1, 6), y - 4)
+          .moveTo(at(1, -6), y)
+          .lineTo(at(1, 6), y)
+          .stroke(ink(w));
         break;
       case "raised":
         // Curious: both brows high up.
-        g.moveTo(-s - 6, y - 4)
-          .quadraticCurveTo(-s, y - 9, -s + 6, y - 5)
-          .moveTo(s - 6, y - 5)
-          .quadraticCurveTo(s, y - 9, s + 6, y - 4)
-          .stroke(ink(2.5));
+        g.moveTo(at(-1, -6), y - 4)
+          .quadraticCurveTo(at(-1, 0), y - 9, at(-1, 6), y - 5)
+          .moveTo(at(1, -6), y - 5)
+          .quadraticCurveTo(at(1, 0), y - 9, at(1, 6), y - 4)
+          .stroke(ink(w));
         break;
       case "confused":
         // One up, one down: "huh?"
-        g.moveTo(-s - 6, y - 6)
-          .lineTo(-s + 6, y - 2)
-          .moveTo(s - 6, y - 7)
-          .quadraticCurveTo(s, y - 11, s + 6, y - 7)
-          .stroke(ink(2.5));
+        g.moveTo(at(-1, -6), y - 6)
+          .lineTo(at(-1, 6), y - 2)
+          .moveTo(at(1, -6), y - 7)
+          .quadraticCurveTo(at(1, 0), y - 11, at(1, 6), y - 7)
+          .stroke(ink(w));
         break;
       case "focused":
         // Slanted towards the middle: concentrating on a spell.
-        g.moveTo(-s - 6, y - 4)
-          .lineTo(-s + 5, y + 1)
-          .moveTo(s + 6, y - 4)
-          .lineTo(s - 5, y + 1)
-          .stroke(ink(2.5));
+        g.moveTo(at(-1, -6), y - 4)
+          .lineTo(at(-1, 5), y + 1)
+          .moveTo(at(1, 6), y - 4)
+          .lineTo(at(1, -5), y + 1)
+          .stroke(ink(w));
         break;
       case "none":
         break;
@@ -263,8 +352,11 @@ export class Face extends Container {
 /** Open-eye styles that anime-eyed characters draw with a white eye, an iris and lashes. */
 const ANIME: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "wink", "confused"]);
 
-/** Iris for pets without their own eye color: a deep, inky blue. */
-const CARTOON_IRIS = 0x2c3b63;
+/** Open-eye styles that bead eyes draw as a glossy bead (the rest are shared drawings). */
+const BEAD: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "wink", "confused", "tiny"]);
+
+/** Anime eyes with lashes (Lumi, Kaboo), plain ink eyes (Ribbit) or bead eyes (everyone else). */
+type EyeKind = "anime" | "plain" | "bead";
 
 /** Mixes a color towards white (amount > 0) or black (amount < 0). */
 function shade(color: number, amount: number): number {
@@ -277,27 +369,35 @@ function shade(color: number, amount: number): number {
 /** One eye, drawn around its own center so it can spin and look around. */
 class Eye extends Container {
   private readonly shape = new Graphics();
-  /** Anime eyes only: the iris, which moves inside the white of the eye. */
+  /** Anime eyes: the iris, which moves inside the white of the eye. Bead eyes: the bead. */
   private readonly irisShape = new Graphics();
   private readonly irisMask = new Graphics();
-  /** Anime eyes only: lashes and lids, drawn over the iris. */
+  /** Anime eyes: lashes and lids, drawn over the iris. Bead eyes: the highlights. */
   private readonly lids = new Graphics();
+  private readonly skin: number;
+  private readonly iris?: number;
+  private readonly bead?: BeadEyes;
   private style: Eyes = "normal";
+  /** Whether only an inner part (iris or bead) follows the cursor. */
   private anime = false;
+  private beaded = false;
 
   /** @param side -1 for the left eye, 1 for the right one. */
   constructor(
     private readonly side: -1 | 1,
-    private readonly skin: number,
-    private readonly iris?: number,
-    /** Anime lashes (Lumi and Kaboo); everyone else gets a round, outlined eye. */
-    private readonly lashes = false,
+    layout: FaceLayout,
+    private readonly kind: EyeKind,
   ) {
     super();
+    this.skin = layout.skin;
+    this.iris = layout.iris;
+    this.bead = layout.bead;
     this.addChild(this.shape);
-    if (iris !== undefined) {
+    if (kind === "anime") {
       this.addChild(this.irisMask, this.irisShape, this.lids);
       this.irisShape.mask = this.irisMask;
+    } else if (kind === "bead") {
+      this.addChild(this.irisShape, this.lids);
     }
   }
 
@@ -319,10 +419,6 @@ class Eye extends Container {
     // White of the eye, a little flatter on top where the lash sits. Half-shut
     // eyes only show the lower half, under a straight lid.
     const half = style === "half";
-    if (!this.lashes) {
-      this.drawCartoon(style, size);
-      return;
-    }
     const outline = (g: Graphics): Graphics =>
       half
         ? g
@@ -403,74 +499,102 @@ class Eye extends Container {
   }
 
   /**
-   * Big, anime-style cartoon eye for every other pet: a tall white eye with
-   * an ink outline and a large shaded iris (dark on top, lighter at the
-   * bottom) with a pupil and two big highlights. Only the iris moves.
+   * Bead eye: a glossy, near-black bead with one big highlight and one
+   * small one. Surprise makes it bigger, mischief shuts it halfway, and
+   * tears make it shine. Only the bead rolls towards the cursor.
    */
-  private drawCartoon(style: Eyes, size: number): void {
-    const color = this.iris!;
-    const rx = 6.8 * size;
-    const ry = 8.8 * size;
-    const white = this.shape.clear();
-    const mask = this.irisMask.clear();
-    const iris = this.irisShape.clear();
-    const lids = this.lids.clear();
-    const half = style === "half";
+  private drawBead(style: Eyes): void {
+    const { rx: brx, ry: bry, color } = this.bead!;
+    const s = this.side;
+    const bead = this.irisShape.clear();
+    const glint = this.lids.clear();
+    const lid = this.shape.clear();
+    this.shape.scale.set(1);
 
-    const outline = (g: Graphics): Graphics =>
-      half
-        ? g
-            .moveTo(-rx, 0)
-            .bezierCurveTo(-rx, ry * 1.33, rx, ry * 1.33, rx, 0)
-            .closePath()
-        : g.ellipse(0, 0, rx, ry);
-    outline(white).fill(0xffffff);
-    outline(mask).fill(0xffffff);
+    // Each eye of a confused face is a different size: o_O
+    const size =
+      style === "wide"
+        ? 1.2
+        : style === "sparkle" || style === "teary"
+          ? 1.1
+          : style === "confused"
+            ? s === 1
+              ? 1.15
+              : 0.68
+            : 1;
+    const rx = brx * size;
+    const ry = bry * size;
+    const big = Math.min(rx, ry) * 0.46;
 
-    const px = (style === "wide" ? 3.8 : 5.2) * size;
-    const py = (style === "wide" ? 5 : 6.9) * size;
-    const cy = 0.9 * size;
-    iris
-      .ellipse(0, cy, px, py)
+    if (style === "tiny") {
+      // Fear: the bead shrinks to a dot inside a white, wide-open eye.
+      lid
+        .ellipse(0, 0, rx * 1.15, ry * 1.1)
+        .fill(0xffffff)
+        .stroke(ink(1.6));
+      bead.circle(0, 0, Math.max(1.4, rx * 0.34)).fill(color);
+      return;
+    }
+
+    if (style === "half") {
+      // Unimpressed: only the lower half of the bead shows, under a heavy, straight lid.
+      const top = -ry * 0.05;
+      bead
+        .moveTo(-rx, top)
+        .bezierCurveTo(-rx, ry * 1.32, rx, ry * 1.32, rx, top)
+        .closePath()
+        .fill(color)
+        .ellipse(0, ry * 0.62, rx * 0.55, ry * 0.2)
+        .fill({ color: shade(color, 0.35), alpha: 0.55 });
+      glint.circle(rx * 0.34, ry * 0.3, big * 0.62).fill({ color: 0xffffff, alpha: 0.95 });
+      lid
+        .moveTo(-rx - 1.2, top - 0.3 * s)
+        .lineTo(rx + 1.2, top + 0.3 * s)
+        .stroke(ink(2.4));
+      return;
+    }
+
+    // The bead: dark, with a softer glow at the bottom, like light through glass.
+    bead
+      .ellipse(0, 0, rx, ry)
       .fill(color)
-      .ellipse(0, cy + py * 0.55, px * 0.7, py * 0.32)
-      .fill({ color: shade(color, 0.45), alpha: 0.9 })
-      .ellipse(0, cy - py * 0.5, px, py * 0.5)
-      .fill({ color: shade(color, -0.5), alpha: 0.6 })
-      .ellipse(0, cy + py * 0.05, px * 0.42, py * 0.45)
-      .fill({ color: shade(color, -0.6), alpha: 0.9 });
-    if (style === "sparkle") {
-      iris.star(px * 0.32, cy - py * 0.36, 4, 3.2 * size, 1.2 * size).fill(0xffffff);
-    } else {
-      iris.ellipse(px * 0.36, cy - py * 0.38, 2.2 * size, 2.6 * size).fill(0xffffff);
-    }
-    iris.circle(-px * 0.4, cy + py * 0.45, 1.1 * size).fill({ color: 0xffffff, alpha: 0.9 });
-    if (style === "teary") {
-      iris.circle(-px * 0.15, cy - py * 0.1, 1.3 * size).fill({ color: 0xffffff, alpha: 0.85 });
-    }
+      .ellipse(0, ry * 0.5, rx * 0.62, ry * 0.32)
+      .fill({ color: shade(color, 0.4), alpha: 0.5 });
 
-    // The outline goes on top, so the iris never pokes out of it.
-    outline(lids).stroke({ width: 2, color: PALETTE.ink });
-    if (half) {
-      lids
-        .moveTo(-rx - 0.8, 0)
-        .lineTo(rx + 0.8, 0)
-        .stroke({ width: 2.6, color: PALETTE.ink, cap: "round" });
+    // Highlights: a big one up and to the right, a small one down and to the left.
+    if (style === "sparkle") {
+      glint
+        .star(rx * 0.3, -ry * 0.32, 4, big * 1.5, big * 0.55)
+        .fill(0xffffff)
+        .circle(-rx * 0.38, ry * 0.36, big * 0.45)
+        .fill(0xffffff)
+        .circle(rx * 0.45, ry * 0.3, big * 0.28)
+        .fill({ color: 0xffffff, alpha: 0.9 });
+    } else {
+      glint
+        .ellipse(rx * 0.3, -ry * 0.34, big, big * 1.1)
+        .fill(0xffffff)
+        .circle(-rx * 0.36, ry * 0.38, big * 0.42)
+        .fill({ color: 0xffffff, alpha: 0.92 });
     }
     if (style === "teary") {
-      lids
-        .moveTo(-rx * 0.9, ry * 0.7)
-        .quadraticCurveTo(0, ry * 1.12, rx * 0.9, ry * 0.7)
-        .stroke({ width: 1.6, color: PALETTE.sweat });
+      // Brimming with tears: an extra shine and a wet line under the eye.
+      glint.circle(-rx * 0.1, -ry * 0.05, big * 0.5).fill({ color: 0xffffff, alpha: 0.85 });
+      lid
+        .moveTo(-rx * 1.05, ry * 0.72)
+        .quadraticCurveTo(0, ry * 1.25, rx * 1.05, ry * 0.72)
+        .stroke({ width: 1.6, color: PALETTE.sweat, cap: "round" });
     }
   }
 
-  private clearAnime(): void {
-    if (this.iris === undefined) return;
+  /** Clears the iris or bead layers, for the shared drawings (stars, hearts, > <...). */
+  private clearInner(): void {
+    if (this.kind === "plain") return;
     this.irisShape.clear();
     this.irisMask.clear();
     this.lids.clear();
     this.irisShape.position.set(0, 0);
+    this.lids.position.set(0, 0);
   }
 
   draw(style: Eyes): void {
@@ -480,14 +604,21 @@ class Eye extends Container {
     // Anime-eyed characters: real eyes with whites and an iris.
     const open = style !== "wink" || s !== 1;
     const confusedSmall = style === "confused" && s !== 1;
-    this.anime = this.iris !== undefined && ANIME.has(style) && open;
+    this.anime = this.kind === "anime" && ANIME.has(style) && open;
     if (this.anime) {
       const size = style === "wide" ? 1.12 : style === "confused" ? (confusedSmall ? 0.7 : 1.15) : 1;
       this.drawAnime(style === "wink" || style === "confused" ? "normal" : style, size);
       return;
     }
-    this.clearAnime();
+    this.beaded = this.kind === "bead" && BEAD.has(style) && open;
+    if (this.beaded) {
+      this.drawBead(style === "wink" ? "normal" : style);
+      return;
+    }
+    this.clearInner();
     const g = this.shape.clear();
+    // Bead-eyed pets draw the shared shapes at the size of their eyes.
+    this.shape.scale.set(this.bead ? Math.max(0.7, Math.min(1.15, this.bead.ry / 7)) : 1);
 
     switch (style) {
       case "normal":
@@ -582,8 +713,14 @@ class Eye extends Container {
     if (this.anime) {
       // The eye stays put; only the iris moves, inside the white.
       this.shape.position.set(0, 0);
-      const reach = this.lashes ? 0.55 : 0.75;
-      this.irisShape.position.set(x * reach, y * reach);
+      this.irisShape.position.set(x * 0.55, y * 0.55);
+      return;
+    }
+    if (this.beaded) {
+      // The bead rolls; its highlights barely move, like a reflection of a light that stays put.
+      this.shape.position.set(0, 0);
+      this.irisShape.position.set(x * BEAD_REACH, y * BEAD_REACH);
+      this.lids.position.set(x * GLINT_REACH, y * GLINT_REACH);
       return;
     }
     this.shape.position.set(BLINKING.has(this.style) ? x : 0, BLINKING.has(this.style) ? y : 0);
@@ -685,6 +822,45 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
       g.ellipse(0, 3, 5.5, 8).fill(PALETTE.ink).ellipse(0, 8, 3.5, 2.2).fill(PALETTE.tongue);
       break;
   }
+}
+
+/**
+ * A beak hinged at (0, 0). It can only open and shut, so a penguin never
+ * grins, pouts or sticks out a tongue it doesn't have.
+ */
+function drawBeak(g: Graphics, state: BeakState, beak: Beak): void {
+  g.clear();
+  const line = { width: 1.5, color: beak.line, join: "round" } as const;
+  if (state === "closed") {
+    g.moveTo(-6, 0)
+      .quadraticCurveTo(0, -4, 6, 0)
+      .quadraticCurveTo(0, 7, -6, 0)
+      .closePath()
+      .fill(beak.color)
+      .stroke(line)
+      // Where the two halves meet.
+      .moveTo(-3.8, 1.3)
+      .quadraticCurveTo(0, 2.6, 3.8, 1.3)
+      .stroke({ width: 1, color: beak.line, alpha: 0.7, cap: "round" });
+  } else {
+    const drop = state === "wide" ? 6.5 : 4.6;
+    // The inside first, then the lower half, then the upper half over it.
+    g.ellipse(0, 1 + drop / 2, 4.4, 1.6 + drop / 2)
+      .fill(0x5b2333)
+      .moveTo(-5, drop)
+      .quadraticCurveTo(0, drop + 1.6, 5, drop)
+      .quadraticCurveTo(0, drop + 7, -5, drop)
+      .closePath()
+      .fill(beak.color)
+      .stroke(line)
+      .moveTo(-6.5, 0)
+      .quadraticCurveTo(0, -4.6, 6.5, 0)
+      .quadraticCurveTo(0, 4, -6.5, 0)
+      .closePath()
+      .fill(beak.color)
+      .stroke(line);
+  }
+  g.ellipse(-1.5, -0.6, 1.8, 0.9).fill({ color: 0xffffff, alpha: 0.7 });
 }
 
 function drawTear(g: Graphics): void {

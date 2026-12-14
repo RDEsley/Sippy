@@ -180,6 +180,8 @@ export class Pet {
   private cursor: Point | null = null;
   private belly: Belly = "empty";
   private reaction: { expression: Expression; remainingMs: number } | null = null;
+  /** How much longer the pet is "saying" its last line out loud (a beak flaps meanwhile). */
+  private talkMs = 0;
   private speech = true;
   private curious = true;
   private hobbyLevel = 1;
@@ -1664,6 +1666,7 @@ export class Pet {
     if (!this.speech) return;
     if (this.bubble.hasChoices) return; // Don't talk over an open question.
     this.bubble.say(text, durationMs);
+    this.talkMs = Math.min(durationMs, 400 + text.length * 45);
   }
 
   /** Picks what the face shows, from the most to the least urgent. */
@@ -1720,6 +1723,8 @@ export class Pet {
       if (this.reaction.remainingMs <= 0) this.reaction = null;
     }
     this.face.show(this.expression());
+    this.talkMs = Math.max(0, this.talkMs - deltaMs);
+    this.face.setTalking(this.talkMs > 0 && this.bubble.visible);
 
     // Keep an eye on the cursor, unless sleeping.
     if (this.cursor && !this.asleep) {
