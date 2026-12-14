@@ -206,3 +206,15 @@ footer a {
   color: var(--muted);
   margin: 0 8px;
 }
+
+.shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 700px) {
+  .shots {
+    grid-template-columns: 1fr;
+  }
+}
