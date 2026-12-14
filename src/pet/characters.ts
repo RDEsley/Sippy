@@ -552,7 +552,7 @@ const frog: Character = {
   height: 74,
   mouth: { x: 0, y: -32 },
   belly: { x: 12, y: -18 },
-  face: { eyesY: -58, eyeSpacing: 17, mouthY: -32, cheekX: 28, cheekY: -38, skin: 0xffffff },
+  face: { eyesY: -58, eyeSpacing: 17, mouthY: -32, cheekX: 28, cheekY: -38, skin: 0xffffff, plainEyes: true },
   color: 0x86d46f,
   head: { x: 0, y: -64 },
   hatScale: 0.85,
@@ -808,8 +808,13 @@ const mage: Character = {
       .moveTo(-11, -8)
       .lineTo(-3, -10)
       .stroke({ width: 1.2, color: 0xc9b8aa })
+      // The stocking is a lighter plum than the cape, so the leg doesn't vanish into it.
       .roundRect(3, -20, 8, 16, 3)
-      .fill(black)
+      .fill(0x4a3d5c)
+      .stroke({ width: 1.5, color: 0xcdb9de })
+      .moveTo(8.5, -18)
+      .lineTo(8.5, -7)
+      .stroke({ width: 1.3, color: 0x7d6a94, cap: "round" })
       .moveTo(-14, -1)
       .quadraticCurveTo(-14, -9, -7, -9)
       .quadraticCurveTo(-1, -9, -1, -1)

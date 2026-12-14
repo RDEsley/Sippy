@@ -63,6 +63,8 @@ export interface FaceLayout {
   skin: number;
   /** Iris color for anime-style eyes with lashes; a deep blue cartoon pupil when left out. */
   iris?: number;
+  /** Plain ink eyes, for pets whose body already draws the whites (Ribbit's bulging eyes). */
+  plainEyes?: boolean;
 }
 
 const BLINK_MS = 140;
@@ -94,8 +96,9 @@ export class Face extends Container {
 
   constructor(private readonly layout: FaceLayout) {
     super();
-    this.leftEye = new Eye(-1, layout.skin, layout.iris ?? CARTOON_IRIS, layout.iris !== undefined);
-    this.rightEye = new Eye(1, layout.skin, layout.iris ?? CARTOON_IRIS, layout.iris !== undefined);
+    const iris = layout.plainEyes ? undefined : (layout.iris ?? CARTOON_IRIS);
+    this.leftEye = new Eye(-1, layout.skin, iris, layout.iris !== undefined);
+    this.rightEye = new Eye(1, layout.skin, iris, layout.iris !== undefined);
     this.eyes.position.set(0, layout.eyesY);
     this.leftEye.x = -layout.eyeSpacing;
     this.rightEye.x = layout.eyeSpacing;
@@ -400,13 +403,14 @@ class Eye extends Container {
   }
 
   /**
-   * Cartoon eye for every other pet: a round white eye with an ink outline
-   * and a big dark pupil with two highlights. Only the pupil moves.
+   * Big, anime-style cartoon eye for every other pet: a tall white eye with
+   * an ink outline and a large shaded iris (dark on top, lighter at the
+   * bottom) with a pupil and two big highlights. Only the iris moves.
    */
   private drawCartoon(style: Eyes, size: number): void {
     const color = this.iris!;
-    const rx = 5.4 * size;
-    const ry = 7 * size;
+    const rx = 6.8 * size;
+    const ry = 8.8 * size;
     const white = this.shape.clear();
     const mask = this.irisMask.clear();
     const iris = this.irisShape.clear();
@@ -423,31 +427,35 @@ class Eye extends Container {
     outline(white).fill(0xffffff);
     outline(mask).fill(0xffffff);
 
-    const px = (style === "wide" ? 2.8 : 3.6) * size;
-    const py = (style === "wide" ? 3.8 : 4.9) * size;
-    const cy = 0.6 * size;
+    const px = (style === "wide" ? 3.8 : 5.2) * size;
+    const py = (style === "wide" ? 5 : 6.9) * size;
+    const cy = 0.9 * size;
     iris
       .ellipse(0, cy, px, py)
       .fill(color)
-      .ellipse(0, cy + py * 0.5, px * 0.6, py * 0.3)
-      .fill({ color: shade(color, 0.35), alpha: 0.8 });
+      .ellipse(0, cy + py * 0.55, px * 0.7, py * 0.32)
+      .fill({ color: shade(color, 0.45), alpha: 0.9 })
+      .ellipse(0, cy - py * 0.5, px, py * 0.5)
+      .fill({ color: shade(color, -0.5), alpha: 0.6 })
+      .ellipse(0, cy + py * 0.05, px * 0.42, py * 0.45)
+      .fill({ color: shade(color, -0.6), alpha: 0.9 });
     if (style === "sparkle") {
-      iris.star(px * 0.3, cy - py * 0.35, 4, 2.6 * size, 1 * size).fill(0xffffff);
+      iris.star(px * 0.32, cy - py * 0.36, 4, 3.2 * size, 1.2 * size).fill(0xffffff);
     } else {
-      iris.circle(px * 0.35, cy - py * 0.38, 1.7 * size).fill(0xffffff);
+      iris.ellipse(px * 0.36, cy - py * 0.38, 2.2 * size, 2.6 * size).fill(0xffffff);
     }
-    iris.circle(-px * 0.38, cy + py * 0.45, 0.85 * size).fill({ color: 0xffffff, alpha: 0.9 });
+    iris.circle(-px * 0.4, cy + py * 0.45, 1.1 * size).fill({ color: 0xffffff, alpha: 0.9 });
     if (style === "teary") {
-      iris.circle(-px * 0.15, cy - py * 0.1, 1 * size).fill({ color: 0xffffff, alpha: 0.85 });
+      iris.circle(-px * 0.15, cy - py * 0.1, 1.3 * size).fill({ color: 0xffffff, alpha: 0.85 });
     }
 
-    // The outline goes on top, so the pupil never pokes out of it.
-    outline(lids).stroke({ width: 1.8, color: PALETTE.ink });
+    // The outline goes on top, so the iris never pokes out of it.
+    outline(lids).stroke({ width: 2, color: PALETTE.ink });
     if (half) {
       lids
         .moveTo(-rx - 0.8, 0)
         .lineTo(rx + 0.8, 0)
-        .stroke({ width: 2.4, color: PALETTE.ink, cap: "round" });
+        .stroke({ width: 2.6, color: PALETTE.ink, cap: "round" });
     }
     if (style === "teary") {
       lids
@@ -610,17 +618,20 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
       g.moveTo(-6, 0).quadraticCurveTo(1, 3, 6, -3).stroke(ink(2.5));
       break;
     case "drool":
-      g.moveTo(-7, -2)
-        .quadraticCurveTo(0, 8, 7, -2)
-        .closePath()
+      // 😋 Yum: a wide grin with the tongue licking the corner of the lips.
+      g.moveTo(-7, -2.5)
+        .quadraticCurveTo(0, 6.5, 7, -2.5)
+        .quadraticCurveTo(0, 1, -7, -2.5)
         .fill(PALETTE.ink)
-        .ellipse(0, 2.5, 3, 1.8)
+        .moveTo(1.5, 0.5)
+        .bezierCurveTo(3, -1.5, 7.5, -5.5, 9.5, -3)
+        .bezierCurveTo(11, -1, 8.5, 3.5, 4.5, 3.2)
+        .bezierCurveTo(2.5, 3, 1, 2, 1.5, 0.5)
         .fill(PALETTE.tongue)
-        .moveTo(5, 1)
-        .quadraticCurveTo(7.5, 6, 5.5, 8)
-        .quadraticCurveTo(3.5, 6, 5, 1)
-        .fill(PALETTE.drool)
-        .stroke({ width: 1, color: PALETTE.outline });
+        .stroke({ width: 1.3, color: 0xc9567c, join: "round" })
+        .moveTo(4.5, 1.2)
+        .quadraticCurveTo(6.5, -0.5, 8, -1.8)
+        .stroke({ width: 0.9, color: 0xc9567c, alpha: 0.8, cap: "round" });
       break;
     case "inhale":
       // Wide open, ready to swallow whatever comes close.

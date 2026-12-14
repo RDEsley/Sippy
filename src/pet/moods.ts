@@ -59,7 +59,7 @@ export const MOOD_STYLES: Record<Mood, MoodStyle> = {
     lines: ["Hehehe... nice cursor you have there.", "Drink, or I'll start shoving. 😏", "Oops, did your mouse slip?"],
   },
   hungry: {
-    expression: { eyes: "sparkle", mouth: "drool", brows: "none" },
+    expression: { eyes: "sparkle", mouth: "drool", brows: "raised", blush: true },
     walkSpeed: 0.26,
     followsCursor: true,
     tapsFoot: false,
