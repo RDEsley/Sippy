@@ -29,13 +29,14 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 ### 🐾 A pet with personality
 
-- **Eleven original characters**: Drip, Mochi, Nimbus, Boba, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the ghost (you can't grab a ghost) and Pebble the rock (it doesn't walk; it's a rock).
+- **Eleven original characters**: Drip, Mochi, Nimbus, Boba, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the ghost (you can't grab a ghost) and Pebble the rock (it doesn't walk; it's a rock). Drip, Mochi, Nimbus and Boba are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
+- **Lumi and Kaboo, the stars**: they speak in their own voice. Lumi is a calm, ancient elf, fondly ironic, who loves useless spells; Kaboo is a proud, dramatic arch witch who lives for explosions. Each has her own lines for reminders and every mood, petting, throws, walls, the app you're in, the time of day, levelling up and double-click questions, plus her own little effects (flowers for Lumi, smoke puffs and fireworks for Kaboo).
 - **A hobby for each one**: Lumi charges an arcane blast that flashes the screen, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp says BOO next to your cursor, Lumi makes flowers bloom with her favourite useless spell, Kaboo practises spells that sometimes backfire.
 - **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi floats up, opens a ring of spell circles and fires them one by one; Kaboo chants while circles stack up into the sky before a grand explosion and a mushroom cloud, then collapses out of mana; Nimbus takes a joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale** with a trophy and a title.
 - **Typing buddy**: now and then, while you type, it pulls up a desk, a monitor and a keyboard and codes along with every key you press.
 - **Throw it**: let go mid-swing and it keeps its momentum, bounces off the screen edges, splats on walls, screams on the way down and spills its glass, then goes to fetch a new one. Lumi refuses: she stops herself in mid-air with magic and looks very pleased with herself.
 - **Talk to it**: double-click for a radial menu of moves, answer its questions, play rock-paper-scissors. It's curious about the app you're in and tells you when you've been staring at it for an hour.
-- **Expressive face**: eyes that follow your cursor, brows, blush, tears, sweat and sparkles. Moods show on its face, never through scary colors.
+- **Expressive face**: eyes that follow your cursor, brows, blush, tears, sweat and sparkles. Most pets have glossy bead eyes drawn for their own body; Waddle has a real beak that only opens and closes, so its feelings show in its eyes and brows. Moods show on the face, never through scary colors.
 - **Personality**: chill, normal or chaotic, for how much it bothers you between reminders.
 - **Sound effects**: little pops, splashes, chimes and booming spells, all synthesized on the fly (no audio files). A volume slider lives in Pet > Appearance; set it to 0 to keep things silent.
 
@@ -51,11 +52,39 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 ### 🏆 A small game around it
 
-- **XP** for time together (1 per active minute), glasses, goals and streaks.
+- **XP** for time together (1 per active minute), glasses, goals, streaks and play. Petting your pet quietly gives 10 XP, at most once every two hours.
 - **Daily and weekly quests**, levels with titles and trophies.
 - **Accessories** to unlock: hats, glasses, scarves, bells and a crown.
 - **Profile** with your avatar, friendship level, trophy showcase and where your XP came from.
 - **Share your stats**: one button draws a card with your level, litres, streak, trophies and pet, and copies it to the clipboard, ready to paste anywhere.
+
+### 💧 Drops and the pet shop
+
+Drops are the currency for new pets. The balance lives in the Rust core and every reward pays out once.
+
+| You earn                           | Drops                      |
+| ---------------------------------- | -------------------------- |
+| A glass of water                   | 5                          |
+| Reaching your daily goal           | 20                         |
+| A daily quest (all three: +15)     | 10                         |
+| A weekly quest                     | 50                         |
+| A trophy                           | 40                         |
+| Reaching player level _n_          | 5 × _n_                    |
+| A pet reaching level 5/10/25/50/99 | 30 / 60 / 150 / 300 / 1000 |
+
+Each locked pet can be unlocked for free with its own challenge, or bought with drops:
+
+| Pet    | Challenge                                      | Price |
+| ------ | ---------------------------------------------- | ----- |
+| Pebble | Drink within 5 minutes of a reminder, 10 times | 300   |
+| Ribbit | Get any pet to level 5                         | 400   |
+| Waddle | Reach your goal 3 days in a row                | 500   |
+| Gloop  | Throw your pet 25 times                        | 500   |
+| Wisp   | Answer 20 of your pet's questions              | 650   |
+| Lumi   | Get any pet to level 25                        | 1800  |
+| Kaboo  | Reach your goal 10 days in a row               | 2000  |
+
+Locked pets show a padlock with their challenge and price in Pet, and buying asks first and ends in confetti; the desktop pet throws a welcome party for every new friend. Updating from an older version keeps the pet you use and every pet you've spent time with, and starts you with 5 drops for each glass you already drank, plus the rewards you had already earned. In tester mode every pet is unlocked and purchases are only simulated.
 
 ### 🖥️ A good desktop citizen
 
@@ -169,14 +198,15 @@ The script checks you're on a clean, up-to-date `main`, runs the same checks as 
 │   ├── overlay/           Boots the pet, hitbox, monitors, custom reminders
 │   ├── pet/
 │   │   ├── Pet.ts         Behaviour: physics, moods, chat, curiosity
-│   │   ├── characters.ts  The ten characters and their traits
+│   │   ├── characters.ts  The eleven characters and their traits
+│   │   ├── personas.ts    Lumi and Kaboo's own voice and effects
 │   │   ├── hobbies.ts     Each pet's hobby, and the typing buddy
 │   │   ├── transitions.ts How each pet leaves and comes back
 │   │   ├── dialogue.ts    Questions and comments on what you're doing
 │   │   ├── accessories.ts Hats, glasses and scarves
 │   │   └── Face.ts, Effects.ts, Glass.ts, SpeechBubble.ts
 │   ├── settings/          Dashboard, water plan, profile, quests, settings
-│   └── shared/            Typed bridge to the core; plan, XP and stats (tested)
+│   └── shared/            Typed bridge to the core; plan, XP, drops and stats (tested)
 ├── src-tauri/src/
 │   ├── escalation.rs      Reminder state machine (pure, tested)
 │   ├── hydration.rs       Runs it, pauses and syncs the UI
@@ -184,6 +214,7 @@ The script checks you're on a clean, up-to-date `main`, runs the same checks as 
 │   ├── focus.rs           Full screen, foreground app, idle time
 │   ├── hit_test.rs        Click-through everywhere except on the pet
 │   ├── settings.rs        Settings and history on disk
+│   ├── wallet.rs          Drops, rewards, owned pets and the shop (tested)
 │   └── tray.rs, shortcuts.rs, updates.rs, overlay.rs, presence.rs
 └── scripts/               One-command releases and release notes
 ```
@@ -191,7 +222,8 @@ The script checks you're on a clean, up-to-date `main`, runs the same checks as 
 ## Roadmap
 
 - [x] Transparent click-through overlay, physics and escalation with cursor mischief
-- [x] Ten characters, hobbies, accessories and conversations
+- [x] Eleven characters, hobbies, accessories and conversations
+- [x] Drops, challenges and a pet shop
 - [x] Water plan, custom reminders, XP, quests and trophies
 - [x] Installer, signed auto-updates and one-command releases
 - [ ] Hand-drawn sprite art
