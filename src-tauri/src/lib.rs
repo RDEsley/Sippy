@@ -21,6 +21,7 @@ mod escalation;
 mod focus;
 mod hit_test;
 mod hydration;
+mod legacy;
 mod mischief;
 mod overlay;
 mod presence;
@@ -108,6 +109,7 @@ pub fn run() {
             presence::spawn(window.clone());
             overlay::watch_monitors(window);
             updates::spawn(app.handle().clone());
+            legacy::spawn();
 
             // Started by hand (not by Windows at login): show the settings,
             // always on the very first run.
