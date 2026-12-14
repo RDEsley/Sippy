@@ -22,10 +22,12 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 /** XP needed to go from level n to n + 1 is XP_STEP * n. */
 const XP_STEP = 250;
+/** Petting the pet quietly earns XP, at most once every two hours. */
+const XP_PER_PETTING = 10;
+const PETTING_COOLDOWN_MS = 2 * HOUR_MS;
 
 /** Playing with the pet and doing your own reminders earn a little XP, up to a daily cap. */
 const PLAY_XP = [
-  { key: "pets", xp: 2, cap: 10 },
   { key: "throws", xp: 5, cap: 5 },
   { key: "chats", xp: 10, cap: 5 },
   { key: "tricks", xp: 5, cap: 5 },
@@ -64,6 +66,21 @@ function dayKey(time: number): string {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
+/**
+ * The pats that earn XP: the first one, then the first one at least two
+ * hours after the last pat that counted. Petting more often is just love.
+ */
+export function rewardedPets(times: readonly number[]): number[] {
+  const rewarded: number[] = [];
+  let last = -Infinity;
+  for (const time of [...times].sort((a, b) => a - b)) {
+    if (time - last < PETTING_COOLDOWN_MS) continue;
+    rewarded.push(time);
+    last = time;
+  }
+  return rewarded;
+}
+
 function countByDay(times: readonly number[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const time of times) counts.set(dayKey(time), (counts.get(dayKey(time)) ?? 0) + 1);
@@ -90,7 +107,8 @@ export function xpBreakdown(history: History, goal: number, since = 0): XpSource
   const goalDays = [...countByDay(drinks).values()].filter((count) => count >= goal).length;
   const minutes = activeMinutes(history.sessions, since);
 
-  let play = 0;
+  // Pats count from the whole history, so a window starting mid-cooldown matches the total.
+  let play = after(rewardedPets(history.pets ?? [])).length * XP_PER_PETTING;
   for (const { key, xp: each, cap } of PLAY_XP) {
     for (const count of countByDay(after(history[key])).values()) play += Math.min(count, cap) * each;
   }

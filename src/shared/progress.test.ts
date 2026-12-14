@@ -47,11 +47,23 @@ describe("experience", () => {
     expect(experience(history, 8)).toBe(60);
   });
 
-  it("caps the XP from petting at 10 a day", () => {
-    const pets = (count: number) => Array.from({ length: count }, (_, i) => at(12, i));
-    const xp = (count: number) => experience({ ...empty, pets: pets(count) }, 8);
-    expect(xp(5)).toBe(10);
-    expect(xp(40)).toBe(20);
+  it("gives 10 XP for petting, at most once every two hours", () => {
+    const xp = (pets: number[]) => experience({ ...empty, pets }, 8);
+    expect(xp([at(12)])).toBe(10);
+    // A whole petting session in one hour still counts once.
+    expect(xp(Array.from({ length: 40 }, (_, i) => at(12, i)))).toBe(10);
+    // 12:00 counts, 13:59 is too soon, 14:00 is two hours after the last one that counted.
+    expect(xp([at(12), at(13, 59), at(14)])).toBe(20);
+    // Order in the history doesn't matter.
+    expect(xp([at(16, 30), at(12), at(14, 30)])).toBe(30);
+  });
+
+  it("counts petting in a time window like the total does", () => {
+    const history = { ...empty, pets: [at(12), at(13), at(14, 30)] };
+    const play = (since: number) => xpBreakdown(history, 8, since).find((s) => s.label === "Playing and reminders")?.xp;
+    expect(play(0)).toBe(20);
+    // From 13:00 on, only 14:30 earned XP (13:00 was within two hours of 12:00).
+    expect(play(at(13))).toBe(10);
   });
 });
 
