@@ -11,11 +11,30 @@
 
 _Polite reminders are easy to ignore. A tiny companion holding your mouse hostage is not._
 
-**[⬇️ Download for Windows](https://github.com/RDEsley/PleaseDrinkSomeWater/releases/latest)**
+**[⬇️ Download for Windows](https://github.com/RDEsley/PleaseDrinkSomeWater/releases/latest)** · [How to install](#install) · [Is it safe?](#is-it-safe)
 
 <img src="docs/dashboard.jpg" alt="The app window: today's progress, streaks, quests and stats" width="820" />
 
 </div>
+
+## Install
+
+1. Open the [latest release](https://github.com/RDEsley/PleaseDrinkSomeWater/releases/latest) and, under **Assets**, download **only** the file ending in **`_x64-setup.exe`**. The other files are for IT admins and for auto-updates.
+2. Run it. No admin rights needed; the pet moves in and the app opens.
+3. That's it. From then on the app **updates itself**.
+
+To uninstall: **Settings → Apps → Please Drink Some Water → Uninstall**.
+
+### Is it safe?
+
+Yes. Windows **SmartScreen** may say _"Windows protected your PC"_ the first time: it shows that for new apps from independent developers that don't have a paid code-signing certificate yet. It doesn't mean anything was found. Click **More info → Run anyway**.
+
+- **Open source** (MIT): everything the app does is in this repository.
+- **Built by GitHub Actions**, never on a personal computer: each release links to the exact build and commit, and every installer has a signed [build provenance attestation](https://github.com/RDEsley/PleaseDrinkSomeWater/attestations) and a SHA-256 checksum in `SHA256SUMS.txt`.
+- **Private**: no account, no ads, no telemetry. The only network request is the update check, and updates must be signed with the project's key or they're refused.
+- **Never stuck**: `Ctrl` + `Alt` + `Shift` + `W` always calms the pet and gives your mouse back.
+
+To check a download yourself, run `Get-FileHash .\Please*setup.exe` in PowerShell and compare it with `SHA256SUMS.txt`, scan it on [VirusTotal](https://www.virustotal.com/gui/home/upload), or verify where it was built with `gh attestation verify <file> --repo RDEsley/PleaseDrinkSomeWater`.
 
 ## The idea
 
