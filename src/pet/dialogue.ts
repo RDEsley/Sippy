@@ -254,14 +254,14 @@ export function timeLines(now: Date): string[] {
   if (day === 0 || day === 6) lines.push("Weekend at the computer? I'm not judging. I'm here too. 😄");
   return lines;
 }
-interface Category {
+export interface Category {
   processes: readonly string[];
   lines: readonly string[];
   /** Lines picked by a word in the window title instead. */
   titles?: readonly { words: readonly string[]; lines: readonly string[] }[];
 }
 
-const CATEGORIES: readonly Category[] = [
+export const CATEGORIES: readonly Category[] = [
   {
     processes: [
       "code.exe",

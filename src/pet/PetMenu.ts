@@ -17,6 +17,51 @@ const POP_MS = 260;
 const STAGGER_MS = 35;
 const CLOSE_AFTER_MS = 12_000;
 const FONT = "Segoe UI, Segoe UI Emoji, sans-serif";
+const WIGGLE_MS = 200;
+/** The arc normally runs from a little below the left to a little below the right. */
+const ARC_FROM = Math.PI * 0.98;
+const ARC_TO = Math.PI * 2.02;
+const MAX_RADIUS = 320;
+
+/** How much room the menu has around the pet's center, in px (the screen edges). */
+export interface MenuRoom {
+  left: number;
+  right: number;
+}
+
+/**
+ * Where the buttons go: angles on an arc over the pet and its radius. Next to
+ * a screen edge the arc swings away from it, and it grows until the buttons
+ * no longer overlap, so every button stays on screen and clickable.
+ */
+export function menuArc(
+  count: number,
+  baseRadius: number,
+  room: MenuRoom = { left: Infinity, right: Infinity },
+  buttonRadius = BUTTON_RADIUS,
+): { angles: number[]; radius: number } {
+  const margin = buttonRadius + 4;
+  // The angle (between pi and 2 pi) where a button's center is x px from the middle.
+  const angleAt = (x: number, r: number): number => 2 * Math.PI - Math.acos(Math.max(-1, Math.min(1, x / r)));
+  let radius = baseRadius;
+  for (;;) {
+    const left = room.left - margin;
+    const right = room.right - margin;
+    let from = left >= radius ? ARC_FROM : Math.max(ARC_FROM, angleAt(-left, radius));
+    let to = right >= radius ? ARC_TO : Math.min(ARC_TO, angleAt(right, radius));
+    if (from > to) from = to = (from + to) / 2; // No room at all: stack them on top.
+    if (count <= 1) {
+      const middle = Math.max(from, Math.min(to, Math.PI * 1.5));
+      return { angles: count === 1 ? [middle] : [], radius };
+    }
+    const step = (to - from) / (count - 1);
+    const chord = 2 * radius * Math.sin(step / 2);
+    if (chord >= buttonRadius * 2 + 2 || radius >= MAX_RADIUS) {
+      return { angles: Array.from({ length: count }, (_, i) => from + step * i), radius };
+    }
+    radius = Math.min(MAX_RADIUS, radius + 6);
+  }
+}
 
 export interface MenuItem {
   icon: string;
@@ -31,6 +76,8 @@ interface Button {
   face: Graphics;
   item: MenuItem;
   angle: number;
+  /** A locked button shakes its head for a moment when clicked. */
+  wiggleMs: number;
 }
 
 export class PetMenu extends Container {
@@ -46,6 +93,7 @@ export class PetMenu extends Container {
   private progress = 0;
   private ageMs = 0;
   private radius = 90;
+  private room: MenuRoom = { left: Infinity, right: Infinity };
   private closing = false;
 
   constructor() {
@@ -61,21 +109,28 @@ export class PetMenu extends Container {
 
   /**
    * Opens around a pet of the given size. `heading` is the name and level,
-   * `progress` (0 to 1) fills the bar under it.
+   * `progress` (0 to 1) fills the bar under it, and `room` is how far the
+   * screen goes on each side of the pet.
    */
-  open(items: readonly MenuItem[], heading: string, progress: number, petHeight: number, petWidth: number): void {
+  open(
+    items: readonly MenuItem[],
+    heading: string,
+    progress: number,
+    petHeight: number,
+    petWidth: number,
+    room?: MenuRoom,
+  ): void {
     this.clearButtons();
     this.heading = heading;
     this.progress = progress;
-    this.radius = Math.max(84, Math.max(petHeight, petWidth) * 0.62 + 34);
+    this.room = room ?? { left: Infinity, right: Infinity };
     this.y = -petHeight / 2;
 
     // An arc over the top of the pet, from lower left to lower right.
-    const from = Math.PI * 0.98;
-    const to = Math.PI * 2.02;
+    const arc = menuArc(items.length, Math.max(84, Math.max(petHeight, petWidth) * 0.62 + 34), this.room);
+    this.radius = arc.radius;
     items.forEach((item, i) => {
-      const angle = items.length === 1 ? Math.PI * 1.5 : from + ((to - from) * i) / (items.length - 1);
-      const button = this.makeButton(item, angle);
+      const button = this.makeButton(item, arc.angles[i]);
       this.buttons.push(button);
       this.addChild(button.view);
     });
@@ -103,10 +158,15 @@ export class PetMenu extends Container {
       const r = this.radius * (0.45 + 0.55 * Math.min(1, k));
       button.view.position.set(Math.cos(button.angle) * r, Math.sin(button.angle) * r);
       button.view.scale.set(Math.max(0.01, k));
+      button.wiggleMs = Math.max(0, button.wiggleMs - deltaMs);
+      button.view.rotation = button.wiggleMs > 0 ? Math.sin((1 - button.wiggleMs / WIGGLE_MS) * Math.PI * 3) * 0.25 : 0;
     });
     const titleK = this.closing ? 1 - Math.min(1, this.ageMs / 160) : t(0);
     this.title.alpha = titleK;
-    this.title.position.set(0, -this.radius - 44 + (1 - titleK) * 10);
+    // The pill stays on screen too, even when the pet stands by an edge.
+    const half = this.titleBack.width / 2 + 4;
+    const x = Math.max(Math.min(0, this.room.right - half), half - this.room.left);
+    this.title.position.set(Number.isFinite(x) ? x : 0, -this.radius - 44 + (1 - titleK) * 10);
     if (this.closing && this.ageMs >= 160) {
       this.visible = false;
       this.clearButtons();
@@ -152,19 +212,18 @@ export class PetMenu extends Container {
       icon.y = 0;
       this.showHeading(this.heading);
     });
+    const button: Button = { view, face, item, angle, wiggleMs: 0 };
     view.on("pointertap", (event) => {
       event.stopPropagation();
+      if (this.closing) return;
       if (item.locked) {
-        // A little "nope" wiggle.
-        view.rotation = 0.25;
-        setTimeout(() => (view.rotation = -0.2), 70);
-        setTimeout(() => (view.rotation = 0), 140);
+        button.wiggleMs = WIGGLE_MS; // A little "nope" wiggle.
         return;
       }
       this.close();
       item.onPick();
     });
-    return { view, face, item, angle };
+    return button;
   }
 
   /** The pill on top: the pet's name and level, or what the hovered button does. */

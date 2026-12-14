@@ -1160,4 +1160,17 @@ export const PT: Record<string, string> = {
   "GG! Now drink some water. 🎮": "GG! Agora bebe uma água. 🎮",
   "Don't rage, hydrate. 💧": "Não se estressa, hidrata. 💧",
   "Movie night? Popcorn and water! 🍿": "Noite de filme? Pipoca e água! 🍿",
+
+  // --- v0.10: lines that were missing a translation --------------------------
+  "...Yes?": "...Sim?",
+  "AAAAAH! 😱": "AAAAAAI! 😱",
+  "*SPLAT*": "*SPLAT*",
+  "...I live here now.": "...Agora eu moro aqui.",
+  "BRB, refilling! 🏃": "Já volto, vou encher! 🏃",
+  "I drank": "Eu bebi",
+  Hobby: "Hobby",
+  "CORRECT ANSWER! 🏆": "RESPOSTA CERTA! 🏆",
+  "...😢 I'll just be over here. Being liquid.": "...😢 Vou ficar aqui. Sendo líquido.",
+  Yes: "Sim",
+  'git commit -m "drank water"': 'git commit -m "bebi água"',
 };

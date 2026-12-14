@@ -38,7 +38,7 @@ class Sounds {
   constructor() {
     // Browsers only allow audio after the user interacts; the first click on the pet unlocks it.
     const unlock = (): void => void this.ensure()?.resume();
-    window.addEventListener("pointerdown", unlock, { capture: true });
+    if (typeof window !== "undefined") window.addEventListener("pointerdown", unlock, { capture: true });
   }
 
   /** 0 to 100, from the settings. */

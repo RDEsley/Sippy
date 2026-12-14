@@ -1,0 +1,64 @@
+/**
+ * Every line a pet can say is written in English and translated through
+ * the dictionary in pt.ts. This catches lines that were added without a
+ * Portuguese version (they would show up in English for everyone).
+ */
+import { describe, expect, it } from "vitest";
+
+import { PT } from "../shared/pt";
+import { PET_UNLOCKS } from "../shared/petLevel";
+import { ACCESSORIES } from "./accessories";
+import { CHARACTERS } from "./characters";
+import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
+import { MOOD_STYLES } from "./moods";
+import { LINES } from "./Pet";
+import { SPECIAL_NAMES } from "./specials";
+
+const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
+const translated = (text: string): boolean => PT[text] !== undefined || PT[normalize(text)] !== undefined;
+/** Lines without words (emoji, "...") read the same in both languages. */
+const hasWords = (text: string): boolean => /[a-z]{2}/i.test(text);
+
+function missing(texts: Iterable<string>): string[] {
+  return [...new Set(texts)].filter((text) => hasWords(text) && !translated(text));
+}
+
+describe("Portuguese translations", () => {
+  it("cover every character's texts", () => {
+    const texts = CHARACTERS.flatMap((c) => [
+      c.tagline,
+      c.hobby.name,
+      c.hobby.description,
+      ...c.lines.poke,
+      ...c.lines.idle,
+    ]);
+    expect(missing(texts)).toEqual([]);
+  });
+
+  it("cover the pet's own lines, moods and menus", () => {
+    const pet = Object.values(LINES).flatMap((value) =>
+      typeof value === "string" ? [value] : Array.isArray(value) ? value : Object.values(value),
+    );
+    const moods = Object.values(MOOD_STYLES).flatMap((style) => style.lines);
+    const menu = ["Talk", "Happy dance", "Work with me", "I drank", "Grand finale", "Settings", "Special move"];
+    const unlocks = PET_UNLOCKS.flatMap((unlock) => [unlock.name, unlock.description]);
+    expect(missing([...pet, ...moods, ...menu, ...Object.values(SPECIAL_NAMES), ...unlocks])).toEqual([]);
+  });
+
+  it("cover questions, chatter and app comments", () => {
+    const questions = QUESTIONS.flatMap((q) => [
+      q.text,
+      ...q.choices.flatMap((choice) => [choice.label, ...(typeof choice.reply === "string" ? [choice.reply] : [])]),
+    ]);
+    const times: string[] = [];
+    for (let day = 0; day < 7; day++) {
+      for (let hour = 0; hour < 24; hour++) times.push(...timeLines(new Date(2026, 0, 4 + day, hour)));
+    }
+    const apps = CATEGORIES.flatMap((c) => [...c.lines, ...(c.titles ?? []).flatMap((t) => t.lines)]);
+    expect(missing([...questions, ...IDLE_LINES, ...times, ...apps])).toEqual([]);
+  });
+
+  it("cover accessory names", () => {
+    expect(missing(ACCESSORIES.map((a) => a.name))).toEqual([]);
+  });
+});

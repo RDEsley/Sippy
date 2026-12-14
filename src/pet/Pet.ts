@@ -98,7 +98,7 @@ const TEMPERS: Record<Personality, { pace: number; comment: number; nag: number;
   chaotic: { pace: 0.45, comment: 0.8, nag: 0.6, push: 1.6, sniff: true },
 };
 
-const LINES = {
+export const LINES = {
   poke: ["Hi there! 💧", "Have you had water today?", "Hehe, that tickles!", "Stay hydrated!", "Glub glub!"],
   pokeWhileWaiting: ["Don't poke me, click the glass! 🥤", "Poking won't hydrate you.", "Glass. Click. Please?"],
   petted: ["Hehe ♥", "Mmm, more pats!", "*happy wobble*", "You're my favourite human ♥"],
@@ -331,6 +331,9 @@ export class Pet {
     const previous = this.body;
     this.character = character;
     this.cancelActivity();
+    // The menu lists the old pet's moves, and magic brakes belong to pets that levitate.
+    this.menu.close();
+    this.brake = null;
 
     // The swallowed cursor is kept across characters: take it out first, or
     // destroying the old body would destroy it too and the new pet would
@@ -347,7 +350,15 @@ export class Pet {
     this.figure.addChildAt(this.body, 0);
 
     this.body.eventMode = "static";
-    this.body.cursor = character.traits.grabbable ? "grab" : "pointer";
+    // A swallowed cursor stays hidden in the new pet, and a drag keeps its closed hand.
+    this.body.cursor =
+      this.belly === "full" || this.belly === "heavy"
+        ? "none"
+        : this.mode === "dragging"
+          ? "grabbing"
+          : character.traits.grabbable
+            ? "grab"
+            : "pointer";
     this.body.on("pointerdown", this.onPointerDown);
     this.body.on("pointermove", this.onStroke);
     this.body.on("pointerover", () => {
@@ -645,7 +656,14 @@ export class Pet {
         break;
       case "inhale":
         this.cancelActivity();
+        this.menu.close();
         if (this.mode === "fetching") this.finishFetch(true);
+        if (this.mode === "dragging") {
+          // Let go of a pet being dragged, or the drag and the inhale fight over it.
+          this.press = null;
+          this.body.rotation = 0;
+          this.launch(0, 0);
+        }
         if (this.mode === "flying" || this.mode === "splat") this.landNow();
         this.belly = "inhaling";
         sounds.play("whoosh");
@@ -790,6 +808,7 @@ export class Pet {
       this.belly === "empty" &&
       !this.activity &&
       !this.bubble.hasChoices &&
+      !this.menu.isOpen &&
       (this.mode === "idle" || this.mode === "walking")
     );
   }
@@ -811,7 +830,8 @@ export class Pet {
       this.startFetch();
       return;
     }
-    if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity) return;
+    // Stays put while its menu is open, so the buttons don't wander off.
+    if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity || this.menu.isOpen) return;
 
     this.modeTimeMs -= deltaMs;
     if (this.modeTimeMs > 0) return;
@@ -832,7 +852,7 @@ export class Pet {
   }
 
   private updateWalking(deltaMs: number): void {
-    if (this.belly !== "empty" || this.activity) {
+    if (this.belly !== "empty" || this.activity || this.menu.isOpen) {
       this.enterIdle(); // Stand still and concentrate.
       return;
     }
@@ -1506,7 +1526,18 @@ export class Pet {
         ? `${this.character.name} · 👑`
         : `${this.character.name} · ${L("Lv", "Nv")} ${this.level}`;
     sounds.play("click");
-    this.menu.open(items, heading, this.levelProgress, this.character.height * this.figure.scale.y, this.halfWidth * 2);
+    const area = this.screens.areaAt(this.view.x);
+    this.menu.open(
+      items,
+      heading,
+      this.levelProgress,
+      this.character.height * this.figure.scale.y,
+      this.halfWidth * 2,
+      {
+        left: this.view.x - area.x,
+        right: area.x + area.width - this.view.x,
+      },
+    );
   }
 
   /** How far into its current level the pet is (0 to 1), for the menu. */
