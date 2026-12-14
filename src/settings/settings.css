@@ -30,7 +30,7 @@
   --side: #23304d;
   --side-2: #2e3c5e;
   --side-ink: #f4efe3;
-  --side-muted: #aab3cc;
+  --side-muted: #c6cde0;
 
   --radius: 16px;
   --radius-sm: 10px;
@@ -298,7 +298,7 @@ select {
   flex: none;
   place-items: center;
   border-radius: 10px;
-  background: var(--side-2);
+  background: #34446a;
   transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
@@ -2730,10 +2730,10 @@ kbd {
   align-items: center;
   margin: -12px 16px 0 0;
   padding: 8px 12px;
-  border: 2px solid var(--side-ink);
+  border: 2px solid var(--water);
   border-radius: 99px;
-  background: var(--water);
-  color: var(--ink);
+  background: var(--side-2);
+  color: var(--side-ink);
   font: inherit;
   font-weight: 800;
   cursor: pointer;
@@ -2742,10 +2742,12 @@ kbd {
 }
 
 .drops-chip:hover {
+  background: #36466c;
   transform: translateY(-2px);
 }
 
 .drops-chip strong {
+  color: #8fd6ff;
   font-family: var(--display);
   font-size: 16px;
 }
