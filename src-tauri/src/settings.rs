@@ -212,7 +212,7 @@ impl Default for Settings {
             message_seconds: 5,
             postpone_minutes: 10,
             wanders: true,
-            hide_in_full_screen: true,
+            hide_in_full_screen: false,
             show_in_full_screen: false,
             quiet_hours: false,
             quiet_start: 22 * 60,
@@ -618,6 +618,7 @@ mod tests {
         assert_eq!(data.settings.postpone_minutes, 10);
         assert!(data.settings.wanders);
         assert!(!data.settings.show_in_full_screen);
+        assert!(!data.settings.hide_in_full_screen);
         assert_eq!(data.settings.frame_rate, 60);
         assert_eq!(data.settings.reminder_minutes, 30);
 
