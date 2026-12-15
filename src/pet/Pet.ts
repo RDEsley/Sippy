@@ -556,9 +556,11 @@ export class Pet {
     if (mood === this.mood) return;
     this.mood = mood;
     this.style = MOOD_STYLES[mood];
+    // Speak up right away, or as soon as it's back (a reminder that comes
+    // while it's arriving still gets said).
+    this.nextLineMs = 0;
     if (this.presence !== "here") return;
     this.wake();
-    this.nextLineMs = 0; // Speak up right away.
     if (mood === "reminding") sounds.play("remind");
     if (mood === "calm") {
       this.bubble.hide();
@@ -1592,7 +1594,7 @@ export class Pet {
         locked: lockedAt("dance"),
         onPick: () => this.perform("dance"),
       },
-      { icon: "💻", label: "Work with me", onPick: () => this.startFocus() },
+      { icon: "💻", label: "Work with me", onPick: () => (busy() ? this.say("Water first! 💧") : this.startFocus()) },
       {
         icon: "💧",
         label: "I drank",
