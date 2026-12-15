@@ -118,8 +118,7 @@ async function main(): Promise<void> {
   };
 
   $("#drank").addEventListener("click", async () => {
-    await confirmDrink();
-    toast("Nice! Glass logged 💧");
+    toast((await confirmDrink()) ? "Nice! Glass logged 💧" : "Already counted! One glass at a time 😉");
   });
   $("#remind").addEventListener("click", async () => {
     await remindMeNow();
@@ -144,8 +143,7 @@ async function main(): Promise<void> {
     glass.classList.remove("gulp");
     void glass.offsetWidth; // Restart the animation.
     glass.classList.add("gulp");
-    await confirmDrink();
-    toast("Nice! Glass logged 💧");
+    toast((await confirmDrink()) ? "Nice! Glass logged 💧" : "Already counted! One glass at a time 😉");
   };
   glass.addEventListener("click", () => void drinkFromGlass());
   glass.addEventListener("keydown", (event) => {

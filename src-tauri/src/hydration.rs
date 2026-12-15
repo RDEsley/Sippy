@@ -21,6 +21,16 @@ pub const SNOOZED: &str = "hydration:snoozed";
 pub const STATUS_CHANGED: &str = "status:changed";
 
 const TICK: Duration = Duration::from_secs(1);
+/// Without any keyboard or mouse input for this long, the user is away: a
+/// pending reminder waits for them instead of escalating to an empty room.
+const AWAY_AFTER_MS: u64 = 5 * 60 * 1000;
+/// After a restart, a reminder that was already overdue comes this soon.
+const OVERDUE_GRACE: Duration = Duration::from_secs(2 * 60);
+/// A drink longer ago than this (yesterday, say) doesn't count towards the
+/// first reminder after the app starts.
+const RESUME_WITHIN: Duration = Duration::from_secs(4 * 60 * 60);
+/// Nobody finishes two glasses within a minute: a repeat is a double click.
+const MIN_DRINK_GAP_MS: u64 = 60_000;
 
 /// How long reminders are paused for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,12 +56,21 @@ pub struct Status {
     pub paused_until: Option<u64>,
     /// Why reminders are on hold, if they are.
     pub holding: Option<&'static str>,
+    /// When the next reminder is due (ms since the Unix epoch), while calm
+    /// and on duty.
+    pub next_reminder_at: Option<u64>,
 }
 
 impl Hydration {
-    pub fn new(schedule: Schedule, paused: bool) -> Self {
+    /// `last_drink` (ms since the Unix epoch) lets the timer pick up where it
+    /// was before the app restarted (an update, a reboot).
+    pub fn new(schedule: Schedule, paused: bool, last_drink: Option<u64>) -> Self {
+        let mut escalation = Escalation::new(schedule, Instant::now());
+        if let Some(waited) = last_drink.and_then(|at| waited_since(at, now_ms(), schedule)) {
+            escalation.resume(waited);
+        }
         Self {
-            escalation: Mutex::new(Escalation::new(schedule, Instant::now())),
+            escalation: Mutex::new(escalation),
             pause: Mutex::new(paused.then_some(Pause::Indefinite)),
         }
     }
@@ -70,12 +89,27 @@ impl Hydration {
     }
 }
 
+/// How much of the interval to count as already waited when the app starts,
+/// from the last drink: all of it while the timer is still running, almost
+/// all of it if the reminder is overdue (it comes shortly, never the very
+/// second the app opens), and none for a drink from long ago.
+fn waited_since(drink_ms: u64, now_ms: u64, schedule: Schedule) -> Option<Duration> {
+    let waited = Duration::from_millis(now_ms.checked_sub(drink_ms)?);
+    if waited >= RESUME_WITHIN {
+        return None;
+    }
+    Some(waited.min(schedule.interval.saturating_sub(OVERDUE_GRACE)))
+}
+
 /// Why reminders should wait right now, if they should.
 fn hold_reason(app: &AppHandle) -> Option<&'static str> {
     if app.state::<Hydration>().pause().is_some() {
         return Some("paused");
     }
     let settings = app.state::<Store>().settings();
+    if !settings.water_reminders {
+        return Some("water reminders off");
+    }
     if settings.quiet_hours
         && focus::in_window(
             focus::local_minutes(),
@@ -85,13 +119,21 @@ fn hold_reason(app: &AppHandle) -> Option<&'static str> {
     {
         return Some("quiet hours");
     }
-    focus::user_is_busy().then_some("full screen")
+    // Game mode is a setting: with it off, reminders carry on in full screen.
+    (settings.hide_in_full_screen && focus::user_is_busy()).then_some("full screen")
+}
+
+/// Holds that mean "off duty": no reminders at all until they end. The rest
+/// (full screen) only make a reminder wait.
+fn is_off_duty(hold: Option<&str>) -> bool {
+    matches!(hold, Some("paused" | "water reminders off" | "quiet hours"))
 }
 
 /// Starts the thread that advances the state machine.
 pub fn spawn(app: AppHandle) {
     thread::spawn(move || {
         let mut was_paused = false;
+        let mut was_off_duty = false;
         loop {
             thread::sleep(TICK);
             let now = Instant::now();
@@ -106,9 +148,22 @@ pub fn spawn(app: AppHandle) {
             }
             was_paused = paused;
 
+            let off_duty = is_off_duty(hold);
+            let starting_off_duty = off_duty && !was_off_duty;
+            was_off_duty = off_duty;
+
             let changed = {
                 let mut escalation = state.escalation.lock().unwrap();
-                if hold.is_some() {
+                let mood = escalation.mood();
+                if starting_off_duty {
+                    // The day is over (or reminders were turned off): a
+                    // reminder still going on ends, and the mouse is let go.
+                    escalation.reset(now);
+                    (mood != Mood::Calm).then_some(Mood::Calm)
+                } else if off_duty {
+                    escalation.rest(now);
+                    None
+                } else if hold.is_some() || (mood != Mood::Calm && user_is_away()) {
                     escalation.hold(now);
                     None
                 } else {
@@ -127,11 +182,27 @@ pub fn spawn(app: AppHandle) {
 }
 
 /// The user drank water: record it, celebrate and restart the timer.
-pub fn confirm(app: &AppHandle) {
-    app.state::<Store>().record(Event::Drink);
+/// Returns false for a repeat within a minute (a double click, or mashing
+/// the button): the pet still calms down, but it isn't counted twice.
+pub fn confirm(app: &AppHandle) -> bool {
+    let store = app.state::<Store>();
+    if store
+        .last_drink()
+        .is_some_and(|last| is_repeat(last, now_ms()))
+    {
+        reset(app);
+        return false;
+    }
+    store.record(Event::Drink);
     reset(app);
     let _ = app.emit(HYDRATION_CONFIRMED, ());
     let _ = app.emit(STATS_CHANGED, ());
+    true
+}
+
+/// A drink logged this soon after the last one is the same glass.
+fn is_repeat(last_drink_ms: u64, now_ms: u64) -> bool {
+    now_ms.saturating_sub(last_drink_ms) < MIN_DRINK_GAP_MS
 }
 
 /// Panic button: calm the pet and release the mouse without counting a drink.
@@ -166,8 +237,12 @@ pub fn toggle_pause(app: &AppHandle) {
     pause(app, if paused { Some(0) } else { None });
 }
 
-/// Starts a reminder right away (tray menu, handy for demos).
+/// Starts a reminder right away (tray menu, handy for demos). Not with
+/// water reminders turned off: then the pet is just a pet.
 pub fn remind_now(app: &AppHandle) {
+    if !app.state::<Store>().settings().water_reminders {
+        return;
+    }
     if app.state::<Hydration>().pause().is_some() {
         pause(app, Some(0));
     }
@@ -209,6 +284,8 @@ fn reset(app: &AppHandle) {
 fn status(app: &AppHandle) -> Status {
     let hydration = app.state::<Hydration>();
     let pause = hydration.pause();
+    let holding = hold_reason(app);
+    let due_in = hydration.escalation.lock().unwrap().due_in(Instant::now());
     Status {
         mood: hydration.mood(),
         paused: pause.is_some(),
@@ -216,8 +293,15 @@ fn status(app: &AppHandle) -> Status {
             Some(Pause::Until(until)) => Some(until),
             _ => None,
         },
-        holding: hold_reason(app),
+        holding,
+        next_reminder_at: due_in
+            .filter(|_| !is_off_duty(holding))
+            .map(|due| now_ms() + due.as_millis() as u64),
     }
+}
+
+fn user_is_away() -> bool {
+    focus::idle_ms() >= AWAY_AFTER_MS
 }
 
 fn now_ms() -> u64 {
@@ -226,9 +310,10 @@ fn now_ms() -> u64 {
         .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
+/// Whether the drink was counted (false for a repeat within a minute).
 #[tauri::command]
-pub fn confirm_drink(app: AppHandle) {
-    confirm(&app);
+pub fn confirm_drink(app: AppHandle) -> bool {
+    confirm(&app)
 }
 
 #[tauri::command]
@@ -268,4 +353,65 @@ pub fn test_mood(app: AppHandle, mood: Mood) {
         .force(mood, Instant::now());
     let _ = app.emit(MOOD_CHANGED, mood);
     let _ = app.emit(STATUS_CHANGED, status(&app));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MINUTE: u64 = 60_000;
+
+    fn schedule(interval_minutes: u64) -> Schedule {
+        Schedule {
+            interval: Duration::from_secs(interval_minutes * 60),
+            ..Schedule::default()
+        }
+    }
+
+    #[test]
+    fn a_restart_keeps_counting_from_the_last_drink() {
+        let now = 1_000 * MINUTE;
+        assert_eq!(
+            waited_since(now - 10 * MINUTE, now, schedule(30)),
+            Some(Duration::from_secs(10 * 60))
+        );
+    }
+
+    #[test]
+    fn an_overdue_reminder_comes_shortly_after_a_restart() {
+        let now = 1_000 * MINUTE;
+        assert_eq!(
+            waited_since(now - 50 * MINUTE, now, schedule(30)),
+            Some(Duration::from_secs(28 * 60))
+        );
+    }
+
+    #[test]
+    fn an_old_drink_starts_a_fresh_interval() {
+        let now = 10_000 * MINUTE;
+        assert_eq!(
+            waited_since(now - 16 * 60 * MINUTE, now, schedule(30)),
+            None
+        );
+        // A clock set back never makes the timer negative.
+        assert_eq!(waited_since(now + MINUTE, now, schedule(30)), None);
+    }
+
+    #[test]
+    fn a_drink_right_after_another_is_the_same_glass() {
+        let now = 1_000 * MINUTE;
+        assert!(is_repeat(now - 1_000, now));
+        assert!(is_repeat(now - 59_000, now));
+        assert!(!is_repeat(now - MINUTE, now));
+        assert!(!is_repeat(now - 45 * MINUTE, now));
+    }
+
+    #[test]
+    fn only_some_holds_are_off_duty() {
+        assert!(is_off_duty(Some("quiet hours")));
+        assert!(is_off_duty(Some("water reminders off")));
+        assert!(is_off_duty(Some("paused")));
+        assert!(!is_off_duty(Some("full screen")));
+        assert!(!is_off_duty(None));
+    }
 }

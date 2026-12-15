@@ -372,8 +372,9 @@ export const PT: Record<string, string> = {
   Sometimes: "Às vezes",
   Often: "Sempre",
   "Game mode": "Modo jogo",
-  "Hide the pet and pause reminders while a game or any app is full screen":
-    "Esconde o pet e pausa os lembretes enquanto um jogo ou app está em tela cheia",
+  "Hide the pet and hold reminders while a game or any app is full screen":
+    "Esconde o pet e segura os lembretes enquanto um jogo ou app está em tela cheia",
+  Safety: "Segurança",
   "Safety net": "Rede de segurança",
   "Always works, even mid-swallow": "Sempre funciona, até no meio de uma engolida",
 
@@ -405,6 +406,7 @@ export const PT: Record<string, string> = {
   "The update failed. Try again later.": "A atualização falhou. Tente mais tarde.",
   "You're on the latest version ✓": "Você está na versão mais nova ✓",
   "Couldn't check for updates": "Não deu para verificar atualizações",
+  "Already counted! One glass at a time 😉": "Já contei esse! Um copo de cada vez 😉",
   "Nice! Glass logged 💧": "Boa! Copo registrado 💧",
   "Your pet is on its way 💧": "Seu pet está a caminho 💧",
   "Your pet is coming back! 👋": "Seu pet está voltando! 👋",

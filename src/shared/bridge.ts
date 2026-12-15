@@ -126,6 +126,8 @@ export interface ReminderStatus {
   paused: boolean;
   /** When a timed pause ends; null while paused until resumed. */
   pausedUntil: number | null;
+  /** When the next water reminder is due (ms since the epoch), while calm. */
+  nextReminderAt?: number | null;
   holding: "paused" | "quiet hours" | "full screen" | "water reminders off" | null;
 }
 
@@ -160,7 +162,8 @@ export function currentMood(): Promise<Mood> {
   return invoke("current_mood");
 }
 
-export function confirmDrink(): Promise<void> {
+/** Logs a glass. False for a repeat within a minute, which isn't counted. */
+export function confirmDrink(): Promise<boolean> {
   return invoke("confirm_drink");
 }
 

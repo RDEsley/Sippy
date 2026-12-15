@@ -174,6 +174,17 @@ function statusLine(status: ReminderStatus): string {
   if (status.holding === "quiet hours") return "Outside your hours: no water reminders until your day starts.";
   if (status.holding === "water reminders off") return "Water reminders are off. Your pet is just hanging out.";
   if (status.holding === "full screen") return "Game mode: your pet is hiding until you're done.";
+  if (status.mood === "calm" && status.nextReminderAt) {
+    const minutes = Math.max(1, Math.round((status.nextReminderAt - Date.now()) / 60_000));
+    const at = new Date(status.nextReminderAt).toLocaleTimeString(L("en", "pt-BR"), {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return L(
+      `All good. Next reminder at ${at} (in ${minutes} min).`,
+      `Tudo certo. Próximo lembrete às ${at} (em ${minutes} min).`,
+    );
+  }
   if (status.mood === "calm") return "All good. Your pet will let you know when it's time.";
   return "Your pet is waiting for you to drink some water!";
 }

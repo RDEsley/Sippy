@@ -87,6 +87,7 @@ pub fn run() {
             app.manage(hydration::Hydration::new(
                 user_settings.schedule(),
                 store.paused(),
+                store.last_drink_or_snooze(),
             ));
             app.manage(store);
             settings::apply(app.handle(), &user_settings);

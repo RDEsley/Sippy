@@ -377,6 +377,17 @@ impl Store {
         self.data.lock().unwrap().paused
     }
 
+    pub fn last_drink(&self) -> Option<u64> {
+        self.data.lock().unwrap().history.drinks.last().copied()
+    }
+
+    /// When the reminder timer last started over: the last drink or snooze.
+    pub fn last_drink_or_snooze(&self) -> Option<u64> {
+        let data = self.data.lock().unwrap();
+        let history = &data.history;
+        history.drinks.last().max(history.snoozes.last()).copied()
+    }
+
     pub fn set_paused(&self, paused: bool) {
         self.data.lock().unwrap().paused = paused;
         self.save();

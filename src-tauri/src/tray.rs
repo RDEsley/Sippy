@@ -128,7 +128,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            MENU_DRANK => hydration::confirm(app),
+            MENU_DRANK => {
+                let _ = hydration::confirm(app);
+            }
             MENU_REMIND => hydration::remind_now(app),
             MENU_PAUSE => hydration::toggle_pause(app),
             MENU_SETTINGS => settings_window::open(app),

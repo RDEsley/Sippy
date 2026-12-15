@@ -60,7 +60,13 @@ impl Default for Schedule {
 pub struct Escalation {
     schedule: Schedule,
     mood: Mood,
+    /// When the current stage's clock started.
     since: Instant,
+    /// The last time the clock was looked at, to know how long a hold lasted.
+    last_tick: Instant,
+    /// Time already waited towards the next reminder before `since`, e.g.
+    /// since the last drink, before the app was restarted.
+    head_start: Duration,
 }
 
 impl Escalation {
@@ -69,6 +75,16 @@ impl Escalation {
             schedule,
             mood: Mood::Calm,
             since: now,
+            last_tick: now,
+            head_start: Duration::ZERO,
+        }
+    }
+
+    /// Counts `waited` towards the next reminder, so a restart doesn't push
+    /// it back: the timer goes on from the last drink.
+    pub fn resume(&mut self, waited: Duration) {
+        if self.mood == Mood::Calm {
+            self.head_start = waited;
         }
     }
 
@@ -76,15 +92,26 @@ impl Escalation {
         self.mood
     }
 
+    /// How long until the next reminder, while calm.
+    pub fn due_in(&self, now: Instant) -> Option<Duration> {
+        (self.mood == Mood::Calm).then(|| {
+            self.schedule
+                .interval
+                .saturating_sub(self.head_start)
+                .saturating_sub(now.saturating_duration_since(self.since))
+        })
+    }
+
     /// Advances the state machine. Returns the new mood if it changed.
     pub fn tick(&mut self, now: Instant) -> Option<Mood> {
+        self.last_tick = now;
         let next = self.mood.escalated();
         if next == self.mood || next > self.schedule.max_mood {
             return None;
         }
 
         let wait = match self.mood {
-            Mood::Calm => self.schedule.interval,
+            Mood::Calm => self.schedule.interval.saturating_sub(self.head_start),
             _ => self.schedule.escalation_step,
         };
         if now.saturating_duration_since(self.since) < wait {
@@ -106,10 +133,32 @@ impl Escalation {
         None
     }
 
-    /// Holds the current stage in place, e.g. while a full-screen app is
-    /// running, by restarting the stage's clock.
+    /// Holds things as they are for a moment (a full-screen game, the user
+    /// away from the computer): a pending reminder doesn't escalate, but the
+    /// timer to the next one keeps running, so a reminder that comes due
+    /// meanwhile shows up as soon as the hold ends instead of starting over.
     pub fn hold(&mut self, now: Instant) {
-        self.since = now;
+        if self.mood != Mood::Calm {
+            self.freeze(now);
+        }
+        self.last_tick = now;
+    }
+
+    /// Off duty (outside the user's hours, paused, reminders off): the timer
+    /// to the next reminder starts over, and one asked for by hand stays as
+    /// it is.
+    pub fn rest(&mut self, now: Instant) {
+        if self.mood == Mood::Calm {
+            self.set(Mood::Calm, now);
+        } else {
+            self.freeze(now);
+        }
+        self.last_tick = now;
+    }
+
+    /// Stops the current stage's clock since the last tick.
+    fn freeze(&mut self, now: Instant) {
+        self.since += now.saturating_duration_since(self.last_tick);
     }
 
     /// The user drank water (or snoozed): back to calm, timer restarted.
@@ -133,6 +182,8 @@ impl Escalation {
     fn set(&mut self, mood: Mood, now: Instant) {
         self.mood = mood;
         self.since = now;
+        self.last_tick = now;
+        self.head_start = Duration::ZERO;
     }
 }
 
@@ -233,12 +284,86 @@ mod tests {
     }
 
     #[test]
-    fn hold_postpones_escalation() {
+    fn a_hold_never_restarts_the_reminder_timer() {
         let start = Instant::now();
         let mut e = escalation(start);
 
-        e.hold(start + INTERVAL - Duration::from_secs(1));
-        assert_eq!(e.tick(start + INTERVAL), None);
+        // A moment in full screen used to start the whole interval over.
+        for second in 1..INTERVAL.as_secs() + 5 {
+            e.hold(start + Duration::from_secs(second));
+        }
+        assert_eq!(e.mood(), Mood::Calm, "never reminds during a hold");
+        assert_eq!(
+            e.tick(start + INTERVAL + Duration::from_secs(6)),
+            Some(Mood::Reminding),
+            "reminds as soon as the hold ends"
+        );
+    }
+
+    #[test]
+    fn a_hold_pauses_escalation_without_restarting_it() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        let mut now = start + INTERVAL;
+        assert_eq!(e.tick(now), Some(Mood::Reminding));
+
+        now += STEP / 2;
+        assert_eq!(e.tick(now), None);
+        for _ in 0..30 {
+            now += Duration::from_secs(1);
+            e.hold(now);
+        }
+        assert_eq!(e.mood(), Mood::Reminding);
+        assert_eq!(e.tick(now + STEP / 2 - Duration::from_secs(1)), None);
+        assert_eq!(e.tick(now + STEP / 2), Some(Mood::Pouting));
+    }
+
+    #[test]
+    fn resting_restarts_the_timer_but_keeps_a_reminder_asked_for() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        let later = start + INTERVAL * 3;
+        e.rest(later);
+        assert_eq!(e.tick(later + INTERVAL - Duration::from_secs(1)), None);
+        assert_eq!(e.tick(later + INTERVAL), Some(Mood::Reminding));
+
+        let mut now = later + INTERVAL;
+        for _ in 0..30 {
+            now += Duration::from_secs(1);
+            e.rest(now);
+        }
+        assert_eq!(e.mood(), Mood::Reminding);
+        assert_eq!(e.tick(now + STEP), Some(Mood::Pouting));
+    }
+
+    #[test]
+    fn resume_counts_the_time_already_waited() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        e.resume(INTERVAL - Duration::from_secs(5));
+
+        assert_eq!(e.tick(start + Duration::from_secs(4)), None);
+        assert_eq!(
+            e.tick(start + Duration::from_secs(5)),
+            Some(Mood::Reminding)
+        );
+
+        // After a drink, the full interval again.
+        e.reset(start + Duration::from_secs(10));
+        assert_eq!(e.tick(start + Duration::from_secs(10) + INTERVAL / 2), None);
+    }
+
+    #[test]
+    fn due_in_counts_down_to_the_next_reminder() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        e.resume(Duration::from_secs(20));
+        assert_eq!(
+            e.due_in(start + Duration::from_secs(10)),
+            Some(Duration::from_secs(30))
+        );
+        e.tick(start + INTERVAL);
+        assert_eq!(e.due_in(start + INTERVAL), None);
     }
 
     #[test]

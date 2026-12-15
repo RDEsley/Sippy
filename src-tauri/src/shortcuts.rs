@@ -68,7 +68,7 @@ pub fn set_drink(app: &AppHandle, wanted: &str) -> Result<(), String> {
     shortcuts
         .on_shortcut(shortcut, |app, _shortcut, event| {
             if event.state() == ShortcutState::Pressed {
-                hydration::confirm(app);
+                let _ = hydration::confirm(app);
             }
         })
         .map_err(|error| error.to_string())?;
