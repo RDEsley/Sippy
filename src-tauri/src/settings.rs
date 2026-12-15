@@ -91,6 +91,14 @@ pub struct Settings {
     pub frame_rate: u32,
     /// Volume of the pet's sound effects, 0 (off) to 100.
     pub sound_volume: u32,
+    /// How long the pet's chatter stays on screen, in seconds. Questions
+    /// (reminders) stay until they're answered.
+    pub message_seconds: u32,
+    /// How long a reminder is postponed by its "postpone" button, in minutes.
+    pub postpone_minutes: u32,
+    /// Little adventures: now and then the pet leaves the screen for a
+    /// while, and once in a blue moon it walks on the ceiling.
+    pub wanders: bool,
     /// Hide the pet and pause reminders during full-screen games and apps.
     pub hide_in_full_screen: bool,
     /// No reminders between these times (minutes since midnight).
@@ -185,6 +193,9 @@ impl Default for Settings {
             speech_bubbles: true,
             frame_rate: 60,
             sound_volume: 40,
+            message_seconds: 5,
+            postpone_minutes: 10,
+            wanders: true,
             hide_in_full_screen: true,
             quiet_hours: false,
             quiet_start: 22 * 60,
@@ -586,6 +597,9 @@ mod tests {
         let data: SavedData = serde_json::from_str(json).unwrap();
         assert!(!data.settings.start_with_windows);
         assert!(!data.settings.open_window_at_startup);
+        assert_eq!(data.settings.message_seconds, 5);
+        assert_eq!(data.settings.postpone_minutes, 10);
+        assert!(data.settings.wanders);
         assert_eq!(data.settings.frame_rate, 60);
         assert_eq!(data.settings.reminder_minutes, 30);
 

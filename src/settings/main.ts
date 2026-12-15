@@ -419,6 +419,8 @@ async function main(): Promise<void> {
     field("escalationMinutes").value = String(settings.escalationMinutes);
     field("hobbies").value = String(settings.hobbies);
     field("frameRate").value = String(settings.frameRate === 30 ? 30 : 60);
+    field("messageSeconds").value = String(settings.messageSeconds ?? 5);
+    field("postponeMinutes").value = String(settings.postponeMinutes ?? 10);
     field("language").value = settings.language === "en" ? "en" : "pt";
     if (!listening) showShortcut(settings.drinkShortcut || "ctrl+alt+shift+d");
     for (const name of [
@@ -427,6 +429,7 @@ async function main(): Promise<void> {
       "speechBubbles",
       "hideInFullScreen",
       "curious",
+      "wanders",
     ] as const) {
       field<HTMLInputElement>(name).checked = !!settings[name];
     }
@@ -495,6 +498,8 @@ async function main(): Promise<void> {
       case "escalationMinutes":
       case "hobbies":
       case "frameRate":
+      case "messageSeconds":
+      case "postponeMinutes":
         update({ [input.name]: Number(input.value) });
         break;
       case "startWithWindows":
@@ -502,6 +507,7 @@ async function main(): Promise<void> {
       case "speechBubbles":
       case "hideInFullScreen":
       case "curious":
+      case "wanders":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
       case "language":

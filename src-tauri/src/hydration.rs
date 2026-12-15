@@ -17,11 +17,6 @@ pub const MOOD_CHANGED: &str = "mood:changed";
 pub const HYDRATION_CONFIRMED: &str = "hydration:confirmed";
 /// Sent when the user calms the pet with the panic hotkey.
 pub const SNOOZED: &str = "hydration:snoozed";
-/// Event sent when a glass isn't logged because today's limit was reached.
-pub const DAILY_LIMIT: &str = "hydration:limit";
-/// No more glasses are logged past this much water in a day (the UI warns
-/// from 5 L on: drinking a lot in one day is unsafe).
-pub const MAX_DAILY_ML: u32 = 9_000;
 /// Sent with the new [`Status`] when pausing or resuming.
 pub const STATUS_CHANGED: &str = "status:changed";
 
@@ -34,8 +29,8 @@ const OVERDUE_GRACE: Duration = Duration::from_secs(2 * 60);
 /// A drink longer ago than this (yesterday, say) doesn't count towards the
 /// first reminder after the app starts.
 const RESUME_WITHIN: Duration = Duration::from_secs(4 * 60 * 60);
-/// Nobody finishes two glasses within a minute: a repeat is a double click.
-const MIN_DRINK_GAP_MS: u64 = 60_000;
+/// A second click within a few seconds is a double click, not a second glass.
+const MIN_DRINK_GAP_MS: u64 = 3_000;
 
 /// How long reminders are paused for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -204,11 +199,6 @@ pub fn confirm(app: &AppHandle) -> Drink {
         reset(app);
         return Drink::refused("repeat", today_ml);
     }
-    if over_daily_limit(today_ml, glass_ml) {
-        reset(app);
-        let _ = app.emit(DAILY_LIMIT, today_ml);
-        return Drink::refused("limit", today_ml);
-    }
     store.record(Event::Drink);
     reset(app);
     let _ = app.emit(HYDRATION_CONFIRMED, ());
@@ -242,9 +232,29 @@ impl Drink {
     }
 }
 
-/// Whether one more glass would go past the most water a day may log.
-fn over_daily_limit(today_ml: u32, glass_ml: u32) -> bool {
-    today_ml + glass_ml > MAX_DAILY_ML
+/// Postpones the reminder: the pet calms down and asks again in `minutes`.
+pub fn postpone(app: &AppHandle, minutes: u32) {
+    let changed = {
+        let state = app.state::<Hydration>();
+        let mut escalation = state.escalation.lock().unwrap();
+        let mood = escalation.mood();
+        if mood != Mood::Calm {
+            escalation.postpone_for(Duration::from_secs(u64::from(minutes) * 60), Instant::now());
+            app.state::<Store>().record(Event::Snooze);
+        }
+        mood != Mood::Calm
+    };
+    if changed {
+        let _ = app.emit(MOOD_CHANGED, Mood::Calm);
+        let _ = app.emit(STATS_CHANGED, ());
+        let _ = app.emit(STATUS_CHANGED, status(app));
+    }
+}
+
+#[tauri::command]
+pub fn postpone_reminder(app: AppHandle) {
+    let minutes = app.state::<Store>().settings().postpone_minutes;
+    postpone(&app, minutes);
 }
 
 /// A drink logged this soon after the last one is the same glass.
@@ -282,7 +292,7 @@ pub fn pause(app: &AppHandle, minutes: Option<u32>) {
             let mut escalation = hydration.escalation.lock().unwrap();
             let mood = escalation.mood();
             if mood != Mood::Calm {
-                escalation.calm_down_until(OVERDUE_GRACE, Instant::now());
+                escalation.postpone_for(OVERDUE_GRACE, Instant::now());
             }
             mood != Mood::Calm
         };
@@ -464,16 +474,9 @@ mod tests {
     fn a_drink_right_after_another_is_the_same_glass() {
         let now = 1_000 * MINUTE;
         assert!(is_repeat(now - 1_000, now));
-        assert!(is_repeat(now - 59_000, now));
+        assert!(is_repeat(now - 2_000, now));
         assert!(!is_repeat(now - MINUTE, now));
         assert!(!is_repeat(now - 45 * MINUTE, now));
-    }
-
-    #[test]
-    fn nine_litres_is_the_most_a_day_logs() {
-        assert!(!over_daily_limit(8_750, 250));
-        assert!(over_daily_limit(9_000, 250));
-        assert!(over_daily_limit(8_900, 250));
     }
 
     #[test]

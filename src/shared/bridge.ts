@@ -50,6 +50,12 @@ export interface Settings {
   openWindowAtStartup: boolean;
   /** Most frames per second while the pet moves: 60 or 30. */
   frameRate?: number;
+  /** How long the pet's chatter stays up, in seconds. */
+  messageSeconds?: number;
+  /** How long "postpone" puts off a reminder, in minutes. */
+  postponeMinutes?: number;
+  /** Now and then the pet leaves the screen, or walks on the ceiling. */
+  wanders?: boolean;
   speechBubbles: boolean;
   /** Sound effects volume, 0 (off) to 100. */
   soundVolume: number;
@@ -171,33 +177,40 @@ export function currentMood(): Promise<Mood> {
 /** What came of logging a glass. */
 export interface DrinkResult {
   counted: boolean;
-  /** Why it wasn't: the same glass twice, or today's maximum reached. */
-  reason: "repeat" | "limit" | null;
+  /** Why it wasn't: the same click twice (a double click). */
+  reason: "repeat" | null;
   /** Water logged today, this glass included. */
   todayMl: number;
 }
 
-/** From this much water in a day, the app and the pet warn about it. */
+/** From this much water in a day, the app and the pet warn about it... */
 export const WARN_ML = 5_000;
+/** ...and from this much, more firmly. Glasses are still logged. */
+export const STRONG_WARN_ML = 9_000;
 
-/** Logs a glass, unless it's a repeat within a minute or over today's limit. */
+/** Logs a glass (a second click within a few seconds is the same one). */
 export function confirmDrink(): Promise<DrinkResult> {
   return invoke("confirm_drink");
 }
 
-/** Fires when a glass isn't logged because today's limit was reached. */
-export function onDailyLimit(handler: (todayMl: number) => void): Promise<UnlistenFn> {
-  return listen<number>("hydration:limit", (event) => handler(event.payload));
+/** Puts the water reminder off for the minutes picked in Reminders. */
+export function postponeReminder(): Promise<void> {
+  return invoke("postpone_reminder");
+}
+
+/** The window in front (where the user types), relative to the overlay. */
+export function foregroundBounds(): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  return invoke("foreground_bounds");
 }
 
 /** What to tell the user about a glass they just logged. */
 export function drinkMessage(result: DrinkResult): string {
   const litres = (result.todayMl / 1000).toLocaleString(L("en", "pt-BR"), { maximumFractionDigits: 1 });
   if (result.reason === "repeat") return tr("Already counted! One glass at a time 😉");
-  if (result.reason === "limit")
+  if (result.todayMl > STRONG_WARN_ML)
     return L(
-      `That's ${litres} L today, the most a day counts. Give water a rest until tomorrow 🙂`,
-      `Já são ${litres} L hoje, o máximo que um dia conta. Dá um tempo da água até amanhã 🙂`,
+      `Logged. ${litres} L today is too much for one day: please stop for today and take care. 💙`,
+      `Contei. ${litres} L hoje é demais para um dia: para por hoje e se cuida. 💙`,
     );
   if (result.todayMl > WARN_ML)
     return L(

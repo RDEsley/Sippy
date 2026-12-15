@@ -57,8 +57,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             hit_test::update_pet_bounds,
             hit_test::cursor_position,
+            hit_test::foreground_bounds,
             overlay::screen_layout,
             hydration::confirm_drink,
+            hydration::postpone_reminder,
             hydration::current_mood,
             hydration::remind_me_now,
             hydration::pause_reminders,

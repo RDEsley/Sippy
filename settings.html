@@ -442,6 +442,16 @@
                 </select>
               </label>
               <label class="row">
+                <span><strong>Messages</strong><small>How long the pet's chatter stays on screen</small></span>
+                <select name="messageSeconds">
+                  <option value="3">3 seconds</option>
+                  <option value="5">5 seconds</option>
+                  <option value="8">8 seconds</option>
+                  <option value="12">12 seconds</option>
+                  <option value="20">20 seconds</option>
+                </select>
+              </label>
+              <label class="row">
                 <span><strong>Speech bubbles</strong><small>Let the pet talk to you</small></span>
                 <span class="toggle"><input type="checkbox" name="speechBubbles" /><i></i></span>
               </label>
@@ -597,6 +607,19 @@
                 <option value="10">10 minutes</option>
               </select>
             </label>
+            <label class="row">
+              <span
+                ><strong>Postpone</strong
+                ><small>The reminder stays up until you drink or postpone it. For how long?</small></span
+              >
+              <select name="postponeMinutes">
+                <option value="5">5 minutes</option>
+                <option value="10">10 minutes</option>
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+              </select>
+            </label>
           </article>
           <article class="card">
             <div class="card-header">
@@ -700,6 +723,15 @@
                 <small>Comments on the app you're using and asks how you are. Nothing leaves your computer.</small>
               </span>
               <span class="toggle"><input type="checkbox" name="curious" /><i></i></span>
+            </label>
+            <label class="row">
+              <span>
+                <strong>Little adventures</strong>
+                <small
+                  >Now and then it leaves the screen for a while, and once in a blue moon walks on the ceiling</small
+                >
+              </span>
+              <span class="toggle"><input type="checkbox" name="wanders" /><i></i></span>
             </label>
             <label class="row">
               <span

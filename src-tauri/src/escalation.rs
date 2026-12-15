@@ -67,6 +67,9 @@ pub struct Escalation {
     /// Time already waited towards the next reminder before `since`, e.g.
     /// since the last drink, before the app was restarted.
     head_start: Duration,
+    /// How long the next reminder waits after a postponement, instead of the
+    /// usual interval. Cleared as soon as the pet leaves calm.
+    postponed: Option<Duration>,
 }
 
 impl Escalation {
@@ -77,6 +80,7 @@ impl Escalation {
             since: now,
             last_tick: now,
             head_start: Duration::ZERO,
+            postponed: None,
         }
     }
 
@@ -95,8 +99,7 @@ impl Escalation {
     /// How long until the next reminder, while calm.
     pub fn due_in(&self, now: Instant) -> Option<Duration> {
         (self.mood == Mood::Calm).then(|| {
-            self.schedule
-                .interval
+            self.calm_wait()
                 .saturating_sub(self.head_start)
                 .saturating_sub(now.saturating_duration_since(self.since))
         })
@@ -111,7 +114,7 @@ impl Escalation {
         }
 
         let wait = match self.mood {
-            Mood::Calm => self.schedule.interval.saturating_sub(self.head_start),
+            Mood::Calm => self.calm_wait().saturating_sub(self.head_start),
             _ => self.schedule.escalation_step,
         };
         if now.saturating_duration_since(self.since) < wait {
@@ -165,9 +168,14 @@ impl Escalation {
 
     /// Back to calm with the next reminder due in `within` (a reminder cut
     /// short by a pause comes back soon after it, not a full interval later).
-    pub fn calm_down_until(&mut self, within: Duration, now: Instant) {
+    pub fn postpone_for(&mut self, within: Duration, now: Instant) {
         self.set(Mood::Calm, now);
-        self.head_start = self.schedule.interval.saturating_sub(within);
+        self.postponed = Some(within);
+    }
+
+    /// How long a calm pet waits for the next reminder.
+    fn calm_wait(&self) -> Duration {
+        self.postponed.unwrap_or(self.schedule.interval)
     }
 
     /// Stops the current stage's clock since the last tick.
@@ -198,6 +206,7 @@ impl Escalation {
         self.since = now;
         self.last_tick = now;
         self.head_start = Duration::ZERO;
+        self.postponed = None;
     }
 }
 
@@ -236,11 +245,29 @@ mod tests {
     }
 
     #[test]
+    fn a_postponed_reminder_comes_back_after_its_own_wait() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        e.force(Mood::Pouting, start);
+        e.postpone_for(Duration::from_secs(20), start);
+        assert_eq!(e.mood(), Mood::Calm);
+        assert_eq!(e.due_in(start), Some(Duration::from_secs(20)));
+        assert_eq!(e.tick(start + Duration::from_secs(19)), None);
+        assert_eq!(
+            e.tick(start + Duration::from_secs(20)),
+            Some(Mood::Reminding)
+        );
+        // The postponement is over: the next reminders use the usual interval.
+        e.reset(start + Duration::from_secs(20));
+        assert_eq!(e.due_in(start + Duration::from_secs(20)), Some(INTERVAL));
+    }
+
+    #[test]
     fn a_reminder_cut_short_comes_back_soon() {
         let start = Instant::now();
         let mut e = escalation(start);
         e.force(Mood::Mischievous, start);
-        e.calm_down_until(Duration::from_secs(5), start);
+        e.postpone_for(Duration::from_secs(5), start);
         assert_eq!(e.mood(), Mood::Calm);
         assert_eq!(
             e.tick(start + Duration::from_secs(5)),
