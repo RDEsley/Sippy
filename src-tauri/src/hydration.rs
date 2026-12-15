@@ -155,7 +155,11 @@ pub fn spawn(app: AppHandle) {
             let changed = {
                 let mut escalation = state.escalation.lock().unwrap();
                 let mood = escalation.mood();
-                if starting_off_duty {
+                if paused {
+                    // The user's pause: time stands still until it ends.
+                    escalation.pause(now);
+                    None
+                } else if starting_off_duty {
                     // The day is over (or reminders were turned off): a
                     // reminder still going on ends, and the mouse is let go.
                     escalation.reset(now);
@@ -226,7 +230,23 @@ pub fn pause(app: &AppHandle, minutes: Option<u32>) {
     *app.state::<Hydration>().pause.lock().unwrap() = pause;
     app.state::<Store>()
         .set_paused(pause == Some(Pause::Indefinite));
-    reset(app);
+    // The timer isn't restarted: it stops while paused and goes on from
+    // there afterwards. A reminder going on ends (the pet leaves and lets go
+    // of the mouse) and comes back shortly after the pause.
+    if pause.is_some() {
+        let hydration = app.state::<Hydration>();
+        let calmed = {
+            let mut escalation = hydration.escalation.lock().unwrap();
+            let mood = escalation.mood();
+            if mood != Mood::Calm {
+                escalation.calm_down_until(OVERDUE_GRACE, Instant::now());
+            }
+            mood != Mood::Calm
+        };
+        if calmed {
+            let _ = app.emit(MOOD_CHANGED, Mood::Calm);
+        }
+    }
     let _ = app.emit(STATUS_CHANGED, status(app));
     tray::sync_pause(app, pause.is_some());
 }

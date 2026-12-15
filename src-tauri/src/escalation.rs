@@ -156,6 +156,20 @@ impl Escalation {
         self.last_tick = now;
     }
 
+    /// Paused by the user: every clock stops, the timer to the next reminder
+    /// included, and picks up where it was when the pause ends.
+    pub fn pause(&mut self, now: Instant) {
+        self.freeze(now);
+        self.last_tick = now;
+    }
+
+    /// Back to calm with the next reminder due in `within` (a reminder cut
+    /// short by a pause comes back soon after it, not a full interval later).
+    pub fn calm_down_until(&mut self, within: Duration, now: Instant) {
+        self.set(Mood::Calm, now);
+        self.head_start = self.schedule.interval.saturating_sub(within);
+    }
+
     /// Stops the current stage's clock since the last tick.
     fn freeze(&mut self, now: Instant) {
         self.since += now.saturating_duration_since(self.last_tick);
@@ -204,6 +218,34 @@ mod tests {
 
     fn escalation(start: Instant) -> Escalation {
         Escalation::new(schedule(Mood::Hungry), start)
+    }
+
+    #[test]
+    fn a_pause_stops_the_timer_and_it_goes_on_afterwards() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        let s = Duration::from_secs;
+        e.tick(start + s(40));
+        // Paused for ten minutes, 20 s before the reminder.
+        for t in (50..=640).step_by(10) {
+            e.pause(start + s(t));
+        }
+        assert_eq!(e.due_in(start + s(640)), Some(s(20)));
+        assert_eq!(e.tick(start + s(655)), None);
+        assert_eq!(e.tick(start + s(660)), Some(Mood::Reminding));
+    }
+
+    #[test]
+    fn a_reminder_cut_short_comes_back_soon() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        e.force(Mood::Mischievous, start);
+        e.calm_down_until(Duration::from_secs(5), start);
+        assert_eq!(e.mood(), Mood::Calm);
+        assert_eq!(
+            e.tick(start + Duration::from_secs(5)),
+            Some(Mood::Reminding)
+        );
     }
 
     #[test]
