@@ -786,6 +786,13 @@ export class Pet {
   }
 
   /** Says something important, with a happy hop. */
+  /** A gentle warning (too much water today): concerned, not cross. */
+  caution(text: string): void {
+    this.wake();
+    this.react({ eyes: "wide", mouth: "o", brows: "worried", sweat: true }, 2500);
+    this.say(text, 6000);
+  }
+
   announce(text: string): void {
     this.wake();
     this.hopMs = HOP_MS;

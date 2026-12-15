@@ -5,6 +5,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
+import { L, tr } from "./i18n";
+
 /** A rectangle in CSS pixels, relative to the overlay window. */
 export interface Rect {
   x: number;
@@ -166,9 +168,43 @@ export function currentMood(): Promise<Mood> {
   return invoke("current_mood");
 }
 
-/** Logs a glass. False for a repeat within a minute, which isn't counted. */
-export function confirmDrink(): Promise<boolean> {
+/** What came of logging a glass. */
+export interface DrinkResult {
+  counted: boolean;
+  /** Why it wasn't: the same glass twice, or today's maximum reached. */
+  reason: "repeat" | "limit" | null;
+  /** Water logged today, this glass included. */
+  todayMl: number;
+}
+
+/** From this much water in a day, the app and the pet warn about it. */
+export const WARN_ML = 5_000;
+
+/** Logs a glass, unless it's a repeat within a minute or over today's limit. */
+export function confirmDrink(): Promise<DrinkResult> {
   return invoke("confirm_drink");
+}
+
+/** Fires when a glass isn't logged because today's limit was reached. */
+export function onDailyLimit(handler: (todayMl: number) => void): Promise<UnlistenFn> {
+  return listen<number>("hydration:limit", (event) => handler(event.payload));
+}
+
+/** What to tell the user about a glass they just logged. */
+export function drinkMessage(result: DrinkResult): string {
+  const litres = (result.todayMl / 1000).toLocaleString(L("en", "pt-BR"), { maximumFractionDigits: 1 });
+  if (result.reason === "repeat") return tr("Already counted! One glass at a time 😉");
+  if (result.reason === "limit")
+    return L(
+      `That's ${litres} L today, the most a day counts. Give water a rest until tomorrow 🙂`,
+      `Já são ${litres} L hoje, o máximo que um dia conta. Dá um tempo da água até amanhã 🙂`,
+    );
+  if (result.todayMl > WARN_ML)
+    return L(
+      `Logged. That's ${litres} L today: that's a lot! Too much water at once can be harmful, so slow down.`,
+      `Contei. Já são ${litres} L hoje: é bastante! Água demais de uma vez pode fazer mal, vai com calma.`,
+    );
+  return tr("Nice! Glass logged 💧");
 }
 
 export function remindMeNow(): Promise<void> {

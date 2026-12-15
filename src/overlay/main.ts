@@ -14,7 +14,9 @@ import {
   getWallet,
   claimRewards,
   onWalletChanged,
+  onDailyLimit,
   onHydrationConfirmed,
+  WARN_ML,
   onMischief,
   onMoodChanged,
   onScreensChanged,
@@ -212,10 +214,32 @@ async function main(): Promise<void> {
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {
     const history = await getHistory().catch(() => null);
-    pet.celebrate(drinksToday(history?.drinks ?? []), settings.dailyGoal);
+    const today = drinksToday(history?.drinks ?? []);
+    pet.celebrate(today, settings.dailyGoal);
+    // Lots of water in one day isn't healthy: the pet says so, gently.
+    if (today * settings.glassMl > WARN_ML) {
+      window.setTimeout(
+        () =>
+          pet.caution(
+            L(
+              "That's a lot of water today! Too much at once can be harmful. Let's slow down 💙",
+              "Já é muita água hoje! Demais de uma vez pode fazer mal. Vamos com calma 💙",
+            ),
+          ),
+        2600,
+      );
+    }
     if (history) void payRewards(history);
   });
   await onSnoozed(() => pet.sulk());
+  await onDailyLimit(() =>
+    pet.caution(
+      L(
+        "That's enough water for today! More won't count until tomorrow. 💙",
+        "Chega de água por hoje! Mais não conta até amanhã. 💙",
+      ),
+    ),
+  );
   await onUpdateAvailable((update) =>
     pet.announce(
       L(

@@ -11,6 +11,7 @@ import { emit } from "@tauri-apps/api/event";
 
 import {
   confirmDrink,
+  drinkMessage,
   getHistory,
   getSettings,
   MOODS,
@@ -119,7 +120,7 @@ async function main(): Promise<void> {
   };
 
   $("#drank").addEventListener("click", async () => {
-    toast((await confirmDrink()) ? "Nice! Glass logged 💧" : "Already counted! One glass at a time 😉");
+    toast(drinkMessage(await confirmDrink()));
   });
   $("#remind").addEventListener("click", async () => {
     await remindMeNow();
@@ -144,7 +145,7 @@ async function main(): Promise<void> {
     glass.classList.remove("gulp");
     void glass.offsetWidth; // Restart the animation.
     glass.classList.add("gulp");
-    toast((await confirmDrink()) ? "Nice! Glass logged 💧" : "Already counted! One glass at a time 😉");
+    toast(drinkMessage(await confirmDrink()));
   };
   glass.addEventListener("click", () => void drinkFromGlass());
   glass.addEventListener("keydown", (event) => {

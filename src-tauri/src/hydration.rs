@@ -17,6 +17,11 @@ pub const MOOD_CHANGED: &str = "mood:changed";
 pub const HYDRATION_CONFIRMED: &str = "hydration:confirmed";
 /// Sent when the user calms the pet with the panic hotkey.
 pub const SNOOZED: &str = "hydration:snoozed";
+/// Event sent when a glass isn't logged because today's limit was reached.
+pub const DAILY_LIMIT: &str = "hydration:limit";
+/// No more glasses are logged past this much water in a day (the UI warns
+/// from 5 L on: drinking a lot in one day is unsafe).
+pub const MAX_DAILY_ML: u32 = 9_000;
 /// Sent with the new [`Status`] when pausing or resuming.
 pub const STATUS_CHANGED: &str = "status:changed";
 
@@ -188,20 +193,58 @@ pub fn spawn(app: AppHandle) {
 /// The user drank water: record it, celebrate and restart the timer.
 /// Returns false for a repeat within a minute (a double click, or mashing
 /// the button): the pet still calms down, but it isn't counted twice.
-pub fn confirm(app: &AppHandle) -> bool {
+pub fn confirm(app: &AppHandle) -> Drink {
     let store = app.state::<Store>();
+    let glass_ml = store.settings().glass_ml.max(1);
+    let today_ml = store.drinks_today() as u32 * glass_ml;
     if store
         .last_drink()
         .is_some_and(|last| is_repeat(last, now_ms()))
     {
         reset(app);
-        return false;
+        return Drink::refused("repeat", today_ml);
+    }
+    if over_daily_limit(today_ml, glass_ml) {
+        reset(app);
+        let _ = app.emit(DAILY_LIMIT, today_ml);
+        return Drink::refused("limit", today_ml);
     }
     store.record(Event::Drink);
     reset(app);
     let _ = app.emit(HYDRATION_CONFIRMED, ());
     let _ = app.emit(STATS_CHANGED, ());
-    true
+    Drink {
+        counted: true,
+        reason: None,
+        today_ml: today_ml + glass_ml,
+    }
+}
+
+/// What came of logging a glass.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Drink {
+    pub counted: bool,
+    /// Why it wasn't counted: "repeat" (the same glass twice) or "limit"
+    /// (today's maximum reached).
+    pub reason: Option<&'static str>,
+    /// Water logged today, this glass included.
+    pub today_ml: u32,
+}
+
+impl Drink {
+    fn refused(reason: &'static str, today_ml: u32) -> Self {
+        Self {
+            counted: false,
+            reason: Some(reason),
+            today_ml,
+        }
+    }
+}
+
+/// Whether one more glass would go past the most water a day may log.
+fn over_daily_limit(today_ml: u32, glass_ml: u32) -> bool {
+    today_ml + glass_ml > MAX_DAILY_ML
 }
 
 /// A drink logged this soon after the last one is the same glass.
@@ -332,7 +375,7 @@ fn now_ms() -> u64 {
 
 /// Whether the drink was counted (false for a repeat within a minute).
 #[tauri::command]
-pub fn confirm_drink(app: AppHandle) -> bool {
+pub fn confirm_drink(app: AppHandle) -> Drink {
     confirm(&app)
 }
 
@@ -424,6 +467,13 @@ mod tests {
         assert!(is_repeat(now - 59_000, now));
         assert!(!is_repeat(now - MINUTE, now));
         assert!(!is_repeat(now - 45 * MINUTE, now));
+    }
+
+    #[test]
+    fn nine_litres_is_the_most_a_day_logs() {
+        assert!(!over_daily_limit(8_750, 250));
+        assert!(over_daily_limit(9_000, 250));
+        assert!(over_daily_limit(8_900, 250));
     }
 
     #[test]

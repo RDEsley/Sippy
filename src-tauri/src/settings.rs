@@ -352,9 +352,13 @@ impl Store {
             Event::Trick => &mut history.tricks,
             Event::Task => &mut history.tasks,
         };
-        list.push(now_ms());
+        let now = now_ms();
+        let before_today = list.iter().filter(|&&at| at >= day_start_ms(now)).count();
+        list.push(now);
         trim(list);
-        if matches!(event, Event::Drink) {
+        // Glasses pay drops up to the daily goal: past it, water is still
+        // logged and celebrated, but drinking more doesn't earn more.
+        if matches!(event, Event::Drink) && pays_drops(before_today, data.settings.daily_goal) {
             data.wallet.credit(DROPS_PER_GLASS);
         }
         drop(data);
@@ -387,6 +391,17 @@ impl Store {
     }
     pub fn paused(&self) -> bool {
         self.data.lock().unwrap().paused
+    }
+
+    /// Glasses logged since local midnight.
+    pub fn drinks_today(&self) -> usize {
+        let start = day_start_ms(now_ms());
+        let data = self.data.lock().unwrap();
+        data.history
+            .drinks
+            .iter()
+            .filter(|&&at| at >= start)
+            .count()
     }
 
     pub fn last_drink(&self) -> Option<u64> {
@@ -486,6 +501,18 @@ pub fn record_event(app: AppHandle, store: State<'_, Store>, kind: String) {
     }
 }
 
+/// Whether a glass, with `before_today` glasses already logged today, still
+/// earns drops: only up to the daily goal.
+fn pays_drops(before_today: usize, daily_goal: u32) -> bool {
+    before_today < daily_goal.max(1) as usize
+}
+
+/// Local midnight of the day `now` (ms since the Unix epoch) falls in.
+fn day_start_ms(now: u64) -> u64 {
+    let since_midnight = u64::from(crate::focus::local_minutes()) * 60_000 + now % 60_000;
+    now.saturating_sub(since_midnight)
+}
+
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -542,6 +569,15 @@ mod tests {
             "no temporary file left"
         );
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn glasses_past_the_daily_goal_earn_no_drops() {
+        assert!(pays_drops(0, 8));
+        assert!(pays_drops(7, 8));
+        assert!(!pays_drops(8, 8));
+        assert!(!pays_drops(20, 8));
+        assert!(pays_drops(0, 0));
     }
 
     #[test]
