@@ -34,7 +34,8 @@ fn foreground_is_full_screen() -> bool {
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
+        GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongW, GetWindowRect,
+        GetWindowThreadProcessId, IsZoomed, WS_CAPTION,
     };
 
     // Safety: plain queries on a window handle; every out-pointer refers to
@@ -55,6 +56,14 @@ fn foreground_is_full_screen() -> bool {
         let length = GetClassNameW(window, &mut class) as usize;
         let class = String::from_utf16_lossy(&class[..length]);
         if matches!(class.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd") {
+            return false;
+        }
+
+        // A maximized window with a title bar is a normal app, even on a
+        // monitor without a taskbar, where it covers the whole screen.
+        // Borderless games and full-screen videos have no title bar.
+        let style = GetWindowLongW(window, GWL_STYLE) as u32;
+        if IsZoomed(window).as_bool() && style & WS_CAPTION.0 == WS_CAPTION.0 {
             return false;
         }
 
