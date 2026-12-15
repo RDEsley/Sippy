@@ -29,6 +29,24 @@ const text = (id: string, value: string): void => {
   $(id).textContent = value;
 };
 
+/** When the next water reminder comes (ms since the epoch), if one is due. */
+let nextReminderAt: number | null = null;
+
+/** Next to the glass: "⏰ Next in 17 min · 21:10", kept fresh every few seconds. */
+function showNextReminder(): void {
+  const label = document.getElementById("next-reminder");
+  if (!label) return;
+  label.hidden = nextReminderAt === null;
+  if (nextReminderAt === null) return;
+  const minutes = Math.max(0, Math.ceil((nextReminderAt - Date.now()) / 60_000));
+  const at = new Date(nextReminderAt).toLocaleTimeString(L("en", "pt-BR"), { hour: "2-digit", minute: "2-digit" });
+  label.textContent =
+    minutes <= 0
+      ? L("⏰ Next one any second now", "⏰ Próximo a qualquer momento")
+      : L(`⏰ Next in ${minutes} min · ${at}`, `⏰ Próximo em ${minutes} min · ${at}`);
+}
+window.setInterval(showNextReminder, 15_000);
+
 export function renderDashboard(history: History, settings: Settings, status: ReminderStatus): void {
   const goal = settings.dailyGoal;
   const today = drinksToday(history.drinks);
@@ -47,6 +65,8 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   const pill = $("status-pill");
   pill.textContent = tr(pillText(status));
   pill.className = `pill ${status.mood === "calm" && !status.holding ? "good" : status.holding ? "" : "warn"}`;
+  nextReminderAt = status.mood === "calm" ? (status.nextReminderAt ?? null) : null;
+  showNextReminder();
   const pause = $("pause");
   pause.textContent = tr(status.paused ? "▶ Resume pet" : "⏸ Pause pet");
   pause.setAttribute("aria-pressed", String(status.paused));

@@ -776,6 +776,21 @@ body.is-idle *::after {
   font-size: 44px;
 }
 
+/* The mood, and when the next reminder comes, side by side. */
+.hero-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.next-reminder {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 /* --- Quests -------------------------------------------------------------- */
 
 .quests {
