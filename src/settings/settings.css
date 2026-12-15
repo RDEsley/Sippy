@@ -170,6 +170,27 @@ select {
   font-size: 14px;
 }
 
+/* The status under the greeting changes as reminders come and go (paused,
+   next reminder at...): it stays on one line, so the cards never jump. */
+#status-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#greeting {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* While the window is in the background, its little animations rest. */
+body.is-idle *,
+body.is-idle *::before,
+body.is-idle *::after {
+  animation-play-state: paused !important;
+}
+
 .header-actions {
   display: flex;
   gap: 10px;

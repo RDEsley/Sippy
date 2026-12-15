@@ -40,7 +40,10 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   const greeting = tr(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
   const icon = hour < 12 ? "☀️" : hour < 18 ? "🌤️" : "🌙";
   text("greeting", `${greeting}${name ? `, ${name}` : ""}! ${icon}`);
-  text("status-line", tr(statusLine(status)));
+  const line = tr(statusLine(status));
+  text("status-line", line);
+  // One line, always: a long one is cut short, and the full text is a hover away.
+  $("status-line").title = line;
   const pill = $("status-pill");
   pill.textContent = tr(pillText(status));
   pill.className = `pill ${status.mood === "calm" && !status.holding ? "good" : status.holding ? "" : "warn"}`;
@@ -168,9 +171,12 @@ function statusLine(status: ReminderStatus): string {
       hour: "2-digit",
       minute: "2-digit",
     });
-    return L(`Reminders are paused until ${until}.`, `Lembretes pausados até ${until}.`);
+    return L(
+      `Paused until ${until}. The timer picks up where it left off.`,
+      `Pausado até ${until}. O timer continua de onde parou.`,
+    );
   }
-  if (status.paused) return "Your pet is on a break, and so are reminders. Bring it back whenever you like.";
+  if (status.paused) return "Paused. The timer waits and picks up where it left off.";
   if (status.holding === "quiet hours") return "Outside your hours: no water reminders until your day starts.";
   if (status.holding === "water reminders off") return "Water reminders are off. Your pet is just hanging out.";
   if (status.holding === "full screen") return "Game mode: your pet is hiding until you're done.";
