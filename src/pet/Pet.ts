@@ -301,7 +301,7 @@ export class Pet {
 
   /**
    * How many frames per second the pet needs right now: smooth while it
-   * flies, is dragged, eats the cursor or plays an animation, gentler while
+   * walks, hops, flies, is dragged, eats the cursor or plays an animation, gentler while
    * it just stands around, and next to nothing while it's away. Drawing a
    * see-through window the size of the desktop isn't free.
    */
@@ -311,10 +311,8 @@ export class Pet {
       this.presence !== "here" ||
       this.activity ||
       this.belly !== "empty" ||
-      this.mode === "dragging" ||
-      this.mode === "flying" ||
-      this.mode === "carried" ||
-      this.mode === "splat" ||
+      this.mode !== "idle" ||
+      this.hopMs > 0 ||
       this.menu.isOpen
     ) {
       return 60;
