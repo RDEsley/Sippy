@@ -150,8 +150,10 @@ async function main(): Promise<void> {
   app.ticker.add((ticker) => {
     pet.update(ticker.deltaMS);
     effects.update(ticker.deltaMS);
-    // Only as many frames as the moment needs (particles always get 60).
-    const fps = effects.count > 0 ? 60 : pet.frameRate;
+    // Only as many frames as the moment needs (particles get the most), and
+    // never more than the user's choice of smooth (60) or light (30).
+    const most = settings.frameRate === 30 ? 30 : 60;
+    const fps = Math.min(most, effects.count > 0 ? 60 : pet.frameRate);
     if (ticker.maxFPS !== fps) ticker.maxFPS = fps;
     // While dragging, or while the cursor is in the pet's belly, capture the
     // whole overlay: a fast flick can't drop the pointer-up event, and the
@@ -161,7 +163,7 @@ async function main(): Promise<void> {
     bounds.report(
       pet.isGone
         ? { hitbox: null, mouth: null }
-        : { hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.mouth() },
+        : { hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.grip() },
     );
   });
 

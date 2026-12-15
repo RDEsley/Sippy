@@ -86,6 +86,9 @@ pub struct Settings {
     /// Open the app window too when Windows starts it, not just the pet.
     pub open_window_at_startup: bool,
     pub speech_bubbles: bool,
+    /// Most frames per second the pet is drawn at while it moves: 60
+    /// (smooth) or 30 (lighter).
+    pub frame_rate: u32,
     /// Volume of the pet's sound effects, 0 (off) to 100.
     pub sound_volume: u32,
     /// Hide the pet and pause reminders during full-screen games and apps.
@@ -180,6 +183,7 @@ impl Default for Settings {
             start_with_windows: true,
             open_window_at_startup: false,
             speech_bubbles: true,
+            frame_rate: 60,
             sound_volume: 40,
             hide_in_full_screen: true,
             quiet_hours: false,
@@ -546,6 +550,7 @@ mod tests {
         let data: SavedData = serde_json::from_str(json).unwrap();
         assert!(!data.settings.start_with_windows);
         assert!(!data.settings.open_window_at_startup);
+        assert_eq!(data.settings.frame_rate, 60);
         assert_eq!(data.settings.reminder_minutes, 30);
 
         let store = Store {

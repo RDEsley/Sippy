@@ -62,8 +62,7 @@ export const PT: Record<string, string> = {
   "Drank a glass of water": "Bebeu um copo de água",
   Reminder: "Lembrete",
   "Cursor swallowed": "Cursor engolido",
-  "Your pet is on a break, and so are reminders. Bring it back whenever you like.":
-    "Seu pet está de folga, e os lembretes também. Chame de volta quando quiser.",
+  "Paused. The timer waits and picks up where it left off.": "Pausado. O timer espera e continua de onde parou.",
   "Outside your hours: no water reminders until your day starts.":
     "Fora do seu horário: sem lembretes de água até seu dia começar.",
   "Water reminders are off. Your pet is just hanging out.": "Lembretes de água desligados. Seu pet só está de bobeira.",
@@ -228,6 +227,10 @@ export const PT: Record<string, string> = {
   "How big the pet is on the desktop": "O tamanho do pet na área de trabalho",
   "Speech bubbles": "Balões de fala",
   "Let the pet talk to you": "Deixe o pet falar com você",
+  Animation: "Animação",
+  "Smoother, or lighter on older computers": "Mais suave, ou mais leve em computadores antigos",
+  "Smooth (60 fps)": "Suave (60 fps)",
+  "Light (30 fps)": "Leve (30 fps)",
   "Your companion": "Seu companheiro",
   Mood: "Humor",
   "Each pet levels up on its own": "Cada pet sobe de nível sozinho",
@@ -1214,7 +1217,7 @@ export const PT: Record<string, string> = {
   "Oops. My elbow has a mind of its own.": "Opa. Meu cotovelo tem vontade própria.",
   "A small push. Purely scientific.": "Um empurrãozinho. Puramente científico.",
   "*innocent elf noises*": "*barulhinhos inocentes de elfa*",
-  "A spell to summon cursors... hhhh...": "Um feitiço pra invocar cursores... hhhh...",
+  "A binding spell for cursors... hold still.": "Um feitiço de selamento pra cursores... fica quietinho.",
   "Come here, little arrow.": "Vem cá, setinha.",
   "Hold still. This is ancient magic.": "Fica paradinho. Isso é magia antiga.",
   "Sealed away. 😌\nClick me if you want it back.": "Selado. 😌\nClique em mim se quiser ele de volta.",
@@ -1222,16 +1225,16 @@ export const PT: Record<string, string> = {
     "Seu cursor está seguro na minha dimensão de bolso.\n(Clique em mim pra pegar de volta.)",
   "Fine. Released. Now drink, I'm watching. 👀": "Tá bom. Liberado. Agora bebe, que eu tô olhando. 👀",
   "Here. A deal is a deal. Water now. 💧": "Toma. Trato é trato. Água agora. 💧",
-  "Too heavy. I'll float later.\nClick me if you want it back.":
-    "Pesado demais. Depois eu flutuo.\nClique em mim se quiser ele de volta.",
-  "A thousand years and I still overeat.\n(Click me to free your mouse.)":
-    "Mil anos e eu ainda como demais.\n(Clique em mim pra soltar seu mouse.)",
+  "Sealed tight. This orb took me a century.\nClick me if you want it back.":
+    "Bem selado. Levei um século pra fazer esse orbe.\nClique em mim se quiser ele de volta.",
+  "Your cursor is in my orb now. Pretty, isn't it?\n(Click me to free your mouse.)":
+    "Seu cursor tá no meu orbe agora. Bonito, né?\n(Clique em mim pra soltar seu mouse.)",
   "No.": "Não.",
   "Ancient grip.": "Pegada milenar.",
   "Mm-mm. 😌": "Nhum-nhum. 😌",
   "A ride. How kind.": "Um passeio. Que gentileza.",
   "Faster, mortal. ...Kidding.": "Mais rápido, mortal. ...Brincadeira.",
-  "Ptui. Tasted like old parchment.": "Ptui. Tinha gosto de pergaminho velho.",
+  "Seal broken. It was getting comfortable.": "Selo quebrado. Ele já tava ficando confortável.",
   "Returned. Slightly enchanted.": "Devolvido. Levemente encantado.",
   "It escaped. They usually do.": "Escapou. Eles costumam escapar.",
   "I'll catch it in a century or two.": "Pego ele daqui a um ou dois séculos.",

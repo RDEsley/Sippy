@@ -46,6 +46,8 @@ export interface Settings {
   startWithWindows: boolean;
   /** Open the app window too when Windows starts the app. */
   openWindowAtStartup: boolean;
+  /** Most frames per second while the pet moves: 60 or 30. */
+  frameRate?: number;
   speechBubbles: boolean;
   /** Sound effects volume, 0 (off) to 100. */
   soundVolume: number;

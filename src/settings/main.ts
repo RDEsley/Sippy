@@ -417,6 +417,7 @@ async function main(): Promise<void> {
     $("#sound-value").textContent = settings.soundVolume ? `${settings.soundVolume}%` : tr("Off");
     field("escalationMinutes").value = String(settings.escalationMinutes);
     field("hobbies").value = String(settings.hobbies);
+    field("frameRate").value = String(settings.frameRate === 30 ? 30 : 60);
     field("language").value = settings.language === "en" ? "en" : "pt";
     if (!listening) showShortcut(settings.drinkShortcut || "ctrl+alt+shift+d");
     for (const name of [
@@ -492,6 +493,7 @@ async function main(): Promise<void> {
       case "soundVolume":
       case "escalationMinutes":
       case "hobbies":
+      case "frameRate":
         update({ [input.name]: Number(input.value) });
         break;
       case "startWithWindows":
@@ -565,6 +567,15 @@ async function main(): Promise<void> {
   await onStatusChanged(() => void refresh());
   await onMoodChanged(() => void refresh());
   window.setInterval(() => void refresh(), REFRESH_MS);
+  // Nobody watches the waves in the glass of a window in the background:
+  // pausing them lets the window use next to no CPU there.
+  const rest = (): void => {
+    document.body.classList.toggle("is-idle", !document.hasFocus() || document.hidden);
+  };
+  window.addEventListener("blur", rest);
+  window.addEventListener("focus", rest);
+  document.addEventListener("visibilitychange", rest);
+  rest();
 
   const version = await getVersion().catch(() => "");
   const aboutVersion = (): string =>
