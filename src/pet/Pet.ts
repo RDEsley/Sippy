@@ -342,9 +342,20 @@ export class Pet {
     };
   }
 
-  /** Where the cursor ends up when the pet swallows it. */
   mouth(): Point {
     const { x, y } = this.body.toGlobal(this.character.mouth);
+    return { x, y };
+  }
+
+  /** Whether the pet seals the cursor away with magic instead of eating it. */
+  private get binds(): boolean {
+    return this.character.inhale === "bind" && !!this.character.wand;
+  }
+
+  /** Where a caught cursor is held: in the mouth, or at the staff's tip. */
+  grip(): Point {
+    if (!this.binds) return this.mouth();
+    const { x, y } = this.body.toGlobal(this.character.wand!);
     return { x, y };
   }
 
@@ -368,7 +379,8 @@ export class Pet {
     this.face = new Face(character.face);
     this.outfit = dressUp(character, this.accessories);
     this.body.addChild(this.face, this.outfit, this.swallowed);
-    this.swallowed.position.set(character.belly.x, character.belly.y);
+    const held = character.inhale === "bind" && character.wand ? character.wand : character.belly;
+    this.swallowed.position.set(held.x, held.y);
     this.figure.addChildAt(this.body, 0);
 
     this.body.eventMode = "static";
@@ -710,13 +722,24 @@ export class Pet {
         break;
       case "struggle":
         this.wobbleMs = 500;
-        this.react({ eyes: "squeeze", mouth: "full", brows: "none", puffed: true, sweat: true }, 600);
+        this.react(
+          this.binds
+            ? { eyes: "half", mouth: "flat", brows: "focused" }
+            : { eyes: "squeeze", mouth: "full", brows: "none", puffed: true, sweat: true },
+          600,
+        );
         if (Math.random() < 0.5) this.say(this.line("struggle"), 1200);
         break;
       case "spit":
-        this.effects.spit(this.mouth(), mischief.dx, mischief.dy);
-        sounds.play("spit");
-        this.effects.burp(this.mouth());
+        if (this.binds) {
+          // The orb pops and the cursor is free.
+          this.effects.sparkles(this.grip(), 10, 26);
+          sounds.play("sparkle");
+        } else {
+          this.effects.spit(this.mouth(), mischief.dx, mischief.dy);
+          sounds.play("spit");
+          this.effects.burp(this.mouth());
+        }
         this.react({ eyes: "happy", mouth: "shout", brows: "none" }, 700);
         this.say(this.askedForCursor ? this.line("letGo") : this.line("spit"), this.askedForCursor ? 3500 : 2000);
         this.askedForCursor = false;
@@ -1377,7 +1400,7 @@ export class Pet {
 
   /** The cursor is in the belly: the core moves the pet with the mouse. */
   private carryTo(target: Point): void {
-    const mouth = this.mouth();
+    const mouth = this.grip();
     const dx = target.x - mouth.x;
     if (this.belly === "full") {
       if (this.mode !== "carried") this.mode = "carried";
@@ -1405,9 +1428,24 @@ export class Pet {
   /** Draws how the pet pulls the cursor in, in its own style. */
   private updateInhale(): void {
     const g = this.inhaleFx.clear();
+    if (this.binds && (this.belly === "full" || this.belly === "heavy")) {
+      // The sealed cursor floats in a pulsing orb at the staff's tip.
+      const { x, y } = this.grip();
+      const r = 15 + Math.sin(this.clockMs / 260) * 1.5;
+      g.circle(x + 4, y + 7, r)
+        .fill({ color: 0xb48cff, alpha: 0.18 })
+        .stroke({ width: 2, color: 0xd9c4ff, alpha: 0.9 })
+        .circle(x + 4, y + 7, r + 5)
+        .stroke({ width: 1, color: 0xffe7a3, alpha: 0.5 });
+      for (let i = 0; i < 3; i++) {
+        const a = this.clockMs / 500 + (i * Math.PI * 2) / 3;
+        g.circle(x + 4 + Math.cos(a) * (r + 5), y + 7 + Math.sin(a) * (r + 5), 1.8).fill(0xffe7a3);
+      }
+      return;
+    }
     if (this.belly !== "inhaling" || !this.cursor) return;
     const from = this.cursor;
-    const to = this.mouth();
+    const to = this.grip();
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const length = Math.hypot(dx, dy) || 1;
@@ -1439,6 +1477,7 @@ export class Pet {
         }
         break;
       case "magic":
+      case "bind":
         g.moveTo(from.x, from.y)
           .lineTo(to.x, to.y)
           .stroke({ width: 8, color: 0xb48cff, alpha: 0.25 })
@@ -1812,6 +1851,12 @@ export class Pet {
 
   /** Picks what the face shows, from the most to the least urgent. */
   private expression(): Expression {
+    if (this.binds && this.belly !== "empty") {
+      // Casting, not eating: focused while pulling, smug once it's sealed.
+      if (this.belly === "inhaling") return { eyes: "half", mouth: "smirk", brows: "focused" };
+      if (this.reaction) return this.reaction.expression;
+      return { eyes: "half", mouth: "smirk", brows: "sly" };
+    }
     if (this.belly === "inhaling") return { eyes: "squeeze", mouth: "inhale", brows: "none" };
     if (this.reaction) return this.reaction.expression;
     if (this.belly === "full") return { eyes: "happy", mouth: "full", brows: "none", puffed: true };
@@ -1908,7 +1953,7 @@ export class Pet {
       const towardsCursor = this.cursor ? (this.cursor.x - this.view.x) / 250 : 0;
       lean += clamp(towardsCursor, -0.3, 0.3) + Math.sin(this.clockMs / 45) * 0.03;
       scaleX += 0.05;
-    } else if (this.belly !== "empty") {
+    } else if (this.belly !== "empty" && !this.binds) {
       // A round, full belly.
       scaleX += 0.1;
       scaleY -= 0.05;
@@ -2057,7 +2102,12 @@ export class Pet {
     if (event.button === 0 && (this.belly === "full" || this.belly === "heavy")) {
       // A click while it has the cursor: it gives it back, so you can go and drink.
       this.options.onLetGo?.();
-      this.react({ eyes: "squeeze", mouth: "full", brows: "worried", puffed: true }, 400);
+      this.react(
+        this.binds
+          ? { eyes: "wink", mouth: "smirk", brows: "sly" }
+          : { eyes: "squeeze", mouth: "full", brows: "worried", puffed: true },
+        400,
+      );
       this.askedForCursor = true;
       return;
     }

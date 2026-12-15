@@ -28,7 +28,11 @@ export interface Traits {
  * How the pet pulls the cursor in when it gets hungry: the core moves the
  * cursor, this only changes what you see.
  */
-export type InhaleStyle = "breath" | "vortex" | "straw" | "magic" | "tongue" | "goo" | "spectral" | "gravity";
+/**
+ * How the pet catches the cursor. All of them pull it in; "bind" doesn't eat
+ * it: the cursor is sealed in a glowing orb at the tip of the staff.
+ */
+export type InhaleStyle = "breath" | "vortex" | "straw" | "magic" | "bind" | "tongue" | "goo" | "spectral" | "gravity";
 
 /**
  * A pet the user can pick. Every character is drawn around its feet at
@@ -367,7 +371,7 @@ const elf: Character = {
   neck: { x: 0, y: -40 },
   wand: { x: 30, y: -118 },
   traits: traits({ gravity: 0.9, levitates: true }),
-  inhale: "magic",
+  inhale: "bind",
   hobby: {
     name: "Spell collection",
     description: "Tries a spell from her collection. Most of them are wonderfully useless.",
