@@ -150,6 +150,9 @@ async function main(): Promise<void> {
   app.ticker.add((ticker) => {
     pet.update(ticker.deltaMS);
     effects.update(ticker.deltaMS);
+    // Only as many frames as the moment needs (particles always get 60).
+    const fps = effects.count > 0 ? 60 : pet.frameRate;
+    if (ticker.maxFPS !== fps) ticker.maxFPS = fps;
     // While dragging, or while the cursor is in the pet's belly, capture the
     // whole overlay: a fast flick can't drop the pointer-up event, and the
     // swallowed cursor stays hidden wherever it goes.

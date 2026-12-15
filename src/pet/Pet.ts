@@ -299,6 +299,29 @@ export class Pet {
     return this.belly === "full" || this.belly === "heavy";
   }
 
+  /**
+   * How many frames per second the pet needs right now: smooth while it
+   * flies, is dragged, eats the cursor or plays an animation, gentler while
+   * it just stands around, and next to nothing while it's away. Drawing a
+   * see-through window the size of the desktop isn't free.
+   */
+  get frameRate(): number {
+    if (this.presence === "gone") return 4;
+    if (
+      this.presence !== "here" ||
+      this.activity ||
+      this.belly !== "empty" ||
+      this.mode === "dragging" ||
+      this.mode === "flying" ||
+      this.mode === "carried" ||
+      this.mode === "splat" ||
+      this.menu.isOpen
+    ) {
+      return 60;
+    }
+    return this.asleep ? 15 : 30;
+  }
+
   /** Away while reminders are paused: nothing to see or click. */
   get isGone(): boolean {
     return this.presence === "gone";

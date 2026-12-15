@@ -83,6 +83,7 @@ async function main(): Promise<void> {
     for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
     for (const page of document.querySelectorAll<HTMLElement>(".page")) page.hidden = page.dataset.page !== name;
     if (name === "pet") preview?.resize();
+    preview?.setActive(name === "pet");
     $(".content").scrollTop = 0;
   };
   for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "dashboard"));
@@ -215,6 +216,7 @@ async function main(): Promise<void> {
   // --- Pet page --------------------------------------------------------
 
   preview = await Preview.create($("#preview"));
+  preview.setActive(document.querySelector<HTMLElement>('.tab[aria-selected="true"]')?.dataset.tab === "pet");
   const picker = $("#characters");
   for (const character of CHARACTERS) {
     const button = document.createElement("button");

@@ -39,6 +39,7 @@ export class Preview {
     this.figure.addChild(this.glass);
     this.figure.scale.set(PREVIEW_SCALE);
     app.stage.addChild(this.figure);
+    app.ticker.maxFPS = 30;
     app.ticker.add((ticker) => this.update(ticker.deltaMS));
     window.addEventListener("pointermove", (event) => {
       const rect = app.canvas.getBoundingClientRect();
@@ -82,6 +83,12 @@ export class Preview {
   /** Fits the canvas to its box again, e.g. once its tab becomes visible. */
   resize(): void {
     this.app.resize();
+  }
+
+  /** Animates only while its tab is on screen (thumbnails work either way). */
+  setActive(active: boolean): void {
+    if (active) this.app.ticker.start();
+    else this.app.ticker.stop();
   }
 
   setMood(mood: Mood): void {
