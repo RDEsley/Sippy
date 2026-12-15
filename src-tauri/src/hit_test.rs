@@ -74,6 +74,47 @@ pub fn cursor_position(window: WebviewWindow) -> Result<LogicalPosition<f64>, St
     local_cursor(&window).map_err(|error| error.to_string())
 }
 
+/// The window the user is working in (where they type), relative to the
+/// overlay in CSS pixels, so the pet can step out of its way. `None` when
+/// there's none, or when it covers the whole desktop (the pet's own overlay,
+/// a game): there's no "out of the way" from those.
+#[tauri::command]
+pub fn foreground_bounds(window: WebviewWindow) -> Option<Rect> {
+    foreground_rect(&window).ok().flatten()
+}
+
+#[cfg(windows)]
+fn foreground_rect(window: &WebviewWindow) -> tauri::Result<Option<Rect>> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect};
+
+    // Safety: no preconditions; it only returns a handle (maybe null).
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.is_invalid() {
+        return Ok(None);
+    }
+    let mut rect = RECT::default();
+    // Safety: `rect` is a live local the call writes into.
+    if unsafe { GetWindowRect(hwnd, &mut rect) }.is_err() {
+        return Ok(None);
+    }
+    let (origin, scale) = geometry(window)?;
+    let size = overlay_size(window)?;
+    let bounds = Rect {
+        x: f64::from(rect.left - origin.x) / scale,
+        y: f64::from(rect.top - origin.y) / scale,
+        width: f64::from(rect.right - rect.left) / scale,
+        height: f64::from(rect.bottom - rect.top) / scale,
+    };
+    let whole_desktop = bounds.width >= size.width - 2.0 && bounds.height >= size.height - 2.0;
+    Ok((!whole_desktop && bounds.width > 0.0 && bounds.height > 0.0).then_some(bounds))
+}
+
+#[cfg(not(windows))]
+fn foreground_rect(_window: &WebviewWindow) -> tauri::Result<Option<Rect>> {
+    Ok(None)
+}
+
 /// The pet's mouth, relative to the overlay, in CSS pixels.
 pub fn pet_mouth(window: &WebviewWindow) -> Option<LogicalPosition<f64>> {
     *window.state::<PetBounds>().mouth.lock().unwrap()

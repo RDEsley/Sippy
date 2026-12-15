@@ -14,9 +14,10 @@ import {
   getWallet,
   claimRewards,
   onWalletChanged,
-  onDailyLimit,
   onHydrationConfirmed,
   WARN_ML,
+  foregroundBounds,
+  postponeReminder,
   onMischief,
   onMoodChanged,
   onScreensChanged,
@@ -87,6 +88,7 @@ async function main(): Promise<void> {
     record: (event) => void recordEvent(event).catch(() => {}),
     pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
     onLetGo: () => void letGo().catch(() => {}),
+    onPostpone: () => void postponeReminder().catch(() => {}),
   });
   app.stage.addChild(effects, pet.view, pet.front);
 
@@ -137,6 +139,11 @@ async function main(): Promise<void> {
     }
     pet.setScale(next.scale);
     pet.setSpeechBubbles(next.speechBubbles);
+    pet.setPrefs({
+      messageSeconds: next.messageSeconds,
+      postponeMinutes: next.postponeMinutes,
+      wanders: next.wanders,
+    });
     sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
@@ -196,13 +203,15 @@ async function main(): Promise<void> {
   void pollActivity();
 
   // While the pet types along with you, it hears how many keys you press.
+  // Keys pressed (a count only): to type along when asked, and to step out
+  // of the way of the window the user is typing in.
   const pollKeys = async (): Promise<void> => {
-    if (pet.wantsKeys) {
-      try {
-        pet.onKeys(await keyPresses());
-      } catch {
-        // Not fatal: the pet just types a little less.
-      }
+    try {
+      const keys = await keyPresses();
+      if (pet.wantsKeys) pet.onKeys(keys);
+      if (keys > 0) pet.onTyping(keys, await foregroundBounds().catch(() => null));
+    } catch {
+      // Not fatal: the pet just doesn't notice the typing.
     }
     setTimeout(pollKeys, pet.wantsKeys ? KEY_POLL_MS : KEY_IDLE_POLL_MS);
   };
@@ -232,14 +241,6 @@ async function main(): Promise<void> {
     if (history) void payRewards(history);
   });
   await onSnoozed(() => pet.sulk());
-  await onDailyLimit(() =>
-    pet.caution(
-      L(
-        "That's enough water for today! More won't count until tomorrow. 💙",
-        "Chega de água por hoje! Mais não conta até amanhã. 💙",
-      ),
-    ),
-  );
   await onUpdateAvailable((update) =>
     pet.announce(
       L(
