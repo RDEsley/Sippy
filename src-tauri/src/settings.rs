@@ -99,8 +99,11 @@ pub struct Settings {
     /// Little adventures: now and then the pet leaves the screen for a
     /// while, and once in a blue moon it walks on the ceiling.
     pub wanders: bool,
-    /// Hide the pet and pause reminders during full-screen games and apps.
+    /// Game mode: hold reminders during full-screen games and apps.
     pub hide_in_full_screen: bool,
+    /// Keep the pet on screen over full-screen games and apps. Off by
+    /// default: then it steps away, and reminders wait for it.
+    pub show_in_full_screen: bool,
     /// No reminders between these times (minutes since midnight).
     pub quiet_hours: bool,
     pub quiet_start: u32,
@@ -179,6 +182,19 @@ impl Default for Profile {
     }
 }
 
+impl Settings {
+    /// Whether the pet steps off the screen while something is full screen.
+    pub fn hides_in_full_screen(&self) -> bool {
+        !self.show_in_full_screen
+    }
+
+    /// Whether reminders wait while something is full screen: in game mode,
+    /// and whenever the pet isn't there to give them.
+    pub fn holds_in_full_screen(&self) -> bool {
+        self.hide_in_full_screen || self.hides_in_full_screen()
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -197,6 +213,7 @@ impl Default for Settings {
             postpone_minutes: 10,
             wanders: true,
             hide_in_full_screen: true,
+            show_in_full_screen: false,
             quiet_hours: false,
             quiet_start: 22 * 60,
             quiet_end: 8 * 60,
@@ -600,6 +617,7 @@ mod tests {
         assert_eq!(data.settings.message_seconds, 5);
         assert_eq!(data.settings.postpone_minutes, 10);
         assert!(data.settings.wanders);
+        assert!(!data.settings.show_in_full_screen);
         assert_eq!(data.settings.frame_rate, 60);
         assert_eq!(data.settings.reminder_minutes, 30);
 

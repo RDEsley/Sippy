@@ -60,6 +60,8 @@ export interface Settings {
   /** Sound effects volume, 0 (off) to 100. */
   soundVolume: number;
   hideInFullScreen: boolean;
+  /** Keep the pet on screen over full-screen apps (off by default). */
+  showInFullScreen?: boolean;
   quietHours: boolean;
   /** Minutes since midnight. */
   quietStart: number;

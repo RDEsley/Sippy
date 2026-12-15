@@ -179,7 +179,7 @@ function statusLine(status: ReminderStatus): string {
   if (status.paused) return "Paused. The timer waits and picks up where it left off.";
   if (status.holding === "quiet hours") return "Outside your hours: no water reminders until your day starts.";
   if (status.holding === "water reminders off") return "Water reminders are off. Your pet is just hanging out.";
-  if (status.holding === "full screen") return "Game mode: your pet is hiding until you're done.";
+  if (status.holding === "full screen") return "Full screen: reminders wait until you're done.";
   if (status.mood === "calm" && status.nextReminderAt) {
     const minutes = Math.max(1, Math.round((status.nextReminderAt - Date.now()) / 60_000));
     const at = new Date(status.nextReminderAt).toLocaleTimeString(L("en", "pt-BR"), {

@@ -66,7 +66,7 @@ export const PT: Record<string, string> = {
   "Outside your hours: no water reminders until your day starts.":
     "Fora do seu horário: sem lembretes de água até seu dia começar.",
   "Water reminders are off. Your pet is just hanging out.": "Lembretes de água desligados. Seu pet só está de bobeira.",
-  "Game mode: your pet is hiding until you're done.": "Modo jogo: seu pet está escondido até você terminar.",
+  "Full screen: reminders wait until you're done.": "Tela cheia: os lembretes esperam você terminar.",
   "All good. Your pet will let you know when it's time.": "Tudo certo. Seu pet avisa quando for a hora.",
   "Your pet is waiting for you to drink some water!": "Seu pet está esperando você beber água!",
   "⏸ Paused": "⏸ Pausado",
@@ -394,8 +394,11 @@ export const PT: Record<string, string> = {
   Sometimes: "Às vezes",
   Often: "Sempre",
   "Game mode": "Modo jogo",
-  "Hide the pet and hold reminders while a game or any app is full screen":
-    "Esconde o pet e segura os lembretes enquanto um jogo ou app está em tela cheia",
+  "Hold reminders while a game or any app is full screen":
+    "Segura os lembretes enquanto um jogo ou app está em tela cheia",
+  "Show in full screen": "Aparecer em tela cheia",
+  "Keep the pet on top of full-screen games, videos and apps. Off: it steps away until they end":
+    "Mantém o pet por cima de jogos, vídeos e apps em tela cheia. Desligado: ele sai até acabar",
   Safety: "Segurança",
   "Safety net": "Rede de segurança",
   "Always works, even mid-swallow": "Sempre funciona, até no meio de uma engolida",

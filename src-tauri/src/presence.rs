@@ -1,5 +1,5 @@
-//! Game mode and uptime: hides the pet while a full-screen game or app is
-//! in front (if the user wants that, which is the default), and samples
+//! Full screen and uptime: hides the pet while a full-screen game or app is
+//! in front (unless the user wants it on top of those), and samples
 //! how long the computer has been in use for the dashboard.
 
 use std::thread;
@@ -29,7 +29,7 @@ pub fn spawn(window: WebviewWindow) {
         loop {
             thread::sleep(CHECK_INTERVAL);
 
-            let hide = store.settings().hide_in_full_screen && focus::user_is_busy();
+            let hide = store.settings().hides_in_full_screen() && focus::user_is_busy();
             if hide != visible {
                 wanted_since = Instant::now(); // Already in the wanted state.
             } else if wanted_since.elapsed() >= SETTLE {

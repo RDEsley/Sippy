@@ -428,6 +428,7 @@ async function main(): Promise<void> {
       "openWindowAtStartup",
       "speechBubbles",
       "hideInFullScreen",
+      "showInFullScreen",
       "curious",
       "wanders",
     ] as const) {
@@ -506,6 +507,7 @@ async function main(): Promise<void> {
       case "openWindowAtStartup":
       case "speechBubbles":
       case "hideInFullScreen":
+      case "showInFullScreen":
       case "curious":
       case "wanders":
         update({ [input.name]: (input as HTMLInputElement).checked });

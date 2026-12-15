@@ -119,8 +119,9 @@ fn hold_reason(app: &AppHandle) -> Option<&'static str> {
     {
         return Some("quiet hours");
     }
-    // Game mode is a setting: with it off, reminders carry on in full screen.
-    (settings.hide_in_full_screen && focus::user_is_busy()).then_some("full screen")
+    // In game mode, or with the pet off the screen, reminders wait for the
+    // full-screen app to end; with the pet shown on top, they carry on.
+    (settings.holds_in_full_screen() && focus::user_is_busy()).then_some("full screen")
 }
 
 /// Holds that mean "off duty": no reminders at all until they end. The rest
