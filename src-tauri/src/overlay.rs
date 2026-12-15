@@ -43,6 +43,7 @@ pub fn fit_to_desktop(window: &WebviewWindow) -> tauri::Result<()> {
         (right - left) as u32,
         (bottom - top) as u32,
     ))?;
+    crate::hit_test::forget_geometry();
     Ok(())
 }
 

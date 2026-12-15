@@ -28,6 +28,9 @@ use crate::settings::{Event, STATS_CHANGED, Store};
 pub const MISCHIEF: &str = "mischief";
 
 const FRAME: Duration = Duration::from_millis(16);
+/// While the pet is calm there's nothing to animate: check the mood now and
+/// then instead of every frame.
+const IDLE_CHECK: Duration = Duration::from_millis(250);
 
 /// Frames a shove or a spit takes to play out.
 const PUSH_FRAMES: u32 = 10;
@@ -103,8 +106,8 @@ pub fn spawn(window: WebviewWindow) {
             last_struggle: Instant::now(),
         };
         loop {
-            thread::sleep(FRAME);
-            mischief.frame();
+            let busy = mischief.frame();
+            thread::sleep(if busy { FRAME } else { IDLE_CHECK });
         }
     });
 }
@@ -120,7 +123,9 @@ struct MischiefLoop {
 }
 
 impl MischiefLoop {
-    fn frame(&mut self) {
+    /// Plays one frame. Returns whether the pet is up to mischief (and so
+    /// wants the next frame soon).
+    fn frame(&mut self) -> bool {
         let mood = self.window.state::<Hydration>().mood();
 
         if !matches!(mood, Mood::Mischievous | Mood::Hungry) {
@@ -135,7 +140,7 @@ impl MischiefLoop {
             LET_GO.store(false, Ordering::SeqCst);
             GRACE.store(false, Ordering::SeqCst);
             self.next_action_at = Instant::now() + Duration::from_secs(2);
-            return;
+            return false;
         }
 
         self.action = match self.action {
@@ -166,6 +171,8 @@ impl MischiefLoop {
                 frames_left,
             } => self.digest(belly, heavy, frames_left),
         };
+        // Waiting for the next move needs no frame-by-frame care.
+        !matches!(self.action, Action::Waiting)
     }
 
     fn start(&mut self, mood: Mood) -> Action {

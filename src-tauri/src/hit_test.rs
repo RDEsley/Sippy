@@ -8,13 +8,23 @@
 
 use std::sync::Mutex;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use tauri::{LogicalPosition, LogicalSize, Manager, State, WebviewWindow};
+use tauri::{LogicalPosition, LogicalSize, Manager, PhysicalPosition, State, WebviewWindow};
 
-/// How often the cursor is checked against the pet's hitbox (~60 Hz).
+/// How often the cursor is checked against the pet's hitbox (~60 Hz)...
 const POLL_INTERVAL: Duration = Duration::from_millis(16);
+/// ...and while it's far from the pet, or the pet is away: nobody can click
+/// it from there, so there's no hurry.
+const FAR_POLL_INTERVAL: Duration = Duration::from_millis(60);
+/// Closer than this (CSS pixels) to the hitbox counts as near.
+const NEAR: f64 = 160.0;
+/// Where the overlay is and its scale only change with the monitors. Asking
+/// the window every time is a round trip to the UI thread, so it's cached.
+const GEOMETRY_TTL: Duration = Duration::from_secs(2);
+
+static GEOMETRY: Mutex<Option<(PhysicalPosition<i32>, f64, Instant)>> = Mutex::new(None);
 
 /// A rectangle in CSS pixels, relative to the overlay window.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -26,11 +36,15 @@ pub struct Rect {
 }
 
 impl Rect {
-    fn contains(&self, point: LogicalPosition<f64>) -> bool {
-        point.x >= self.x
-            && point.x <= self.x + self.width
-            && point.y >= self.y
-            && point.y <= self.y + self.height
+    /// How far `point` is from the rectangle (0 inside).
+    fn distance(&self, point: LogicalPosition<f64>) -> f64 {
+        let dx = (self.x - point.x)
+            .max(point.x - (self.x + self.width))
+            .max(0.0);
+        let dy = (self.y - point.y)
+            .max(point.y - (self.y + self.height))
+            .max(0.0);
+        dx.hypot(dy)
     }
 }
 
@@ -73,13 +87,54 @@ pub fn overlay_size(window: &WebviewWindow) -> tauri::Result<LogicalSize<f64>> {
 /// Converts the cursor from physical screen pixels to CSS pixels
 /// relative to the overlay, the coordinate space the UI works in.
 pub fn local_cursor(window: &WebviewWindow) -> tauri::Result<LogicalPosition<f64>> {
-    let cursor = window.cursor_position()?;
-    let origin = window.inner_position()?;
-    let scale = window.scale_factor()?;
+    let cursor = screen_cursor(window)?;
+    let (origin, scale) = geometry(window)?;
     Ok(LogicalPosition::new(
         (cursor.x - f64::from(origin.x)) / scale,
         (cursor.y - f64::from(origin.y)) / scale,
     ))
+}
+
+/// The overlay's position and scale, from the cache while it's fresh.
+fn geometry(window: &WebviewWindow) -> tauri::Result<(PhysicalPosition<i32>, f64)> {
+    let mut cache = GEOMETRY.lock().unwrap();
+    if let Some((origin, scale, at)) = *cache
+        && at.elapsed() < GEOMETRY_TTL
+    {
+        return Ok((origin, scale));
+    }
+    let origin = window.inner_position()?;
+    let scale = window.scale_factor()?;
+    *cache = Some((origin, scale, Instant::now()));
+    Ok((origin, scale))
+}
+
+/// Call after moving or resizing the overlay.
+pub fn forget_geometry() {
+    *GEOMETRY.lock().unwrap() = None;
+}
+
+/// The cursor in physical screen pixels. On Windows it's read straight from
+/// the system, without a round trip to the UI thread.
+#[cfg(windows)]
+fn screen_cursor(window: &WebviewWindow) -> tauri::Result<PhysicalPosition<f64>> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    let mut point = POINT::default();
+    // Safety: `point` is a live local the call writes into.
+    if unsafe { GetCursorPos(&mut point) }.is_ok() {
+        return Ok(PhysicalPosition::new(
+            f64::from(point.x),
+            f64::from(point.y),
+        ));
+    }
+    window.cursor_position()
+}
+
+#[cfg(not(windows))]
+fn screen_cursor(window: &WebviewWindow) -> tauri::Result<PhysicalPosition<f64>> {
+    window.cursor_position()
 }
 
 /// Starts the thread that toggles click-through as the cursor moves.
@@ -89,7 +144,8 @@ pub fn spawn(window: WebviewWindow) {
         let mut interactive: Option<bool> = None;
 
         loop {
-            let over_pet = cursor_over_hitbox(&window).unwrap_or(false);
+            let distance = distance_to_hitbox(&window).unwrap_or(f64::INFINITY);
+            let over_pet = distance == 0.0;
 
             if interactive != Some(over_pet) {
                 if window.set_ignore_cursor_events(!over_pet).is_err() {
@@ -98,14 +154,38 @@ pub fn spawn(window: WebviewWindow) {
                 interactive = Some(over_pet);
             }
 
-            thread::sleep(POLL_INTERVAL);
+            thread::sleep(if distance < NEAR {
+                POLL_INTERVAL
+            } else {
+                FAR_POLL_INTERVAL
+            });
         }
     });
 }
 
-fn cursor_over_hitbox(window: &WebviewWindow) -> tauri::Result<bool> {
+/// How far the cursor is from the pet's hitbox (infinite while it's away).
+fn distance_to_hitbox(window: &WebviewWindow) -> tauri::Result<f64> {
     let Some(hitbox) = *window.state::<PetBounds>().hitbox.lock().unwrap() else {
-        return Ok(false);
+        return Ok(f64::INFINITY);
     };
-    Ok(hitbox.contains(local_cursor(window)?))
+    Ok(hitbox.distance(local_cursor(window)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn distance_to_a_rectangle() {
+        let rect = Rect {
+            x: 10.0,
+            y: 10.0,
+            width: 20.0,
+            height: 20.0,
+        };
+        assert_eq!(rect.distance(LogicalPosition::new(15.0, 15.0)), 0.0);
+        assert_eq!(rect.distance(LogicalPosition::new(30.0, 30.0)), 0.0);
+        assert_eq!(rect.distance(LogicalPosition::new(33.0, 34.0)), 5.0);
+        assert_eq!(rect.distance(LogicalPosition::new(0.0, 20.0)), 10.0);
+    }
 }
