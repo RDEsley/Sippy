@@ -32,6 +32,8 @@ export class Preview {
   private pointer = { x: 0, y: 0 };
   private clockMs = 0;
   private showcase = { index: 0, remainingMs: 0 };
+  /** How far the drawing reaches above the feet (staffs, halos, hats...). */
+  private reach = 0;
 
   private constructor(private readonly app: Application) {
     this.figure.addChild(this.glass);
@@ -72,7 +74,9 @@ export class Preview {
     this.face = new Face(character.face);
     this.body.addChild(this.face, dressUp(character, accessories));
     this.figure.addChildAt(this.body, 0);
-    this.glass.x = this.body.getLocalBounds().maxX + 18;
+    const bounds = this.body.getLocalBounds();
+    this.glass.x = bounds.maxX + 18;
+    this.reach = -bounds.minY;
   }
 
   /** Fits the canvas to its box again, e.g. once its tab becomes visible. */
@@ -109,7 +113,11 @@ export class Preview {
     const traits = this.character.traits;
 
     const { width, height } = this.app.screen;
-    this.figure.position.set(width / 2 - 12, height - 34 - traits.hover);
+    // Tall pets (and tall hats) shrink a little so nothing touches the top.
+    const floor = height - 34 - traits.hover;
+    const room = floor - 18;
+    this.figure.scale.set(this.reach > 0 ? Math.min(PREVIEW_SCALE, room / this.reach) : PREVIEW_SCALE);
+    this.figure.position.set(width / 2 - 12, floor);
     this.glass.visible = style.showGlass;
 
     const breath = Math.sin(this.clockMs / 400) * 0.02 * Math.min(1.5, traits.squish + 0.2);
