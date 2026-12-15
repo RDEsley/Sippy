@@ -30,13 +30,14 @@ import { castCircle, grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, start
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
+import { escapeX } from "./typing";
 import { appear, vanish } from "./transitions";
 
 /** Whether the pet is on the desktop, or away while reminders are paused. */
 type Presence = "here" | "leaving" | "gone" | "arriving";
 
 /** What the pet is physically doing right now. */
-type Mode = "idle" | "walking" | "dragging" | "flying" | "carried" | "splat" | "fetching";
+type Mode = "idle" | "walking" | "dragging" | "flying" | "carried" | "splat" | "fetching" | "ceiling";
 
 /**
  * What the pet is doing to the cursor, as told by the core:
@@ -56,6 +57,8 @@ export interface PetOptions {
   pushCursor: (dx: number, dy: number) => void;
   /** The user clicked the pet while it has the cursor: ask for it back. */
   onLetGo?: () => void;
+  /** The user postponed the water reminder from the pet's bubble. */
+  onPostpone?: () => void;
 }
 
 const GROUND_MARGIN = 2; // px between the pet's feet and the taskbar
@@ -100,6 +103,7 @@ const TEMPERS: Record<Personality, { pace: number; comment: number; nag: number;
 };
 
 export const LINES = {
+  back: ["I'm back! 👋", "Did you miss me? 😄", "Back from a little walk!"],
   poke: ["Hi there! 💧", "Have you had water today?", "Hehe, that tickles!", "Stay hydrated!", "Glub glub!"],
   pokeWhileWaiting: ["Don't poke me, click the glass! 🥤", "Poking won't hydrate you.", "Glass. Click. Please?"],
   petted: ["Hehe ♥", "Mmm, more pats!", "*happy wobble*", "You're my favourite human ♥"],
@@ -218,7 +222,30 @@ export class Pet {
   private nextWindMs = 0;
 
   private splat = { side: 0, ms: 0 };
-  private fetch: { phase: "sad" | "leaving" | "away" | "returning"; ms: number; side: number } | null = null;
+  /**
+   * A trip off the screen: to get a glass of water, for a wander, or up to
+   * the ceiling. It leaves on `side` and comes back on `back` (-1 left, 1 right).
+   */
+  private fetch: {
+    phase: "sad" | "leaving" | "away" | "returning";
+    ms: number;
+    side: number;
+    back: number;
+    kind: "glass" | "wander" | "ceiling";
+  } | null = null;
+  /** Walking on the ceiling, upside down, until `ms` runs out. */
+  private ceiling: { ms: number; targetX: number; exiting: boolean } | null = null;
+  /** Time until the next little adventure off the screen. */
+  private wanderInMs = randomBetween(4, 9) * 60_000;
+  private wanders = true;
+  /** The user's choice for how long chatter stays up; null for each line's own. */
+  private messageMs: number | null = null;
+  private postponeMinutes = 10;
+  /** Just answered the water bubble: wait for the core before asking again. */
+  private askAgainInMs = 0;
+  /** The user is typing: for how much longer, and in which window. */
+  private typingMs = 0;
+  private typingField: Rect | null = null;
   private glassGone = false;
   private spillPending = false;
 
@@ -306,7 +333,7 @@ export class Pet {
    * see-through window the size of the desktop isn't free.
    */
   get frameRate(): number {
-    if (this.presence === "gone") return 4;
+    if (this.presence === "gone" || this.fetch?.phase === "away") return 4;
     if (
       this.presence !== "here" ||
       this.activity ||
@@ -495,7 +522,7 @@ export class Pet {
           },
         },
       ],
-      60_000,
+      Infinity,
     );
     this.nextLineMs = 20_000;
     return true;
@@ -601,7 +628,117 @@ export class Pet {
       this.cancelFetch();
     } else {
       this.cancelActivity();
+      if (mood === "reminding") this.goForGlass();
     }
+  }
+
+  /**
+   * Time to drink: the pet walks off the screen to get a glass of water and
+   * comes back with it, maybe from the other side. Already out on a wander,
+   * it just brings one back.
+   */
+  private goForGlass(): void {
+    if (!this.traits.walks || this.belly !== "empty") return;
+    if (this.mode === "ceiling") this.leaveCeiling(false);
+    if (this.fetch) {
+      this.fetch.kind = "glass";
+      if (this.fetch.phase === "away") this.fetch.ms = Math.min(this.fetch.ms, 1500);
+    } else if (this.mode === "idle" || this.mode === "walking") {
+      this.startTrip("glass");
+      this.say(this.line("fetching"), 2000);
+    } else {
+      return;
+    }
+    this.glassGone = true;
+  }
+
+  /** Leaves the screen by the nearest side, for `kind`. */
+  private startTrip(kind: "glass" | "wander" | "ceiling"): void {
+    const span = this.screens.span;
+    const side = this.view.x - span.left < span.right - this.view.x ? -1 : 1;
+    this.mode = "fetching";
+    this.fetch = { phase: "leaving", ms: 0, side, back: Math.random() < 0.5 ? -side : side, kind };
+  }
+
+  /**
+   * The water reminder stays up until it's answered: drink, or postpone it
+   * (the user picks for how long in Reminders).
+   */
+  private askForWater(): void {
+    if (
+      this.mood === "calm" ||
+      this.presence !== "here" ||
+      !this.speech ||
+      this.bubble.hasChoices ||
+      this.belly !== "empty" ||
+      this.mode === "fetching" ||
+      this.mode === "ceiling" ||
+      this.activity ||
+      this.askAgainInMs > 0
+    ) {
+      return;
+    }
+    const minutes = this.postponeMinutes;
+    // Answering closes the bubble before the core has calmed the pet down:
+    // don't pop it right back up in between.
+    const answered = (): void => {
+      this.askAgainInMs = 3000;
+    };
+    this.bubble.ask(
+      this.moodLine(),
+      [
+        {
+          label: "✓ I drank",
+          onPick: () => {
+            answered();
+            this.options.onDrink();
+          },
+        },
+        {
+          label: `⏰ ${minutes} min`,
+          onPick: () => {
+            answered();
+            this.options.onPostpone?.();
+            this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
+          },
+        },
+      ],
+      Infinity,
+    );
+  }
+
+  /** Settings that shape how the pet talks and roams. */
+  setPrefs(prefs: { messageSeconds?: number; postponeMinutes?: number; wanders?: boolean }): void {
+    this.messageMs = prefs.messageSeconds ? prefs.messageSeconds * 1000 : null;
+    this.postponeMinutes = prefs.postponeMinutes || 10;
+    this.wanders = prefs.wanders ?? true;
+    if (!this.wanders && this.fetch && this.fetch.kind !== "glass") this.cancelFetch();
+  }
+
+  /**
+   * The user is typing (`keys` presses since the last check) in `field`, the
+   * window in front: the pet gets out of its way for a while.
+   */
+  onTyping(keys: number, field: Rect | null): void {
+    if (keys <= 0) return;
+    this.typingMs = 4000;
+    this.typingField = field;
+  }
+
+  /** Walks out of the window being typed in, if it's standing over it. */
+  private stepAside(): boolean {
+    const box = this.figure.getBounds();
+    const span = this.screens.span;
+    const target =
+      this.typingField &&
+      escapeX({ x: box.x, y: box.y, width: box.width, height: box.height }, this.typingField, this.view.x, {
+        left: span.left + EDGE_MARGIN,
+        right: span.right - EDGE_MARGIN,
+      });
+    if (target === null || target === undefined || !this.traits.walks) return false;
+    this.targetX = target;
+    this.mode = "walking";
+    return true;
   }
 
   lookAt(cursor: Point): void {
@@ -637,8 +774,6 @@ export class Pet {
   }
 
   onActivity(activity: UserActivity): void {
-    // Busy typing: now and then, the pet joins in.
-    if (activity.idleMs < 1500 && this.focusInMs <= 0 && this.curious) this.startFocus();
     // Away and back.
     if (activity.idleMs > AWAY_AFTER_MS) {
       this.away = true;
@@ -875,6 +1010,8 @@ export class Pet {
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
     this.phaseMs = Math.max(0, this.phaseMs - deltaMs);
     this.jiggle *= Math.pow(0.996, deltaMs);
+    this.typingMs = Math.max(0, this.typingMs - deltaMs);
+    this.askAgainInMs = Math.max(0, this.askAgainInMs - deltaMs);
 
     if (this.activity && !this.activity.update(deltaMs)) this.endActivity();
     this.menu.update(deltaMs);
@@ -896,6 +1033,9 @@ export class Pet {
       case "fetching":
         this.updateFetch(deltaMs);
         break;
+      case "ceiling":
+        this.updateCeiling(deltaMs);
+        break;
       case "dragging":
       case "carried":
         break; // Position is driven by the pointer or the core.
@@ -909,6 +1049,9 @@ export class Pet {
     this.updateEffects(deltaMs);
     this.updateInhale();
     this.updateSpeech(deltaMs);
+    // Upside down on the ceiling, right way up everywhere else.
+    this.figure.rotation = this.mode === "ceiling" ? Math.PI : 0;
+    this.askForWater();
   }
 
   // --- Behaviour -------------------------------------------------------
@@ -962,6 +1105,9 @@ export class Pet {
     }
     // Stays put while its menu is open, so the buttons don't wander off.
     if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity || this.menu.isOpen) return;
+
+    if (this.typingMs > 0 && this.stepAside()) return;
+    if (this.maybeWander(deltaMs)) return;
 
     this.modeTimeMs -= deltaMs;
     if (this.modeTimeMs > 0) return;
@@ -1328,7 +1474,7 @@ export class Pet {
     const span = this.screens.span;
     const side = this.view.x - span.left < span.right - this.view.x ? -1 : 1;
     this.mode = "fetching";
-    this.fetch = { phase: "sad", ms: 1400, side };
+    this.fetch = { phase: "sad", ms: 1400, side, back: side, kind: "glass" };
     this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1400);
   }
 
@@ -1340,7 +1486,6 @@ export class Pet {
     }
     const span = this.screens.span;
     const outside = fetch.side < 0 ? span.left - 120 : span.right + 120;
-    const inside = fetch.side < 0 ? span.left + 160 : span.right - 160;
     fetch.ms -= deltaMs;
 
     switch (fetch.phase) {
@@ -1354,39 +1499,138 @@ export class Pet {
       case "leaving":
         if (this.stepTowards(outside, 0.3, deltaMs)) {
           fetch.phase = "away";
-          fetch.ms = randomBetween(2500, 4000);
+          fetch.ms =
+            fetch.kind === "wander"
+              ? randomBetween(20_000, 60_000)
+              : fetch.kind === "ceiling"
+                ? 1200
+                : randomBetween(2500, 4000);
         }
         break;
       case "away":
-        if (fetch.ms <= 0) {
-          fetch.phase = "returning";
+        if (fetch.ms > 0) break;
+        if (fetch.kind === "ceiling") {
+          this.enterCeiling(fetch.back);
+          break;
+        }
+        fetch.phase = "returning";
+        if (fetch.kind === "glass") {
           this.glass.refill();
           this.glassGone = false;
         }
+        // In from the side it comes back on, off the screen.
+        this.view.x = fetch.back < 0 ? span.left - 120 : span.right + 120;
+        this.view.y = this.groundY;
         break;
-      case "returning":
-        if (this.stepTowards(inside, 0.22, deltaMs)) this.finishFetch(false);
+      case "returning": {
+        const home = fetch.back < 0 ? span.left + 160 : span.right - 160;
+        if (this.stepTowards(home, 0.22, deltaMs)) this.finishFetch(false);
         break;
+      }
     }
   }
 
   private finishFetch(teleport: boolean): void {
     const fetch = this.fetch;
     this.fetch = null;
+    this.ceiling = null;
     this.glass.refill();
     this.glassGone = false;
     if (teleport && fetch) {
       const span = this.screens.span;
-      this.view.x = fetch.side < 0 ? span.left + 160 : span.right - 160;
+      this.view.x = fetch.back < 0 ? span.left + 160 : span.right - 160;
       this.view.y = this.groundY;
     }
     this.enterIdle();
     this.hopMs = HOP_MS;
     this.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 1500);
-    this.say(this.line("refilled"), 3000);
+    // Back with a glass, the reminder bubble takes over; back from a wander,
+    // it just says hi.
+    if (fetch?.kind === "glass" && this.mood === "calm") this.say(this.line("refilled"), 3000);
+    else if (fetch?.kind !== "glass") this.say(pick(LINES.back), 2500);
+  }
+
+  /** Now and then, a calm pet goes off on a little adventure. */
+  private maybeWander(deltaMs: number): boolean {
+    if (!this.wanders || this.mood !== "calm" || !this.traits.walks || this.bubble.hasChoices || this.typingMs > 0) {
+      return false;
+    }
+    this.wanderInMs -= deltaMs;
+    if (this.wanderInMs > 0) return false;
+    this.wanderInMs = randomBetween(6, 15) * 60_000;
+    // Walking on the ceiling is rare: about one adventure in eight.
+    this.startTrip(Math.random() < 0.125 ? "ceiling" : "wander");
+    return true;
+  }
+
+  /** Comes in on the ceiling, upside down, from `side`. */
+  private enterCeiling(side: number): void {
+    const span = this.screens.span;
+    this.view.x = side < 0 ? span.left - 120 : span.right + 120;
+    const inside = this.screens.randomX(side < 0 ? span.left + 200 : span.right - 200, EDGE_MARGIN);
+    this.ceiling = { ms: randomBetween(8_000, 15_000), targetX: inside, exiting: false };
+    this.mode = "ceiling";
+    this.view.y = this.ceilingY;
+  }
+
+  /** The top of the screen the pet is on (its feet stick to it up there). */
+  private get ceilingY(): number {
+    return this.screens.areaAt(this.view.x).y + GROUND_MARGIN;
+  }
+
+  private updateCeiling(deltaMs: number): void {
+    const ceiling = this.ceiling;
+    const fetch = this.fetch;
+    if (!ceiling || !fetch) {
+      this.leaveCeiling(true);
+      return;
+    }
+    ceiling.ms -= deltaMs;
+    if (!ceiling.exiting && ceiling.ms <= 0) {
+      // Enough of that: off the screen, and back the normal way, from below.
+      const span = this.screens.span;
+      ceiling.exiting = true;
+      ceiling.targetX = this.view.x - span.left < span.right - this.view.x ? span.left - 120 : span.right + 120;
+    }
+    const arrived = this.walkOnCeiling(ceiling.targetX, deltaMs);
+    if (!arrived) return;
+    if (ceiling.exiting) {
+      this.ceiling = null;
+      this.mode = "fetching";
+      fetch.kind = fetch.kind === "glass" ? "glass" : "wander";
+      fetch.phase = "away";
+      fetch.ms = 1500;
+      fetch.back = Math.random() < 0.5 ? -1 : 1;
+    } else {
+      ceiling.targetX = this.screens.randomX(this.view.x, EDGE_MARGIN);
+    }
+  }
+
+  private walkOnCeiling(x: number, deltaMs: number): boolean {
+    const distance = x - this.view.x;
+    const step = this.style.walkSpeed * deltaMs;
+    const arrived = Math.abs(distance) <= step;
+    this.view.x = arrived ? x : this.view.x + Math.sign(distance) * step;
+    this.view.y = this.ceilingY;
+    return arrived;
+  }
+
+  /** Back on the floor, right way up: dragged down, or the trip was cut short. */
+  private leaveCeiling(fall: boolean): void {
+    if (this.mode !== "ceiling" && !this.ceiling) return;
+    this.ceiling = null;
+    this.fetch = null;
+    this.figure.rotation = 0;
+    if (fall) {
+      this.launch(0, 0);
+    } else {
+      this.view.y = this.groundY;
+      this.enterIdle();
+    }
   }
 
   private cancelFetch(): void {
+    if (this.mode === "ceiling") this.leaveCeiling(true);
     this.spillPending = false;
     this.glassGone = false;
     this.glass.refill();
@@ -1850,10 +2094,13 @@ export class Pet {
 
   private say(text: string, durationMs = 2500): void {
     this.nextLineMs = LINE_EVERY_MS;
-    if (!this.speech) return;
+    if (!this.speech || this.mode === "ceiling") return;
     if (this.bubble.hasChoices) return; // Don't talk over an open question.
-    this.bubble.say(text, durationMs);
-    this.talkMs = Math.min(durationMs, 400 + text.length * 45);
+    // The user's choice sets how long chatter stays; longer, important
+    // messages (a level up, a warning) never get cut shorter than their own.
+    const ms = this.messageMs === null ? durationMs : Math.max(this.messageMs, durationMs > 3000 ? durationMs : 0);
+    this.bubble.say(text, ms);
+    this.talkMs = Math.min(ms, 400 + text.length * 45);
   }
 
   /** Picks what the face shows, from the most to the least urgent. */
@@ -2156,6 +2403,7 @@ export class Pet {
 
     if (this.mode !== "dragging") {
       if (Math.hypot(x - this.press.x, y - this.press.y) < DRAG_THRESHOLD) return;
+      if (this.mode === "ceiling") this.leaveCeiling(false);
       if (this.fetch) this.finishFetch(false);
       this.cancelActivity();
       this.menu.close();
