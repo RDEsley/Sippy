@@ -274,11 +274,16 @@ impl Store {
             .app_config_dir()
             .ok()
             .map(|dir| dir.join("data.json"));
-        let saved = path
-            .as_ref()
-            .and_then(|path| fs::read_to_string(path).ok())
-            .and_then(|json| serde_json::from_str::<SavedData>(&json).ok());
-        let first_run = saved.is_none();
+        let json = path.as_ref().and_then(|path| fs::read_to_string(path).ok());
+        let saved = json
+            .as_deref()
+            .and_then(|json| serde_json::from_str::<SavedData>(json).ok());
+        // A file that exists but can't be read is kept aside, never
+        // overwritten: the progress in it can still be recovered by hand.
+        if let (Some(path), Some(_), None) = (&path, &json, &saved) {
+            let _ = fs::copy(path, path.with_extension("json.unreadable"));
+        }
+        let first_run = json.is_none();
         let mut data = saved.unwrap_or_default();
         // The first run of a version with drops: keep the user's pets and progress.
         let opening = !data.wallet.started;
@@ -396,12 +401,17 @@ impl Store {
         self.save();
     }
 
+    /// Writes a temporary file and swaps it in, so a crash or a power cut
+    /// mid-save can never leave a half-written, unreadable `data.json`.
     fn save(&self) {
         let Some(path) = &self.path else { return };
         let json = serde_json::to_string_pretty(&*self.data.lock().unwrap());
         if let (Some(dir), Ok(json)) = (path.parent(), json) {
             let _ = fs::create_dir_all(dir);
-            let _ = fs::write(path, json);
+            let temp = path.with_extension("json.tmp");
+            if fs::write(&temp, json).is_ok() {
+                let _ = fs::rename(&temp, path);
+            }
         }
     }
 }
@@ -507,6 +517,27 @@ mod tests {
         let json = serde_json::to_string(&data).unwrap();
         let again: SavedData = serde_json::from_str(&json).unwrap();
         assert_eq!(again.wallet, data.wallet);
+    }
+
+    #[test]
+    fn saving_swaps_in_a_complete_file() {
+        let dir = std::env::temp_dir().join(format!("sippy-save-test-{}", std::process::id()));
+        let path = dir.join("data.json");
+        let store = Store {
+            path: Some(path.clone()),
+            data: Mutex::new(SavedData::default()),
+            first_run: false,
+        };
+        store.record(Event::Drink);
+        store.record(Event::Drink);
+
+        let saved: SavedData = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved.history.drinks.len(), 2);
+        assert!(
+            !path.with_extension("json.tmp").exists(),
+            "no temporary file left"
+        );
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
