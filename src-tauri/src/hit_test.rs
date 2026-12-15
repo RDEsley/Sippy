@@ -97,15 +97,19 @@ pub fn local_cursor(window: &WebviewWindow) -> tauri::Result<LogicalPosition<f64
 
 /// The overlay's position and scale, from the cache while it's fresh.
 fn geometry(window: &WebviewWindow) -> tauri::Result<(PhysicalPosition<i32>, f64)> {
-    let mut cache = GEOMETRY.lock().unwrap();
-    if let Some((origin, scale, at)) = *cache
+    if let Some((origin, scale, at)) = *GEOMETRY.lock().unwrap()
         && at.elapsed() < GEOMETRY_TTL
     {
         return Ok((origin, scale));
     }
+    // Never hold the lock while asking the window: these calls wait for the
+    // UI thread, and the UI thread takes the same lock in
+    // `forget_geometry` when the overlay is resized. Holding it here froze
+    // the app (Windows then shows the frozen, see-through overlay as a white
+    // sheet over every screen and closes it).
     let origin = window.inner_position()?;
     let scale = window.scale_factor()?;
-    *cache = Some((origin, scale, Instant::now()));
+    *GEOMETRY.lock().unwrap() = Some((origin, scale, Instant::now()));
     Ok((origin, scale))
 }
 
