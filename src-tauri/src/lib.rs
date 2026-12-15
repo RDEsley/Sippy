@@ -112,10 +112,14 @@ pub fn run() {
             updates::spawn(app.handle().clone());
             legacy::spawn();
 
+            // If the app ever crashes, or Windows restarts for an update,
+            // Windows brings the pet back on its own.
+            restart_after_crash();
+
             // Started by hand (not by Windows at login): show the settings,
-            // always on the very first run.
+            // always on the very first run, and at login if the user asked.
             let autostarted = std::env::args().any(|arg| arg == AUTOSTART_ARG);
-            if first_run || !autostarted {
+            if first_run || !autostarted || user_settings.open_window_at_startup {
                 settings_window::open(app.handle());
             }
             Ok(())
@@ -123,3 +127,28 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running the application");
 }
+
+/// Asks Windows to start the app again (silently) if it crashes or hangs,
+/// or after a restart for Windows Update. Quitting on purpose doesn't count.
+#[cfg(windows)]
+fn restart_after_crash() {
+    use windows::Win32::System::Recovery::{
+        REGISTER_APPLICATION_RESTART_FLAGS, RegisterApplicationRestart,
+    };
+    use windows::core::HSTRING;
+
+    // A debug build restarting itself would only get in the way.
+    if cfg!(debug_assertions) {
+        return;
+    }
+    // Safety: the call copies the command line before returning.
+    let _ = unsafe {
+        RegisterApplicationRestart(
+            &HSTRING::from(AUTOSTART_ARG),
+            REGISTER_APPLICATION_RESTART_FLAGS(0),
+        )
+    };
+}
+
+#[cfg(not(windows))]
+fn restart_after_crash() {}

@@ -1173,6 +1173,16 @@ output {
   border-top: 2px dotted var(--line);
 }
 
+.row.is-off {
+  opacity: 0.5;
+}
+
+.row > .pill {
+  flex-shrink: 0;
+  align-self: center;
+  white-space: nowrap;
+}
+
 .card > .row:first-child,
 .card > h2 + .row,
 .card > .levels + .row {

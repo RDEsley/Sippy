@@ -44,6 +44,8 @@ export interface Settings {
   maxMood: Mood;
   dailyGoal: number;
   startWithWindows: boolean;
+  /** Open the app window too when Windows starts the app. */
+  openWindowAtStartup: boolean;
   speechBubbles: boolean;
   /** Sound effects volume, 0 (off) to 100. */
   soundVolume: number;

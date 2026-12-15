@@ -738,13 +738,32 @@
                 <option value="en">English</option>
               </select>
             </label>
+          </article>
+          <article class="card">
+            <h2>Startup</h2>
             <label class="row">
               <span
                 ><strong>Start with Windows</strong
-                ><small>Starts silently when you log in (installed app only)</small></span
+                ><small>Your pet shows up by itself when you turn on the computer (installed app only)</small></span
               >
               <span class="toggle"><input type="checkbox" name="startWithWindows" /><i></i></span>
             </label>
+            <label class="row" id="open-window-row">
+              <span
+                ><strong>Open this window too</strong
+                ><small>Besides the pet, show this window when Windows starts</small></span
+              >
+              <span class="toggle"><input type="checkbox" name="openWindowAtStartup" /><i></i></span>
+            </label>
+            <div class="row">
+              <span
+                ><strong>Comes back on its own</strong
+                ><small
+                  >If the app ever crashes, or Windows restarts for an update, your pet reopens by itself</small
+                ></span
+              >
+              <span class="pill good">Always on</span>
+            </div>
           </article>
           <article class="card">
             <h2>Shortcuts</h2>

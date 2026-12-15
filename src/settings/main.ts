@@ -417,9 +417,18 @@ async function main(): Promise<void> {
     field("hobbies").value = String(settings.hobbies);
     field("language").value = settings.language === "en" ? "en" : "pt";
     if (!listening) showShortcut(settings.drinkShortcut || "ctrl+alt+shift+d");
-    for (const name of ["startWithWindows", "speechBubbles", "hideInFullScreen", "curious"] as const) {
-      field<HTMLInputElement>(name).checked = settings[name];
+    for (const name of [
+      "startWithWindows",
+      "openWindowAtStartup",
+      "speechBubbles",
+      "hideInFullScreen",
+      "curious",
+    ] as const) {
+      field<HTMLInputElement>(name).checked = !!settings[name];
     }
+    // Opening the window at startup only makes sense when the app starts with Windows.
+    field<HTMLInputElement>("openWindowAtStartup").disabled = !settings.startWithWindows;
+    $("#open-window-row").classList.toggle("is-off", !settings.startWithWindows);
     for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="maxMood"]')) {
       radio.checked = radio.value === settings.maxMood;
     }
@@ -484,6 +493,7 @@ async function main(): Promise<void> {
         update({ [input.name]: Number(input.value) });
         break;
       case "startWithWindows":
+      case "openWindowAtStartup":
       case "speechBubbles":
       case "hideInFullScreen":
       case "curious":

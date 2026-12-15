@@ -382,7 +382,15 @@ export const PT: Record<string, string> = {
   "The pet is always running in the background. Closing this window doesn't stop it.":
     "O pet roda sempre em segundo plano. Fechar esta janela não para ele.",
   "Start with Windows": "Iniciar com o Windows",
-  "Starts silently when you log in (installed app only)": "Abre em silêncio quando você entra (só no app instalado)",
+  Startup: "Inicialização",
+  "Your pet shows up by itself when you turn on the computer (installed app only)":
+    "Seu pet aparece sozinho quando você liga o computador (só no app instalado)",
+  "Open this window too": "Abrir esta janela também",
+  "Besides the pet, show this window when Windows starts": "Além do pet, mostra esta janela quando o Windows inicia",
+  "Comes back on its own": "Volta sozinho",
+  "If the app ever crashes, or Windows restarts for an update, your pet reopens by itself":
+    "Se o app travar ou o Windows reiniciar para atualizar, seu pet abre de novo sozinho",
+  "Always on": "Sempre ligado",
   Language: "Idioma",
   "The app and your pet speak this language": "O app e seu pet falam este idioma",
   Shortcuts: "Atalhos",

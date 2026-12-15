@@ -83,6 +83,8 @@ pub struct Settings {
     /// Glasses per day.
     pub daily_goal: u32,
     pub start_with_windows: bool,
+    /// Open the app window too when Windows starts it, not just the pet.
+    pub open_window_at_startup: bool,
     pub speech_bubbles: bool,
     /// Volume of the pet's sound effects, 0 (off) to 100.
     pub sound_volume: u32,
@@ -176,6 +178,7 @@ impl Default for Settings {
             max_mood: Mood::Hungry,
             daily_goal: 8,
             start_with_windows: true,
+            open_window_at_startup: false,
             speech_bubbles: true,
             sound_volume: 40,
             hide_in_full_screen: true,
@@ -504,5 +507,21 @@ mod tests {
         let json = serde_json::to_string(&data).unwrap();
         let again: SavedData = serde_json::from_str(&json).unwrap();
         assert_eq!(again.wallet, data.wallet);
+    }
+
+    #[test]
+    fn old_settings_keep_their_startup_choice() {
+        let json = r#"{"settings":{"startWithWindows":false,"reminderMinutes":30},"drinks":[5,9],"snoozes":[7]}"#;
+        let data: SavedData = serde_json::from_str(json).unwrap();
+        assert!(!data.settings.start_with_windows);
+        assert!(!data.settings.open_window_at_startup);
+        assert_eq!(data.settings.reminder_minutes, 30);
+
+        let store = Store {
+            path: None,
+            data: Mutex::new(data),
+            first_run: false,
+        };
+        assert_eq!(store.last_drink_or_snooze(), Some(9));
     }
 }
