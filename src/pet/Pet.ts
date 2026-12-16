@@ -1134,6 +1134,12 @@ export class Pet {
       return;
     }
 
+    // Following the cursor, but it's reaching for the glass: hold still so
+    // the glass can be clicked.
+    if (this.style.followsCursor && this.cursorReachingIn()) {
+      this.enterIdle();
+      return;
+    }
     const span = this.screens.span;
     const wanted =
       this.style.followsCursor && this.cursor ? this.cursor.x : this.screens.randomX(this.view.x, EDGE_MARGIN);
@@ -1146,7 +1152,19 @@ export class Pet {
       this.enterIdle(); // Stand still and concentrate.
       return;
     }
+    if (this.style.followsCursor && this.cursorReachingIn()) {
+      this.enterIdle();
+      return;
+    }
     if (this.stepTowards(this.targetX, this.style.walkSpeed, deltaMs)) this.enterIdle();
+  }
+
+  /** Whether the cursor is right by the pet and its glass, as if to click it. */
+  private cursorReachingIn(): boolean {
+    if (!this.cursor) return false;
+    const reach = this.halfWidth * 2 + GLASS_OFFSET_X + 90;
+    const top = this.view.y - this.height - 120;
+    return Math.abs(this.cursor.x - this.view.x) < reach && this.cursor.y > top && this.cursor.y < this.view.y + 60;
   }
 
   /** Walks towards x, falling if the floor drops away; true once there. */
