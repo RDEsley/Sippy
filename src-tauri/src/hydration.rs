@@ -187,7 +187,7 @@ pub fn spawn(app: AppHandle) {
 }
 
 /// The user drank water: record it, celebrate and restart the timer.
-/// Returns false for a repeat within a minute (a double click, or mashing
+/// Returns false for a repeat within a few seconds (a double click, or mashing
 /// the button): the pet still calms down, but it isn't counted twice.
 pub fn confirm(app: &AppHandle) -> Drink {
     let store = app.state::<Store>();
@@ -216,8 +216,7 @@ pub fn confirm(app: &AppHandle) -> Drink {
 #[serde(rename_all = "camelCase")]
 pub struct Drink {
     pub counted: bool,
-    /// Why it wasn't counted: "repeat" (the same glass twice) or "limit"
-    /// (today's maximum reached).
+    /// Why it wasn't counted: "repeat" (the same glass twice).
     pub reason: Option<&'static str>,
     /// Water logged today, this glass included.
     pub today_ml: u32,
@@ -396,7 +395,7 @@ fn now_ms() -> u64 {
         .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
-/// Whether the drink was counted (false for a repeat within a minute).
+/// Whether the drink was counted (false for a repeat within a few seconds).
 #[tauri::command]
 pub fn confirm_drink(app: AppHandle) -> Drink {
     confirm(&app)
