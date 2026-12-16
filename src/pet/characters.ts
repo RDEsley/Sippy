@@ -1191,9 +1191,9 @@ const rock: Character = {
       .ellipse(-26, -44, 9, 4)
       .fill(0x7fb46a);
     for (const [x, y] of [
-      [-30, -14],
+      [-36, -10],
       [34, -12],
-      [10, -44],
+      [4, -49],
       [-12, -8],
     ]) {
       g.circle(x, y, 1.6).fill({ color: line, alpha: 0.6 });
