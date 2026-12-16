@@ -93,6 +93,10 @@ impl Escalation {
         }
     }
 
+    pub fn schedule(&self) -> Schedule {
+        self.schedule
+    }
+
     pub fn mood(&self) -> Mood {
         self.mood
     }
@@ -109,10 +113,17 @@ impl Escalation {
     }
 
     /// Advances the state machine. Returns the new mood if it changed.
+    #[cfg(test)]
     pub fn tick(&mut self, now: Instant) -> Option<Mood> {
+        self.tick_up_to(now, Mood::Hungry)
+    }
+
+    /// Like [`tick`](Self::tick), but never past `limit` (with the day's
+    /// goal reached, the pet only reminds: no pouting, no mischief).
+    pub fn tick_up_to(&mut self, now: Instant, limit: Mood) -> Option<Mood> {
         self.last_tick = now;
         let next = self.mood.escalated();
-        if next == self.mood || next > self.schedule.max_mood {
+        if next == self.mood || next > self.schedule.max_mood.min(limit) {
             return None;
         }
 
@@ -480,6 +491,17 @@ mod tests {
 
         assert_eq!(e.remind_now(start), Some(Mood::Reminding));
         assert_eq!(e.remind_now(start), None);
+    }
+
+    #[test]
+    fn with_a_limit_it_only_reminds() {
+        let start = Instant::now();
+        let mut e = Escalation::new(Schedule::default(), start);
+        let due = start + Schedule::default().interval;
+        assert_eq!(e.tick_up_to(due, Mood::Reminding), Some(Mood::Reminding));
+        let later = due + Schedule::default().escalation_step * 5;
+        assert_eq!(e.tick_up_to(later, Mood::Reminding), None);
+        assert_eq!(e.mood(), Mood::Reminding);
     }
 
     #[test]
