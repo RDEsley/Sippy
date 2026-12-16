@@ -7,6 +7,10 @@ import type { CustomReminder } from "../shared/bridge";
 
 const CHECK_MS = 20_000;
 const SNOOZE_MS = 10 * 60_000;
+/** After a restart, a reminder that came due while the app was closed waits this long. */
+const RESUME_GRACE_MS = 2 * 60_000;
+/** One that came due longer ago than this (yesterday, say) starts over instead. */
+const RESUME_WITHIN_MS = 4 * 60 * 60_000;
 const DAILY_KEY = "pdsw.reminder-day.";
 /** When each interval reminder is next due, for the dashboard's "Coming up". */
 export const DUE_KEY = "pdsw.reminders-due";
@@ -26,13 +30,28 @@ const minutesNow = (now = new Date()): number => now.getHours() * 60 + now.getMi
 export function startReminders(reminders: () => CustomReminder[], hooks: ReminderHooks): void {
   /** When each reminder is next due, by id (with its schedule, to spot edits). */
   const due = new Map<string, { at: number; signature: string }>();
+  /** Where the timers were before the app last closed (an update, a reboot). */
+  const saved = ((): Record<string, number> => {
+    try {
+      return JSON.parse(localStorage.getItem(DUE_KEY) ?? "{}") as Record<string, number>;
+    } catch {
+      return {};
+    }
+  })();
 
   const isDue = (reminder: CustomReminder, now: number): boolean => {
     const signature = `${reminder.kind}:${reminder.minutes}`;
     const entry = due.get(reminder.id);
     if (!entry || entry.signature !== signature) {
-      // New or edited: an interval starts counting now.
-      const at = reminder.kind === "every" ? now + reminder.minutes * 60_000 : 0;
+      // New or edited: an interval starts counting now. Right after the app
+      // starts, it goes on from where it was (an overdue one comes shortly).
+      const interval = reminder.minutes * 60_000;
+      const before = entry ? undefined : saved[reminder.id];
+      const resumed =
+        typeof before === "number" && before - now <= interval && now - before < RESUME_WITHIN_MS
+          ? Math.max(before, now + RESUME_GRACE_MS)
+          : null;
+      const at = reminder.kind === "every" ? (resumed ?? now + interval) : 0;
       due.set(reminder.id, { at, signature });
       return false;
     }
