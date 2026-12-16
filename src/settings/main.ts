@@ -432,6 +432,7 @@ async function main(): Promise<void> {
       "curious",
       "wanders",
       "adaptiveInterval",
+      "autoSpecials",
     ] as const) {
       field<HTMLInputElement>(name).checked = !!settings[name];
     }
@@ -512,6 +513,7 @@ async function main(): Promise<void> {
       case "curious":
       case "wanders":
       case "adaptiveInterval":
+      case "autoSpecials":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
       case "language":

@@ -117,6 +117,9 @@ pub struct Settings {
     pub curious: bool,
     /// How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often.
     pub hobbies: u32,
+    /// Let the pet use its special move on its own now and then (less often
+    /// than its hobby), once it has learned one.
+    pub auto_specials: bool,
     /// How much the pet bothers you between reminders: chill, normal or chaotic.
     pub personality: String,
     /// Water reminders at all. Off, the pet is just a pet.
@@ -224,6 +227,7 @@ impl Default for Settings {
             glass_ml: 250,
             curious: true,
             hobbies: 1,
+            auto_specials: false,
             personality: "normal".into(),
             water_reminders: true,
             planned: false,
@@ -622,6 +626,7 @@ mod tests {
         assert_eq!(data.settings.postpone_minutes, 10);
         assert!(data.settings.wanders);
         assert!(!data.settings.adaptive_interval);
+        assert!(!data.settings.auto_specials);
         assert!(!data.settings.show_in_full_screen);
         assert!(!data.settings.hide_in_full_screen);
         assert_eq!(data.settings.frame_rate, 60);
