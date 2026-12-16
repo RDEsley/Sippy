@@ -197,11 +197,11 @@ pub fn confirm(app: &AppHandle) -> Drink {
         .last_drink()
         .is_some_and(|last| is_repeat(last, now_ms()))
     {
-        reset(app);
+        drank(app);
         return Drink::refused("repeat", today_ml);
     }
     store.record(Event::Drink);
-    reset(app);
+    drank(app);
     let _ = app.emit(HYDRATION_CONFIRMED, ());
     let _ = app.emit(STATS_CHANGED, ());
     Drink {
@@ -344,6 +344,18 @@ pub fn reschedule(app: &AppHandle, schedule: Schedule) {
     if let Some(mood) = changed {
         let _ = app.emit(MOOD_CHANGED, mood);
     }
+}
+
+/// A glass, from anywhere (pet, glass, button, tray, shortcut): calm, and
+/// the timer to the next reminder starts over.
+fn drank(app: &AppHandle) {
+    app.state::<Hydration>()
+        .escalation
+        .lock()
+        .unwrap()
+        .drank(Instant::now());
+    let _ = app.emit(MOOD_CHANGED, Mood::Calm);
+    let _ = app.emit(STATUS_CHANGED, status(app));
 }
 
 fn reset(app: &AppHandle) {

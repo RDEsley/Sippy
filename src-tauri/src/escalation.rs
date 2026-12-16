@@ -192,8 +192,16 @@ impl Escalation {
         self.extra = Some(now + within);
     }
 
-    /// The user drank water (or snoozed): back to calm until the next
-    /// regular reminder. The beat isn't restarted.
+    /// The user drank water, however they logged it: back to calm, and the
+    /// full interval starts over from this glass.
+    pub fn drank(&mut self, now: Instant) {
+        self.set(Mood::Calm, now);
+        self.next_due = now + self.schedule.interval;
+        self.extra = None;
+    }
+
+    /// Calmed without a drink (snoozed, off duty): back to calm until the
+    /// next regular reminder. The beat isn't restarted.
     pub fn reset(&mut self, now: Instant) {
         self.set(Mood::Calm, now);
         self.catch_up(now);
@@ -468,22 +476,34 @@ mod tests {
     }
 
     #[test]
-    fn drinking_between_reminders_keeps_the_beat() {
+    fn a_glass_restarts_the_timer() {
         let start = Instant::now();
         let mut e = escalation(start);
-        // A glass halfway through: the reminder still comes on the beat.
-        e.reset(start + INTERVAL / 2);
-        assert_eq!(e.tick(start + INTERVAL), Some(Mood::Reminding));
+        // A glass halfway through: the next reminder is a full interval later.
+        let glass = start + INTERVAL / 2;
+        e.drank(glass);
+        assert_eq!(e.tick(start + INTERVAL), None);
+        assert_eq!(e.tick(glass + INTERVAL), Some(Mood::Reminding));
     }
 
     #[test]
-    fn a_late_drink_does_not_push_the_next_reminder() {
+    fn a_late_drink_restarts_from_the_glass() {
         let start = Instant::now();
         let mut e = escalation(start);
         e.tick(start + INTERVAL);
-        // Answered 25 s after the reminder: the next one is still at 2x.
+        let glass = start + INTERVAL + Duration::from_secs(25);
+        e.drank(glass);
+        assert_eq!(e.mood(), Mood::Calm);
+        assert_eq!(e.due_in(glass), Some(INTERVAL));
+    }
+
+    #[test]
+    fn a_snooze_keeps_the_beat() {
+        let start = Instant::now();
+        let mut e = escalation(start);
+        e.tick(start + INTERVAL);
+        // Calmed without drinking 25 s later: the next one is still at 2x.
         e.reset(start + INTERVAL + Duration::from_secs(25));
-        assert_eq!(e.tick(start + INTERVAL * 2 - Duration::from_secs(1)), None);
         assert_eq!(e.tick(start + INTERVAL * 2), Some(Mood::Reminding));
     }
 
@@ -493,6 +513,7 @@ mod tests {
         let mut e = escalation(start);
         let s = Duration::from_secs;
         e.remind_now(start + s(30));
+        // Calmed down by hand, without a glass.
         e.reset(start + s(35));
         assert_eq!(e.due_in(start + s(35)), Some(s(25)));
         assert_eq!(e.tick(start + INTERVAL), Some(Mood::Reminding));
