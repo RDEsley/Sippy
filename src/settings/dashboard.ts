@@ -46,12 +46,12 @@ function showNextReminder(): void {
       : L(`⏰ Next in ${span(minutes)} · ${at}`, `⏰ Próximo em ${span(minutes)} · ${at}`);
 }
 
-/** "45 min", "2 h", "1 h 20 min": long intervals read better in hours. */
+/** "45 min", "2 h", "1h20": long intervals read better in hours, and stay short. */
 function span(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours === 0) return `${minutes} min`;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours}h${String(rest).padStart(2, "0")}`;
 }
 window.setInterval(showNextReminder, 15_000);
 
