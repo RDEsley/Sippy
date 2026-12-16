@@ -8,6 +8,8 @@ import type { CustomReminder } from "../shared/bridge";
 const CHECK_MS = 20_000;
 const SNOOZE_MS = 10 * 60_000;
 const DAILY_KEY = "pdsw.reminder-day.";
+/** When each interval reminder is next due, for the dashboard's "Coming up". */
+export const DUE_KEY = "pdsw.reminders-due";
 
 export interface ReminderHooks {
   /** Shows the reminder; false if the pet can't right now. */
@@ -62,6 +64,16 @@ export function startReminders(reminders: () => CustomReminder[], hooks: Reminde
     } catch (error) {
       console.error("Could not check reminders:", error);
     }
+    share();
+  };
+
+  const share = (): void => {
+    const shared: Record<string, number> = {};
+    for (const reminder of reminders()) {
+      const entry = due.get(reminder.id);
+      if (reminder.kind === "every" && entry) shared[reminder.id] = entry.at;
+    }
+    localStorage.setItem(DUE_KEY, JSON.stringify(shared));
   };
 
   window.setInterval(() => void check(), CHECK_MS);

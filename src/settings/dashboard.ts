@@ -1,11 +1,9 @@
 /** Renders the dashboard page from the history and the reminder status. */
-import type { History, ReminderStatus, Settings } from "../shared/bridge";
+import type { CustomReminder, History, ReminderStatus, Settings } from "../shared/bridge";
 import { L, num, plural, tr } from "../shared/i18n";
 import {
-  activeTimeOn,
   bestStreak,
   byHour,
-  countSince,
   drinksToday,
   goalStreak,
   lastDays,
@@ -53,12 +51,130 @@ function span(minutes: number): string {
   if (hours === 0) return `${minutes} min`;
   return rest === 0 ? `${hours} h` : `${hours}h${String(rest).padStart(2, "0")}`;
 }
-window.setInterval(showNextReminder, 15_000);
+window.setInterval(() => {
+  showNextReminder();
+  showUpcoming();
+}, 15_000);
+
+/** What "Coming up" was last drawn from, to keep its countdowns fresh. */
+let upcoming: { settings: Settings; status: ReminderStatus } | null = null;
+
+interface Upcoming {
+  icon: string;
+  name: string;
+  /** When it's due (ms since the epoch); 0 for "now", null if unknown. */
+  at: number | null;
+  /** Shown instead of a countdown (paused, outside your hours...). */
+  note?: string;
+}
+
+/** When the overlay says each interval reminder is next due. */
+function sharedDueTimes(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem("pdsw.reminders-due") ?? "{}") as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+/** The next time a daily reminder comes, or 0 if it's waiting to be shown. */
+function nextDaily(reminder: CustomReminder, now: Date): number {
+  const at = new Date(now);
+  at.setHours(0, reminder.minutes, 0, 0);
+  const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const doneToday = localStorage.getItem(`pdsw.reminder-day.${reminder.id}`) === key;
+  if (at.getTime() > now.getTime()) return at.getTime();
+  if (!doneToday) return 0;
+  at.setDate(at.getDate() + 1);
+  return at.getTime();
+}
+
+function upcomingItems(settings: Settings, status: ReminderStatus): Upcoming[] {
+  const items: Upcoming[] = [];
+  if (settings.waterReminders) {
+    const water: Upcoming = { icon: "💧", name: L("Water", "Água"), at: null };
+    if (status.mood !== "calm") water.at = 0;
+    else if (status.paused) water.note = L("paused", "pausado");
+    else if (status.holding === "quiet hours") water.note = L("off hours", "fora do horário");
+    else if (status.nextReminderAt) water.at = status.nextReminderAt;
+    if (status.holding === "full screen" && water.at !== 0) water.note = L("after full screen", "após a tela cheia");
+    items.push(water);
+  }
+  const due = sharedDueTimes();
+  const now = new Date();
+  for (const reminder of settings.reminders) {
+    if (!reminder.enabled || !reminder.text.trim()) continue;
+    const at = reminder.kind === "daily" ? nextDaily(reminder, now) : (due[reminder.id] ?? null);
+    items.push({
+      icon: reminder.emoji || "⏰",
+      name: reminder.text.trim(),
+      at: at === null ? null : Math.max(0, at - Date.now()) === 0 ? 0 : at,
+      note: at === null ? L(`every ${span(reminder.minutes)}`, `a cada ${span(reminder.minutes)}`) : undefined,
+    });
+  }
+  // Soonest first; the ones without a time (paused, unknown) at the end.
+  const rank = (item: Upcoming): number => (item.note || item.at === null ? Infinity : item.at);
+  return items.sort((a, b) => rank(a) - rank(b));
+}
+
+const SHOWN = 3;
+
+/** "Coming up": the next reminders, soonest first, with a countdown each. */
+function showUpcoming(): void {
+  const list = document.getElementById("upcoming");
+  if (!list || !upcoming) return;
+  const items = upcomingItems(upcoming.settings, upcoming.status);
+  const rows = items.slice(0, SHOWN).map((item) => {
+    const row = document.createElement("li");
+    const icon = document.createElement("span");
+    icon.className = "up-icon";
+    icon.textContent = item.icon;
+    const name = document.createElement("span");
+    name.className = "up-name";
+    name.textContent = item.name;
+    name.title = item.name;
+    const when = document.createElement("span");
+    when.className = "up-when";
+    if (item.note) {
+      when.textContent = item.note;
+      when.classList.add("quiet");
+    } else if (item.at === 0 || (item.at !== null && item.at <= Date.now())) {
+      when.textContent = L("now", "agora");
+      when.classList.add("now");
+    } else if (item.at !== null) {
+      const minutes = Math.max(1, Math.ceil((item.at - Date.now()) / 60_000));
+      when.textContent = span(minutes);
+      when.title = new Date(item.at).toLocaleTimeString(L("en", "pt-BR"), { hour: "2-digit", minute: "2-digit" });
+    }
+    row.append(icon, name, when);
+    return row;
+  });
+  const extra = items.length - SHOWN;
+  if (extra > 0) {
+    const more = document.createElement("li");
+    more.className = "up-more";
+    more.textContent = L(`+${extra} more`, `+${extra} outros`);
+    rows.push(more);
+  } else if (items.length < SHOWN) {
+    // Room to spare: a gentle way in to the user's own reminders.
+    const add = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "up-add";
+    button.textContent = L("＋ Add a reminder", "＋ Criar lembrete");
+    button.addEventListener("click", () => document.querySelector<HTMLElement>('[data-tab="reminders"]')?.click());
+    add.append(button);
+    rows.push(add);
+  }
+  list.replaceChildren(...rows);
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === "pdsw.reminders-due") showUpcoming();
+});
 
 export function renderDashboard(history: History, settings: Settings, status: ReminderStatus): void {
   const goal = settings.dailyGoal;
   const today = drinksToday(history.drinks);
-  const todayStart = startOfToday();
 
   // Greeting and status.
   const hour = new Date().getHours();
@@ -105,10 +221,8 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   text("best-streak", `${L("Best", "Recorde")}: ${best} ${plural(best, "day", "days", "dia", "dias")}`);
   const reaction = median(responseTimes(history.reminders, history.drinks));
   text("reaction", reaction === null ? "–" : formatDuration(reaction));
-  text("uptime", formatDuration(activeTimeOn(history.sessions)));
-  const swallowedToday = countSince(history.swallows, todayStart);
-  text("swallows", String(swallowedToday));
-  text("swallows-hint", L(`today · ${history.swallows.length} all time`, `hoje · ${history.swallows.length} no total`));
+  upcoming = { settings, status };
+  showUpcoming();
 
   // 14-day chart.
   const days = lastDays(history.drinks, 14);

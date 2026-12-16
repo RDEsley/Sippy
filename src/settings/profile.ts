@@ -3,8 +3,8 @@ import type { History, Settings } from "../shared/bridge";
 import { characterById } from "../pet/characters";
 import { goalFromWeight } from "../shared/plan";
 import { achievements, experience, levelFor, xpBreakdown } from "../shared/progress";
-import { bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
-import { formatVolume } from "./dashboard";
+import { activeTimeOn, bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
+import { formatDuration, formatVolume } from "./dashboard";
 import { L, num, plural, tr } from "../shared/i18n";
 
 export const AVATARS = [
@@ -96,13 +96,15 @@ export function renderProfile(history: History, settings: Settings): void {
   const pet = characterById(settings.character);
   const play = history.pets.length + history.throws.length + history.chats.length * 2;
   text("friendship", friendship(play));
-  const bond: [string, string, number][] = [
+  const bond: [string, string, number | string][] = [
     ["🤚", "pats", history.pets.length],
     ["🎈", "throws", history.throws.length],
     ["💬", "chats", history.chats.length],
     ["✨", "tricks seen", history.tricks.length],
     ["🫗", "glasses spilled", history.spills.length],
     ["✅", "reminders done", history.tasks.length],
+    ["🤤", "cursors swallowed", history.swallows.length],
+    ["🕒", "screen time today", formatDuration(activeTimeOn(history.sessions))],
   ];
   $("bond").replaceChildren(
     ...bond.map(([icon, label, count]) => {
