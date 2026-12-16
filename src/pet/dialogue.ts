@@ -9,7 +9,7 @@ import { pick } from "../shared/math";
 import type { Expression } from "./Face";
 
 /** What picking an answer does, besides the pet's reply. */
-export type ChoiceAction = "drink" | "trick";
+export type ChoiceAction = "drink" | "trick" | "special";
 
 export interface Choice {
   label: string;
@@ -40,6 +40,56 @@ const rps = (yours: "🪨" | "📄" | "✂️") => (): string => {
   return beats[yours] === mine
     ? L(`I picked ${mine}. You win! 🏆`, `Escolhi ${mine}. Você ganhou! 🏆`)
     : L(`I picked ${mine}. I WIN! 😎`, `Escolhi ${mine}. EU GANHEI! 😎`);
+};
+
+const guessHand = (yours: "left" | "right") => (): string => {
+  const drop = pick(["left", "right"] as const);
+  return drop === yours
+    ? L("You found it! The drop is yours. Drink it. 💧", "Achou! A gota é sua. Agora bebe. 💧")
+    : L("Wrong hand! It was in the other one. Hehe. 😜", "Mão errada! Tava na outra. Hehe. 😜");
+};
+
+const coinFlip = (): string =>
+  Math.random() < 0.5
+    ? L("Heads! You drink a glass. 💧", "Cara! Você bebe um copo. 💧")
+    : L("Tails! You drink a glass. Funny how that works. 😏", "Coroa! Você bebe um copo. Engraçado, né? 😏");
+
+const STORIES: Record<"adventure" | "mystery" | "romance", readonly (readonly [string, string])[]> = {
+  adventure: [
+    [
+      "A brave human crossed the Desert of Desk. Their only weapon: a water bottle. They won. The end. 🏜️",
+      "Um humano corajoso atravessou o Deserto da Mesa. Sua única arma: uma garrafa d'água. Venceu. Fim. 🏜️",
+    ],
+    [
+      "Once, a hero climbed Mount Keyboard to find the Legendary Glass. It was in the kitchen all along. 🏔️",
+      "Um herói escalou o Monte Teclado atrás do Copo Lendário. Ele estava na cozinha o tempo todo. 🏔️",
+    ],
+  ],
+  mystery: [
+    [
+      "The case of the empty glass: who drank it? ...It was you. Case closed. 🕵️",
+      "O caso do copo vazio: quem bebeu? ...Foi você. Caso encerrado. 🕵️",
+    ],
+    [
+      "Every night, a cookie went missing from the jar. The culprit left crumbs... and a puddle. 🍪",
+      "Toda noite sumia um biscoito do pote. O culpado deixou migalhas... e uma poça. 🍪",
+    ],
+  ],
+  romance: [
+    [
+      "A lonely glass waited on the desk every day. One day, a hand finally reached for it. ♥",
+      "Um copo solitário esperava na mesa todo dia. Até que uma mão finalmente o pegou. ♥",
+    ],
+    [
+      "Ice met Water. It melted. They were together forever after. 🧊💧",
+      "O Gelo conheceu a Água. Derreteu. Ficaram juntos para sempre. 🧊💧",
+    ],
+  ],
+};
+
+const story = (genre: keyof typeof STORIES) => (): string => {
+  const [en, pt] = pick(STORIES[genre]);
+  return L(en, pt);
 };
 
 export const QUESTIONS: readonly Question[] = [
@@ -194,6 +244,64 @@ export const QUESTIONS: readonly Question[] = [
         expression: { eyes: "wide", mouth: "grin", brows: "raised" },
       },
       { label: "What bottle?", reply: "...We need to talk. Get a bottle. 😤", expression: SAD },
+    ],
+  },
+  {
+    text: "Guess which hand the water drop is in! 🤲",
+    choices: [
+      { label: "👈 Left", reply: guessHand("left"), expression: SMUG },
+      { label: "Right 👉", reply: guessHand("right"), expression: SMUG },
+    ],
+  },
+  {
+    text: "High five? ✋",
+    choices: [
+      { label: "✋ High five!", reply: "YEAH! 🙌 Best hand ever.", expression: PROUD },
+      { label: "🙅 Leave you hanging", reply: "...My hand is still up. Forever. 😢", expression: SAD },
+    ],
+  },
+  {
+    text: "Want to see my special move? ✨",
+    choices: [
+      { label: "Show me!", reply: "Stand back... this is the big one!", expression: PROUD, action: "special" },
+      {
+        label: "Not now",
+        reply: "Fine. I'll save it for a special occasion.",
+        expression: { eyes: "half", mouth: "pout", brows: "worried", puffed: true },
+      },
+    ],
+  },
+  {
+    text: "Would you rather live on a cloud or under the sea?",
+    choices: [
+      { label: "☁️ Cloud", reply: "Fluffy and rainy! Free water every day. ☁️", expression: HAPPY },
+      { label: "🌊 Sea", reply: "Surrounded by water and still can't drink it. Poetic. 🐠", expression: SMUG },
+    ],
+  },
+  {
+    text: "Coin flip! Heads or tails? 🪙",
+    choices: [
+      { label: "Heads", reply: coinFlip, expression: SMUG },
+      { label: "Tails", reply: coinFlip, expression: SMUG },
+    ],
+  },
+  {
+    text: "Let's sip together! On three. One... two...",
+    choices: [
+      { label: "Three! 💧", reply: "Cheers! 🥂 Hydration buddies!", expression: LOVE },
+      {
+        label: "No glass here",
+        reply: "Then go fill one! I'll count again later. 🚰",
+        expression: { eyes: "wide", mouth: "o", brows: "raised" },
+      },
+    ],
+  },
+  {
+    text: "Story time! Pick a genre. 📖",
+    choices: [
+      { label: "⚔️ Adventure", reply: story("adventure"), expression: PROUD },
+      { label: "🕵️ Mystery", reply: story("mystery"), expression: { eyes: "half", mouth: "smirk", brows: "raised" } },
+      { label: "♥ Romance", reply: story("romance"), expression: LOVE },
     ],
   },
 ];

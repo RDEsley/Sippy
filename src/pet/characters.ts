@@ -124,6 +124,8 @@ const droplet: Character = {
       "I was a cloud once. Long story.",
       "Every glass you drink is a little cousin of mine. 💧",
       "Stay cool. Stay wet. Stay hydrated.",
+      "I tried to evaporate once. Got as far as the ceiling and came back.",
+      "If you cry, I'll take it personally. Those are my relatives.",
     ],
   },
   drawBody() {
@@ -179,6 +181,8 @@ const mochi: Character = {
       "*dreams of strawberry filling*",
       "Being round is a full-time job.",
       "Tea and mochi. Water and mochi. Mochi and mochi.",
+      "I'm 30% rice, 70% hugs. The math doesn't add up and I don't care.",
+      "Is that a crumb on your keyboard? Asking for me.",
     ],
   },
   drawBody() {
@@ -267,6 +271,8 @@ const cloud: Character = {
       "Feeling a little cloudy today. Normal for me.",
       "If you don't drink, I'll rain on your keyboard. Kidding. Mostly.",
       "Sunny skies are overrated. Have some water.",
+      "Forecast for you: 100% chance of a glass of water.",
+      "I'm not grumpy. I'm overcast. There's a difference.",
     ],
   },
   drawBody() {
@@ -326,6 +332,8 @@ const boba: Character = {
       "Life tip: always ask for less ice. Unless it's water.",
       "My pearls are judging your hydration.",
       "Boba is a meal. Water is a lifestyle.",
+      "My pearls are chewy. My advice is not. Drink water.",
+      "Half sugar, full sass.",
     ],
   },
   drawBody() {
@@ -394,6 +402,8 @@ const elf: Character = {
       "Ten years went by so fast. Wait, it was ten minutes?",
       "If you see a grimoire lying around, it's mine.",
       "Is that a treasure chest? ...I'm going to check anyway.",
+      "I once spent eighty years on a spell that turns coffee into slightly better coffee.",
+      "Humans grow up so fast. You were a junior developer last week, weren't you?",
     ],
   },
   drawBody() {
@@ -626,6 +636,8 @@ const frog: Character = {
       "This desk needs a pond.",
       "Hop, hop, hydrate.",
       "I could sit on a lily pad all day. Or on your taskbar.",
+      "I'm not lazy. I'm conserving moisture.",
+      "Ribbit means 'drink water' in frog. Probably.",
     ],
   },
   drawBody() {
@@ -707,6 +719,8 @@ const penguin: Character = {
       "Slide break? Slide break.",
       "Penguins stick together. So drink water with me.",
       "*waddles on the spot*",
+      "Your desk is a tropical island to me. Please hydrate for both of us.",
+      "I wear a tuxedo every day. Business casual is for amateurs.",
     ],
   },
   drawBody() {
@@ -792,6 +806,8 @@ const mage: Character = {
       "I'm saving my mana. For something BIG.",
       "My eyes glow when I'm excited. They're glowing right now.",
       "Rate my last explosion. Out of ten. Be honest. It was ten.",
+      "Today's mana forecast: dangerously high.",
+      "I named my hat. It's called Hat. Hat has seen things.",
     ],
   },
   drawBody() {
@@ -1013,6 +1029,8 @@ const slime: Character = {
       "I absorb things. Mostly water. Sometimes crumbs.",
       "If you don't drink water, you'll end up as dry as a raisin.",
       "I'm feeling... bouncy.",
+      "I found a paperclip inside me. Not sure since when.",
+      "Hugs from me are sticky but sincere.",
     ],
   },
   drawBody() {
@@ -1081,6 +1099,8 @@ const ghost: Character = {
       "I haunt this desktop. Nicely.",
       "Fun fact: ghosts love tea. Very spooky tea.",
       "Did you hear that? ...it was me. Drink water.",
+      "I haunt this desktop because the rent is free.",
+      "Ghosts don't need water. You do. Lucky you, it's delicious.",
     ],
   },
   drawBody() {
@@ -1169,6 +1189,8 @@ const rock: Character = {
       "I have been sitting here for 4 billion years. You can take a break.",
       "Rivers made me smooth. Water is powerful.",
       "*sits*",
+      "I've been sitting here for four billion years. You can sit up straight for five minutes.",
+      "Rivers shaped my ancestors. Water is powerful. Drink some.",
     ],
   },
   drawBody() {
