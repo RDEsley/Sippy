@@ -54,6 +54,8 @@ export interface Settings {
   messageSeconds?: number;
   /** How long "postpone" puts off a reminder, in minutes. */
   postponeMinutes?: number;
+  /** After each glass, spread what's left of the goal over what's left of the day. */
+  adaptiveInterval?: boolean;
   /** Now and then the pet leaves the screen, or walks on the ceiling. */
   wanders?: boolean;
   speechBubbles: boolean;

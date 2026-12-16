@@ -923,6 +923,9 @@ export const PT: Record<string, string> = {
   "Happy dance": "Dança feliz",
   "Work with me": "Trabalhar comigo",
   "Stop working": "Parar de trabalhar",
+  "Adjust to what's left": "Ajustar ao que falta",
+  "After each glass, the next reminder spreads what's left of your goal over the rest of the day":
+    "Depois de cada copo, o próximo lembrete divide o que falta da meta pelo resto do dia",
   "Grand finale": "Grande final",
   Settings: "Configurações",
   "Geyser mode! 💦": "Modo gêiser! 💦",

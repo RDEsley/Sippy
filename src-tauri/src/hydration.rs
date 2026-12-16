@@ -348,13 +348,49 @@ pub fn reschedule(app: &AppHandle, schedule: Schedule) {
 /// A glass, from anywhere (pet, glass, button, tray, shortcut): calm, and
 /// the timer to the next reminder starts over.
 fn drank(app: &AppHandle) {
+    let wait = next_wait(app);
     app.state::<Hydration>()
         .escalation
         .lock()
         .unwrap()
-        .drank(Instant::now());
+        .drank_with(Instant::now(), wait);
     let _ = app.emit(MOOD_CHANGED, Mood::Calm);
     let _ = app.emit(STATUS_CHANGED, status(app));
+}
+
+/// How long until the next reminder after a glass: the usual interval, or,
+/// with the pace adjusted, what's left of the day split over the glasses
+/// still to go.
+fn next_wait(app: &AppHandle) -> Duration {
+    let store = app.state::<Store>();
+    let settings = store.settings();
+    let fixed = Duration::from_secs(u64::from(settings.reminder_minutes.max(1)) * 60);
+    if !settings.adaptive_interval {
+        return fixed;
+    }
+    let day_end = if settings.quiet_hours {
+        settings.quiet_start
+    } else {
+        24 * 60
+    };
+    let left = settings
+        .daily_goal
+        .saturating_sub(store.drinks_today() as u32);
+    adaptive_wait(fixed, left, day_end.saturating_sub(focus::local_minutes()))
+}
+
+/// Shortest and longest wait an adjusted pace may pick.
+const ADAPTIVE_MIN: Duration = Duration::from_secs(20 * 60);
+const ADAPTIVE_MAX: Duration = Duration::from_secs(3 * 60 * 60);
+
+/// Splits `minutes_left` of the day over the `glasses_left`, within sane
+/// bounds. Goal reached or day over: the usual interval.
+fn adaptive_wait(fixed: Duration, glasses_left: u32, minutes_left: u32) -> Duration {
+    if glasses_left == 0 || minutes_left == 0 {
+        return fixed;
+    }
+    let even = Duration::from_secs(u64::from(minutes_left / glasses_left) * 60);
+    even.clamp(ADAPTIVE_MIN, ADAPTIVE_MAX)
 }
 
 fn reset(app: &AppHandle) {
@@ -443,6 +479,20 @@ pub fn test_mood(app: AppHandle, mood: Mood) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_adjusted_pace_splits_the_day_over_what_is_left() {
+        let fixed = Duration::from_secs(45 * 60);
+        // 4 glasses left, 4 hours left: one an hour.
+        assert_eq!(adaptive_wait(fixed, 4, 240), Duration::from_secs(60 * 60));
+        // Behind: never nags more than every 20 minutes.
+        assert_eq!(adaptive_wait(fixed, 10, 60), ADAPTIVE_MIN);
+        // Ahead: never waits more than 3 hours.
+        assert_eq!(adaptive_wait(fixed, 1, 600), ADAPTIVE_MAX);
+        // Goal reached, or the day is over: the usual interval.
+        assert_eq!(adaptive_wait(fixed, 0, 240), fixed);
+        assert_eq!(adaptive_wait(fixed, 3, 0), fixed);
+    }
 
     const MINUTE: u64 = 60_000;
 

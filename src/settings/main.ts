@@ -431,6 +431,7 @@ async function main(): Promise<void> {
       "showInFullScreen",
       "curious",
       "wanders",
+      "adaptiveInterval",
     ] as const) {
       field<HTMLInputElement>(name).checked = !!settings[name];
     }
@@ -510,6 +511,7 @@ async function main(): Promise<void> {
       case "showInFullScreen":
       case "curious":
       case "wanders":
+      case "adaptiveInterval":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
       case "language":

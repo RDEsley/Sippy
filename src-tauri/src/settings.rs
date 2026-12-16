@@ -96,6 +96,9 @@ pub struct Settings {
     pub message_seconds: u32,
     /// How long a reminder is postponed by its "postpone" button, in minutes.
     pub postpone_minutes: u32,
+    /// After each glass, spread what's left of the daily goal over what's
+    /// left of the day, instead of always waiting `reminder_minutes`.
+    pub adaptive_interval: bool,
     /// Little adventures: now and then the pet leaves the screen for a
     /// while, and once in a blue moon it walks on the ceiling.
     pub wanders: bool,
@@ -211,6 +214,7 @@ impl Default for Settings {
             sound_volume: 40,
             message_seconds: 5,
             postpone_minutes: 10,
+            adaptive_interval: false,
             wanders: true,
             hide_in_full_screen: false,
             show_in_full_screen: false,
@@ -617,6 +621,7 @@ mod tests {
         assert_eq!(data.settings.message_seconds, 5);
         assert_eq!(data.settings.postpone_minutes, 10);
         assert!(data.settings.wanders);
+        assert!(!data.settings.adaptive_interval);
         assert!(!data.settings.show_in_full_screen);
         assert!(!data.settings.hide_in_full_screen);
         assert_eq!(data.settings.frame_rate, 60);

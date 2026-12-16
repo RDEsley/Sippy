@@ -194,9 +194,16 @@ impl Escalation {
 
     /// The user drank water, however they logged it: back to calm, and the
     /// full interval starts over from this glass.
+    #[cfg(test)]
     pub fn drank(&mut self, now: Instant) {
+        self.drank_with(now, self.schedule.interval);
+    }
+
+    /// Like [`Self::drank`], with the next reminder `wait` away (the pace
+    /// adjusted to what's left of the daily goal).
+    pub fn drank_with(&mut self, now: Instant, wait: Duration) {
         self.set(Mood::Calm, now);
-        self.next_due = now + self.schedule.interval;
+        self.next_due = now + wait;
         self.extra = None;
     }
 
