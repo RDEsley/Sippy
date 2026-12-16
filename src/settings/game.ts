@@ -25,9 +25,7 @@ export function renderGame(history: History, settings: Settings, toast: (message
   // Player card.
   const level = levelFor(experience(history, goal));
   const name = settings.profile.name.trim();
-  $("player-name").textContent = name
-    ? `${settings.profile.avatar} ${name} · ${L("Lv", "Nv")} ${level.level}`
-    : `${L("Level", "Nível")} ${level.level}`;
+  $("player-name").textContent = name ? `${settings.profile.avatar} ${name}` : `${L("Level", "Nível")} ${level.level}`;
   const badge = $("level-badge");
   badge.textContent = String(level.level);
   $("level-title").textContent = tr(level.title);
