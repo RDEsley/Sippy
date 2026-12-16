@@ -922,6 +922,7 @@ export const PT: Record<string, string> = {
   "Special move": "Golpe especial",
   "Happy dance": "Dança feliz",
   "Work with me": "Trabalhar comigo",
+  "Stop working": "Parar de trabalhar",
   "Grand finale": "Grande final",
   Settings: "Configurações",
   "Geyser mode! 💦": "Modo gêiser! 💦",

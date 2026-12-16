@@ -41,7 +41,16 @@ describe("Portuguese translations", () => {
       typeof value === "string" ? [value] : Array.isArray(value) ? value : Object.values(value),
     );
     const moods = Object.values(MOOD_STYLES).flatMap((style) => style.lines);
-    const menu = ["Talk", "Happy dance", "Work with me", "I drank", "Grand finale", "Settings", "Special move"];
+    const menu = [
+      "Talk",
+      "Happy dance",
+      "Work with me",
+      "Stop working",
+      "I drank",
+      "Grand finale",
+      "Settings",
+      "Special move",
+    ];
     const unlocks = PET_UNLOCKS.flatMap((unlock) => [unlock.name, unlock.description]);
     expect(missing([...pet, ...moods, ...menu, ...Object.values(SPECIAL_NAMES), ...unlocks])).toEqual([]);
   });

@@ -945,7 +945,9 @@ export function focusMode(pet: PetHandle): Activity {
         },
       },
       {
-        ms: randomBetween(45_000, 90_000),
+        // Asked for from the menu: it stays as long as you keep working
+        // (up to two hours), and packs up after a few quiet minutes.
+        ms: 2 * 60 * 60_000,
         enter: () => pet.takeKeys(),
         tick: (_t, deltaMs) => {
           const keys = Math.min(pet.takeKeys(), 4);
@@ -955,7 +957,7 @@ export function focusMode(pet: PetHandle): Activity {
           pet.pose.scaleY += (1 - pet.pose.scaleY) * 0.2;
           pet.pose.hover = seat;
           quietMs += deltaMs;
-          if (quietMs > 9000 && quietMs - deltaMs <= 9000) {
+          if (quietMs > 60_000 && quietMs - deltaMs <= 60_000) {
             pet.react({ eyes: "normal", mouth: "flat", brows: "raised" }, 1800);
             pet.say(pick(["...writer's block?", "Hello? Keep typing!", "Need help? 👀"]), 2000);
           } else {
@@ -965,7 +967,7 @@ export function focusMode(pet: PetHandle): Activity {
           drawLive();
         },
         // Nobody typing for a while: pack up.
-        until: () => quietMs > 25_000,
+        until: () => quietMs > 3 * 60_000,
       },
       {
         ms: 600,

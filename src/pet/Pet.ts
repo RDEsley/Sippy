@@ -252,7 +252,6 @@ export class Pet {
   private activity: Activity | null = null;
   private readonly pose: Pose = { ...NEUTRAL_POSE };
   private hobbyInMs = 0;
-  private focusInMs = randomBetween(6, 12) * 60_000;
   private focusing = false;
   private keyTaps = 0;
   private servingMl = 0;
@@ -492,7 +491,14 @@ export class Pet {
 
   /** Something from the user's own reminders: the pet brings it up. */
   remind(reminder: CustomReminder, onDone: () => void, onSnooze: () => void): boolean {
-    if (this.presence !== "here" || this.belly !== "empty" || this.bubble.hasChoices || !this.speech) return false;
+    if (
+      this.presence !== "here" ||
+      this.belly !== "empty" ||
+      this.bubble.hasChoices ||
+      this.menu.isOpen ||
+      !this.speech
+    )
+      return false;
     this.wake();
     this.cancelActivity();
     if (this.mode === "flying" || this.mode === "splat") this.landNow();
@@ -670,6 +676,7 @@ export class Pet {
       this.presence !== "here" ||
       !this.speech ||
       this.bubble.hasChoices ||
+      this.menu.isOpen ||
       this.belly !== "empty" ||
       this.mode === "fetching" ||
       this.mode === "ceiling" ||
@@ -770,7 +777,14 @@ export class Pet {
     this.enterIdle();
     this.activity = focusMode(this.handle);
     this.focusing = true;
-    this.focusInMs = randomBetween(15, 30) * 60_000 * this.temper.pace;
+  }
+
+  /** Ends a work session asked for from the menu. */
+  stopFocus(): void {
+    if (!this.focusing) return;
+    this.cancelActivity();
+    this.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
+    this.say("Good work today.", 2000);
   }
 
   onActivity(activity: UserActivity): void {
@@ -1795,8 +1809,9 @@ export class Pet {
       if (this.pendingFinaleMs <= 0) this.perform("finale");
     }
     if (!this.canChat() || this.paused) return;
+    // Working together: no hobbies or chatter until the session ends.
+    if (this.focusing) return;
 
-    this.focusInMs -= deltaMs;
     this.hobbyInMs -= deltaMs;
     if (this.hobbyInMs <= 0) {
       this.scheduleHobby();
@@ -1846,7 +1861,7 @@ export class Pet {
 
   /** Opens a question with answers to click. */
   private ask(question: Question): void {
-    if (!this.speech) return;
+    if (!this.speech || this.menu.isOpen) return;
     this.wake();
     this.react({ eyes: "wide", mouth: "smile", brows: "raised" }, 1200);
     this.effects.emote(this.headTop(), "?");
@@ -1905,7 +1920,13 @@ export class Pet {
         locked: lockedAt("dance"),
         onPick: () => this.perform("dance"),
       },
-      { icon: "💻", label: "Work with me", onPick: () => (busy() ? this.say("Water first! 💧") : this.startFocus()) },
+      this.focusing
+        ? { icon: "💤", label: "Stop working", onPick: () => this.stopFocus() }
+        : {
+            icon: "💻",
+            label: "Work with me",
+            onPick: () => (busy() ? this.say("Water first! 💧") : this.startFocus()),
+          },
       {
         icon: "💧",
         label: "I drank",
@@ -2096,6 +2117,7 @@ export class Pet {
     this.nextLineMs = LINE_EVERY_MS;
     if (!this.speech || this.mode === "ceiling") return;
     if (this.bubble.hasChoices) return; // Don't talk over an open question.
+    if (this.menu.isOpen) return; // Nor over its own menu: the options stay readable.
     // The user's choice sets how long chatter stays; longer, important
     // messages (a level up, a warning) never get cut shorter than their own.
     const ms = this.messageMs === null ? durationMs : Math.max(this.messageMs, durationMs > 3000 ? durationMs : 0);
