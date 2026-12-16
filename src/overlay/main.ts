@@ -23,6 +23,8 @@ import {
   onScreensChanged,
   onSettingsChanged,
   onSnoozed,
+  onTaskMoodChanged,
+  taskReminder,
   onStatusChanged,
   onUpdateAvailable,
   openSettings,
@@ -147,6 +149,7 @@ async function main(): Promise<void> {
     sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
+    pet.setAutoSpecials(next.autoSpecials ?? false);
     pet.setPersonality(next.personality);
     pet.setServing(next.glassMl);
     pet.setAccessories(next.accessories);
@@ -241,6 +244,7 @@ async function main(): Promise<void> {
     if (history) void payRewards(history);
   });
   await onSnoozed(() => pet.sulk());
+  await onTaskMoodChanged((mood) => pet.setTaskMood(mood));
   await onUpdateAvailable((update) =>
     pet.announce(
       L(
@@ -257,6 +261,9 @@ async function main(): Promise<void> {
   });
   startReminders(() => settings.reminders, {
     remind: (reminder, onDone, onSnooze) => pet.remind(reminder, onDone, onSnooze),
+    held: () => pet.heldReminder,
+    drop: () => pet.dropReminder(),
+    pending: (showing) => void taskReminder(showing).catch(() => {}),
     done: () => void recordEvent("task").catch(() => {}),
     canRemind: async () => {
       const status = await reminderStatus().catch(() => null);

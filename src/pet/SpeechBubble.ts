@@ -39,6 +39,7 @@ export class SpeechBubble extends Container {
   private readonly buttons = new Container();
   private remainingMs = 0;
   private pop = 0;
+  private asking: string | null = null;
 
   constructor() {
     super();
@@ -51,14 +52,21 @@ export class SpeechBubble extends Container {
     return this.visible && this.buttons.children.length > 0;
   }
 
+  /** The tag of the question being asked, if one is open. */
+  get tag(): string | null {
+    return this.hasChoices ? this.asking : null;
+  }
+
   say(text: string, durationMs = 2500): void {
+    this.asking = null;
     this.clearButtons();
     this.layout(text);
     this.show(durationMs);
   }
 
   /** Asks a question; the bubble closes once an answer is picked. */
-  ask(text: string, choices: readonly BubbleChoice[], durationMs = 15_000): void {
+  ask(text: string, choices: readonly BubbleChoice[], durationMs = 15_000, tag: string | null = null): void {
+    this.asking = tag;
     this.clearButtons();
     for (const choice of choices) {
       const button = new Container();

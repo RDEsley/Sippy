@@ -12,12 +12,20 @@ const RESUME_GRACE_MS = 2 * 60_000;
 /** One that came due longer ago than this (yesterday, say) starts over instead. */
 const RESUME_WITHIN_MS = 4 * 60 * 60_000;
 const DAILY_KEY = "pdsw.reminder-day.";
+/** The reminder on screen, unanswered: it stays (even across a restart) until done or snoozed. */
+const PENDING_KEY = "pdsw.reminder-pending";
 /** When each interval reminder is next due, for the dashboard's "Coming up". */
 export const DUE_KEY = "pdsw.reminders-due";
 
 export interface ReminderHooks {
-  /** Shows the reminder; false if the pet can't right now. */
+  /** Shows the reminder and holds it until answered; false if the pet can't right now. */
   remind: (reminder: CustomReminder, onDone: () => void, onSnooze: () => void) => boolean;
+  /** The reminder the pet is holding, if any. */
+  held: () => string | null;
+  /** Lets go of a reminder that was deleted or turned off meanwhile. */
+  drop: () => void;
+  /** Whether a reminder is on screen, unanswered (the pet escalates over it). */
+  pending: (showing: boolean) => void;
   /** Counts a reminder the user acted on. */
   done: () => void;
   /** Whether it's a good moment (not paused, no water reminder going on...). */
@@ -62,24 +70,48 @@ export function startReminders(reminders: () => CustomReminder[], hooks: Reminde
     return true;
   };
 
+  /** Answered: the next one is scheduled from now. */
+  const settle = (reminder: CustomReminder, at: number): void => {
+    localStorage.removeItem(PENDING_KEY);
+    hooks.pending(false);
+    due.set(reminder.id, { at, signature: `${reminder.kind}:${reminder.minutes}` });
+    share();
+  };
+
+  const show = (reminder: CustomReminder): void => {
+    const shown = hooks.remind(
+      reminder,
+      () => {
+        hooks.done();
+        if (reminder.kind === "daily") localStorage.setItem(DAILY_KEY + reminder.id, today());
+        settle(reminder, reminder.kind === "every" ? Date.now() + reminder.minutes * 60_000 : 0);
+      },
+      () => settle(reminder, Date.now() + SNOOZE_MS),
+    );
+    if (!shown) return;
+    localStorage.setItem(PENDING_KEY, reminder.id);
+    hooks.pending(true);
+  };
+
   const check = async (): Promise<void> => {
     try {
+      // One on screen stays until it's answered; the next waits its turn.
+      const pendingId = localStorage.getItem(PENDING_KEY);
+      if (pendingId) {
+        const pending = reminders().find((reminder) => reminder.id === pendingId && reminder.enabled && reminder.text);
+        if (!pending) {
+          localStorage.removeItem(PENDING_KEY);
+          hooks.pending(false);
+          if (hooks.held() === pendingId) hooks.drop();
+        } else if (hooks.held() !== pendingId && (await hooks.canRemind())) {
+          show(pending); // After a restart, it comes back.
+        }
+        return;
+      }
+
       const now = Date.now();
       const next = reminders().find((reminder) => reminder.enabled && reminder.text && isDue(reminder, now));
-      if (!next || !(await hooks.canRemind())) return;
-
-      const entry = due.get(next.id)!;
-      const shown = hooks.remind(
-        next,
-        () => {
-          hooks.done();
-          entry.at = next.kind === "every" ? Date.now() + next.minutes * 60_000 : 0;
-          if (next.kind === "daily") localStorage.setItem(DAILY_KEY + next.id, today());
-        },
-        () => (entry.at = Date.now() + SNOOZE_MS),
-      );
-      // Left unanswered, it comes back like a snooze.
-      if (shown) entry.at = Date.now() + SNOOZE_MS;
+      if (next && (await hooks.canRemind())) show(next);
     } catch (error) {
       console.error("Could not check reminders:", error);
     } finally {

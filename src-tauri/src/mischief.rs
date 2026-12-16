@@ -126,7 +126,7 @@ impl MischiefLoop {
     /// Plays one frame. Returns whether the pet is up to mischief (and so
     /// wants the next frame soon).
     fn frame(&mut self) -> bool {
-        let mood = self.window.state::<Hydration>().mood();
+        let mood = self.window.state::<Hydration>().mischief_mood();
 
         if !matches!(mood, Mood::Mischievous | Mood::Hungry) {
             if matches!(

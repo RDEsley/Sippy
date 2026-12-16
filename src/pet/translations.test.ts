@@ -10,7 +10,7 @@ import { PET_UNLOCKS } from "../shared/petLevel";
 import { ACCESSORIES } from "./accessories";
 import { CHARACTERS } from "./characters";
 import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
-import { MOOD_STYLES } from "./moods";
+import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
 import { PERSONAS } from "./personas";
 import { LINES } from "./Pet";
 import { SPECIAL_NAMES } from "./specials";
@@ -40,7 +40,12 @@ describe("Portuguese translations", () => {
     const pet = Object.values(LINES).flatMap((value) =>
       typeof value === "string" ? [value] : Array.isArray(value) ? value : Object.values(value),
     );
-    const moods = Object.values(MOOD_STYLES).flatMap((style) => style.lines);
+    const moods = [
+      ...Object.values(MOOD_STYLES).flatMap((style) => style.lines),
+      ...Object.values(TASK_NAGS).flat(),
+      ...TASK_LET_GO,
+      "Your reminder first! ⏰",
+    ];
     const menu = [
       "Talk",
       "Happy dance",

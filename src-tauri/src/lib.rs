@@ -65,6 +65,7 @@ pub fn run() {
             hydration::remind_me_now,
             hydration::pause_reminders,
             hydration::reminder_status,
+            hydration::task_reminder,
             hydration::test_mood,
             settings::get_settings,
             settings::save_settings,

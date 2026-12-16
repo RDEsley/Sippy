@@ -19,6 +19,9 @@ pub const HYDRATION_CONFIRMED: &str = "hydration:confirmed";
 pub const SNOOZED: &str = "hydration:snoozed";
 /// Sent with the new [`Status`] when pausing or resuming.
 pub const STATUS_CHANGED: &str = "status:changed";
+/// Sent with the pet's [`Mood`] about one of the user's own reminders (a
+/// stretch, meds...) left unanswered: it escalates like the water one.
+pub const TASK_MOOD_CHANGED: &str = "task-mood:changed";
 
 const TICK: Duration = Duration::from_secs(1);
 /// Without any keyboard or mouse input for this long, the user is away: a
@@ -44,6 +47,9 @@ pub enum Pause {
 pub struct Hydration {
     escalation: Mutex<Escalation>,
     pause: Mutex<Option<Pause>>,
+    /// How long the user's own reminder on screen has gone unanswered, while
+    /// one is.
+    task: Mutex<Option<Duration>>,
 }
 
 /// What the dashboard shows about the reminder right now.
@@ -72,11 +78,27 @@ impl Hydration {
         Self {
             escalation: Mutex::new(escalation),
             pause: Mutex::new(paused.then_some(Pause::Indefinite)),
+            task: Mutex::new(None),
         }
     }
 
     pub fn mood(&self) -> Mood {
         self.escalation.lock().unwrap().mood()
+    }
+
+    /// How far the pet goes with the cursor: the water reminder or one of
+    /// the user's own, whichever has waited longer.
+    pub fn mischief_mood(&self) -> Mood {
+        let (mood, schedule) = {
+            let escalation = self.escalation.lock().unwrap();
+            (escalation.mood(), escalation.schedule())
+        };
+        let task = self
+            .task
+            .lock()
+            .unwrap()
+            .map_or(Mood::Calm, |waited| task_mood(waited, schedule));
+        mood.max(task)
     }
 
     /// The current pause, dropping a timed one that ran out.
@@ -124,10 +146,56 @@ fn hold_reason(app: &AppHandle) -> Option<&'static str> {
     (settings.holds_in_full_screen() && focus::user_is_busy()).then_some("full screen")
 }
 
+/// How far the pet may go today: with the daily goal reached it still
+/// reminds, but stops pouting, shoving or eating the cursor.
+fn mood_limit(app: &AppHandle) -> Mood {
+    let store = app.state::<Store>();
+    if goal_reached(store.drinks_today(), store.settings().daily_goal) {
+        Mood::Reminding
+    } else {
+        Mood::Hungry
+    }
+}
+
+fn goal_reached(drinks_today: usize, daily_goal: u32) -> bool {
+    drinks_today >= daily_goal.max(1) as usize
+}
+
 /// Holds that mean "off duty": no reminders at all until they end. The rest
 /// (full screen) only make a reminder wait.
 fn is_off_duty(hold: Option<&str>) -> bool {
     matches!(hold, Some("paused" | "water reminders off" | "quiet hours"))
+}
+
+/// How the pet feels about one of the user's own reminders left unanswered
+/// for `waited`: the same stages as the water reminder, one step apart.
+fn task_mood(waited: Duration, schedule: Schedule) -> Mood {
+    let step = schedule.escalation_step.max(Duration::from_secs(1));
+    let mood = match waited.as_secs() / step.as_secs() {
+        0 => Mood::Reminding,
+        1 => Mood::Pouting,
+        2 => Mood::Mischievous,
+        _ => Mood::Hungry,
+    };
+    mood.min(schedule.max_mood)
+}
+
+/// Advances the user's own reminder by one tick, unless it has to wait
+/// (paused, quiet hours, a full-screen app, nobody at the computer).
+/// Returns the new mood when it changes.
+fn tick_task(app: &AppHandle, hold: Option<&str>) -> Option<Mood> {
+    let waits = matches!(hold, Some("paused" | "quiet hours" | "full screen")) || user_is_away();
+    let hydration = app.state::<Hydration>();
+    let schedule = hydration.escalation.lock().unwrap().schedule();
+    let mut task = hydration.task.lock().unwrap();
+    let waited = task.as_mut()?;
+    if waits {
+        return None;
+    }
+    let before = task_mood(*waited, schedule);
+    *waited += TICK;
+    let after = task_mood(*waited, schedule);
+    (after != before).then_some(after)
 }
 
 /// Starts the thread that advances the state machine.
@@ -172,9 +240,12 @@ pub fn spawn(app: AppHandle) {
                     escalation.hold(now);
                     None
                 } else {
-                    escalation.tick(now)
+                    escalation.tick_up_to(now, mood_limit(&app))
                 }
             };
+            if let Some(mood) = tick_task(&app, hold) {
+                let _ = app.emit(TASK_MOOD_CHANGED, mood);
+            }
             if let Some(mood) = changed {
                 if mood == Mood::Reminding {
                     app.state::<Store>().record(Event::Reminder);
@@ -264,6 +335,11 @@ fn is_repeat(last_drink_ms: u64, now_ms: u64) -> bool {
 
 /// Panic button: calm the pet and release the mouse without counting a drink.
 pub fn snooze(app: &AppHandle) {
+    // One of the user's own reminders starts over gently (it stays up).
+    if let Some(waited) = app.state::<Hydration>().task.lock().unwrap().as_mut() {
+        *waited = Duration::ZERO;
+        let _ = app.emit(TASK_MOOD_CHANGED, Mood::Reminding);
+    }
     if app.state::<Hydration>().mood() != Mood::Calm {
         app.state::<Store>().record(Event::Snooze);
         reset(app);
@@ -452,6 +528,22 @@ pub fn pause_reminders(app: AppHandle, minutes: Option<u32>) {
     pause(&app, minutes);
 }
 
+/// One of the user's own reminders is on screen (or answered, `false`):
+/// left alone, the pet escalates over it like over the water one.
+#[tauri::command]
+pub fn task_reminder(app: AppHandle, showing: bool) {
+    let hydration = app.state::<Hydration>();
+    let mut task = hydration.task.lock().unwrap();
+    match (showing, task.is_some()) {
+        (true, false) => *task = Some(Duration::ZERO),
+        (false, true) => {
+            *task = None;
+            let _ = app.emit(TASK_MOOD_CHANGED, Mood::Calm);
+        }
+        _ => {}
+    }
+}
+
 #[tauri::command]
 pub fn reminder_status(app: AppHandle) -> Status {
     status(&app)
@@ -479,6 +571,31 @@ pub fn test_mood(app: AppHandle, mood: Mood) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unanswered_reminder_of_your_own_escalates_step_by_step() {
+        let mut schedule = schedule(45);
+        let step = schedule.escalation_step;
+        assert_eq!(task_mood(Duration::ZERO, schedule), Mood::Reminding);
+        assert_eq!(task_mood(step, schedule), Mood::Pouting);
+        assert_eq!(task_mood(step * 2, schedule), Mood::Mischievous);
+        assert_eq!(task_mood(step * 9, schedule), Mood::Hungry);
+        schedule.max_mood = Mood::Pouting;
+        assert_eq!(
+            task_mood(step * 9, schedule),
+            Mood::Pouting,
+            "never past the user's limit"
+        );
+    }
+
+    #[test]
+    fn the_pet_calms_down_once_the_goal_is_reached() {
+        assert!(!goal_reached(7, 8));
+        assert!(goal_reached(8, 8));
+        assert!(goal_reached(9, 8));
+        // A goal of zero counts as one glass.
+        assert!(!goal_reached(0, 0));
+    }
 
     #[test]
     fn an_adjusted_pace_splits_the_day_over_what_is_left() {

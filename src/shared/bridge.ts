@@ -73,6 +73,7 @@ export interface Settings {
   curious: boolean;
   /** How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often. */
   hobbies: number;
+  autoSpecials?: boolean;
   personality: Personality;
   /** Water reminders at all; off, the pet is just a pet. */
   waterReminders: boolean;
@@ -315,6 +316,16 @@ export function testMood(mood: Mood): Promise<void> {
 
 export function pushCursor(dx: number, dy: number): Promise<void> {
   return invoke("push_cursor", { dx, dy });
+}
+
+/** One of the user's own reminders is on screen (true) or answered (false). */
+export function taskReminder(showing: boolean): Promise<void> {
+  return invoke("task_reminder", { showing });
+}
+
+/** How far the pet has gone over the user's own reminder left unanswered. */
+export function onTaskMoodChanged(handler: (mood: Mood) => void): Promise<UnlistenFn> {
+  return listen<Mood>("task-mood:changed", (event) => handler(event.payload));
 }
 
 export function reminderStatus(): Promise<ReminderStatus> {

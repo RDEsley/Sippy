@@ -73,3 +73,22 @@ export const MOOD_STYLES: Record<Mood, MoodStyle> = {
     ],
   },
 };
+
+/** Every mood, from harmless to most disruptive. */
+export const MOODS: readonly Mood[] = ["calm", "reminding", "pouting", "mischievous", "hungry"];
+
+/**
+ * What the pet adds over one of the user's own reminders left unanswered,
+ * as it escalates (the reminder itself follows on the next line).
+ */
+export const TASK_NAGS: Partial<Record<Mood, readonly string[]>> = {
+  pouting: ["Hmph. Still waiting on this one. 😗", "I asked nicely. I'm pouting now."],
+  mischievous: ["Do it, or I start shoving. 😏", "Your cursor is looking very shovable..."],
+  hungry: ["Last call before I eat your cursor! 🤤", "Do it now, or the cursor gets it. Nom."],
+};
+
+/** Giving the cursor back over one of the user's own reminders. */
+export const TASK_LET_GO: readonly string[] = [
+  "Fine, fine! Ptui! 💦\nNow go do it. I'm watching. 👀",
+  "Okay, it's yours! Now, that reminder. ⏰",
+];

@@ -22,11 +22,12 @@ import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
-import { MOOD_STYLES, type MoodStyle } from "./moods";
+import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { sounds } from "./sounds";
-import { castCircle, grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
+import { grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
+import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
@@ -89,6 +90,8 @@ const COMMENT_COOLDOWN_MS = 2.5 * 60_000;
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
 const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [150_000, 320_000], 2: [45_000, 100_000] };
+/** With special moves on their own, the share of hobby turns that become one. */
+const AUTO_SPECIAL_CHANCE = 0.25;
 
 /**
  * One switch for how much the pet bothers you between reminders. `pace`
@@ -182,6 +185,10 @@ export class Pet {
 
   private mood: Mood = "calm";
   private style: MoodStyle = MOOD_STYLES.calm;
+  /** One of the user's own reminders, held until it's done or snoozed. */
+  private task: { reminder: CustomReminder; onDone: () => void; onSnooze: () => void } | null = null;
+  /** How far the pet has gone over that reminder, left unanswered. */
+  private taskMood: Mood = "calm";
   private cursor: Point | null = null;
   private belly: Belly = "empty";
   private reaction: { expression: Expression; remainingMs: number } | null = null;
@@ -252,11 +259,13 @@ export class Pet {
   private activity: Activity | null = null;
   private readonly pose: Pose = { ...NEUTRAL_POSE };
   private hobbyInMs = 0;
+  private autoSpecials = false;
   private focusing = false;
   private keyTaps = 0;
   private servingMl = 0;
   private chatterInMs = randomBetween(4, 8) * 60_000;
   private pendingTrickMs = 0;
+  private pendingSpecialMs = 0;
   private pendingDanceMs = 0;
   private pendingFinaleMs = 0;
   private lastTapMs = -Infinity;
@@ -459,6 +468,11 @@ export class Pet {
     this.scheduleHobby();
   }
 
+  /** Whether the pet may use its special move on its own, now and then. */
+  setAutoSpecials(enabled: boolean): void {
+    this.autoSpecials = enabled;
+  }
+
   /** How much the user drinks per reminder, for the pet to ask for. */
   setServing(ml: number): void {
     this.servingMl = ml;
@@ -490,15 +504,14 @@ export class Pet {
   }
 
   /** Something from the user's own reminders: the pet brings it up. */
+  /**
+   * Brings up one of the user's own reminders. The pet holds on to it, and
+   * asks again whenever its bubble is free, until it's done or snoozed.
+   * False if it can't take one right now.
+   */
   remind(reminder: CustomReminder, onDone: () => void, onSnooze: () => void): boolean {
-    if (
-      this.presence !== "here" ||
-      this.belly !== "empty" ||
-      this.bubble.hasChoices ||
-      this.menu.isOpen ||
-      !this.speech
-    )
-      return false;
+    if (this.presence !== "here" || !this.speech || (this.task && this.task.reminder.id !== reminder.id)) return false;
+    this.task = { reminder, onDone, onSnooze };
     this.wake();
     this.cancelActivity();
     if (this.mode === "flying" || this.mode === "splat") this.landNow();
@@ -506,14 +519,89 @@ export class Pet {
     this.effects.emote(this.headTop(), reminder.emoji || "⏰");
     sounds.play("remind");
     this.react({ eyes: "wide", mouth: "smile", brows: "raised", blush: true }, 2000);
+    this.askForTask();
+    return true;
+  }
+
+  /** Which of the user's reminders the pet is holding, if any. */
+  get heldReminder(): string | null {
+    return this.task?.reminder.id ?? null;
+  }
+
+  /** Drops the reminder it holds (deleted or turned off meanwhile). */
+  dropReminder(): void {
+    if (this.bubble.tag === "task") this.bubble.hide();
+    this.task = null;
+    this.setTaskMood("calm");
+  }
+
+  /** How far the pet goes over the reminder it holds, as the core escalates it. */
+  setTaskMood(mood: Mood): void {
+    const before = this.taskMood;
+    this.taskMood = this.task ? mood : "calm";
+    this.restyle();
+    // Worse than before: say so, with the reminder still on the buttons.
+    if (MOODS.indexOf(this.taskMood) > MOODS.indexOf(before) && this.taskMood !== "reminding" && this.task) {
+      if (this.bubble.tag === "task") this.bubble.hide();
+      this.react(this.style.expression, 1500);
+      this.effects.emote(this.headTop(), this.task.reminder.emoji || "⏰");
+    }
+  }
+
+  /** The look and pace of whichever reminder has gone further, water or the user's own. */
+  private restyle(): void {
+    const water = MOOD_STYLES[this.mood];
+    this.style =
+      this.task && MOODS.indexOf(this.taskMood) > MOODS.indexOf(this.mood)
+        ? { ...MOOD_STYLES[this.taskMood], showGlass: water.showGlass, lines: [] }
+        : water;
+  }
+
+  /** Giving the cursor back: off to drink, or to do the user's own reminder. */
+  private letGoLine(): string {
+    const forTask = this.task && MOODS.indexOf(this.taskMood) > MOODS.indexOf(this.mood);
+    return forTask ? pick(TASK_LET_GO) : this.line("letGo");
+  }
+
+  /** Nothing to remind the user of: free for hobbies, chatter and naps. */
+  private get settled(): boolean {
+    return this.mood === "calm" && !this.task;
+  }
+
+  /** Puts the held reminder in the bubble, whenever the bubble is free. */
+  private askForTask(): void {
+    const task = this.task;
+    if (
+      !task ||
+      this.presence !== "here" ||
+      !this.speech ||
+      this.bubble.hasChoices ||
+      this.menu.isOpen ||
+      this.belly !== "empty" ||
+      this.mode === "fetching" ||
+      this.mode === "ceiling" ||
+      this.activity ||
+      this.askAgainInMs > 0
+    ) {
+      return;
+    }
+    const { reminder } = task;
     const name = this.userName ? `${this.userName}! ` : "";
+    const nag = TASK_NAGS[this.taskMood];
+    const text = `${reminder.emoji} ${nag ? "" : name}${tr(reminder.text)}`;
+    const finish = (): void => {
+      this.task = null;
+      this.askAgainInMs = 3000;
+      this.setTaskMood("calm");
+    };
     this.bubble.ask(
-      `${reminder.emoji} ${name}${tr(reminder.text)}`,
+      nag ? `${tr(pick(nag))}\n${text}` : text,
       [
         {
           label: "✓ Done",
           onPick: () => {
-            onDone();
+            finish();
+            task.onDone();
             this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1800);
             this.effects.sparkles(this.headTop(), 10, 20, [0xffd166, 0x3ee08f, 0xffffff]);
             this.say(pick(["Great job! ⭐", "Proud of you! 💪", "Checked! ✅"]), 2200);
@@ -522,16 +610,17 @@ export class Pet {
         {
           label: "⏰ 10 min",
           onPick: () => {
-            onSnooze();
+            finish();
+            task.onSnooze();
             this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
             this.say("Okay, 10 more minutes. I'm counting. ⏳", 2200);
           },
         },
       ],
       Infinity,
+      "task",
     );
     this.nextLineMs = 20_000;
-    return true;
   }
 
   /**
@@ -574,7 +663,7 @@ export class Pet {
 
   /** Shows off the pet's hobby right now (from the app window). */
   performTrick(): void {
-    if (this.presence !== "here" || this.mood !== "calm") return;
+    if (this.presence !== "here" || !this.settled) return;
     this.doTrick();
   }
 
@@ -621,7 +710,7 @@ export class Pet {
   setMood(mood: Mood): void {
     if (mood === this.mood) return;
     this.mood = mood;
-    this.style = MOOD_STYLES[mood];
+    this.restyle();
     // Speak up right away, or as soon as it's back (a reminder that comes
     // while it's arriving still gets said).
     this.nextLineMs = 0;
@@ -793,7 +882,7 @@ export class Pet {
       this.away = true;
     } else if (this.away && activity.idleMs < 3000) {
       this.away = false;
-      if (this.mood === "calm" && this.belly === "empty" && !this.paused) {
+      if (this.settled && this.belly === "empty" && !this.paused) {
         this.wake();
         this.hopMs = HOP_MS;
         this.ask(
@@ -890,7 +979,7 @@ export class Pet {
           this.effects.burp(this.mouth());
         }
         this.react({ eyes: "happy", mouth: "shout", brows: "none" }, 700);
-        this.say(this.askedForCursor ? this.line("letGo") : this.line("spit"), this.askedForCursor ? 3500 : 2000);
+        this.say(this.askedForCursor ? this.letGoLine() : this.line("spit"), this.askedForCursor ? 3500 : 2000);
         this.askedForCursor = false;
         this.digest();
         break;
@@ -1066,6 +1155,7 @@ export class Pet {
     // Upside down on the ceiling, right way up everywhere else.
     this.figure.rotation = this.mode === "ceiling" ? Math.PI : 0;
     this.askForWater();
+    this.askForTask();
   }
 
   // --- Behaviour -------------------------------------------------------
@@ -1090,7 +1180,7 @@ export class Pet {
   private canChat(): boolean {
     return (
       this.presence === "here" &&
-      this.mood === "calm" &&
+      this.settled &&
       !this.asleep &&
       this.belly === "empty" &&
       !this.activity &&
@@ -1128,7 +1218,7 @@ export class Pet {
 
     // Now and then a calm pet does a little hop instead of walking. A rock
     // never walks, but even a rock hops once in a while.
-    if (!this.traits.walks || (this.mood === "calm" && Math.random() < 0.15)) {
+    if (!this.traits.walks || (this.settled && Math.random() < 0.15)) {
       if (this.traits.walks || Math.random() < 0.1) this.hopMs = HOP_MS;
       this.enterIdle();
       return;
@@ -1584,7 +1674,7 @@ export class Pet {
 
   /** Now and then, a calm pet goes off on a little adventure. */
   private maybeWander(deltaMs: number): boolean {
-    if (!this.wanders || this.mood !== "calm" || !this.traits.walks || this.bubble.hasChoices || this.typingMs > 0) {
+    if (!this.wanders || !this.settled || !this.traits.walks || this.bubble.hasChoices || this.typingMs > 0) {
       return false;
     }
     this.wanderInMs -= deltaMs;
@@ -1818,6 +1908,10 @@ export class Pet {
       this.pendingTrickMs -= deltaMs;
       if (this.pendingTrickMs <= 0) this.doTrick();
     }
+    if (this.pendingSpecialMs > 0) {
+      this.pendingSpecialMs -= deltaMs;
+      if (this.pendingSpecialMs <= 0) this.perform("special");
+    }
     if (this.pendingDanceMs > 0) {
       this.pendingDanceMs -= deltaMs;
       if (this.pendingDanceMs <= 0) this.perform("dance");
@@ -1833,7 +1927,10 @@ export class Pet {
     this.hobbyInMs -= deltaMs;
     if (this.hobbyInMs <= 0) {
       this.scheduleHobby();
-      this.doTrick();
+      // Now and then the special move instead, rarer than the hobby.
+      if (this.autoSpecials && hasUnlocked(this.level, "special") && Math.random() < AUTO_SPECIAL_CHANCE)
+        this.perform("special");
+      else this.doTrick();
       return;
     }
 
@@ -1898,6 +1995,10 @@ export class Pet {
           }
           if (choice.action === "drink") this.options.onDrink();
           if (choice.action === "trick") this.pendingTrickMs = 1200;
+          if (choice.action === "special") {
+            if (hasUnlocked(this.level, "special")) this.pendingSpecialMs = 1600;
+            else this.say(L("I learn that one at level 10. Soon! ✨", "Esse eu aprendo no nível 10. Logo! ✨"), 3000);
+          }
         },
       })),
     );
@@ -1918,19 +2019,20 @@ export class Pet {
       const unlock = PET_UNLOCKS.find((u) => u.id === id);
       return unlock && this.level < unlock.level ? L(`Level ${unlock.level}`, `Nível ${unlock.level}`) : undefined;
     };
-    const busy = (): boolean => this.mood !== "calm" || this.belly !== "empty";
+    const busy = (): boolean => !this.settled || this.belly !== "empty";
+    const first = (): string => (this.task && this.mood === "calm" ? "Your reminder first! ⏰" : "Water first! 💧");
     const items: MenuItem[] = [
       { icon: "💬", label: "Talk", onPick: () => this.ask(this.question()) },
       {
         icon: "🎪",
         label: this.character.hobby.name,
-        onPick: () => (busy() ? this.say("Water first! 💧") : this.doTrick()),
+        onPick: () => (busy() ? this.say(first()) : this.doTrick()),
       },
       {
         icon: "✨",
         label: SPECIAL_NAMES[this.character.id] ?? "Special move",
         locked: lockedAt("special"),
-        onPick: () => (busy() ? this.say("Water first! 💧") : this.perform("special")),
+        onPick: () => (busy() ? this.say(first()) : this.perform("special")),
       },
       {
         icon: "💃",
@@ -1943,7 +2045,7 @@ export class Pet {
         : {
             icon: "💻",
             label: "Work with me",
-            onPick: () => (busy() ? this.say("Water first! 💧") : this.startFocus()),
+            onPick: () => (busy() ? this.say(first()) : this.startFocus()),
           },
       {
         icon: "💧",
@@ -2081,7 +2183,7 @@ export class Pet {
 
   /** A calm pet left alone long enough dozes off. */
   private updateSleep(deltaMs: number): void {
-    const resting = this.mood === "calm" && this.mode === "idle" && !this.reaction && !this.activity;
+    const resting = this.settled && this.mode === "idle" && !this.reaction && !this.activity;
     this.calmIdleMs = resting ? this.calmIdleMs + deltaMs * (this.away ? 3 : 1) : 0;
     if (this.calmIdleMs > SLEEP_AFTER_MS) this.asleep = true;
   }
