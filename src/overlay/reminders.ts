@@ -63,8 +63,10 @@ export function startReminders(reminders: () => CustomReminder[], hooks: Reminde
       if (shown) entry.at = Date.now() + SNOOZE_MS;
     } catch (error) {
       console.error("Could not check reminders:", error);
+    } finally {
+      // Always, not only when one is due: the dashboard counts down to them.
+      share();
     }
-    share();
   };
 
   const share = (): void => {
@@ -77,4 +79,5 @@ export function startReminders(reminders: () => CustomReminder[], hooks: Reminde
   };
 
   window.setInterval(() => void check(), CHECK_MS);
+  void check();
 }
