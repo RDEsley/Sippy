@@ -14,6 +14,7 @@ import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
 import { sounds } from "./sounds";
+import { castCircle } from "./spellCircle";
 
 /** What a hobby may read and change about the pet. */
 export interface PetHandle {
@@ -311,9 +312,36 @@ function pearls(pet: PetHandle): Activity {
 
 function arcaneBlast(pet: PetHandle): Activity {
   const staffTip = (): Point => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
+  const violet = 0xb48cff;
   let target: Point = { x: pet.x, y: pet.ground - 200 };
-  const charge = every(90, () => pet.effects.charge(staffTip(), 70));
-  const circle = every(400, () => pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 60 * pet.scale, 500, 2));
+  let fired = 0;
+  const charge = every(70, () => pet.effects.charge(staffTip(), 70));
+  const push = (at: Point, strength: number): void => {
+    const cursor = pet.cursor;
+    if (!cursor) return;
+    const dx = cursor.x - at.x;
+    const dy = cursor.y - at.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 320) {
+      const force = strength * (1 - distance / 320) + 30;
+      pet.pushCursor((dx / (distance || 1)) * force, (dy / (distance || 1)) * force);
+    }
+  };
+  // Two little warning shots, then the real one.
+  const volley = (index: number): void => {
+    const main = index === 2;
+    const at = main ? target : { x: target.x + randomBetween(-110, 110), y: target.y + randomBetween(-70, 40) };
+    pet.effects.bolt(staffTip(), at, main ? 420 : 300, main ? violet : 0x7cf0ff, () => {
+      if (main) {
+        pet.effects.explosion(at);
+        push(at, 140);
+      } else {
+        pet.effects.ring(at, 0x7cf0ff, 34, 300, 2);
+        pet.effects.sparkles(at, 8, 18);
+        sounds.play("zap");
+      }
+    });
+  };
   return new Sequence([
     {
       ms: 1500,
@@ -323,33 +351,24 @@ function arcaneBlast(pet: PetHandle): Activity {
           x: randomBetween(area.x + 100, area.x + area.width - 100),
           y: randomBetween(area.y + 100, area.y + area.height - 150),
         };
+        castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 58 * pet.scale, violet, 3800, { flatten: 0.26, spin: 0.002 });
+        castCircle(pet, staffTip(), 22, 0xffffff, 2300, { spin: -0.006 });
         pet.react({ eyes: "wide", mouth: "o", brows: "focused" }, 1500);
         pet.say(pick(["Arcane... BLAST! ✨", "A thousand years of magic, coming up.", "Stand back. Or don't."]), 2000);
       },
       tick: (t, deltaMs) => {
         charge(t, deltaMs);
-        circle(t, deltaMs);
         pet.pose.lean = -0.08 * ease(t);
-        pet.pose.hover = ease(t) * 8;
+        pet.pose.hover = ease(t) * 10;
       },
     },
     {
-      ms: 600,
-      enter: () =>
-        pet.effects.bolt(staffTip(), target, 450, 0xb48cff, () => {
-          pet.effects.explosion(target);
-          const cursor = pet.cursor;
-          if (cursor) {
-            const dx = cursor.x - target.x;
-            const dy = cursor.y - target.y;
-            const distance = Math.hypot(dx, dy);
-            if (distance < 320) {
-              const push = 140 * (1 - distance / 320) + 30;
-              pet.pushCursor((dx / (distance || 1)) * push, (dy / (distance || 1)) * push);
-            }
-          }
-        }),
-      tick: (t) => (pet.pose.lean = -0.08 + t * 0.16),
+      ms: 900,
+      tick: (t) => {
+        // Three shots, a beat apart.
+        while (fired < 3 && t >= fired * 0.26) volley(fired++);
+        pet.pose.lean = -0.08 + t * 0.16;
+      },
     },
     {
       ms: 1600,
@@ -359,8 +378,272 @@ function arcaneBlast(pet: PetHandle): Activity {
       },
       tick: (t) => {
         pet.pose.lean = 0.08 * (1 - t);
-        pet.pose.hover = 8 * (1 - t);
+        pet.pose.hover = 10 * (1 - t);
       },
+    },
+  ]);
+}
+
+/**
+ * The best spell ever: warms up a cup of tea. A cup appears out of the
+ * staff, floats to her, steams, and she takes a long, satisfied sip.
+ */
+function teaTime(pet: PetHandle): Activity {
+  const gold = 0xf2c14e;
+  const ink = 0x4a4f6a;
+  const cup = new Container();
+  const body = new Graphics()
+    // Saucer.
+    .ellipse(0, 9, 19, 4.5)
+    .fill(0xffffff)
+    .stroke({ width: 2, color: ink })
+    // Cup.
+    .moveTo(-12, -8)
+    .lineTo(12, -8)
+    .quadraticCurveTo(11, 7, 0, 7)
+    .quadraticCurveTo(-11, 7, -12, -8)
+    .fill(0xffffff)
+    .stroke({ width: 2, color: ink })
+    // Gold rim and tea.
+    .ellipse(0, -8, 12, 3)
+    .fill(0xb86b3a)
+    .stroke({ width: 2, color: gold })
+    // Handle.
+    .circle(15, -2, 4.5)
+    .stroke({ width: 2.4, color: ink })
+    // A little gold band.
+    .moveTo(-10.5, -2)
+    .quadraticCurveTo(0, 1, 10.5, -2)
+    .stroke({ width: 1.6, color: gold });
+  cup.addChild(body);
+  let from: Point = { x: 0, y: 0 };
+  const held = (): Point => pet.toGlobal({ x: 46, y: -pet.character.height * 0.3 });
+  const steam = every(260, () => {
+    const at = cup.position;
+    const wisp = new Graphics()
+      .moveTo(0, 0)
+      .bezierCurveTo(-5, -6, 5, -12, 0, -18)
+      .stroke({ width: 4.5, color: 0x9aa8b8, alpha: 0.35, cap: "round" })
+      .moveTo(0, 0)
+      .bezierCurveTo(-5, -6, 5, -12, 0, -18)
+      .stroke({ width: 2.4, color: 0xffffff, alpha: 0.9, cap: "round" });
+    pet.effects.thing(
+      wisp,
+      { x: at.x + randomBetween(-5, 5), y: at.y - 12 * pet.scale },
+      {
+        vy: -0.03,
+        vx: randomBetween(-0.006, 0.006),
+        lifeMs: 1100,
+        fade: "linear",
+      },
+    );
+  });
+  return new Sequence(
+    [
+      {
+        ms: 1000,
+        enter: () => {
+          pet.react({ eyes: "half", mouth: "smile", brows: "none" }, 1000);
+          pet.say(pick(["Time for my favourite spell.", "Cold tea is a tragedy. Watch."]), 1800);
+          from = pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
+          castCircle(pet, from, 20, 0xffffff, 1400, { spin: 0.006 });
+        },
+        tick: every(110, () => pet.effects.charge(from, 40)),
+      },
+      {
+        ms: 900,
+        enter: () => {
+          cup.scale.set(0);
+          pet.effects.thing(cup, from, { lifeMs: 6200, fade: "end" });
+          pet.effects.sparkles(from, 10, 18, [0xffffff, gold, 0xffe7a8]);
+          sounds.play("sparkle");
+        },
+        tick: (t) => {
+          const to = held();
+          cup.position.set(
+            from.x + (to.x - from.x) * ease(t),
+            from.y + (to.y - from.y) * ease(t) - Math.sin(t * Math.PI) * 30,
+          );
+          cup.scale.set(Math.min(1, t * 2.5) * pet.scale);
+        },
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          pet.react({ eyes: "closed", mouth: "smile", brows: "none", blush: true }, 1500);
+          castCircle(pet, held(), 16, gold, 1300, { flatten: 0.35, spin: 0.008 });
+          pet.say("Warm again. ✨", 1600);
+        },
+        tick: (t, deltaMs) => {
+          const to = held();
+          cup.position.set(to.x, to.y + Math.sin(t * Math.PI * 2) * 2);
+          steam(t, deltaMs);
+        },
+      },
+      {
+        ms: 1600,
+        enter: () => pet.react({ eyes: "happy", mouth: "cat", brows: "none", blush: true }, 1600),
+        tick: (t, deltaMs) => {
+          // A long sip: the cup tips towards her.
+          const to = held();
+          cup.position.set(to.x - ease(Math.min(1, t * 2)) * 10, to.y - ease(Math.min(1, t * 2)) * 8);
+          cup.rotation = -0.5 * Math.sin(Math.min(1, t * 1.6) * Math.PI);
+          steam(t, deltaMs);
+        },
+      },
+      {
+        ms: 1300,
+        enter: () => {
+          cup.rotation = 0;
+          pet.react({ eyes: "half", mouth: "smile", brows: "none" }, 1300);
+          pet.say(
+            pick(["Best spell ever.", "A thousand years of study. Worth it.", "You should drink something too."]),
+            2000,
+          );
+        },
+        tick: (t) => {
+          cup.scale.set((1 - ease(t)) * pet.scale);
+          if (t > 0.6 && cup.visible) {
+            pet.effects.sparkles(cup.position, 6, 14, [0xffffff, gold]);
+            cup.visible = false;
+          }
+        },
+      },
+    ],
+    () => pet.effects.remove(cup),
+  );
+}
+
+/**
+ * Defensive magic: a dome of light with a honeycomb pattern. A cursor
+ * that gets too close bounces off it.
+ */
+function barrier(pet: PetHandle): Activity {
+  const blue = 0x9fd8ff;
+  const dome = new Graphics();
+  const radius = (): number => pet.character.height * 1.08 * pet.scale;
+  // A dome sitting on the floor, with a honeycomb inside so it reads as a shield.
+  const draw = (alpha: number): void => {
+    const r = radius();
+    dome.clear();
+    dome
+      .arc(0, 0, r, Math.PI, 0)
+      .closePath()
+      .fill({ color: blue, alpha: 0.12 * alpha });
+    const size = 15;
+    const h = size * Math.sqrt(3);
+    for (let row = -Math.ceil(r / h); row <= 0; row++) {
+      for (let col = -Math.ceil(r / (size * 1.5)); col <= Math.ceil(r / (size * 1.5)); col++) {
+        const cx = col * size * 1.5;
+        const cy = row * h + (col % 2 ? h / 2 : 0);
+        if (cy > -size || Math.hypot(cx, cy) > r - size) continue;
+        for (let i = 0; i < 6; i++) {
+          const a1 = (i / 6) * Math.PI * 2;
+          const a2 = ((i + 1) / 6) * Math.PI * 2;
+          dome.moveTo(cx + Math.cos(a1) * size * 0.9, cy + Math.sin(a1) * size * 0.9);
+          dome.lineTo(cx + Math.cos(a2) * size * 0.9, cy + Math.sin(a2) * size * 0.9);
+        }
+      }
+    }
+    dome.stroke({ width: 1.2, color: 0x6fb8e8, alpha: 0.45 * alpha });
+    dome.arc(0, 0, r + 5, Math.PI, 0).stroke({ width: 7, color: blue, alpha: 0.3 * alpha });
+    dome.arc(0, 0, r, Math.PI, 0).stroke({ width: 3, color: 0xffffff, alpha: 0.9 * alpha });
+  };
+  const center = (): Point => ({ x: pet.x, y: pet.ground });
+  let lastBounce = 0;
+  let clock = 0;
+  const guard = (deltaMs: number): void => {
+    clock += deltaMs;
+    dome.position.copyFrom(center());
+    const cursor = pet.cursor;
+    if (!cursor || clock - lastBounce < 500) return;
+    const c = center();
+    const dx = cursor.x - c.x;
+    const dy = cursor.y - c.y;
+    const distance = Math.hypot(dx, dy);
+    if (dy < 0 && distance < radius() + 12) {
+      lastBounce = clock;
+      const at = { x: c.x + (dx / (distance || 1)) * radius(), y: c.y + (dy / (distance || 1)) * radius() };
+      pet.effects.ring(at, 0xffffff, 26, 320, 2);
+      pet.effects.sparkles(at, 5, 10, [0xffffff, blue]);
+      pet.pushCursor((dx / (distance || 1)) * 90, (dy / (distance || 1)) * 90);
+      sounds.play("zap");
+    }
+  };
+  return new Sequence(
+    [
+      {
+        ms: 900,
+        enter: () => {
+          pet.react({ eyes: "half", mouth: "flat", brows: "focused" }, 900);
+          pet.say(pick(["Defensive magic. Boring, but it works.", "Barrier.", "Try to touch me. Go on."]), 1800);
+          castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 64 * pet.scale, blue, 6600, { flatten: 0.24, spin: 0.0015 });
+          dome.alpha = 1;
+          pet.effects.thing(dome, center(), { lifeMs: 6400, fade: "none" });
+          sounds.play("sparkle");
+        },
+        tick: (t, deltaMs) => {
+          draw(ease(t));
+          dome.scale.set(0.3 + 0.7 * ease(t));
+          guard(deltaMs);
+        },
+      },
+      {
+        ms: 4200,
+        enter: () => pet.react({ eyes: "half", mouth: "smirk", brows: "sly" }, 4200),
+        tick: (t, deltaMs) => {
+          draw(0.85 + Math.sin(t * Math.PI * 8) * 0.15);
+          dome.scale.set(1);
+          guard(deltaMs);
+        },
+      },
+      {
+        ms: 700,
+        enter: () => {
+          pet.effects.ring(center(), 0xffffff, radius() * 1.3, 500, 3);
+          pet.say(pick(["Mm. Nobody got through.", "Dispelled."]), 1600);
+        },
+        tick: (t) => {
+          draw(1 - t);
+          dome.scale.set(1 + t * 0.15);
+        },
+      },
+    ],
+    () => pet.effects.remove(dome),
+  );
+}
+
+/** A useless spell from her collection: it makes your cursor sparkle for a while. */
+function shinyCursor(pet: PetHandle): Activity {
+  const colors = [0xffffff, 0xfff1a8, 0xbfe9ff, 0xffd6e8] as const;
+  const where = (): Point => pet.cursor ?? pet.headTop();
+  return new Sequence([
+    {
+      ms: 1000,
+      enter: () => {
+        pet.react({ eyes: "normal", mouth: "smile", brows: "raised" }, 1000);
+        pet.say(pick(["A spell to make your cursor shiny. Completely useless.", "Hold still, cursor."]), 2000);
+      },
+      tick: every(110, () => pet.effects.charge(pet.toGlobal(pet.character.wand ?? { x: 0, y: -100 }), 45)),
+    },
+    {
+      ms: 600,
+      enter: () => {
+        const tip = pet.toGlobal(pet.character.wand ?? { x: 0, y: -100 });
+        pet.effects.bolt(tip, where(), 380, 0xfff1a8, () => {
+          pet.effects.ring(where(), 0xffffff, 30, 320, 2);
+          sounds.play("sparkle");
+        });
+      },
+    },
+    {
+      ms: 4200,
+      enter: () => pet.react({ eyes: "sparkle", mouth: "smile", brows: "none", blush: true }, 4200),
+      tick: every(70, () => pet.effects.sparkles(where(), 2, 14, colors)),
+    },
+    {
+      ms: 1500,
+      enter: () => pet.say(pick(["Pretty. Useless, but pretty.", "It wears off. Like most good things."]), 2000),
     },
   ]);
 }
@@ -444,7 +727,8 @@ function flowerField(pet: PetHandle): Activity {
 
 /** Lumi tries something from her collection of spells. */
 function spellCollection(pet: PetHandle): Activity {
-  return Math.random() < 0.55 ? flowerField(pet) : arcaneBlast(pet);
+  const spell = pick([flowerField, flowerField, arcaneBlast, arcaneBlast, teaTime, barrier, shinyCursor]);
+  return spell(pet);
 }
 
 function flyCatcher(pet: PetHandle): Activity {

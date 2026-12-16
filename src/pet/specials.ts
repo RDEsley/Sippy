@@ -10,6 +10,7 @@ import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
+import { castCircle } from "./spellCircle";
 import { sounds } from "./sounds";
 
 const INK = PALETTE.outline;
@@ -17,84 +18,6 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number): number => t * t;
 
 // --- Shared pieces -----------------------------------------------------------
-
-/**
- * A spell circle: rings, a six-pointed star, rune ticks and glyphs.
- */
-function spellCircle(radius: number, color: number): Graphics {
-  const g = new Graphics();
-  // A soft glow behind the lines, so the circle reads as light.
-  g.circle(0, 0, radius).fill({ color, alpha: 0.07 });
-  g.circle(0, 0, radius).stroke({ width: Math.max(6, radius * 0.14), color, alpha: 0.16 });
-  g.circle(0, 0, radius).stroke({ width: 3, color, alpha: 0.9 });
-  g.circle(0, 0, radius * 1.08).stroke({ width: 1.2, color, alpha: 0.55 });
-  // Glyphs around the rim: little blocks and dots, like written runes.
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2;
-    const r = radius * 1.03;
-    if (i % 4 === 0)
-      g.circle(Math.cos(a) * r, Math.sin(a) * r, Math.max(1.5, radius * 0.025)).fill({ color, alpha: 0.9 });
-    else
-      g.moveTo(Math.cos(a - 0.04) * r, Math.sin(a - 0.04) * r)
-        .lineTo(Math.cos(a + 0.04) * r, Math.sin(a + 0.04) * r)
-        .stroke({ width: 1.6, color, alpha: 0.75 });
-  }
-  g.circle(0, 0, radius * 0.82).stroke({ width: 1.5, color, alpha: 0.8 });
-  g.circle(0, 0, radius * 0.38).stroke({ width: 2, color, alpha: 0.8 });
-  for (const offset of [0, Math.PI]) {
-    const points: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      const a = offset + (i / 3) * Math.PI * 2 - Math.PI / 2;
-      points.push(Math.cos(a) * radius * 0.8, Math.sin(a) * radius * 0.8);
-    }
-    g.poly(points).stroke({ width: 1.8, color, alpha: 0.85, join: "round" });
-  }
-  // Runes between the two outer rings: little ticks and dots.
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r1 = radius * 0.86;
-    const r2 = radius * (i % 3 === 0 ? 0.97 : 0.92);
-    g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1)
-      .lineTo(Math.cos(a) * r2, Math.sin(a) * r2)
-      .stroke({ width: 1.5, color, alpha: 0.8 });
-  }
-  g.circle(0, 0, radius * 0.08).fill({ color, alpha: 0.9 });
-  return g;
-}
-
-/** Shows a spell circle at `at` for `lifeMs`: it opens, spins and fades out. */
-export function castCircle(
-  pet: Pick<PetHandle, "effects">,
-  at: Point,
-  radius: number,
-  color: number,
-  lifeMs: number,
-  options: { flatten?: number; spin?: number; tilt?: number } = {},
-): Container {
-  // Holder (tilt) > squash (perspective) > circle (spin), so it spins as a circle seen at an angle.
-  const holder = new Container();
-  const squash = new Container();
-  const circle = spellCircle(radius, color);
-  squash.scale.set(1, options.flatten ?? 1);
-  squash.addChild(circle);
-  holder.addChild(squash);
-  holder.rotation = options.tilt ?? 0;
-  const spin = options.spin ?? 0.0012;
-  pet.effects.thing(holder, at, {
-    lifeMs,
-    fade: "none",
-    tick: (p, deltaMs) => {
-      const age = p.maxLifeMs - p.lifeMs;
-      const open = easeOut(clamp(age / 350, 0, 1));
-      const close = clamp(p.lifeMs / 300, 0, 1);
-      holder.scale.set(open * (0.85 + 0.15 * close));
-      holder.alpha = Math.min(open, close);
-      // Spin inside the flattened ellipse, so it stays a circle in perspective.
-      circle.rotation += spin * deltaMs;
-    },
-  });
-  return holder;
-}
 
 /** Big text that pops in, holds and fades, like a fighting-game banner. */
 function banner(pet: PetHandle, text: string, at: Point, color: number, lifeMs = 2200, size = 34): void {
@@ -191,6 +114,28 @@ type Step = ConstructorParameters<typeof Sequence>[0][number];
 
 // --- Specials (level 10) -----------------------------------------------------
 
+/** A soft rainbow arc over `at`, for water in the sun. */
+function rainbow(pet: PetHandle, at: Point): void {
+  const g = new Graphics();
+  const colors = [0xff8a8a, 0xffc36b, 0xfff07a, 0x8fe39a, 0x8fd3ff, 0xb59cff];
+  colors.forEach((color, i) => {
+    g.arc(0, 0, 120 - i * 7, Math.PI, 0).stroke({ width: 7, color, alpha: 0.75 });
+  });
+  g.scale.set(0);
+  pet.effects.thing(
+    g,
+    { x: at.x, y: at.y + 40 },
+    {
+      lifeMs: 2600,
+      fade: "end",
+      tick: (p) => {
+        const age = p.maxLifeMs - p.lifeMs;
+        g.scale.set(easeOut(clamp(age / 500, 0, 1)) * pet.scale);
+      },
+    },
+  );
+}
+
 /** Drip: rides a geyser of its own water straight up, then splashes down. */
 function geyser(pet: PetHandle): Activity {
   const height = 230;
@@ -218,7 +163,11 @@ function geyser(pet: PetHandle): Activity {
       },
     },
     {
-      ms: 700,
+      ms: 1100,
+      enter: () => {
+        rainbow(pet, pet.headTop());
+        pet.say(pick(["Look! A rainbow! 🌈", "I made that. With water. 🌈"]), 1600);
+      },
       tick: every(120, () => {
         pet.effects.splash({ x: pet.x, y: pet.ground }, 0, -1.1, PALETTE.water, 2, 0.2);
         pet.effects.sparkles(pet.headTop(), 2, 20, [0xffffff, 0x9be3ff]);
@@ -379,6 +328,17 @@ function pearlRain(pet: PetHandle): Activity {
           pet.effects.ball(pet.mouth(), randomBetween(-0.4, 0.4), randomBetween(-1.3, -0.9), 0xff8fb1, 4.5, 3200);
       }),
     },
+    {
+      // The grand finale: one giant pearl, up high, and down with a boing.
+      ms: 1200,
+      enter: () => {
+        pet.react({ eyes: "squeeze", mouth: "full", brows: "focused", puffed: true }, 600);
+        pet.effects.ball(pet.mouth(), randomBetween(-0.12, 0.12), -1.15, 0x3d2419, 16, 3400);
+        pet.effects.ring(pet.mouth(), 0xffffff, 30, 300, 2);
+        pet.say(pick(["And the BIG one! 🧋", "Jumbo pearl!"]), 1400);
+      },
+      tick: (t) => (pet.pose.scaleY = 1 + Math.sin(t * Math.PI) * 0.12),
+    },
     { ms: 1600, enter: () => pet.say("Free refills. You're welcome.", 2000) },
   ]);
 }
@@ -390,10 +350,14 @@ function beam(
   to: Point,
   layers: readonly (readonly [number, number, number])[],
   lifeMs: number,
+  bend?: Point,
 ): void {
   const g = new Graphics();
   for (const [width, color, alpha] of layers) {
-    g.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ width, color, alpha, cap: "round" });
+    g.moveTo(from.x, from.y);
+    if (bend) g.quadraticCurveTo(bend.x, bend.y, to.x, to.y);
+    else g.lineTo(to.x, to.y);
+    g.stroke({ width, color, alpha, cap: "round" });
   }
   pet.effects.thing(
     g,
@@ -515,6 +479,14 @@ function arcaneBarrage(pet: PetHandle): Activity {
           while (fired < due) {
             const from = orbs[fired];
             const to = { x: target.x + randomBetween(-30, 30), y: target.y + randomBetween(-24, 24) };
+            // Each shot curves in from its own side, so the volley converges on the target.
+            const side = fired % 2 ? 1 : -1;
+            const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+            const length = Math.hypot(to.x - from.x, to.y - from.y);
+            const bend = {
+              x: mid.x - ((to.y - from.y) / (length || 1)) * side * length * 0.22,
+              y: mid.y + ((to.x - from.x) / (length || 1)) * side * length * 0.22,
+            };
             beam(
               pet,
               from,
@@ -525,6 +497,7 @@ function arcaneBarrage(pet: PetHandle): Activity {
                 [3.5, 0xffffff, 1],
               ],
               340,
+              bend,
             );
             hit(to);
             sounds.play("zap");
@@ -553,6 +526,10 @@ function arcaneBarrage(pet: PetHandle): Activity {
             900,
           );
           hit(target);
+          // The impact: a spell circle flares open where it lands, then shockwaves.
+          castCircle(pet, target, 46, light, 1400, { spin: 0.008 });
+          pet.effects.ring(target, 0xffffff, 90, 520, 4);
+          pet.effects.ring(target, blue, 150, 760, 2);
           const cursor = pet.cursor;
           if (cursor) {
             const dx = cursor.x - main.x;
@@ -572,6 +549,8 @@ function arcaneBarrage(pet: PetHandle): Activity {
         ms: 1900,
         enter: () => {
           pet.react({ eyes: "half", mouth: "smirk", brows: "sly" }, 1900);
+          // And, for no reason at all, a few petals where she lands.
+          pet.effects.petals({ x: pet.x, y: pet.ground - pet.character.height * 0.5 * pet.scale }, 12, 80);
           pet.say(
             pick([
               "Mm. Adequate.",
@@ -926,26 +905,84 @@ function mushroomCloud(pet: PetHandle, at: Point, screenHeight: number): void {
   }
 }
 
-/** Ribbit: three giant frog leaps across the screen. */
+/** A lily pad that pops up where a frog lands, with a ripple. */
+function lilyPad(pet: PetHandle): void {
+  // Just under the feet, flat, so it never covers the frog.
+  const at = { x: pet.x, y: pet.ground + 3 };
+  const pad = new Graphics()
+    .ellipse(0, 0, 34, 6)
+    .fill(0x6cc07a)
+    .stroke({ width: 2, color: 0x3c8a4a })
+    .moveTo(0, 0)
+    .lineTo(26, -3)
+    .stroke({ width: 2, color: 0x3c8a4a })
+    .circle(-24, -2, 3)
+    .fill(0xffb3d1);
+  pad.scale.set(0);
+  pet.effects.thing(pad, at, {
+    lifeMs: 2400,
+    fade: "end",
+    tick: (p) => pad.scale.set(easeOut(clamp((p.maxLifeMs - p.lifeMs) / 220, 0, 1)) * pet.scale),
+  });
+  pet.effects.ring(at, 0x9be3ff, 46, 420, 2);
+  pet.effects.splash({ x: at.x, y: at.y - 4 }, 0, -0.5, PALETTE.water, 8, 0.6);
+}
+
+/** Ribbit: three giant frog leaps across the screen, lily pad to lily pad, and a fly snapped out of the air. */
 function megaLeap(pet: PetHandle): Activity {
   const span = pet.screens.span;
   const direction = pet.x < (span.left + span.right) / 2 ? 1 : -1;
   return new Sequence([
     { ms: 300, enter: () => pet.say(pick(["Ribbit. Ribbit. RIBBIT!", "Olympic frog, coming through! 🐸"]), 1600) },
-    ...leap(pet, () => pet.x + direction * 220, 160, 650),
-    ...leap(pet, () => pet.x + direction * 260, 200, 700),
+    ...leap(
+      pet,
+      () => pet.x + direction * 220,
+      160,
+      650,
+      () => lilyPad(pet),
+    ),
+    ...leap(
+      pet,
+      () => pet.x + direction * 260,
+      200,
+      700,
+      () => lilyPad(pet),
+    ),
     ...leap(
       pet,
       () => pet.x - direction * 120,
       120,
       550,
-      () => pet.effects.splash({ x: pet.x, y: pet.ground - 4 }, 0, -0.5, PALETTE.water, 16),
+      () => {
+        lilyPad(pet);
+        pet.effects.splash({ x: pet.x, y: pet.ground - 4 }, 0, -0.5, PALETTE.water, 16);
+      },
     ),
+    {
+      // A fly buzzes by. Not for long.
+      ms: 800,
+      enter: () => {
+        const fly = { x: pet.mouth().x + direction * 150, y: pet.mouth().y - 40 };
+        pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 700);
+        pet.effects.emote(pet.headTop(), "!");
+        beam(
+          pet,
+          pet.mouth(),
+          fly,
+          [
+            [7, 0xc2566b, 1],
+            [4.5, 0xff8fa3, 1],
+          ],
+          520,
+        );
+        pet.effects.sparkles(fly, 6, 10, [0xffffff, 0xfff1a8]);
+      },
+    },
     {
       ms: 1200,
       enter: () => {
         pet.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1200);
-        pet.say("Ten points from the judges. 🏅", 1800);
+        pet.say(pick(["Ten points from the judges. 🏅", "And a snack to finish. Gold medal. 🥇"]), 1800);
       },
     },
   ]);
