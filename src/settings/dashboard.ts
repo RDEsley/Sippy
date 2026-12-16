@@ -43,7 +43,15 @@ function showNextReminder(): void {
   label.textContent =
     minutes <= 0
       ? L("⏰ Next one any second now", "⏰ Próximo a qualquer momento")
-      : L(`⏰ Next in ${minutes} min · ${at}`, `⏰ Próximo em ${minutes} min · ${at}`);
+      : L(`⏰ Next in ${span(minutes)} · ${at}`, `⏰ Próximo em ${span(minutes)} · ${at}`);
+}
+
+/** "45 min", "2 h", "1 h 20 min": long intervals read better in hours. */
+function span(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 window.setInterval(showNextReminder, 15_000);
 
@@ -207,8 +215,8 @@ function statusLine(status: ReminderStatus): string {
       minute: "2-digit",
     });
     return L(
-      `All good. Next reminder at ${at} (in ${minutes} min).`,
-      `Tudo certo. Próximo lembrete às ${at} (em ${minutes} min).`,
+      `All good. Next reminder at ${at} (in ${span(minutes)}).`,
+      `Tudo certo. Próximo lembrete às ${at} (em ${span(minutes)}).`,
     );
   }
   if (status.mood === "calm") return "All good. Your pet will let you know when it's time.";
