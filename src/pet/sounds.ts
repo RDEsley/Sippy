@@ -14,6 +14,7 @@ export type Sound =
   | "sparkle"
   | "whoosh"
   | "thud"
+  | "clack"
   | "zap"
   | "beam"
   | "boom"
@@ -26,7 +27,14 @@ export type Sound =
   | "remind";
 
 /** The quietest gap between two plays of the same sound, so a burst doesn't turn into a buzz. */
-const MIN_GAP_MS: Partial<Record<Sound, number>> = { splash: 180, sparkle: 120, zap: 90, pop: 60, whoosh: 250 };
+const MIN_GAP_MS: Partial<Record<Sound, number>> = {
+  splash: 180,
+  sparkle: 120,
+  clack: 60,
+  zap: 90,
+  pop: 60,
+  whoosh: 250,
+};
 
 class Sounds {
   private context: AudioContext | null = null;
@@ -171,6 +179,11 @@ const RECIPES: Record<Sound, Recipe> = {
   thud: (s, t) => {
     s.tone(t, { from: 140, to: 50, ms: 180, gain: 0.55 });
     s.hiss(t, { ms: 120, from: 400, to: 120, type: "lowpass", gain: 0.3 });
+  },
+  clack: (s, t) => {
+    const pitch = 620 + Math.random() * 260;
+    s.tone(t, { from: pitch, to: pitch * 0.6, ms: 60, type: "triangle", gain: 0.4 });
+    s.hiss(t, { ms: 45, from: 2600, to: 900, q: 1.5, gain: 0.25 });
   },
   zap: (s, t) => s.tone(t, { from: 1800, to: 300, ms: 140, type: "sawtooth", gain: 0.12 }),
   beam: (s, t) => {

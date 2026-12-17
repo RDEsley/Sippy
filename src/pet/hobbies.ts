@@ -15,6 +15,7 @@ import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
+import { drawStone, ROSE, SANDSTONE, SLATE, STONE_TONES, stoneHalfHeight } from "./stones";
 
 /** What a hobby may read and change about the pet. */
 export interface PetHandle {
@@ -49,13 +50,18 @@ export interface PetHandle {
 export interface Pose {
   /** Height above the floor, in px. */
   hover: number;
+  /** Extra space over its head, so the bubble clears whatever it's balancing there. */
+  headroom: number;
+  /** Tilt from the feet, in radians. */
   lean: number;
+  /** Turn around its middle, in radians. */
+  spin: number;
   scaleX: number;
   scaleY: number;
   alpha: number;
 }
 
-export const NEUTRAL_POSE: Readonly<Pose> = { hover: 0, lean: 0, scaleX: 1, scaleY: 1, alpha: 1 };
+export const NEUTRAL_POSE: Readonly<Pose> = { hover: 0, headroom: 0, lean: 0, spin: 0, scaleX: 1, scaleY: 1, alpha: 1 };
 
 export interface Activity {
   /** Advances the activity; false once it's over. */
@@ -128,6 +134,7 @@ export const ease = (t: number): number => t * t * (3 - 2 * t);
 // --- The hobbies -------------------------------------------------------------
 
 function bubbles(pet: PetHandle): Activity {
+  let side = 1;
   return new Sequence([
     {
       ms: 600,
@@ -141,7 +148,8 @@ function bubbles(pet: PetHandle): Activity {
       ms: 2600,
       tick: every(260, () => {
         pet.react({ eyes: "happy", mouth: "o", brows: "none" }, 300);
-        pet.effects.soapBubble(pet.mouth(), randomBetween(-0.04, 0.04));
+        side = -side;
+        pet.effects.soapBubble(pet.mouth(), side * randomBetween(0.12, 0.2)); // Past its cheeks, clear of its eyes.
       }),
     },
     { ms: 900, enter: () => pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 900) },
@@ -243,24 +251,35 @@ function snack(pet: PetHandle): Activity {
 }
 
 function thunderstorm(pet: PetHandle): Activity {
-  const rain = every(70, () => pet.effects.rain(pet.toGlobal({ x: 0, y: -8 }), 60 * pet.scale));
+  const rain = every(40, () => pet.effects.rain(pet.toGlobal({ x: 0, y: -8 }), 66 * pet.scale));
   let targetX = pet.x;
+  // It storms from above the cursor, so the lightning has somewhere to go.
+  let height = 140;
+  const aim = (): void => {
+    const area = pet.screens.areaAt(pet.x);
+    const cursor = pet.cursor;
+    const highest = Math.max(140, pet.ground - area.y - (pet.character.height + 20) * pet.scale);
+    const wanted = cursor ? pet.ground - cursor.y + 110 : 140;
+    height = clamp(wanted, 140, highest);
+    // No room above it (the cursor is at the top of the screen): strike from the side.
+    const side = cursor && wanted > highest ? (cursor.x < area.x + area.width / 2 ? 1 : -1) * 130 : 0;
+    targetX = clamp((cursor?.x ?? pet.x) + side, area.x + 60, area.x + area.width - 60);
+  };
   return new Sequence([
     {
       ms: 900,
-      enter: () => pet.say(pick(["Storm incoming! ⛈️", "Feeling a bit... charged. ⚡"]), 1500),
-      tick: (t) => (pet.pose.hover = ease(t) * 140),
+      enter: () => {
+        aim();
+        pet.say(pick(["Storm incoming! ⛈️", "Feeling a bit... charged. ⚡"]), 1500);
+      },
+      tick: (t) => (pet.pose.hover = ease(t) * height),
     },
     {
       ms: 2600,
-      enter: () => {
-        const area = pet.screens.areaAt(pet.x);
-        targetX = clamp(pet.cursor?.x ?? pet.x, area.x + 60, area.x + area.width - 60);
-      },
       tick: (t, deltaMs) => {
         rain(t, deltaMs);
         pet.walkTowards(targetX, 0.25, deltaMs);
-        pet.pose.hover = 140 + Math.sin(t * Math.PI * 4) * 6;
+        pet.pose.hover = height + Math.sin(t * Math.PI * 4) * 6;
       },
     },
     {
@@ -285,7 +304,7 @@ function thunderstorm(pet: PetHandle): Activity {
         if (cursor) pet.pushCursor(Math.sign(cursor.x - pet.x || 1) * randomBetween(40, 70), randomBetween(20, 50));
       },
     },
-    { ms: 900, tick: (t) => (pet.pose.hover = 140 * (1 - ease(t))) },
+    { ms: 900, tick: (t) => (pet.pose.hover = height * (1 - ease(t))) },
   ]);
 }
 
@@ -303,7 +322,7 @@ function pearls(pet: PetHandle): Activity {
       ms: 1100,
       enter: () => pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 1600),
       tick: every(110, () => {
-        pet.effects.ball(pet.mouth(), randomBetween(-0.3, 0.3), randomBetween(-0.85, -0.55), 0x4a2f24, 4.5);
+        pet.effects.ball(pet.mouth(), randomBetween(-0.3, 0.3), randomBetween(-0.95, -0.65), 0x4a2f24, 6.5);
       }),
     },
     { ms: 1400 },
@@ -435,6 +454,7 @@ function teaTime(pet: PetHandle): Activity {
         vx: randomBetween(-0.006, 0.006),
         lifeMs: 1100,
         fade: "linear",
+        front: true,
       },
     );
   });
@@ -454,7 +474,7 @@ function teaTime(pet: PetHandle): Activity {
         ms: 900,
         enter: () => {
           cup.scale.set(0);
-          pet.effects.thing(cup, from, { lifeMs: 6200, fade: "end" });
+          pet.effects.thing(cup, from, { lifeMs: 6200, fade: "end", front: true });
           pet.effects.sparkles(from, 10, 18, [0xffffff, gold, 0xffe7a8]);
           sounds.play("sparkle");
         },
@@ -579,7 +599,7 @@ function barrier(pet: PetHandle): Activity {
           pet.say(pick(["Defensive magic. Boring, but it works.", "Barrier.", "Try to touch me. Go on."]), 1800);
           castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 64 * pet.scale, blue, 6600, { flatten: 0.24, spin: 0.0015 });
           dome.alpha = 1;
-          pet.effects.thing(dome, center(), { lifeMs: 6400, fade: "none" });
+          pet.effects.thing(dome, center(), { lifeMs: 6400, fade: "none", front: true });
           sounds.play("sparkle");
         },
         tick: (t, deltaMs) => {
@@ -701,7 +721,7 @@ function flowerField(pet: PetHandle): Activity {
     {
       ms: 1600,
       enter: () => {
-        pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xffffff, 70 * pet.scale, 600, 2);
+        pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xffffff, 110 * pet.scale, 600, 3, 0.26);
         for (let i = 0; i < 44; i++) {
           const side = i % 2 ? 1 : -1;
           const distance = (i / 44) * 300 + randomBetween(10, 30);
@@ -733,13 +753,23 @@ function spellCollection(pet: PetHandle): Activity {
 
 function flyCatcher(pet: PetHandle): Activity {
   const head = pet.headTop();
-  const center = { x: head.x + randomBetween(-70, 70), y: head.y - randomBetween(30, 70) };
+  // It buzzes beside the frog, so it never crosses the speech bubble.
+  const area = pet.screens.areaAt(pet.x);
+  const away = randomBetween(130, 165) * pet.scale;
+  const room = { left: head.x - area.x, right: area.x + area.width - head.x };
+  const side =
+    Math.min(room.left, room.right) > away + 60 ? (Math.random() < 0.5 ? -1 : 1) : room.left > room.right ? -1 : 1;
+  const center = { x: head.x + side * away, y: head.y - randomBetween(0, 35) };
   const fly = new Graphics()
-    .ellipse(-3, -4, 3.5, 2.5)
-    .ellipse(3, -4, 3.5, 2.5)
-    .fill({ color: 0xffffff, alpha: 0.7 })
-    .circle(0, 0, 3.2)
-    .fill(0x2b2b3a);
+    .ellipse(-5, -6, 5.5, 4)
+    .ellipse(5, -6, 5.5, 4)
+    .fill({ color: 0xf4fbff, alpha: 0.9 })
+    .stroke({ width: 1.2, color: 0x8fa6bd })
+    .ellipse(0, 0, 6, 5)
+    .fill(0x3a3a4d)
+    .circle(-2.6, -1.6, 1.9)
+    .circle(2.6, -1.6, 1.9)
+    .fill(0xe8605a);
   const tongue = new Graphics();
   let phase = Math.random() * 10;
   let caught = false;
@@ -767,21 +797,22 @@ function flyCatcher(pet: PetHandle): Activity {
         enter: () => {
           pet.effects.thing(
             fly,
-            { x: center.x - 200, y: center.y },
+            { x: center.x + side * 160, y: center.y - 60 },
             {
               lifeMs: 20_000,
               fade: "none",
+              front: true,
               tick: (p, deltaMs) => {
                 if (caught) return;
                 phase += deltaMs / 260;
-                const goal = { x: center.x + Math.cos(phase) * 40, y: center.y + Math.sin(phase * 1.7) * 18 };
+                const goal = { x: center.x + Math.cos(phase) * 34, y: center.y + Math.sin(phase * 1.7) * 18 };
                 p.view.x += (goal.x - p.view.x) * 0.05 + randomBetween(-1.5, 1.5);
                 p.view.y += (goal.y - p.view.y) * 0.05 + randomBetween(-1.5, 1.5);
                 p.view.scale.y = Math.random() < 0.5 ? 1 : 0.85; // Buzzing wings.
               },
             },
           );
-          pet.effects.thing(tongue, { x: 0, y: 0 }, { lifeMs: 20_000, fade: "none" });
+          pet.effects.thing(tongue, { x: 0, y: 0 }, { lifeMs: 20_000, fade: "none", front: true });
           pet.react({ eyes: "wide", mouth: "smile", brows: "raised" }, 2600);
           pet.say(pick(["Bzzz...? 👀", "Do you hear that?", "Shh... a fly."]), 1800);
         },
@@ -830,6 +861,9 @@ function flyCatcher(pet: PetHandle): Activity {
   );
 }
 
+/** How high Waddle's middle is when it lies down to slide, at scale 1. */
+export const SLIDE_HEIGHT = 22;
+
 function bellySlide(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const direction = pet.x - area.x < area.x + area.width - pet.x ? 1 : -1;
@@ -847,7 +881,7 @@ function bellySlide(pet: PetHandle): Activity {
       ms: 250,
       tick: (t) => {
         pet.pose.lean = direction * ease(t) * 1.45;
-        pet.pose.hover = ease(t) * 14;
+        pet.pose.hover = ease(t) * SLIDE_HEIGHT * pet.scale;
       },
     },
     {
@@ -856,7 +890,7 @@ function bellySlide(pet: PetHandle): Activity {
         const limit = direction > 0 ? area.x + area.width - 60 : area.x + 60;
         pet.setX(clamp(pet.x + direction * speed * deltaMs, Math.min(limit, pet.x), Math.max(limit, pet.x)));
         speed *= Math.pow(0.9985, deltaMs);
-        if (Math.random() < 0.4) pet.effects.snow({ x: pet.x - direction * 30, y: pet.ground - randomBetween(0, 10) });
+        if (Math.random() < 0.5) pet.effects.snow({ x: pet.x - direction * 20, y: pet.ground - randomBetween(6, 34) });
       },
       until: () => speed < 0.06 || Math.abs(pet.x - (direction > 0 ? area.x + area.width - 60 : area.x + 60)) < 1,
     },
@@ -864,7 +898,7 @@ function bellySlide(pet: PetHandle): Activity {
       ms: 400,
       tick: (t) => {
         pet.pose.lean = direction * 1.45 * (1 - ease(t));
-        pet.pose.hover = 14 * (1 - ease(t));
+        pet.pose.hover = SLIDE_HEIGHT * pet.scale * (1 - ease(t));
       },
     },
     { ms: 800, enter: () => pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 800) },
@@ -990,29 +1024,353 @@ function haunt(pet: PetHandle): Activity {
   ]);
 }
 
-function meditate(pet: PetHandle): Activity {
-  return new Sequence([
-    {
-      ms: 3500,
-      enter: () => {
-        pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 3500);
-        pet.say("...", 3000);
+/** Meditation: stones rise and circle around it, then balance on its head. For a moment. */
+function zenStones(pet: PetHandle): Activity {
+  const count = 5;
+  const lift = 30;
+  const stones = Array.from({ length: count }, (_, i) => {
+    const r = (19 - i * 2) * pet.scale;
+    return { view: drawStone(r, STONE_TONES[i % STONE_TONES.length], i), r, half: stoneHalfHeight(r) };
+  });
+  let turn = 0;
+  let stacked = 0;
+  let from: (Point & { depth: number })[] = [];
+  const onFloor = (i: number): Point => ({
+    x: pet.x + (i - (count - 1) / 2) * 46 * pet.scale,
+    y: pet.ground - stones[i].half,
+  });
+  const inOrbit = (i: number): Point & { depth: number } => {
+    const a = turn + (i / count) * Math.PI * 2;
+    return {
+      x: pet.x + Math.cos(a) * 84 * pet.scale,
+      y: pet.ground - (lift + 15) * pet.scale + Math.sin(a) * 16 * pet.scale, // Below its face on the near side.
+      depth: Math.sin(a),
+    };
+  };
+  /** Where each stone sits in the pile on its head, swaying more the higher it is. */
+  const inPile = (i: number, sway: number): Point => {
+    let y = -STONE_HEAD * pet.scale;
+    for (let k = 0; k < i; k++) y -= stones[k].half * 1.84;
+    const base = pet.toGlobal({ x: 0, y: 0 });
+    return { x: base.x + sway * (i + 1) * 2.2 * pet.scale, y: base.y + y - stones[i].half };
+  };
+  const place = (i: number, at: Point, depth = 1): void => {
+    const { view } = stones[i];
+    if (view.destroyed) return;
+    // Stones pass behind it on the far side, a little smaller, and in front on the near side.
+    const layer = depth >= 0 ? pet.effects.front : pet.effects;
+    if (view.parent !== layer) layer.addChildAt(view, 0);
+    view.position.set(at.x, at.y);
+    view.scale.set(1 + depth * 0.12);
+  };
+  const ripples = every(650, () => pet.effects.ripple({ x: pet.x, y: pet.ground - 2 }, 0xb9c4d6, 80 * pet.scale));
+  const dropAll = (): void => {
+    for (const { view, r, half } of stones) {
+      if (view.destroyed) continue;
+      const at = { x: view.x, y: view.y };
+      pet.effects.release(view);
+      view.removeFromParent();
+      view.scale.set(1);
+      pet.effects.thing(view, at, {
+        vx: randomBetween(0.06, 0.2) * (Math.random() < 0.5 ? -1 : 1),
+        vy: randomBetween(-0.2, -0.05),
+        gravity: 0.002,
+        spin: randomBetween(-0.006, 0.006),
+        bounce: 0.35,
+        settles: true,
+        radius: half,
+        front: r > 14 * pet.scale,
+        lifeMs: 2600,
+      });
+    }
+  };
+  let done = false;
+
+  return new Sequence(
+    [
+      {
+        // Stones pop out of the floor around it.
+        ms: 1000,
+        enter: () => {
+          pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 9000);
+          pet.say("...", 1600);
+          stones.forEach(({ view }, i) => {
+            pet.effects.thing(view, onFloor(i), { lifeMs: 20_000, fade: "none", front: true });
+            view.scale.set(0);
+            pet.effects.dust(onFloor(i), 0, -1, 2, 8);
+          });
+          sounds.play("clack");
+        },
+        tick: (t) => {
+          stones.forEach((stone, i) => {
+            const own = clamp(t * 2.2 - i * 0.22, 0, 1);
+            place(i, onFloor(i), 0);
+            stone.view.scale.set(backOut(own));
+            stone.view.rotation = Math.sin(own * Math.PI * 3) * 0.12;
+          });
+        },
       },
+      {
+        // Everything leaves the ground, very calmly.
+        ms: 1300,
+        tick: (t, deltaMs) => {
+          const k = ease(t);
+          turn += deltaMs * 0.0016 * k;
+          pet.pose.hover = lift * pet.scale * k;
+          stones.forEach((_, i) => {
+            const [a, b] = [onFloor(i), inOrbit(i)];
+            place(i, { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, b.depth * k);
+          });
+          ripples(t, deltaMs);
+        },
+      },
+      {
+        ms: 3400,
+        enter: () =>
+          pet.say(pick(["Ommm...", "I have achieved inner peace. 🪨", "Breathe in. Sip. Breathe out."]), 2600),
+        tick: (t, deltaMs) => {
+          turn += deltaMs * (0.0016 + Math.sin(t * Math.PI) * 0.0016);
+          pet.pose.hover = (lift + Math.sin(t * Math.PI * 4) * 5) * pet.scale;
+          stones.forEach((stone, i) => {
+            const at = inOrbit(i);
+            place(i, { x: at.x, y: at.y + Math.sin(t * Math.PI * 6 + i) * 3 }, at.depth);
+            stone.view.rotation = Math.sin(turn + i) * 0.2;
+          });
+          ripples(t, deltaMs);
+        },
+      },
+      {
+        // One by one, biggest first, they stack up on its head.
+        ms: 2200,
+        enter: () => (from = stones.map(({ view }, i) => ({ x: view.x, y: view.y, depth: inOrbit(i).depth }))),
+        tick: (t) => {
+          pet.pose.hover = lift * pet.scale * (1 - ease(Math.min(1, t * 2)));
+          stones.forEach((stone, i) => {
+            const own = clamp(t * (count + 1) * 0.92 - i, 0, 1);
+            if (own === 0) {
+              place(i, { x: from[i].x, y: from[i].y + Math.sin(t * 12 + i) * 2 }, from[i].depth);
+              return;
+            }
+            const to = inPile(i, 0);
+            const k = ease(own);
+            place(i, {
+              // Around its face, not across it.
+              x:
+                from[i].x +
+                (to.x - from[i].x) * k +
+                Math.sin(own * Math.PI) * (from[i].x < pet.x ? -50 : 50) * pet.scale,
+              y: from[i].y + (to.y - from[i].y) * k - Math.sin(own * Math.PI) * 60 * pet.scale,
+            });
+            stone.view.rotation *= 0.85;
+            stone.view.scale.set(1);
+            if (own === 1 && stacked === i) {
+              stacked++;
+              sounds.play("clack");
+              pet.effects.sparkles(to, 3, 12, [0xffffff, 0xfff1a8]);
+            }
+          });
+        },
+      },
+      {
+        ms: 2000,
+        enter: () => {
+          pet.react({ eyes: "normal", mouth: "smile", brows: "raised" }, 2000);
+          pet.pose.headroom = stones.reduce((sum, { half }) => sum + half * 1.84, 0) - 20 * pet.scale;
+          pet.say(pick(["Balance.", "Nobody sneeze.", "That was my trick. You're welcome."]), 1900);
+        },
+        tick: (t) => {
+          // It holds... it sways... it's going...
+          const sway = Math.sin(t * Math.PI * 5) * (0.4 + t * t * 3.4);
+          stones.forEach((stone, i) => {
+            place(i, inPile(i, sway));
+            stone.view.scale.set(1);
+            stone.view.rotation = sway * 0.02 * (i + 1);
+          });
+        },
+      },
+      {
+        ms: 1700,
+        enter: () => {
+          done = true;
+          pet.pose.headroom = 0;
+          dropAll();
+          sounds.play("thud");
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 600);
+        },
+        tick: every(170, () => sounds.play("clack")),
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 1500);
+          pet.say(pick(["Still a rock.", "*rock noises*", "Impermanence."]), 1900);
+        },
+      },
+    ],
+    () => {
+      if (!done) for (const { view } of stones) pet.effects.remove(view);
     },
-    {
-      ms: 2000,
-      enter: () =>
-        pet.say(
-          pick([
-            "Still a rock.",
-            "I have achieved inner peace. 🪨",
-            "*rock noises*",
-            "That was my trick. You're welcome.",
-          ]),
-          2200,
-        ),
+  );
+}
+
+/** How high above its feet a pile starts on Pebble's head, at scale 1. */
+const STONE_HEAD = 69;
+
+/** Grows a little past its size, then settles. */
+const backOut = (t: number): number => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
+
+/**
+ * Stone skipping, with the desktop as the lake: it lifts a flat stone, winds
+ * up and flings it, and the stone hops along the floor leaving ripples until
+ * it runs out of speed and sinks with a plop.
+ */
+function skipStone(pet: PetHandle): Activity {
+  const area = pet.screens.areaAt(pet.x);
+  const direction = pet.x < area.x + area.width / 2 ? 1 : -1;
+  const s = pet.scale;
+  const r = 19 * s;
+  const half = stoneHalfHeight(r, 0.5);
+  const stone = drawStone(r, pick([SLATE, SANDSTONE, ROSE]), 0, 0.5);
+  const held = (): Point => {
+    const { x, y } = pet.toGlobal({ x: direction * 62, y: -40 });
+    return { x, y };
+  };
+  // The hops: each one shorter and lower than the last, as far as there's room.
+  const room = Math.min(direction > 0 ? area.x + area.width - 50 - pet.x : pet.x - area.x - 50, 1100);
+  const skips = 5;
+  const total = room - 62 * s;
+  const weights = Array.from({ length: skips + 1 }, (_, i) => Math.pow(0.76, i));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const hops = weights.map((weight, i) => ({
+    length: (weight / sum) * total,
+    height: i === 0 ? 0 : 78 * Math.pow(0.7, i - 1) * s,
+    ms: 190 + 230 * Math.pow(0.82, i),
+  }));
+  let start: Point = { x: 0, y: 0 };
+  let hop = 0;
+  let sunk = false;
+  const floor = (): number => pet.ground - half;
+
+  const trail = (): void => {
+    const ghost = new Graphics().ellipse(0, 0, r * 0.95, half).fill({ color: 0xffffff, alpha: 0.55 });
+    ghost.stroke({ width: 2, color: 0x7d93b5, alpha: 0.5 });
+    ghost.rotation = stone.rotation;
+    pet.effects.thing(ghost, { x: stone.x, y: stone.y }, { lifeMs: 240, fade: "linear", grow: -0.0022 });
+  };
+  const trailing = every(26, trail);
+
+  const touch = (): void => {
+    const at = { x: stone.x, y: pet.ground - 2 };
+    if (hop <= skips) {
+      pet.effects.ripple(at, 0x7fd4ff, (62 - hop * 6) * s);
+      pet.effects.splash(at, direction * 0.5, -0.75, PALETTE.water, 9 - hop, 0.28);
+      pet.effects.emote({ x: at.x, y: at.y - 46 * s }, `${hop}!`, 0x2a8fd6);
+      sounds.play("clack");
+    }
+  };
+
+  const flight: Step[] = hops.map((own, i) => ({
+    ms: own.ms,
+    enter: () => {
+      start = { x: stone.x, y: stone.y };
     },
-  ]);
+    tick: (t, deltaMs) => {
+      if (stone.destroyed) return;
+      // The first one is the throw itself: down from where it's held, flat and fast.
+      stone.position.set(
+        start.x + direction * own.length * t,
+        i === 0 ? start.y + (floor() - start.y) * t * t : floor() - Math.sin(t * Math.PI) * own.height,
+      );
+      stone.rotation = direction * (0.14 - Math.cos(t * Math.PI) * 0.16);
+      trailing(t, deltaMs);
+      if (i === 0) pet.pose.lean = direction * 0.2 * (1 - t);
+      if (t >= 1) {
+        hop++;
+        touch();
+      }
+    },
+  }));
+
+  return new Sequence(
+    [
+      {
+        // A good flat one. It comes out of the ground and floats up, as stones do for a rock.
+        ms: 1100,
+        enter: () => {
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1100);
+          pet.say(pick(["Ooh. A flat one.", "Perfect skipping stone.", "Cousin, hold on tight."]), 1700);
+          stone.scale.set(0);
+          pet.effects.thing(stone, held(), { lifeMs: 12_000, fade: "none", front: true });
+          pet.effects.dust({ x: pet.x + direction * 62 * s, y: pet.ground }, 0, -1, 5, 14);
+          sounds.play("pop");
+        },
+        tick: (t) => {
+          const to = held();
+          stone.scale.set(backOut(Math.min(1, t * 2.4)));
+          stone.position.set(to.x, floor() + (to.y - floor()) * ease(t));
+          stone.rotation = Math.sin(t * Math.PI * 4) * 0.12 * (1 - t);
+        },
+      },
+      {
+        // The wind-up: slow back, hold.
+        ms: 750,
+        enter: () => pet.react({ eyes: "half", mouth: "flat", brows: "focused" }, 1400),
+        tick: (t) => {
+          const k = ease(Math.min(1, t * 1.5));
+          pet.pose.lean = -direction * 0.24 * k;
+          const to = held();
+          stone.position.set(to.x - direction * 26 * s * k, to.y - 12 * s * k);
+          stone.rotation = -direction * 0.35 * k;
+          if (t > 0.6) stone.x += Math.sin(t * 90) * 1.2;
+        },
+      },
+      {
+        ms: 60,
+        enter: () => {
+          sounds.play("whoosh");
+          pet.react({ eyes: "star", mouth: "grin", brows: "raised" }, 2600);
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 6, 40 * s);
+        },
+        tick: (t) => (pet.pose.lean = direction * (-0.24 + 0.44 * t)),
+      },
+      ...flight,
+      {
+        // And down it goes.
+        ms: 700,
+        enter: () => {
+          const at = { x: stone.x, y: pet.ground - 2 };
+          pet.effects.ripple(at, 0x7fd4ff, 70 * s);
+          pet.effects.splash(at, 0, -1.1, PALETTE.water, 16, 0.2);
+          sounds.play("gulp");
+          sunk = true;
+          pet.effects.remove(stone);
+          pet.pose.lean = 0;
+        },
+      },
+      {
+        ms: 1700,
+        enter: () => {
+          pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 1700);
+          pet.say(
+            pick([
+              L(`${skips} skips. Not bad, for a rock. 🪨`, `${skips} pulos. Nada mal, pra uma pedra. 🪨`),
+              L("It's with the water now.", "Agora ela é da água."),
+              L("That was my nephew. He loves it.", "Era meu sobrinho. Ele adora."),
+            ]),
+            2200,
+          );
+        },
+      },
+    ],
+    () => {
+      if (!sunk) pet.effects.remove(stone);
+    },
+  );
+}
+
+/** Pebble's garden: a quiet moment with stones, or a stone with somewhere to go. */
+function zenGarden(pet: PetHandle): Activity {
+  return Math.random() < 0.5 ? zenStones(pet) : skipStone(pet);
 }
 
 /**
@@ -1308,9 +1666,9 @@ function practiceSpell(pet: PetHandle): Activity {
           pet.effects.dust(wandTip(), 0, -1, 10);
         } else {
           pet.effects.bolt(wandTip(), target, 350, 0xff8a4c, () => {
-            pet.effects.ring(target, 0xffb347, 60, 400, 4);
+            pet.effects.puff(target, 1.7);
+            pet.effects.ring(target, 0xffb347, 70, 420, 4);
             pet.effects.sparkles(target, 18, 26, [0xff7b3d, 0xffb347, 0xffe08a, 0xffffff]);
-            pet.effects.dust(target, 0, -1, 6);
           });
         }
       },
@@ -1349,7 +1707,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   penguin: bellySlide,
   slime: mitosis,
   ghost: haunt,
-  rock: meditate,
+  rock: zenGarden,
 };
 
 export function startHobby(pet: PetHandle): Activity {
