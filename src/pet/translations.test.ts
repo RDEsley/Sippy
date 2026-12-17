@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Every line a pet can say is written in English and translated through
  * the dictionary in pt.ts. This catches lines that were added without a
@@ -11,9 +12,12 @@ import { ACCESSORIES } from "./accessories";
 import { CHARACTERS } from "./characters";
 import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
+import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { LINES } from "./Pet";
 import { SPECIAL_NAMES } from "./specials";
+import specialsSource from "./specials.ts?raw";
+import transitionsSource from "./transitions.ts?raw";
 
 const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
 const translated = (text: string): boolean => PT[text] !== undefined || PT[normalize(text)] !== undefined;
@@ -95,5 +99,22 @@ describe("Portuguese translations", () => {
 
   it("cover accessory names", () => {
     expect(missing(ACCESSORIES.map((a) => a.name))).toEqual([]);
+  });
+
+  it("cover what pets say during hobbies, special moves, arrivals and goodbyes", () => {
+    // These lines live inside the animations, so they're read from the source.
+    const sources = [hobbiesSource, specialsSource, transitionsSource].map((source) =>
+      source
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "")
+        .replace(/^import[\s\S]*?;$/gm, "")
+        .replace(/\bL\(\s*(["`])[\s\S]*?\1\s*,\s*(["`])[\s\S]*?\2/g, ""),
+    );
+    const texts = sources
+      .flatMap((source) => [...source.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)])
+      .map((match) => JSON.parse(`"${match[1]}"`) as string)
+      .filter((text) => /[ .!?*~]/.test(text) && !text.includes("Segoe UI"));
+    expect(texts.length).toBeGreaterThan(100);
+    expect(missing(texts)).toEqual([]);
   });
 });
