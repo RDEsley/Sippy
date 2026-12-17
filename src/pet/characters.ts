@@ -3,6 +3,7 @@ import { Container, Graphics } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import type { FaceLayout } from "./Face";
 import { PALETTE } from "./palette";
+import { GRANITE } from "./stones";
 
 /** How a pet moves and reacts to physics. */
 export interface Traits {
@@ -16,6 +17,8 @@ export interface Traits {
   gravity: number;
   /** How much speed it keeps when bouncing off the floor and walls. */
   bounce: number;
+  /** Half the width of what it stands on: it tips over that edge instead of sinking into the floor. */
+  base: number;
   /** How much it squashes and wobbles (1: normal). */
   squish: number;
   /** A slime leaves goo of this color where it lands. */
@@ -50,6 +53,8 @@ export interface Character {
   tagline: string;
   /** Height in CSS pixels at scale 1. */
   height: number;
+  /** Top of what it wears on its head (a flower), when that's above its height. */
+  crown?: number;
   /** Where the cursor gets swallowed, relative to the feet. */
   mouth: Point;
   /** Where a swallowed cursor shows up, relative to the feet. */
@@ -73,7 +78,15 @@ export interface Character {
   drawBody(): Container;
 }
 
-const DEFAULT_TRAITS: Traits = { walks: true, grabbable: true, hover: 0, gravity: 1, bounce: 0.45, squish: 1 };
+const DEFAULT_TRAITS: Traits = {
+  walks: true,
+  grabbable: true,
+  hover: 0,
+  gravity: 1,
+  bounce: 0.45,
+  squish: 1,
+  base: 14,
+};
 const traits = (overrides: Partial<Traits> = {}): Traits => ({ ...DEFAULT_TRAITS, ...overrides });
 
 const outline = (color: number = PALETTE.outline) => ({ width: 3, color, join: "round" }) as const;
@@ -106,7 +119,7 @@ const droplet: Character = {
   head: { x: 0, y: -88 },
   hatScale: 0.8,
   neck: { x: 0, y: -7 },
-  traits: traits({ squish: 1.2 }),
+  traits: traits({ base: 10, squish: 1.2 }),
   inhale: "breath",
   hobby: { name: "Bubble blower", description: "Blows soap bubbles that float up and pop." },
   lines: {
@@ -147,6 +160,7 @@ const mochi: Character = {
   name: "Mochi",
   tagline: "A squishy rice cake. Will eat anything, including your cursor.",
   height: 72,
+  crown: 88,
   mouth: { x: 0, y: -22 },
   belly: { x: 14, y: -14 },
   face: {
@@ -163,7 +177,7 @@ const mochi: Character = {
   head: { x: -8, y: -70 },
   hatScale: 1,
   neck: { x: 0, y: -7 },
-  traits: traits({ squish: 1.5 }),
+  traits: traits({ base: 40, squish: 1.5 }),
   inhale: "breath",
   hobby: { name: "Snack hunter", description: "Spots a snack falling from the sky and runs to eat it." },
   lines: {
@@ -253,7 +267,7 @@ const cloud: Character = {
   head: { x: 0, y: -74 },
   hatScale: 1,
   neck: { x: 0, y: -8 },
-  traits: traits({ gravity: 0.55, bounce: 0.3 }),
+  traits: traits({ base: 24, gravity: 0.55, bounce: 0.3 }),
   inhale: "vortex",
   hobby: { name: "Thunderstorm", description: "Flies up, rains a little and zaps your cursor with lightning." },
   lines: {
@@ -305,7 +319,7 @@ const boba: Character = {
     eyesY: -48,
     eyeSpacing: 13,
     mouthY: -32,
-    cheekX: 24,
+    cheekX: 22,
     cheekY: -37,
     skin: 0xe9c9a5,
     bead: { rx: 4.2, ry: 5.4, color: 0x2e1d17 },
@@ -313,8 +327,8 @@ const boba: Character = {
   color: 0xe9c9a5,
   head: { x: -12, y: -78 },
   hatScale: 0.85,
-  neck: { x: 0, y: -64 },
-  traits: traits(),
+  neck: { x: 0, y: -20 },
+  traits: traits({ base: 26 }),
   inhale: "straw",
   hobby: { name: "Pearl fountain", description: "Shoots tapioca pearls out of its straw. They bounce!" },
   lines: {
@@ -615,10 +629,10 @@ const frog: Character = {
   belly: { x: 12, y: -18 },
   face: { eyesY: -58, eyeSpacing: 17, mouthY: -32, cheekX: 28, cheekY: -38, skin: 0xffffff, plainEyes: true },
   color: 0x86d46f,
-  head: { x: 0, y: -64 },
-  hatScale: 0.85,
+  head: { x: 0, y: -73 }, // Resting on its eyes, not over them.
+  hatScale: 0.95,
   neck: { x: 0, y: -14 },
-  traits: traits({ bounce: 0.55 }),
+  traits: traits({ base: 26, bounce: 0.55 }),
   inhale: "tongue",
   hobby: { name: "Fly catcher", description: "Snaps flies out of the air with its tongue. Sometimes your cursor." },
   lines: {
@@ -676,7 +690,7 @@ const frog: Character = {
     ]) {
       g.circle(x, y, r).fill({ color: 0x5aa548, alpha: 0.8 });
     }
-    return wrap(shine(g, -31, -46, 0.5));
+    return wrap(shine(g, -33, -33, 0.42));
   },
 };
 
@@ -695,13 +709,14 @@ const penguin: Character = {
     cheekY: -52,
     skin: 0xf7fbff,
     bead: { rx: 4.2, ry: 5.4, color: 0x15192b },
+    browGlow: 0x9db4e6,
     beak: { color: 0xffa94d, line: 0xc9701c },
   },
   color: 0x34456e,
   head: { x: 0, y: -90 },
   hatScale: 0.85,
   neck: { x: 0, y: -36 },
-  traits: traits(),
+  traits: traits({ base: 20 }),
   inhale: "breath",
   hobby: { name: "Belly slide", description: "Takes a running start and slides across your screen. Weee!" },
   lines: {
@@ -768,7 +783,7 @@ const penguin: Character = {
       .quadraticCurveTo(6, -94, 11, -92)
       .stroke({ width: 2.5, color: line, cap: "round" });
     // The beak is part of the face: it opens and shuts with each expression.
-    return wrap(shine(g, -24, -70, 0.45));
+    return wrap(shine(g, -29, -64, 0.42));
   },
 };
 
@@ -781,7 +796,7 @@ const mage: Character = {
   belly: { x: 4, y: -22 },
   face: { eyesY: -64, eyeSpacing: 12, mouthY: -52, cheekX: 19, cheekY: -57, skin: 0xffefe4, iris: 0xd11f3a },
   color: 0xc8283c,
-  head: { x: 4, y: -138 },
+  head: { x: 16, y: -135 }, // The tip of her hat curls to this side.
   hatScale: 0.6,
   neck: { x: 0, y: -37 },
   wand: { x: 33, y: -108 },
@@ -987,7 +1002,6 @@ const mage: Character = {
       .fill(gold)
       .stroke({ width: 1.5, color: goldLine, join: "round" });
 
-    shine(h, -15, -70, 0.38);
     return wrap(g, h);
   },
 };
@@ -1011,7 +1025,7 @@ const slime: Character = {
   head: { x: 0, y: -62 },
   hatScale: 1,
   neck: { x: 0, y: -6 },
-  traits: traits({ squish: 2, bounce: 0.55, goo: 0x8ef0a8 }),
+  traits: traits({ base: 40, squish: 2, bounce: 0.55, goo: 0x8ef0a8 }),
   inhale: "goo",
   hobby: { name: "Mitosis", description: "Splits into tiny slimes that bounce around, then merges back." },
   lines: {
@@ -1153,26 +1167,26 @@ const rock: Character = {
   id: "rock",
   name: "Pebble",
   tagline: "A rock. It doesn't walk. It doesn't do much. It believes in you.",
-  height: 52,
-  mouth: { x: 0, y: -16 },
+  height: 74,
+  crown: 88,
+  mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -12 },
   face: {
-    eyesY: -29,
-    eyeSpacing: 12,
-    mouthY: -17,
-    cheekX: 22,
-    cheekY: -21,
-    skin: 0xa3a8b0,
-    bead: { rx: 3.6, ry: 4.5, color: 0x2a2d33 },
-    mouthScale: 0.9,
+    eyesY: -33,
+    eyeSpacing: 14,
+    mouthY: -18,
+    cheekX: 25,
+    cheekY: -22.5,
+    skin: 0xa9afbb,
+    bead: { rx: 4.5, ry: 5.8, color: 0x252a38 },
   },
-  color: 0xa3a8b0,
-  head: { x: -4, y: -50 },
-  hatScale: 0.85,
+  color: 0xa9afbb,
+  head: { x: -14, y: -63 }, // On the moss, next to the sprout.
+  hatScale: 0.9,
   neck: { x: 0, y: -6 },
-  traits: traits({ walks: false, gravity: 1.7, bounce: 0.08, squish: 0.15 }),
+  traits: traits({ base: 36, walks: false, gravity: 1.7, bounce: 0.08, squish: 0.15 }),
   inhale: "gravity",
-  hobby: { name: "Meditation", description: "Sits perfectly still. Like a rock. Because it is one." },
+  hobby: { name: "Zen garden", description: "Meditates with floating stones, or skips one across your desktop." },
   lines: {
     poke: [
       "...",
@@ -1194,33 +1208,111 @@ const rock: Character = {
     ],
   },
   drawBody() {
-    const line = 0x5d636b;
-    const g = new Graphics()
-      .moveTo(-40, -2)
-      .bezierCurveTo(-46, -24, -34, -48, -8, -52)
-      .bezierCurveTo(20, -55, 42, -40, 44, -18)
-      .bezierCurveTo(46, -6, 40, 0, 26, 0)
-      .lineTo(-30, 0)
-      .bezierCurveTo(-36, 0, -40, -1, -40, -2)
+    const { light, body, shade, line } = GRANITE;
+    const silhouette = (g: Graphics): Graphics =>
+      g
+        .moveTo(-38, -1)
+        .bezierCurveTo(-47, -3, -49, -18, -44, -32)
+        .bezierCurveTo(-40, -46, -32, -57, -18, -62)
+        .bezierCurveTo(-6, -67, 10, -66, 21, -60)
+        .bezierCurveTo(35, -52, 43, -40, 46, -25)
+        .bezierCurveTo(49, -10, 47, -2, 38, -1)
+        .bezierCurveTo(20, 1, -20, 1, -38, -1)
+        .closePath();
+
+    // The planes of the stone, cut to its outline: lit from the top left.
+    const planes = new Graphics()
+      .rect(-52, -70, 104, 74)
+      .fill(body)
+      .moveTo(-52, -72)
+      .lineTo(52, -72)
+      .lineTo(38, -46)
+      .quadraticCurveTo(22, -53, 4, -50)
+      .quadraticCurveTo(-16, -53, -30, -43)
+      .quadraticCurveTo(-38, -34, -52, -20)
       .closePath()
-      .fill(this.color)
-      .stroke(outline(line))
-      // A crack and a bit of moss.
-      .moveTo(28, -44)
-      .lineTo(24, -36)
-      .lineTo(30, -30)
-      .stroke({ width: 1.8, color: line, cap: "round", join: "round" })
-      .ellipse(-26, -44, 9, 4)
-      .fill(0x7fb46a);
-    for (const [x, y] of [
-      [-36, -10],
-      [34, -12],
-      [4, -49],
-      [-12, -8],
+      .fill(light)
+      .moveTo(56, -62)
+      .lineTo(33, -48)
+      .quadraticCurveTo(40, -32, 35, -17)
+      .quadraticCurveTo(31, -8, 18, 4)
+      .lineTo(56, 4)
+      .closePath()
+      .fill(shade)
+      .moveTo(-52, -10)
+      .quadraticCurveTo(-36, -3, -8, -5)
+      .quadraticCurveTo(14, -6, 30, -10)
+      .lineTo(30, 4)
+      .lineTo(-52, 4)
+      .closePath()
+      .fill(shade)
+      // Edges that catch the light where two planes meet.
+      .moveTo(34, -46)
+      .quadraticCurveTo(40, -32, 35.5, -18)
+      .stroke({ width: 1.8, color: light, alpha: 0.8, cap: "round" })
+      // A crack running in from the side.
+      .moveTo(47, -36)
+      .lineTo(40.5, -33)
+      .lineTo(42, -27)
+      .lineTo(37.5, -23)
+      .stroke({ width: 2, color: line, cap: "round", join: "round" });
+    // Specks of mica, kept clear of the face.
+    for (const [x, y, r] of [
+      [-40, -14, 1.7],
+      [-34, -8, 1.2],
+      [-13, -7, 1.4],
+      [22, -8, 1.3],
+      [27, -50, 1.5],
+      [42, -13, 1.6],
     ]) {
-      g.circle(x, y, 1.6).fill({ color: line, alpha: 0.6 });
+      planes.circle(x, y, r).fill({ color: line, alpha: 0.45 });
     }
-    return wrap(shine(g, -31, -31, 0.5));
+    planes.circle(-36, -25, 1.3).circle(31, -36, 1.2).circle(8, -8, 1.1).fill({ color: 0xffffff, alpha: 0.75 });
+    const cut = silhouette(new Graphics()).fill(0xffffff);
+    planes.mask = cut;
+
+    const g = silhouette(new Graphics())
+      .stroke(outline(line))
+      // Moss growing over the top like a little fringe.
+      .moveTo(-36, -50)
+      .bezierCurveTo(-33, -63, -18, -71, -2, -71)
+      .bezierCurveTo(8, -71, 17, -68, 22, -62)
+      .quadraticCurveTo(20, -54, 13, -58)
+      .quadraticCurveTo(8, -51, 1, -57)
+      .quadraticCurveTo(-5, -50, -13, -57)
+      .quadraticCurveTo(-19, -48, -25, -53)
+      .quadraticCurveTo(-32, -43, -36, -50)
+      .closePath()
+      .fill(0x86c66a)
+      .stroke({ width: 2.4, color: 0x44813f, join: "round" })
+      .ellipse(-12, -65, 10, 2.8)
+      .fill({ color: 0xb9e695, alpha: 0.95 })
+      .circle(4, -66, 1.6)
+      .circle(-27, -57, 1.6)
+      .fill({ color: 0xb9e695, alpha: 0.95 })
+      // A sprout on top: even a rock can grow something, with enough water.
+      .moveTo(3, -70)
+      .quadraticCurveTo(2, -76, 4, -80)
+      .stroke({ width: 2.6, color: 0x44813f, cap: "round" })
+      .moveTo(4, -79)
+      .bezierCurveTo(-2, -90, -13, -90, -15, -84)
+      .bezierCurveTo(-12, -77, -3, -76, 4, -79)
+      .closePath()
+      .moveTo(4, -79)
+      .bezierCurveTo(8, -92, 20, -92, 22, -86)
+      .bezierCurveTo(20, -79, 11, -76, 4, -79)
+      .closePath()
+      .fill(0x9ddb7c)
+      .stroke({ width: 2.2, color: 0x44813f, join: "round" })
+      .moveTo(0, -80.5)
+      .lineTo(-8, -84)
+      .moveTo(8, -81)
+      .lineTo(15.5, -85)
+      .stroke({ width: 1.3, color: 0x44813f, alpha: 0.7, cap: "round" });
+
+    const container = new Container();
+    container.addChild(cut, planes, g);
+    return container;
   },
 };
 

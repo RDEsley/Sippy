@@ -88,6 +88,8 @@ export interface FaceLayout {
   bead?: BeadEyes;
   /** Scales the mouth, for small faces (1: normal). */
   mouthScale?: number;
+  /** A light edge around the brows, for pets with dark fur or hair behind them. */
+  browGlow?: number;
   /** Draws a beak in place of every mouth. */
   beak?: Beak;
 }
@@ -102,6 +104,8 @@ const TALK_FLAP_MS = 120;
 const BLINKING: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "tiny", "confused"]);
 
 const ink = (width: number) => ({ width, color: PALETTE.ink, cap: "round", join: "round" }) as const;
+
+const browStyle = (width: number, color: number = PALETTE.ink) => ({ ...ink(width), color });
 
 /** How open a beak is for each mouth: a beak can only open and close. */
 export type BeakState = "closed" | "open" | "wide";
@@ -271,12 +275,19 @@ export class Face extends Container {
   }
 
   private drawBrows(brows: Brows): void {
-    const g = this.brows.clear();
+    this.brows.clear();
+    const { browGlow } = this.layout;
+    if (browGlow !== undefined) this.strokeBrows(brows, browStyle(4.4, browGlow));
+    this.strokeBrows(brows);
+  }
+
+  private strokeBrows(brows: Brows, style?: ReturnType<typeof browStyle>): void {
+    const g = this.brows;
     const bead = this.layout.bead;
     // Brows sit just above the eyes and are as wide as them: smaller eyes, smaller brows.
     const y = bead ? this.layout.eyesY - bead.ry - 4 : this.layout.eyesY - 12;
     const k = bead ? Math.max(0.7, Math.min(1, (bead.rx + 1.5) / 6)) : 1;
-    const w = bead ? 2.2 : 2.5;
+    const line = style ?? browStyle(bead ? 2.2 : 2.5);
     const s = this.layout.eyeSpacing;
     // Points are written as if the brow were 12 px wide, then narrowed by `k` around each eye.
     const at = (side: -1 | 1, dx: number): number => side * s + dx * k;
@@ -286,7 +297,7 @@ export class Face extends Container {
           .lineTo(at(-1, 5), y - 3)
           .moveTo(at(1, 6), y + 2)
           .lineTo(at(1, -5), y - 3)
-          .stroke(ink(w));
+          .stroke(line);
         break;
       case "sly":
         // One brow cocked up, the other flat: "hehe, I have a plan".
@@ -294,7 +305,7 @@ export class Face extends Container {
           .quadraticCurveTo(at(-1, 0), y - 8, at(-1, 6), y - 4)
           .moveTo(at(1, -6), y)
           .lineTo(at(1, 6), y)
-          .stroke(ink(w));
+          .stroke(line);
         break;
       case "raised":
         // Curious: both brows high up.
@@ -302,7 +313,7 @@ export class Face extends Container {
           .quadraticCurveTo(at(-1, 0), y - 9, at(-1, 6), y - 5)
           .moveTo(at(1, -6), y - 5)
           .quadraticCurveTo(at(1, 0), y - 9, at(1, 6), y - 4)
-          .stroke(ink(w));
+          .stroke(line);
         break;
       case "confused":
         // One up, one down: "huh?"
@@ -310,7 +321,7 @@ export class Face extends Container {
           .lineTo(at(-1, 6), y - 2)
           .moveTo(at(1, -6), y - 7)
           .quadraticCurveTo(at(1, 0), y - 11, at(1, 6), y - 7)
-          .stroke(ink(w));
+          .stroke(line);
         break;
       case "focused":
         // Slanted towards the middle: concentrating on a spell.
@@ -318,7 +329,7 @@ export class Face extends Container {
           .lineTo(at(-1, 5), y + 1)
           .moveTo(at(1, 6), y - 4)
           .lineTo(at(1, -5), y + 1)
-          .stroke(ink(w));
+          .stroke(line);
         break;
       case "none":
         break;
@@ -630,7 +641,7 @@ class Eye extends Container {
         g.ellipse(0, 1, 5, 6).fill(PALETTE.ink);
         g.circle(2, 2, 1.5)
           .fill(PALETTE.shine)
-          .rect(-7, -8, 14, 8)
+          .rect(-6, -6, 12, 6)
           .fill(this.skin)
           .moveTo(-6, 0)
           .lineTo(6, 0)
@@ -735,10 +746,10 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
       break;
     case "grin":
       g.moveTo(-8, -3)
-        .quadraticCurveTo(0, 9, 8, -3)
+        .quadraticCurveTo(0, 12, 8, -3)
         .closePath()
         .fill(PALETTE.ink)
-        .ellipse(0, 4.4, 2.8, 1.3)
+        .ellipse(0, 2.3, 2.9, 1.5)
         .fill(PALETTE.tongue);
       break;
     case "flat":
@@ -809,10 +820,10 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
       break;
     case "laugh":
       g.moveTo(-9, -3)
-        .quadraticCurveTo(0, 12, 9, -3)
+        .quadraticCurveTo(0, 16, 9, -3)
         .closePath()
         .fill(PALETTE.ink)
-        .ellipse(0, 4.5, 4.5, 2.5)
+        .ellipse(0, 3.5, 3.6, 2)
         .fill(PALETTE.tongue)
         .rect(-6, -3, 12, 2)
         .fill(PALETTE.shine);
