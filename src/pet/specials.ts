@@ -8,10 +8,23 @@ import { Container, Graphics, Text } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
+import { Face } from "./Face";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
 import { sounds } from "./sounds";
+import {
+  BASALT,
+  drawRelative,
+  GRANITE,
+  JADE,
+  ROSE,
+  SANDSTONE,
+  SLATE,
+  stoneHalfHeight,
+  type StoneTone,
+  type Trinket,
+} from "./stones";
 
 const INK = PALETTE.outline;
 const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
@@ -99,7 +112,7 @@ function leap(pet: PetHandle, toX: () => number, height: number, ms: number, onL
       enter: () => {
         pet.pose.hover = 0;
         pet.pose.lean = 0;
-        pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8);
+        pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8, 34 * pet.scale);
         onLand?.();
       },
       tick: (t) => {
@@ -184,7 +197,7 @@ function geyser(pet: PetHandle): Activity {
         pet.pose.hover = 0;
         pet.effects.splash({ x: pet.x, y: pet.ground }, 0, -0.6, PALETTE.water, 22, 0.9);
         pet.effects.puddle({ x: pet.x, y: pet.ground }, PALETTE.water, 90);
-        pet.effects.ring({ x: pet.x, y: pet.ground }, 0x9be3ff, 70, 500, 3);
+        pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0x9be3ff, 110 * pet.scale, 600, 4, 0.25);
         pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 1500);
         pet.say(pick(["Splash landing! 💧", "Refreshing!", "10/10, would geyser again."]), 2000);
       },
@@ -221,7 +234,7 @@ function megaBounce(pet: PetHandle): Activity {
             pet.effects.splash({ x: pet.x, y: pet.ground - 6 }, 0, -0.5, goo, 14, 0.9);
             pet.effects.puddle({ x: pet.x, y: pet.ground }, goo, 50);
           } else {
-            pet.effects.ring({ x: pet.x, y: pet.ground }, 0xffffff, 40, 350, 2);
+            pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xffffff, 90 * pet.scale, 450, 4, 0.25);
           }
         },
       ),
@@ -241,13 +254,13 @@ function megaBounce(pet: PetHandle): Activity {
 function joyride(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const height = pet.character.height * pet.scale;
-  const top = (): number => Math.max(60, pet.ground - (area.y + height + 40));
+  const top = (): number => Math.max(60, pet.ground - (area.y + height + 74));
   const span = pet.screens.span;
   const goRight = pet.x < (span.left + span.right) / 2;
   const startX = pet.x;
   const farX = goRight ? span.right - 120 : span.left + 120;
   const landX = clamp(randomBetween(span.left + 150, span.right - 150), span.left + 100, span.right - 100);
-  const rain = every(45, () => pet.effects.rain({ x: pet.x, y: pet.ground - pet.pose.hover }, 60 * pet.scale));
+  const rain = every(28, () => pet.effects.rain({ x: pet.x, y: pet.ground - pet.pose.hover }, 60 * pet.scale));
   return new Sequence([
     {
       ms: 500,
@@ -350,8 +363,9 @@ function beam(
   to: Point,
   layers: readonly (readonly [number, number, number])[],
   lifeMs: number,
-  bend?: Point,
+  options: { bend?: Point; front?: boolean } = {},
 ): void {
+  const { bend, front } = options;
   const g = new Graphics();
   for (const [width, color, alpha] of layers) {
     g.moveTo(from.x, from.y);
@@ -365,6 +379,7 @@ function beam(
     {
       lifeMs,
       fade: "none",
+      front,
       tick: (p) => {
         const life = p.lifeMs / p.maxLifeMs;
         g.alpha = life > 0.85 ? (1 - life) / 0.15 : Math.min(1, life * 1.8);
@@ -405,7 +420,9 @@ function arcaneBarrage(pet: PetHandle): Activity {
   let fired = 0;
   const orbs: Point[] = [];
   const charge = every(60, () => pet.effects.charge(main, 90));
-  const wind = every(140, () => pet.effects.wind({ x: pet.x, y: pet.ground - 4 }, 0, -0.5, 34 * pet.scale));
+  const wind = every(140, () =>
+    pet.effects.wind({ x: pet.x, y: pet.ground - 70 * pet.scale }, 0, -0.5, 44 * pet.scale),
+  );
 
   const spawnOrb = (index: number, count: number): void => {
     const center = pet.toGlobal({ x: 0, y: -pet.character.height * 0.62 });
@@ -497,7 +514,7 @@ function arcaneBarrage(pet: PetHandle): Activity {
                 [3.5, 0xffffff, 1],
               ],
               340,
-              bend,
+              { bend },
             );
             hit(to);
             sounds.play("zap");
@@ -626,7 +643,8 @@ export function grandExplosion(pet: PetHandle): Activity {
         tick: (t, deltaMs) => {
           swirl(t, deltaMs);
           pet.pose.lean = -0.07 * facing * ease(t);
-          if (Math.random() < 0.2) pet.effects.wind({ x: pet.x, y: pet.ground - 10 }, facing * -0.3, -0.4, 40);
+          if (Math.random() < 0.2)
+            pet.effects.wind({ x: pet.x, y: pet.ground - 70 * pet.scale }, facing * -0.3, -0.4, 40);
         },
       },
       {
@@ -728,7 +746,9 @@ export function grandExplosion(pet: PetHandle): Activity {
           );
         },
         tick: (t) => {
-          pet.pose.lean = facing * 1.45 * easeOut(Math.min(1, t * 3.5));
+          const down = easeOut(Math.min(1, t * 3.5));
+          pet.pose.lean = facing * 1.45 * down;
+          pet.pose.hover = FAINT_HEIGHT * pet.scale * down;
           pet.pose.scaleY = 1 - 0.06 * Math.min(1, t * 3.5);
         },
       },
@@ -747,7 +767,9 @@ export function grandExplosion(pet: PetHandle): Activity {
           );
         },
         tick: (t) => {
-          pet.pose.lean = facing * 1.45 * (1 - easeOut(Math.min(1, t * 2)));
+          const down = 1 - easeOut(Math.min(1, t * 2));
+          pet.pose.lean = facing * 1.45 * down;
+          pet.pose.hover = FAINT_HEIGHT * pet.scale * down;
           pet.pose.scaleY = 0.94 + 0.06 * t;
         },
       },
@@ -758,9 +780,13 @@ export function grandExplosion(pet: PetHandle): Activity {
       pet.pose.scaleX = 1;
       pet.pose.scaleY = 1;
       pet.pose.lean = 0;
+      pet.pose.hover = 0;
     },
   );
 }
+
+/** How high Kaboo's middle is when she lies on the floor, out of mana, at scale 1. */
+const FAINT_HEIGHT = 22;
 
 /** The faint pillar of light that joins Kaboo's stacked circles. */
 function drawColumn(g: Graphics, bottom: number, top: number): void {
@@ -833,9 +859,11 @@ function mushroomCloud(pet: PetHandle, at: Point, screenHeight: number): void {
   const puff = (x: number, y: number, r: number, rise: number, delay: number, lifeMs: number): void => {
     const cloud = new Graphics()
       .circle(0, 0, r)
-      .fill(0xffffff)
-      .circle(-r * 0.3, -r * 0.3, r * 0.45)
-      .fill({ color: 0xffffff, alpha: 0.6 });
+      .fill(0xd2c6c6)
+      .circle(-r * 0.1, -r * 0.13, r * 0.86)
+      .fill(0xeae2e0)
+      .circle(-r * 0.22, -r * 0.28, r * 0.62)
+      .fill(0xffffff);
     cloud.alpha = 0;
     fx.thing(
       cloud,
@@ -924,7 +952,7 @@ function lilyPad(pet: PetHandle): void {
     fade: "end",
     tick: (p) => pad.scale.set(easeOut(clamp((p.maxLifeMs - p.lifeMs) / 220, 0, 1)) * pet.scale),
   });
-  pet.effects.ring(at, 0x9be3ff, 46, 420, 2);
+  pet.effects.ripple(at, 0x9be3ff, 70 * pet.scale);
   pet.effects.splash({ x: at.x, y: at.y - 4 }, 0, -0.5, PALETTE.water, 8, 0.6);
 }
 
@@ -974,6 +1002,7 @@ function megaLeap(pet: PetHandle): Activity {
             [4.5, 0xff8fa3, 1],
           ],
           520,
+          { front: true },
         );
         pet.effects.sparkles(fly, 6, 10, [0xffffff, 0xfff1a8]);
       },
@@ -1050,6 +1079,18 @@ function poltergeist(pet: PetHandle): Activity {
   const wisps: Graphics[] = [];
   let angle = 0;
   const center = (): Point => pet.cursor ?? { x: pet.x, y: pet.ground - 200 };
+  /** The wisps spiral out of the cursor and keep going around it, bobbing. */
+  const circle = (radius: number, size: number, deltaMs: number): void => {
+    angle += deltaMs * 0.004;
+    const c = center();
+    wisps.forEach((wisp, i) => {
+      const a = angle + (i / wisps.length) * Math.PI * 2;
+      wisp.position.set(c.x + Math.cos(a) * radius, c.y + Math.sin(a) * radius * 0.8 + Math.sin(angle * 3 + i) * 4);
+      wisp.rotation = Math.cos(a) * 0.25;
+      wisp.scale.set(size * 1.7 * pet.scale);
+      wisp.alpha = Math.min(1, size * 1.5);
+    });
+  };
   return new Sequence(
     [
       {
@@ -1071,22 +1112,18 @@ function poltergeist(pet: PetHandle): Activity {
               .circle(2.5, -3, 1.2)
               .fill(INK);
             wisps.push(wisp);
-            pet.effects.thing(wisp, center(), { lifeMs: 6000, fade: "none" });
+            pet.effects.thing(wisp, center(), { lifeMs: 6000, fade: "none", front: true });
           }
         },
-        tick: (t) => (pet.pose.alpha = 1 - t * 0.6),
+        tick: (t, deltaMs) => {
+          pet.pose.alpha = 1 - t * 0.6;
+          circle(ease(t) * 46, ease(t), deltaMs);
+        },
       },
       {
         ms: 3600,
         tick: (t, deltaMs) => {
-          angle += deltaMs * 0.004;
-          const c = center();
-          const radius = 40 + Math.sin(t * Math.PI) * 30;
-          wisps.forEach((wisp, i) => {
-            const a = angle + (i / wisps.length) * Math.PI * 2;
-            wisp.position.set(c.x + Math.cos(a) * radius, c.y + Math.sin(a) * radius * 0.8);
-            wisp.alpha = Math.min(1, t * 4);
-          });
+          circle(46 + Math.sin(t * Math.PI) * 30, 1, deltaMs);
           // A gentle tug in a circle.
           if (Math.random() < 0.12) pet.pushCursor(Math.cos(angle) * 18, Math.sin(angle) * 14);
         },
@@ -1111,44 +1148,269 @@ function poltergeist(pet: PetHandle): Activity {
   );
 }
 
-/** Pebble: little pebbles fall from the sky around it. Family reunion. */
+/** A relative of Pebble's, on its way down, standing there or leaving. */
+interface Relative {
+  view: Container;
+  size: number;
+  half: number;
+  x: number;
+  /** When it starts falling, in ms since the first one. */
+  delay: number;
+  landed: boolean;
+  squash: number;
+  spin: number;
+}
+
+/**
+ * Pebble: a family reunion. The ground rumbles, relatives of every colour
+ * drop out of the sky and bounce into a row, the baby lands on Pebble's
+ * head, and everyone holds still for a family portrait. Rocks are good at that.
+ */
 function familyReunion(pet: PetHandle): Activity {
-  const drop = (): void => {
-    const r = randomBetween(6, 11);
-    const pebble = new Graphics()
-      .ellipse(0, 0, r * 1.25, r)
-      .fill(0xa3a8b0)
-      .stroke({ width: 2, color: 0x5d636b })
-      .circle(-r * 0.35, -r * 0.2, 1.2)
-      .circle(r * 0.35, -r * 0.2, 1.2)
-      .fill(INK);
-    pet.effects.thing(
-      pebble,
-      { x: pet.x + randomBetween(-160, 160), y: pet.ground - randomBetween(300, 500) },
-      {
-        vy: 0.1,
-        gravity: 0.0016,
-        lifeMs: 5200,
-        bounce: 0.25,
-        spin: randomBetween(-0.005, 0.005),
-      },
-    );
+  const s = pet.scale;
+  const area = pet.screens.areaAt(pet.x);
+  const fallMs = 620;
+  const guests: readonly [number, StoneTone, Trinket][] = [
+    [27, BASALT, "moustache"],
+    [25, ROSE, "bow"],
+    [22, SANDSTONE, "glasses"],
+    [21, SLATE, "none"],
+    [18, JADE, "moss"],
+    [17, SANDSTONE, "bow"],
+    [15, SLATE, "none"],
+    [14, ROSE, "moss"],
+  ];
+  const family: Relative[] = [];
+  const reach = { [-1]: 50 * s, [1]: 50 * s };
+  guests.forEach(([size, tone, trinket], i) => {
+    const r = size * s;
+    // One on each side, unless that side of the screen is full.
+    const fits = (side: -1 | 1): boolean => {
+      const edge = pet.x + side * (reach[side] + r * 2);
+      return edge > area.x + 8 && edge < area.x + area.width - 8;
+    };
+    let side: -1 | 1 = i % 2 ? 1 : -1;
+    if (!fits(side)) side = side === 1 ? -1 : 1;
+    if (!fits(side)) return;
+    const x = pet.x + side * (reach[side] + r);
+    reach[side] += r * 2 + 7 * s;
+    const view = new Container();
+    const calm = drawRelative(r, tone, i, trinket);
+    const happy = drawRelative(r, tone, i, trinket, true);
+    happy.visible = false;
+    view.addChild(calm, happy);
+    family.push({
+      view,
+      size: r,
+      half: stoneHalfHeight(r, 0.84),
+      x,
+      delay: i * 210,
+      landed: false,
+      squash: 0,
+      spin: randomBetween(-2.4, 2.4),
+    });
+  });
+  const baby = new Container();
+  const babySize = 12 * s;
+  baby.addChild(drawRelative(babySize, GRANITE, 1, "dummy"));
+  const babySeat = (): Point => pet.toGlobal({ x: 0, y: -69 - stoneHalfHeight(12, 0.84) });
+  const arrivals = family.length * 210 + fallMs + 500;
+  const top = area.y - 60;
+  let clock = 0;
+  let rumble = 0;
+  let left = 0;
+  let landedOnHead = false;
+
+  /** Where one is after `age` ms of falling: a fast drop, then two heavy little bounces. */
+  const drop = (guest: Relative, age: number): void => {
+    const floor = pet.ground - guest.half;
+    const { view } = guest;
+    if (age < 0) return;
+    view.visible = true;
+    if (age < fallMs) {
+      const t = age / fallMs;
+      view.position.set(guest.x, top + (floor - top) * t * t);
+      view.rotation = guest.spin * (1 - t);
+      return;
+    }
+    if (!guest.landed) {
+      guest.landed = true;
+      guest.squash = 1;
+      rumble = 1;
+      sounds.play("thud");
+      pet.effects.dust({ x: guest.x, y: pet.ground }, 0, -1, 8, guest.size);
+      pet.effects.chips({ x: guest.x, y: pet.ground - 4 }, 0, -1, 3);
+    }
+    const after = age - fallMs;
+    const bounce =
+      after < 260
+        ? Math.sin((after / 260) * Math.PI) * 20
+        : after < 420
+          ? Math.sin(((after - 260) / 160) * Math.PI) * 6
+          : 0;
+    view.position.set(guest.x, floor - bounce * s);
+    view.rotation = guest.spin * 0.06 * (bounce / 20);
   };
-  return new Sequence([
-    { ms: 1500, enter: () => pet.say("...", 1400) },
-    {
-      ms: 1400,
-      enter: () => pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1400),
-      tick: every(140, drop),
-    },
-    {
-      ms: 2400,
-      enter: () => {
-        pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 2400);
-        pet.say(pick(["Family reunion. 🪨", "Mom? Dad? ...Cousin Gravel?", "We are many. We are rocks."]), 2400);
+  const settle = (deltaMs: number): void => {
+    rumble = Math.max(0, rumble - deltaMs / 220);
+    pet.effects.front.y = rumble > 0 ? Math.sin(clock / 14) * 2.5 * rumble : 0;
+    for (const guest of family) {
+      guest.squash = Math.max(0, guest.squash - deltaMs / 200);
+      const k = Math.sin(guest.squash * Math.PI) * 0.16;
+      guest.view.scale.set(1 + k, 1 - k);
+    }
+  };
+  /** Everyone hops, one after the other, like a wave in a stadium. */
+  const wave = (t: number): void => {
+    for (const guest of family) {
+      const phase = clamp(t * 2.2 - Math.abs(guest.x - pet.x) / (420 * s), 0, 1);
+      guest.view.y = pet.ground - guest.half - Math.abs(Math.sin(phase * Math.PI * 2)) * 22 * s;
+      guest.view.rotation = Math.sin(phase * Math.PI * 4) * 0.12;
+    }
+  };
+  const smile = (happy: boolean): void => {
+    for (const { view } of family) {
+      view.children[0].visible = !happy;
+      view.children[1].visible = happy;
+    }
+  };
+
+  return new Sequence(
+    [
+      {
+        ms: 1100,
+        enter: () => {
+          pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 600);
+          pet.say("...", 1000);
+        },
+        tick: (t) => {
+          // The ground starts shaking.
+          if (t < 0.45) return;
+          pet.pose.lean = Math.sin(t * 90) * 0.025;
+          if (Math.random() < 0.25)
+            pet.effects.dust({ x: pet.x + randomBetween(-160, 160) * s, y: pet.ground }, 0, -1, 2, 6);
+        },
       },
+      {
+        ms: arrivals,
+        enter: () => {
+          pet.pose.lean = 0;
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, arrivals - 500);
+          pet.effects.emote(pet.headTop(), "!");
+          pet.say(pick(["Wait. I know that sound.", "They're here."]), 1700);
+          for (const { view, x } of family) {
+            view.visible = false;
+            pet.effects.thing(view, { x, y: top }, { lifeMs: 30_000, fade: "none", front: true });
+          }
+        },
+        tick: (_t, deltaMs) => {
+          clock += deltaMs;
+          for (const guest of family) drop(guest, clock - guest.delay);
+          settle(deltaMs);
+          pet.pose.hover = rumble > 0.6 ? 3 * s : 0;
+        },
+      },
+      {
+        // Last and least: the baby, right on its head.
+        ms: 1250,
+        enter: () => {
+          pet.pose.hover = 0;
+          pet.effects.thing(baby, { x: pet.x, y: top }, { lifeMs: 30_000, fade: "none", front: true });
+        },
+        tick: (t, deltaMs) => {
+          clock += deltaMs;
+          settle(deltaMs);
+          const seat = babySeat();
+          const fall = Math.min(1, t / 0.5);
+          const after = clamp((t - 0.5) / 0.3, 0, 1);
+          baby.position.set(seat.x, top + (seat.y - top) * fall * fall - Math.sin(after * Math.PI) * 24 * s);
+          baby.rotation = (1 - fall) * 3 + Math.sin(after * Math.PI * 2) * 0.2;
+          if (fall === 1 && !landedOnHead) {
+            landedOnHead = true;
+            sounds.play("clack");
+            pet.react({ eyes: "squeeze", mouth: "flat", brows: "none" }, 350);
+            pet.effects.emote(pet.headTop(), "♥", 0xff6f9c);
+          }
+          pet.pose.scaleY = 1 - Math.sin(after * Math.PI) * 0.06;
+        },
+      },
+      {
+        ms: 1900,
+        enter: () => {
+          pet.react({ eyes: "happy", mouth: "laugh", brows: "none", blush: true }, 1900);
+          pet.say(pick(["Family reunion. 🪨", "Mom? Dad? ...Cousin Gravel?", "We are many. We are rocks."]), 1900);
+          smile(true);
+        },
+        tick: (t, deltaMs) => {
+          clock += deltaMs;
+          settle(deltaMs);
+          wave(t);
+          pet.pose.hover = Math.abs(Math.sin(clamp(t * 2.2, 0, 1) * Math.PI * 2)) * 12 * s;
+          const seat = babySeat();
+          baby.position.set(seat.x, seat.y);
+        },
+      },
+      {
+        // Say "cheese".
+        ms: 1300,
+        enter: () => {
+          pet.pose.hover = 0;
+          smile(false);
+          pet.react({ eyes: "normal", mouth: "smile", brows: "none" }, 1300);
+          pet.say(pick(["Family portrait. Nobody move. 📸", "Hold still. We're good at this. 📸"]), 2200);
+        },
+        tick: (_t, deltaMs) => settle(deltaMs),
+      },
+      {
+        ms: 1200,
+        enter: () => {
+          pet.effects.flash(420, 0xffffff, 0.75);
+          sounds.play("click");
+          smile(true);
+          pet.react({ eyes: "happy", mouth: "grin", brows: "none", blush: true }, 2600);
+          pet.effects.sparkles(pet.headTop(), 14, 60 * s, [0xffffff, 0xfff1a8, 0xffd166]);
+        },
+      },
+      {
+        // Off they go, each in its own puff of dust.
+        ms: 1300,
+        tick: (t) => {
+          const due = Math.floor(t * (family.length + 1.5));
+          while (left < Math.min(due, family.length)) {
+            const guest = family[family.length - 1 - left++];
+            pet.effects.dust({ x: guest.x, y: pet.ground - guest.half }, 0, -1, 7, guest.size * 0.7);
+            pet.effects.remove(guest.view);
+            sounds.play("pop");
+          }
+          if (!baby.destroyed) {
+            const seat = babySeat();
+            baby.position.set(seat.x, seat.y);
+          }
+        },
+      },
+      {
+        // The baby stays a moment longer.
+        ms: 1500,
+        enter: () => pet.say(pick(["Same time next millennium.", "This one wants to stay."]), 2200),
+        tick: (t) => {
+          if (baby.destroyed) return;
+          const seat = babySeat();
+          const k = clamp((t - 0.35) / 0.6, 0, 1);
+          baby.position.set(seat.x + k * 90 * s, seat.y - Math.sin(k * Math.PI * 0.62) * 60 * s + k * k * 70 * s);
+          baby.rotation = k * 5;
+          baby.alpha = 1 - clamp((k - 0.8) / 0.2, 0, 1);
+        },
+      },
+    ],
+    () => {
+      for (const { view } of family) pet.effects.remove(view);
+      pet.effects.remove(baby);
+      pet.effects.front.y = 0;
+      pet.pose.hover = 0;
+      pet.pose.lean = 0;
+      pet.pose.scaleY = 1;
     },
-  ]);
+  );
 }
 
 const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
@@ -1255,8 +1517,9 @@ export function grandFinale(pet: PetHandle): Activity {
             color,
             alpha: 0.18,
           });
-          const body = pet.character.drawBody();
-          spirit.addChild(glow, body);
+          const face = new Face(pet.character.face);
+          face.show({ eyes: "happy", mouth: "smile", brows: "none", blush: true });
+          spirit.addChild(glow, pet.character.drawBody(), face);
           spirit.alpha = 0;
           spirit.scale.set(spiritScale * 0.6);
           pet.effects.thing(spirit, { x: center.x, y: center.y + 200 }, { lifeMs: 12_000, fade: "none" });
@@ -1279,7 +1542,7 @@ export function grandFinale(pet: PetHandle): Activity {
           );
           banner(
             pet,
-            `${pet.character.name} · Lv 99`,
+            `${pet.character.name} · ${L("Lv", "Nv")} 99`,
             { x: center.x, y: area.y + area.height * 0.18 + 52 },
             0xffffff,
             4000,
