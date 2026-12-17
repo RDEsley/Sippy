@@ -4,8 +4,9 @@
  * pet hides itself once its exit is over.
  */
 import { pick, randomBetween } from "../shared/math";
-import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
+import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
+import { sounds } from "./sounds";
 
 const GOODBYES = [
   "See you later! 👋",
@@ -69,7 +70,7 @@ export function vanish(pet: PetHandle): Activity {
         },
         {
           ms: 200,
-          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10),
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10, 44 * pet.scale),
           tick: (t) => (p.alpha = 1 - t),
         },
       ]);
@@ -91,7 +92,7 @@ export function vanish(pet: PetHandle): Activity {
         {
           ms: 800,
           tick: (t) => {
-            p.lean = ease(t) * Math.PI * 4;
+            p.spin = ease(t) * Math.PI * 4;
             p.scaleX = p.scaleY = 1 - ease(t);
             if (Math.random() < 0.3) pet.effects.ball(pet.mouth(), randomBetween(-0.3, 0.3), -0.5, 0x4a2f24, 4, 1200);
           },
@@ -110,7 +111,7 @@ export function vanish(pet: PetHandle): Activity {
         {
           ms: 900,
           tick: every(120, () => {
-            pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 70 * pet.scale, 500, 2);
+            pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 90 * pet.scale, 500, 3, 0.26);
             pet.effects.charge(pet.toGlobal({ x: 0, y: -50 }), 80);
           }),
         },
@@ -143,7 +144,7 @@ export function vanish(pet: PetHandle): Activity {
         },
         {
           ms: 600,
-          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8),
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8, 34 * pet.scale),
           tick: (t) => {
             p.scaleY = 1.2;
             p.hover = t * t * skyHeight(pet);
@@ -217,14 +218,15 @@ export function vanish(pet: PetHandle): Activity {
       return new Sequence([
         {
           ms: 1500,
-          enter: () => (pet.say("...", 1400), pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 1500)),
+          enter: () => (pet.say("...", 1400), pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 2700)),
         },
         { ms: 1200, enter: () => pet.say("I'll just... stay here. Invisibly. 🪨", 1500) },
         {
           ms: 120,
           enter: () => {
-            pet.effects.dust({ x: pet.x, y: pet.ground - 20 }, 0, -1, 16);
-            pet.effects.dust({ x: pet.x, y: pet.ground - 20 }, 0, 1, 8);
+            pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 14, 36 * pet.scale);
+            pet.effects.dust({ x: pet.x, y: pet.ground - 26 * pet.scale }, 0, -1, 12, 24 * pet.scale);
+            sounds.play("pop");
           },
           tick: (t) => (p.alpha = 1 - t),
         },
@@ -271,7 +273,7 @@ export function appear(pet: PetHandle): Activity {
       return new Sequence([
         {
           ms: 600,
-          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10),
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10, 44 * pet.scale),
           tick: (t) => {
             p.scaleY = ease(t) * 1.15;
             p.scaleX = 1.4 - ease(t) * 0.4;
@@ -298,7 +300,7 @@ export function appear(pet: PetHandle): Activity {
           ms: 700,
           tick: (t) => {
             p.scaleX = p.scaleY = ease(t);
-            p.lean = (1 - ease(t)) * Math.PI * 4;
+            p.spin = (1 - ease(t)) * Math.PI * 4;
           },
         },
         { ...happy, enter: () => (hello("Fresh boba, coming through! 🧋"), pet.effects.confetti(pet.headTop(), 12)) },
@@ -309,7 +311,9 @@ export function appear(pet: PetHandle): Activity {
         {
           ms: 700,
           enter: () => (p.alpha = 0),
-          tick: every(120, () => pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 70 * pet.scale, 500, 2)),
+          tick: every(120, () =>
+            pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xb48cff, 90 * pet.scale, 500, 3, 0.26),
+          ),
         },
         {
           ms: 350,
@@ -333,7 +337,7 @@ export function appear(pet: PetHandle): Activity {
         fallFromSky(false),
         {
           ms: 300,
-          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8),
+          enter: () => pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8, 34 * pet.scale),
           tick: (t) => (p.scaleY = 0.7 + ease(t) * 0.3),
         },
         { ...happy, enter: () => hello("Ribbit! I'm back! 🐸") },
@@ -348,7 +352,7 @@ export function appear(pet: PetHandle): Activity {
           enter: () => {
             pet.setX(direction > 0 ? area.x - 100 : area.x + area.width + 100);
             p.lean = direction * 1.45;
-            p.hover = 30;
+            p.hover = SLIDE_HEIGHT * pet.scale;
           },
           tick: (t) => {
             const from = direction > 0 ? area.x - 100 : area.x + area.width + 100;
@@ -360,7 +364,7 @@ export function appear(pet: PetHandle): Activity {
           ms: 350,
           tick: (t) => {
             p.lean = direction * 1.45 * (1 - ease(t));
-            p.hover = 30 * (1 - ease(t));
+            p.hover = SLIDE_HEIGHT * pet.scale * (1 - ease(t));
           },
         },
         happy,
@@ -397,8 +401,12 @@ export function appear(pet: PetHandle): Activity {
         {
           ms: 400,
           enter: () => {
-            pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 16);
-            pet.effects.impact({ x: pet.x, y: pet.ground }, 0, -1);
+            pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 18, 44 * pet.scale);
+            for (const side of [-1, 1])
+              pet.effects.chips({ x: pet.x + side * 44 * pet.scale, y: pet.ground - 4 }, side * 0.6, -1, 5);
+            pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xffffff, 120 * pet.scale, 450, 4, 0.22);
+            sounds.play("thud");
+            pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 1800);
             pet.say("THUD.", 1200);
           },
           tick: (t) => (p.scaleY = 0.85 + ease(t) * 0.15),

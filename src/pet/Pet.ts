@@ -31,6 +31,7 @@ import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
+import { STONE_TONES } from "./stones";
 import { escapeX } from "./typing";
 import { appear, vanish } from "./transitions";
 
@@ -305,7 +306,7 @@ export class Pet {
     this.figure.addChild(this.glass);
     this.view.addChild(this.figure, this.menu, this.bubble);
     this.front.eventMode = "none";
-    this.effects.addChild(this.inhaleFx);
+    this.effects.front.addChild(this.inhaleFx);
     this.setCharacter(character);
     this.handle = this.createHandle();
     this.scheduleHobby();
@@ -1172,6 +1173,12 @@ export class Pet {
     return this.character.height * this.figure.scale.y;
   }
 
+  /** Top of its head, with its own flower or the hat it's wearing. */
+  private get crown(): number {
+    const { height, crown = 0 } = this.character;
+    return Math.max(height, crown, -this.outfit.getLocalBounds().minY) * this.figure.scale.y;
+  }
+
   private get halfWidth(): number {
     return (this.body.getLocalBounds().width / 2) * this.figure.scale.x;
   }
@@ -1193,7 +1200,7 @@ export class Pet {
   /** Places the glass and the bubble around the current character and size. */
   private layout(): void {
     this.glass.x = this.body.getLocalBounds().maxX + GLASS_OFFSET_X;
-    this.bubble.y = -this.height - 12;
+    this.bubble.y = -this.crown - 12;
   }
 
   private enterIdle(): void {
@@ -1503,7 +1510,10 @@ export class Pet {
       if (normalY > 0)
         this.effects.puddle({ x: contact.x, y: this.screens.groundAt(contact.x) - GROUND_MARGIN }, t.goo, 50);
     } else {
-      this.effects.dust(contact, -normalX, -normalY, this.character.id === "rock" ? 12 : 6);
+      const rock = this.character.id === "rock";
+      const spread = normalY !== 0 ? this.halfWidth * 0.9 : this.height * 0.45;
+      this.effects.dust(contact, -normalX, -normalY, rock ? 12 : 6, spread);
+      if (rock && speed > 0.7) this.effects.chips(contact, -normalX, -normalY, Math.round(4 + speed * 3));
     }
     if (speed > 1.1) this.effects.impact(contact, -normalX, -normalY);
     if (normalX !== 0 && speed > 1) this.persona?.flair.wall?.(this.effects, contact);
@@ -1878,9 +1888,20 @@ export class Pet {
         }
         break;
       case "gravity":
-        for (let i = 0; i < 5; i++) {
-          const a = t / 200 + (i * Math.PI * 2) / 5;
-          g.circle(from.x + Math.cos(a) * 18, from.y + Math.sin(a) * 18, 2.5).fill({ color: 0x8a9099, alpha: 0.9 });
+        // A gravity well: rings closing in on the cursor, and stones spiralling into the mouth.
+        for (let i = 0; i < 2; i++) {
+          const f = 1 - ((t / 600 + i / 2) % 1);
+          g.circle(from.x, from.y, 8 + f * 26).stroke({ width: 2, color: 0x7b8498, alpha: 0.7 * (1 - f) });
+        }
+        for (let i = 0; i < 9; i++) {
+          const f = (t / 900 + i / 9) % 1;
+          const a = t / 160 + i * 2.4;
+          const p = along(f, Math.sin(a) * 20 * (1 - f));
+          const r = (6.5 - f * 3) * (0.8 + (i % 3) * 0.2);
+          const turned = [0, 1.1, 2.3, 3.4, 4.9].flatMap((k) => [p.x + Math.cos(a + k) * r, p.y + Math.sin(a + k) * r]);
+          g.poly(turned)
+            .fill(STONE_TONES[i % 3].body)
+            .stroke({ width: 1.8, color: STONE_TONES[i % 3].line, join: "round" });
         }
         break;
       case "breath":
@@ -2150,6 +2171,7 @@ export class Pet {
       this.cursorStillMs > 5000 &&
       now - this.lastSniffMs > 120_000 &&
       this.canChat() &&
+      !this.bubble.visible &&
       this.curious &&
       this.temper.sniff
     ) {
@@ -2396,6 +2418,8 @@ export class Pet {
     scaleY *= this.pose.scaleY;
     offsetY -= this.pose.hover / Math.max(0.01, this.figure.scale.y);
     lean += this.pose.lean;
+    // Leaning tips it over the edge of its base, instead of through the floor.
+    offsetY -= Math.abs(Math.sin(lean)) * this.traits.base;
 
     if (this.shakeMs > 0) {
       this.view.x += randomBetween(-1.5, 1.5);
@@ -2404,11 +2428,15 @@ export class Pet {
     // Spin around the middle in the air, lean from the feet on the ground.
     const spinning =
       this.mode === "flying" || this.mode === "dragging" || this.mode === "carried" || this.mode === "splat";
-    const pivot = spinning ? this.character.height / 2 : 0;
+    const turning = spinning || this.pose.spin !== 0;
+    const pivot = turning ? this.character.height / 2 : 0;
     this.body.pivot.set(0, -pivot);
     this.body.scale.set(scaleX, scaleY);
-    this.body.position.set(this.mode === "splat" ? this.splat.side * this.halfWidth * 0.5 : 0, offsetY - pivot);
-    if (!spinning) this.body.rotation = lean;
+    this.body.position.set(
+      this.mode === "splat" ? this.splat.side * this.halfWidth * 0.5 : 0,
+      offsetY - pivot * (spinning ? 1 : scaleY),
+    );
+    if (!spinning) this.body.rotation = lean + this.pose.spin;
     if (this.mode === "splat") this.body.rotation = 0;
 
     // A ghost turns see-through when touched.
@@ -2482,9 +2510,18 @@ export class Pet {
     // Keep the bubble on the monitor the pet is on, and below the top edge.
     const area = this.screens.areaAt(this.view.x);
     const half = this.bubble.width / 2 + 4;
-    this.bubble.x = clamp(0, area.x + half - this.view.x, area.x + area.width - half - this.view.x);
-    const top = this.view.y - this.height - 12 - this.bubble.height;
-    this.bubble.y = -this.height - 12 - this.pose.hover + Math.max(0, area.y + 4 - top);
+    // Lying down (a belly slide, out of mana): the bubble follows the head.
+    const tilt = Math.abs(this.pose.lean) < 1.7 ? this.pose.lean : 0;
+    const lying = Math.abs(Math.sin(tilt));
+    const top = this.crown + (this.halfWidth - this.crown) * lying;
+    const hover = this.pose.hover + this.pose.headroom;
+    this.bubble.x = clamp(
+      (this.height / 2) * Math.sin(tilt),
+      area.x + half - this.view.x,
+      area.x + area.width - half - this.view.x,
+    );
+    const edge = this.view.y - top - hover - 12 - this.bubble.height;
+    this.bubble.y = -top - 12 - hover + Math.max(0, area.y + 4 - edge);
   }
 
   private headTop(): Point {
