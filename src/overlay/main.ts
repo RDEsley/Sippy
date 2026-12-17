@@ -92,7 +92,7 @@ async function main(): Promise<void> {
     onLetGo: () => void letGo().catch(() => {}),
     onPostpone: () => void postponeReminder().catch(() => {}),
   });
-  app.stage.addChild(effects, pet.view, pet.front);
+  app.stage.addChild(effects, pet.view, pet.front, effects.front);
 
   // The pet's own level, from the time it has spent with you. Switching
   // pets shows the new one's level without a level-up party.

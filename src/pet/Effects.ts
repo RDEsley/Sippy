@@ -22,6 +22,10 @@ export interface Particle {
   bounce?: number;
   /** Lands and stays put instead of bouncing. */
   sticky?: boolean;
+  /** Tips over onto its wide side once on the floor (an oval stone never rests standing up). */
+  settles?: boolean;
+  /** Distance from the drawing's center to its bottom, so it lands on the floor instead of sinking into it. */
+  radius: number;
   /** Custom per-frame animation. */
   tick?: (particle: Particle, deltaMs: number) => void;
   onEnd?: (particle: Particle) => void;
@@ -38,6 +42,10 @@ export interface Motion {
   fade?: Particle["fade"];
   bounce?: number;
   sticky?: boolean;
+  settles?: boolean;
+  radius?: number;
+  /** Drawn in front of the pet instead of behind it. */
+  front?: boolean;
   tick?: Particle["tick"];
   onEnd?: Particle["onEnd"];
 }
@@ -45,6 +53,7 @@ export interface Motion {
 const CONFETTI_COLORS = [0x7fd4ff, PALETTE.water, PALETTE.blush, 0xffd166, 0x9b8cff] as const;
 const MAGIC_COLORS = [0xb48cff, 0x7cf0ff, 0xffd166, 0xff8fd8, 0xffffff] as const;
 const PETAL_COLORS = [0xffffff, 0xffd6e8, 0xfff1a8, 0xd9c8ff, 0xbfe9ff] as const;
+const STONE_COLORS = [0xc6ccd6, 0xa8aeba, 0x8d94a3] as const;
 const EMBER_COLORS = [0xff7b3d, 0xffb347, 0xffe08a] as const;
 
 /**
@@ -54,6 +63,8 @@ const EMBER_COLORS = [0xff7b3d, 0xffb347, 0xffe08a] as const;
  * container so they never count towards its clickable area.
  */
 export class Effects extends Container {
+  /** Effects that pass in front of the pet: a tongue, bubbles, orbiting stones... */
+  readonly front = new Container();
   private readonly particles: Particle[] = [];
   private readonly flashLayer = new Graphics();
   private flashMs = 0;
@@ -68,6 +79,7 @@ export class Effects extends Container {
   constructor() {
     super();
     this.eventMode = "none";
+    this.front.eventMode = "none";
     this.addChild(this.flashLayer);
   }
 
@@ -97,7 +109,7 @@ export class Effects extends Container {
       if (p.grow) p.view.scale.set(Math.max(0, p.view.scale.x + p.grow * deltaMs));
 
       if (p.bounce !== undefined || p.sticky) {
-        const floor = this.floorAt(p.view.x);
+        const floor = this.floorAt(p.view.x) - p.radius;
         if (p.view.y >= floor && p.vy > 0) {
           p.view.y = floor;
           if (p.sticky) {
@@ -111,6 +123,10 @@ export class Effects extends Container {
             p.spin *= 0.6;
             if (Math.abs(p.vy) < 0.05) p.vy = 0;
           }
+        }
+        if (p.settles && p.view.y > floor - 3) {
+          const flat = Math.round(p.view.rotation / Math.PI) * Math.PI;
+          p.view.rotation += (flat - p.view.rotation) * Math.min(1, deltaMs * 0.012);
         }
       }
 
@@ -271,7 +287,9 @@ export class Effects extends Container {
       vy: randomBetween(-0.06, -0.035),
       lifeMs: randomBetween(1800, 3200),
       fade: "none",
-      tick: (p) => {
+      front: true,
+      tick: (p, deltaMs) => {
+        p.vx *= Math.pow(0.9975, deltaMs); // Blown out, then it just floats.
         p.vx += Math.sin((p.maxLifeMs - p.lifeMs) / 220 + phase) * 0.0008;
       },
       onEnd: (p) => this.pop({ x: p.view.x, y: p.view.y }),
@@ -358,20 +376,33 @@ export class Effects extends Container {
     });
   }
 
-  /** Puffs of dust where the pet hits the floor or a wall. */
-  dust(at: Point, normalX: number, normalY: number, count = 6): void {
+  /**
+   * Puffs of dust where the pet hits the floor or a wall, rolling out to both
+   * sides. `spread` is how far from the middle they start: the edges of
+   * whatever landed, or they'd be hidden behind it.
+   */
+  dust(at: Point, normalX: number, normalY: number, count = 6, spread = 30): void {
     for (let i = 0; i < count; i++) {
-      const puff = new Graphics().circle(0, 0, randomBetween(4, 8)).fill({ color: 0xffffff, alpha: 0.55 });
-      const tangent = randomBetween(-1, 1);
+      const r = randomBetween(4, 8);
+      const puff = new Graphics()
+        .circle(0, 0, r)
+        .fill({ color: 0xcfc6b8, alpha: 0.85 })
+        .circle(-r * 0.12, -r * 0.16, r * 0.82)
+        .fill({ color: 0xfffaf1, alpha: 0.95 });
+      const tangent = (i % 2 ? 1 : -1) * randomBetween(0.55, 1);
       this.spawn(
         puff,
-        { x: at.x + normalY * tangent * 18, y: at.y + normalX * tangent * 18 },
         {
+          x: at.x - normalY * tangent * spread + normalX * r,
+          y: at.y + normalX * tangent * spread + normalY * r * 0.7,
+        },
+        {
+          front: i % 3 === 0,
           vx: normalX * randomBetween(0.03, 0.08) + -normalY * tangent * 0.12,
           vy: normalY * randomBetween(0.03, 0.08) + normalX * tangent * 0.12,
           grow: 0.0012,
           drag: 0.996,
-          lifeMs: randomBetween(350, 600),
+          lifeMs: randomBetween(400, 700),
           fade: "linear",
         },
       );
@@ -395,15 +426,51 @@ export class Effects extends Container {
     }
   }
 
-  /** An expanding ring, for shockwaves, pops and spells. */
-  ring(at: Point, color: number, radius: number, durationMs: number, width = 3): void {
+  /**
+   * An expanding ring, for shockwaves, pops and spells. `flatten` under 1 lays
+   * it on the floor, like a ripple.
+   */
+  ring(at: Point, color: number, radius: number, durationMs: number, width = 3, flatten = 1): void {
     const ring = new Graphics().circle(0, 0, radius).stroke({ width, color });
     ring.scale.set(0.1);
     this.spawn(ring, at, {
       lifeMs: durationMs,
       fade: "linear",
-      tick: (p) => p.view.scale.set(0.1 + (1 - p.lifeMs / p.maxLifeMs) * 0.9),
+      tick: (p) => {
+        const k = 0.1 + (1 - p.lifeMs / p.maxLifeMs) * 0.9;
+        p.view.scale.set(k, k * flatten);
+      },
     });
+  }
+
+  /** Ripples spreading on the floor, as if it were water. */
+  ripple(at: Point, color: number = 0x9be3ff, radius = 46): void {
+    this.ring(at, color, radius, 620, 3.5, 0.24);
+    this.ring(at, 0xffffff, radius * 0.6, 460, 2.5, 0.24);
+  }
+
+  /** Little chips of stone flying off something hard. */
+  chips(at: Point, normalX: number, normalY: number, count = 6, colors: readonly number[] = STONE_COLORS): void {
+    const base = Math.atan2(normalY, normalX);
+    for (let i = 0; i < count; i++) {
+      const r = randomBetween(2.5, 4.5);
+      const chip = new Graphics()
+        .poly([-r, r * 0.3, -r * 0.3, -r * 0.9, r, -r * 0.2, r * 0.4, r * 0.8])
+        .fill(pick(colors))
+        .stroke({ width: 1.4, color: 0x4e5461, join: "round" });
+      const a = base + randomBetween(-1.15, 1.15);
+      const speed = randomBetween(0.16, 0.36);
+      this.spawn(chip, at, {
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed - 0.08,
+        gravity: 0.0016,
+        spin: randomBetween(-0.02, 0.02),
+        lifeMs: randomBetween(800, 1200),
+        bounce: 0.35,
+        radius: r * 0.7,
+        front: true,
+      });
+    }
   }
 
   /** A soft flash over the whole desktop, white unless told otherwise. */
@@ -654,7 +721,7 @@ export class Effects extends Container {
 
   /** Raindrops falling from a cloud. */
   rain(at: Point, width: number): void {
-    const drop = new Graphics().moveTo(0, 0).lineTo(-1.5, 7).stroke({ width: 1.6, color: 0x7fb8ff, cap: "round" });
+    const drop = new Graphics().moveTo(0, 0).lineTo(-1.5, 10).stroke({ width: 2.4, color: 0x5aa9f5, cap: "round" });
     this.spawn(
       drop,
       { x: at.x + randomBetween(-width / 2, width / 2), y: at.y },
@@ -667,7 +734,7 @@ export class Effects extends Container {
         tick: (p) => {
           if (p.view.y >= this.floorAt(p.view.x)) {
             p.lifeMs = 0;
-            this.ring({ x: p.view.x, y: p.view.y }, 0x7fb8ff, 5, 200, 1);
+            this.ring({ x: p.view.x, y: p.view.y }, 0x7fb8ff, 10, 260, 1.5, 0.35);
           }
         },
       },
@@ -679,20 +746,24 @@ export class Effects extends Container {
     const ball = new Graphics()
       .circle(0, 0, radius)
       .fill(color)
+      .stroke({ width: Math.max(1.2, radius * 0.14), color: 0x2a1812, alpha: 0.55 })
       .circle(-radius * 0.35, -radius * 0.35, radius * 0.3)
       .fill({ color: PALETTE.shine, alpha: 0.6 });
-    this.spawn(ball, at, { vx, vy, gravity: 0.0018, spin: vx * 0.02, lifeMs, bounce: 0.6 });
+    this.spawn(ball, at, { vx, vy, gravity: 0.0018, spin: vx * 0.02, lifeMs, bounce: 0.6, radius });
   }
 
   /** Snowflakes drifting down. */
   snow(at: Point): void {
-    const flake = new Graphics().star(0, 0, 6, 3.5, 1).fill(0xffffff);
+    const flake = new Graphics().star(0, 0, 6, 4.4, 1.7).fill(0xffffff).stroke({ width: 0.8, color: 0x8fc4ea });
     const phase = Math.random() * 10;
     this.spawn(flake, at, {
       vy: randomBetween(0.03, 0.06),
       spin: 0.003,
       lifeMs: 1600,
+      sticky: true,
+      radius: 2,
       tick: (p) => {
+        if (p.vy === 0) return; // Settled on the floor.
         p.vx = Math.sin((p.maxLifeMs - p.lifeMs) / 200 + phase) * 0.04;
       },
     });
@@ -767,7 +838,8 @@ export class Effects extends Container {
 
   private spawn(view: Container, at: Point, motion: Motion): void {
     view.position.set(at.x, at.y);
-    this.addChildAt(view, Math.max(0, this.children.length - 1)); // Below the flash.
+    if (motion.front) this.front.addChild(view);
+    else this.addChildAt(view, Math.max(0, this.children.length - 1)); // Below the flash.
     this.particles.push({
       view,
       vx: motion.vx ?? 0,
@@ -781,6 +853,8 @@ export class Effects extends Container {
       fade: motion.fade ?? "end",
       bounce: motion.bounce,
       sticky: motion.sticky,
+      settles: motion.settles,
+      radius: motion.radius ?? 0,
       tick: motion.tick,
       onEnd: motion.onEnd,
     });
