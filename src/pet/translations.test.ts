@@ -14,7 +14,7 @@ import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
 import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
-import { LINES } from "./Pet";
+import { LINES, STONE_HITS } from "./Pet";
 import { SPECIAL_NAMES } from "./specials";
 import specialsSource from "./specials.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
@@ -48,6 +48,7 @@ describe("Portuguese translations", () => {
       ...Object.values(MOOD_STYLES).flatMap((style) => style.lines),
       ...Object.values(TASK_NAGS).flat(),
       ...TASK_LET_GO,
+      ...STONE_HITS,
       "Your reminder first! ⏰",
     ];
     const menu = [

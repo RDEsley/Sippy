@@ -187,7 +187,7 @@ async function main(): Promise<void> {
     } catch {
       // Not fatal: the pet just keeps looking where it last saw the cursor.
     }
-    setTimeout(pollCursor, pet.isGrabbing ? CURSOR_POLL_GRABBING_MS : CURSOR_POLL_MS);
+    setTimeout(pollCursor, pet.isGrabbing || pet.isAiming ? CURSOR_POLL_GRABBING_MS : CURSOR_POLL_MS);
   };
   void pollCursor();
 

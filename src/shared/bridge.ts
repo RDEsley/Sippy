@@ -30,6 +30,8 @@ export const MOODS: readonly Mood[] = ["calm", "reminding", "pouting", "mischiev
 
 /** What the pet is doing to the cursor, announced by the core. */
 export type Mischief =
+  /** A stone is on its way; the cursor is nudged after `windup` + `flight` ms. */
+  | { kind: "throw"; windup: number; flight: number }
   | { kind: "nudge"; dx: number; dy: number }
   | { kind: "inhale" }
   | { kind: "swallow"; heavy: boolean; count: number }

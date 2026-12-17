@@ -1,6 +1,8 @@
 //! Mouse mischief: what the pet does to your cursor when ignored.
 //!
 //! * **Mischievous**: every few seconds the pet shoves the cursor away.
+//!   Pebble, who can't walk up to it, throws a stone: the cursor only moves
+//!   when the stone arrives.
 //! * **Hungry**: the pet inhales the cursor and swallows it. While it's in
 //!   its belly, moving the mouse carries the pet around the screen, until it
 //!   spits the cursor back out and drops to the floor. From the second
@@ -35,6 +37,13 @@ const IDLE_CHECK: Duration = Duration::from_millis(250);
 /// Frames a shove or a spit takes to play out.
 const PUSH_FRAMES: u32 = 10;
 const SHOVE_DISTANCE: (f64, f64) = (60.0, 130.0);
+/// The pet that throws stones at the cursor instead of shoving it.
+const STONE_THROWER: &str = "rock";
+/// How long it takes aim before letting go of the stone.
+const WINDUP_MS: u64 = 700;
+/// How long a stone flies: longer the further the cursor is, within reason.
+const FLIGHT_MS: (f64, f64) = (450.0, 900.0);
+
 const SHOVE_PAUSE_SECS: (f64, f64) = (3.0, 6.0);
 
 const INHALE_PULL: f64 = 0.2; // fraction of the remaining distance per frame
@@ -61,6 +70,9 @@ static GRACE: AtomicBool = AtomicBool::new(false);
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Mischief {
+    /// A stone is being thrown at the cursor: `windup` ms taking aim, then
+    /// `flight` ms in the air. A [`Mischief::Nudge`] follows when it hits.
+    Throw { windup: u64, flight: u64 },
     /// The cursor is being shoved in direction (dx, dy).
     Nudge { dx: f64, dy: f64 },
     /// The pet opened wide and is inhaling the cursor.
@@ -80,6 +92,10 @@ pub enum Mischief {
 #[derive(Debug, Clone, Copy)]
 enum Action {
     Waiting,
+    /// A stone is on its way: shove when it arrives.
+    Incoming {
+        hits_at: Instant,
+    },
     Push {
         dx: f64,
         dy: f64,
@@ -150,6 +166,10 @@ impl MischiefLoop {
                 Action::Waiting
             }
             Action::Waiting => self.start(mood),
+            Action::Incoming { hits_at } if Instant::now() < hits_at => self.action,
+            // A full-screen app came up meanwhile: the stone misses.
+            Action::Incoming { .. } if focus::user_is_busy() => self.pause(mood),
+            Action::Incoming { .. } => self.shove(),
             Action::Push { frames_left: 0, .. } => self.pause(mood),
             Action::Push {
                 dx,
@@ -181,7 +201,28 @@ impl MischiefLoop {
             return Action::Inhale { frames: 0 };
         }
 
-        // Shove the cursor away from the pet, or anywhere if we can't tell.
+        if self.window.state::<Store>().settings().character == STONE_THROWER {
+            let reach = match (
+                hit_test::local_cursor(&self.window),
+                hit_test::pet_mouth(&self.window),
+            ) {
+                (Ok(cursor), Some(mouth)) => distance(cursor, mouth),
+                _ => 0.0,
+            };
+            let flight = flight_ms(reach);
+            self.announce(Mischief::Throw {
+                windup: WINDUP_MS,
+                flight,
+            });
+            return Action::Incoming {
+                hits_at: Instant::now() + Duration::from_millis(WINDUP_MS + flight),
+            };
+        }
+        self.shove()
+    }
+
+    /// Shoves the cursor away from the pet, or anywhere if we can't tell.
+    fn shove(&mut self) -> Action {
         let away = match (
             hit_test::local_cursor(&self.window).ok(),
             hit_test::pet_mouth(&self.window),
@@ -354,6 +395,11 @@ pub fn push_cursor(window: WebviewWindow, dx: f64, dy: f64) {
     });
 }
 
+/// How long a stone takes to cover `reach` CSS pixels.
+fn flight_ms(reach: f64) -> u64 {
+    (300.0 + reach * 0.6).clamp(FLIGHT_MS.0, FLIGHT_MS.1) as u64
+}
+
 fn distance(a: LogicalPosition<f64>, b: LogicalPosition<f64>) -> f64 {
     (a.x - b.x).hypot(a.y - b.y)
 }
@@ -379,5 +425,30 @@ impl Rng {
 
     fn range(&mut self, min: f64, max: f64) -> f64 {
         min + self.next_f64() * (max - min)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stones_take_longer_to_reach_a_far_cursor_but_never_too_long() {
+        assert_eq!(flight_ms(0.0), 450);
+        assert!(flight_ms(600.0) > flight_ms(300.0));
+        assert_eq!(flight_ms(5000.0), 900);
+    }
+
+    #[test]
+    fn a_throw_is_announced_the_way_the_ui_expects() {
+        let json = serde_json::to_value(Mischief::Throw {
+            windup: 700,
+            flight: 500,
+        })
+        .unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "kind": "throw", "windup": 700, "flight": 500 })
+        );
     }
 }

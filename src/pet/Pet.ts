@@ -32,6 +32,7 @@ import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
+import { StoneThrow } from "./stoneThrow";
 import { escapeX } from "./typing";
 import { appear, vanish } from "./transitions";
 
@@ -105,6 +106,9 @@ const TEMPERS: Record<Personality, { pace: number; comment: number; nag: number;
   normal: { pace: 1, comment: 0.45, nag: 0.3, push: 1, sniff: true },
   chaotic: { pace: 0.45, comment: 0.8, nag: 0.6, push: 1.6, sniff: true },
 };
+
+/** What Pebble says when its stone hits the cursor. */
+export const STONE_HITS = ["Bonk! 🪨", "Bullseye. 🎯", "That was a hint. Drink.", "I have more stones. 🪨"];
 
 export const LINES = {
   back: ["I'm back! 👋", "Did you miss me? 😄", "Back from a little walk!"],
@@ -219,6 +223,8 @@ export class Pet {
   private jiggle = 0;
   private dizzyMs = 0;
   private leanKick = 0;
+  /** A stone being thrown at the cursor. */
+  private stone: StoneThrow | null = null;
   private wobbleMs = 0;
   private shakeMs = 0;
   private phaseMs = 0;
@@ -330,6 +336,11 @@ export class Pet {
     return this.belly !== "empty";
   }
 
+  /** Whether a stone is flying at the cursor (so it has to be tracked closely). */
+  get isAiming(): boolean {
+    return this.stone !== null;
+  }
+
   /** Whether the cursor is in the pet's belly (and so should be hidden). */
   get hasCursorInside(): boolean {
     return this.belly === "full" || this.belly === "heavy";
@@ -399,6 +410,7 @@ export class Pet {
     if (character === this.character) return;
     const previous = this.body;
     this.character = character;
+    this.dropStone();
     this.cancelActivity();
     // The menu lists the old pet's moves, and magic brakes belong to pets that levitate.
     this.menu.close();
@@ -683,6 +695,7 @@ export class Pet {
     }
     this.wake();
     this.presence = "leaving";
+    this.dropStone();
     this.activity = vanish(this.handle);
   }
 
@@ -925,7 +938,17 @@ export class Pet {
   onMischief(mischief: Mischief): void {
     if (this.presence !== "here") return;
     switch (mischief.kind) {
+      case "throw":
+        this.throwStone(mischief.windup, mischief.flight);
+        break;
       case "nudge":
+        if (this.stone) {
+          this.stone.hit(mischief.dx, mischief.dy);
+          this.stone = null;
+          this.react({ eyes: "wink", mouth: "grin", brows: "sly" }, 1200);
+          this.say(pick(STONE_HITS), 1600);
+          break;
+        }
         this.leanKick = Math.sign(mischief.dx) * 0.35;
         this.react({ eyes: "wink", mouth: "grin", brows: "sly" }, 500);
         if (Math.random() < 0.4) this.say(this.line("nudge"), 1500);
@@ -991,8 +1014,35 @@ export class Pet {
     }
   }
 
+  /** Calls off a throw: the stone just falls. */
+  private dropStone(): void {
+    this.stone?.drop();
+    this.stone = null;
+  }
+
+  /** Winds up and throws a stone at the cursor; the core pushes it on impact. */
+  private throwStone(windup: number, flight: number): void {
+    this.cancelActivity();
+    this.wake();
+    this.dropStone();
+    const scale = this.figure.scale.y;
+    this.stone = new StoneThrow(
+      this.effects,
+      scale,
+      windup,
+      flight,
+      () => {
+        const side = this.cursor && this.cursor.x < this.view.x ? -1 : 1;
+        return { x: this.view.x + side * 66 * scale, y: this.view.y - 58 * scale };
+      },
+      () => this.cursor,
+    );
+    this.react({ eyes: "half", mouth: "smirk", brows: "focused" }, windup + flight);
+  }
+
   /** Reaction to the user confirming they drank water. */
   celebrate(today: number, goal: number): void {
+    this.dropStone();
     this.wake();
     this.digest();
     this.cancelFetch();
@@ -2380,6 +2430,15 @@ export class Pet {
     if (this.wobbleMs > 0) lean += Math.sin(this.clockMs / 35) * 0.08;
     if (this.dizzyMs > 0) lean += Math.sin(this.clockMs / 100) * 0.12;
 
+    if (this.stone) {
+      const towards = this.cursor && this.cursor.x < this.view.x ? -1 : 1;
+      const windup = this.stone.windup;
+      this.stone.update(deltaMs);
+      // Leans back with the stone, then snaps forward as it lets go.
+      if (windup > 0 && this.stone.windup === 0) this.leanKick = towards * 0.4;
+      lean -= towards * 0.24 * this.stone.windup;
+      if (this.stone.done) this.stone = null;
+    }
     this.leanKick *= Math.pow(0.002, deltaMs / 1000); // Fades out in a fraction of a second.
     lean += this.leanKick;
 
