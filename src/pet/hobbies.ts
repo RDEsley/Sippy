@@ -1373,6 +1373,17 @@ function zenGarden(pet: PetHandle): Activity {
   return Math.random() < 0.5 ? zenStones(pet) : skipStone(pet);
 }
 
+const CHAIR_LINE = 0xb4553a;
+const MONITOR_LINE = 0x2b3048;
+const WOOD_LINE = 0x7d4c2b;
+const KEYBOARD_LINE = 0x9a9078;
+
+const ink = (color: number) => ({ width: 2, color, join: "round" }) as const;
+
+/** A darker tone of a colour, for its outline. */
+const shade = (color: number, keep: number): number =>
+  [16, 8, 0].reduce((sum, bits) => sum | (Math.round(((color >> bits) & 0xff) * keep) << bits), 0);
+
 /**
  * Focus mode: the pet sits down at a little desk, with a keyboard, a
  * monitor and a glass of water, and types along with you: one paw tap per
@@ -1386,8 +1397,10 @@ export function focusMode(pet: PetHandle): Activity {
   const span = pet.screens.span;
   const side = pet.x < (span.left + span.right) / 2 ? 1 : -1; // the monitor sits towards the middle
   const halfBody = Math.max(30 * s, height * 0.42);
-  const seat = 8 * s;
   const deskTop = -clamp(height * 0.36, 24 * s, 42 * s);
+  // Short pets get a taller chair, so the paws and the desk never hide their face.
+  const chin = -pet.character.face.mouthY * s;
+  const seat = clamp(-deskTop + 19 * s - chin, 8 * s, -deskTop - 2 * s);
   const deskLeft = side > 0 ? -halfBody - 26 * s : -halfBody - 96 * s;
   const deskRight = side > 0 ? halfBody + 96 * s : halfBody + 26 * s;
   const monitorX = side * (halfBody + 52 * s);
@@ -1410,12 +1423,11 @@ export function focusMode(pet: PetHandle): Activity {
   const lines: { width: number; color: number }[] = [{ width: 0, color: codeColors[0] }];
 
   const drawStatic = (): void => {
-    const ink = { width: 2, color: PALETTE.outline, join: "round" } as const;
     back
       .clear()
       .roundRect(-halfBody * 0.95, -height * 0.86, halfBody * 1.9, height * 0.86 + deskTop + 6 * s, 14 * s)
       .fill(0xff8a65)
-      .stroke(ink)
+      .stroke(ink(CHAIR_LINE))
       .roundRect(-halfBody * 0.7, -height * 0.8, halfBody * 1.4, 10 * s, 5 * s)
       .fill({ color: 0xffffff, alpha: 0.25 });
     desk.clear();
@@ -1423,13 +1435,13 @@ export function focusMode(pet: PetHandle): Activity {
     desk
       .rect(monitorX - 3 * s, deskTop - 14 * s, 6 * s, 14 * s)
       .fill(0x4a5068)
-      .stroke(ink)
+      .stroke(ink(MONITOR_LINE))
       .roundRect(monitorX - 14 * s, deskTop - 3 * s, 28 * s, 4 * s, 2 * s)
       .fill(0x4a5068)
-      .stroke(ink)
+      .stroke(ink(MONITOR_LINE))
       .roundRect(monitorX - 36 * s, deskTop - 58 * s, 72 * s, 46 * s, 6 * s)
       .fill(0x4a5068)
-      .stroke(ink)
+      .stroke(ink(MONITOR_LINE))
       .roundRect(monitorX - 31 * s, deskTop - 53 * s, 62 * s, 36 * s, 3 * s)
       .fill(0x1e2740);
     // A glass of water on the desk, of course.
@@ -1445,7 +1457,7 @@ export function focusMode(pet: PetHandle): Activity {
         deskTop,
       ])
       .fill({ color: 0xe8f7ff, alpha: 0.9 })
-      .stroke(ink)
+      .stroke(ink(PALETTE.outline))
       .poly([
         glassX - 7 * s,
         deskTop - 13 * s,
@@ -1461,7 +1473,7 @@ export function focusMode(pet: PetHandle): Activity {
     desk
       .roundRect(deskLeft + 6 * s, deskTop + 4 * s, deskRight - deskLeft - 12 * s, -deskTop - 4 * s, 4 * s)
       .fill(0xb97a4a)
-      .stroke(ink)
+      .stroke(ink(WOOD_LINE))
       .moveTo(deskLeft + 18 * s, deskTop * 0.45)
       .lineTo(deskRight - 18 * s, deskTop * 0.45)
       .stroke({ width: 1.5, color: 0x8a5634 })
@@ -1469,7 +1481,7 @@ export function focusMode(pet: PetHandle): Activity {
       .fill(0x8a5634)
       .roundRect(deskLeft, deskTop - 3 * s, deskRight - deskLeft, 9 * s, 4 * s)
       .fill(0xd99a63)
-      .stroke(ink)
+      .stroke(ink(WOOD_LINE))
       .moveTo(deskLeft + 6 * s, deskTop)
       .lineTo(deskRight - 6 * s, deskTop)
       .stroke({ width: 1.5, color: 0xffffff, alpha: 0.35 });
@@ -1477,14 +1489,13 @@ export function focusMode(pet: PetHandle): Activity {
 
   /** Keyboard, paws and the code on the screen, which change while typing. */
   const drawLive = (): void => {
-    const ink = { width: 2, color: PALETTE.outline, join: "round" } as const;
     const kbWidth = Math.min(halfBody * 1.6, 70 * s);
     const kbTop = deskTop - 7 * s;
     paws.clear();
     paws
       .roundRect(-kbWidth / 2, kbTop, kbWidth, 7 * s, 3 * s)
       .fill(0xf4efe3)
-      .stroke(ink);
+      .stroke(ink(KEYBOARD_LINE));
     // Keys: a row of little caps, the tapped ones light up.
     const keys = 7;
     for (let i = 0; i < keys; i++) {
@@ -1505,7 +1516,7 @@ export function focusMode(pet: PetHandle): Activity {
       paws
         .ellipse(dx, kbTop - 2 * s + dip, 8 * s, 5.5 * s)
         .fill(color)
-        .stroke(ink);
+        .stroke(ink(shade(color, 0.62)));
     }
 
     // The code on the screen: colorful lines that grow as you type.
