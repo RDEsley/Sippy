@@ -314,6 +314,9 @@ export function unlockLabel(accessory: Accessory): string {
   return "level" in accessory.unlock ? `Level ${accessory.unlock.level}` : accessory.unlock.label;
 }
 
+/** The smallest a scarf or medal gets to fit a small pet. */
+const MIN_NECK_SCALE = 0.58;
+
 /**
  * Draws what a character wears, each item placed and scaled for that
  * character. Returns one container per slot, to add on top of the body.
@@ -331,8 +334,13 @@ export function dressUp(character: Character, worn: Accessories): Container {
       item.position.set(0, character.face.eyesY);
       item.scale.set(character.face.eyeSpacing / 13);
     } else {
-      item.position.set(character.neck.x, character.neck.y);
-      item.scale.set(Math.min(1, character.hatScale + 0.1));
+      // Round pets have little room under the chin: what hangs there is made
+      // smaller and lifted until it ends at their feet, not below the floor.
+      const { minY, maxY } = item.getLocalBounds();
+      const room = -character.face.mouthY - 4;
+      const scale = Math.min(1, character.hatScale + 0.1, Math.max(MIN_NECK_SCALE, room / (maxY - minY)));
+      item.scale.set(scale);
+      item.position.set(character.neck.x, Math.min(character.neck.y, -maxY * scale));
     }
     outfit.addChild(item);
   }
