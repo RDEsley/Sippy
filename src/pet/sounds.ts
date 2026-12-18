@@ -15,6 +15,7 @@ export type Sound =
   | "whoosh"
   | "thud"
   | "clack"
+  | "rubble"
   | "zap"
   | "beam"
   | "boom"
@@ -184,6 +185,17 @@ const RECIPES: Record<Sound, Recipe> = {
     const pitch = 620 + Math.random() * 260;
     s.tone(t, { from: pitch, to: pitch * 0.6, ms: 60, type: "triangle", gain: 0.4 });
     s.hiss(t, { ms: 45, from: 2600, to: 900, q: 1.5, gain: 0.25 });
+  },
+  /** A pile of stones landing all together: a dense, quick clatter over a low thump, gone in half a second. */
+  rubble: (s, t) => {
+    const land = t + 0.12;
+    s.tone(land, { from: 120, to: 45, ms: 160, gain: 0.5 });
+    s.hiss(land, { ms: 260, from: 1800, to: 300, q: 0.8, gain: 0.3 });
+    for (let i = 0; i < 14; i++) {
+      const at = land + Math.random() * Math.random() * 0.3; // Crowded at the start, a few stragglers.
+      const pitch = 520 + Math.random() * 520;
+      s.tone(at, { from: pitch, to: pitch * 0.6, ms: 40, type: "triangle", gain: 0.22 });
+    }
   },
   zap: (s, t) => s.tone(t, { from: 1800, to: 300, ms: 140, type: "sawtooth", gain: 0.12 }),
   beam: (s, t) => {

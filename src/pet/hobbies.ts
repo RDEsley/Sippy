@@ -1194,10 +1194,10 @@ function zenStones(pet: PetHandle): Activity {
           done = true;
           pet.pose.headroom = 0;
           dropAll();
-          sounds.play("thud");
+          // The whole pile comes down at once: one short crash of rubble.
+          sounds.play("rubble");
           pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 600);
         },
-        tick: every(170, () => sounds.play("clack")),
       },
       {
         ms: 1500,
