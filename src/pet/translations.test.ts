@@ -14,6 +14,8 @@ import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
 import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
+import { CRASH_LINES } from "./crashes";
+import { VOICES } from "./voices";
 import { LINES, STONE_HITS } from "./Pet";
 import { SPECIAL_NAMES } from "./specials";
 import specialsSource from "./specials.ts?raw";
@@ -96,6 +98,17 @@ describe("Portuguese translations", () => {
       ];
     });
     expect(missing(texts)).toEqual([]);
+  });
+
+  it("cover every pet's own voice and crashes", () => {
+    const voices = Object.values(VOICES).flatMap((voice) => [
+      ...(voice.poke ?? []),
+      ...(voice.idle ?? []),
+      ...Object.values(voice.moments).flat(),
+    ]);
+    const crashes = Object.values(CRASH_LINES).flatMap((lines) => Object.values(lines).flat());
+    expect(voices.length).toBeGreaterThan(200);
+    expect(missing([...voices, ...crashes])).toEqual([]);
   });
 
   it("cover accessory names", () => {

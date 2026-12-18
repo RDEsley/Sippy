@@ -1,0 +1,214 @@
+/**
+ * Every pet's own voice for the shared moments (petted, thrown, dizzy,
+ * spilled...), on top of the lines everyone says (LINES in Pet.ts) and the
+ * pokes and idle chatter in characters.ts. Lumi and Kaboo have a whole
+ * persona in personas.ts; their entries here only add to it.
+ *
+ * English here, Portuguese in pt.ts: translations.test.ts checks every line.
+ */
+import type { Moment } from "./personas";
+
+export interface Voice {
+  /** More things to say when poked. */
+  poke?: readonly string[];
+  /** More chatter when bored. */
+  idle?: readonly string[];
+  /** Its own words for shared moments, said instead of the common ones most of the time. */
+  moments: Partial<Record<Moment, readonly string[]>>;
+}
+
+/** How often a pet uses its own words for a moment it has them for. */
+export const VOICE_CHANCE = 0.6;
+
+export const VOICES: Record<string, Voice> = {
+  droplet: {
+    poke: ["Hey, that's my wet spot!", "Poke-a-drop! 💧", "I'm not a button. I'm a beverage."],
+    idle: [
+      "Fun fact: you're about 60% me.",
+      "I'm the main character of every glass of water.",
+      "I'd offer you a hug but you'd get damp.",
+      "I just did a lap around the water cycle. Exhausting.",
+    ],
+    moments: {
+      petted: ["Plip plip! ♥", "Careful, I'm getting all wavy ♥", "*happy ripples*"],
+      thrown: ["I'm a raindrop now! 🌧️", "Splash landing incoming!", "Wheee, rain mode!"],
+      dizzy: ["My waves are all wobbly...", "I think I'm carbonated now 😵‍💫", "Everything's sloshing..."],
+      scared: ["I'm gonna splash!! 😱", "Too high for a drop!", "I don't want to be a puddle!!"],
+      wakeUp: ["Huh? I was evaporating peacefully...", "Glub... I'm up!", "Who disturbed the water?"],
+      spill: ["That was my cousin in that glass! 😭", "Water abuse! 💦", "Now we're BOTH wet."],
+      shaken: ["I'm turning into foam!", "Stop, I'm not a cocktail!", "Shaken, not stirred! 😵"],
+      carried: ["Flowing along! 💧", "Like a river!", "Downstream we go!"],
+      refilled: ["Fresh water! The good stuff. 💧", "Refilled! Now you drink yours."],
+    },
+  },
+  mochi: {
+    poke: ["Boop! That's my mochi tummy.", "You've been squished back!", "Soft and proud of it. 🍡"],
+    idle: [
+      "Is it snack o'clock? It's always snack o'clock.",
+      "I'm 90% rice, 10% feelings.",
+      "Water goes great with snacks. So drink some. Then snacks.",
+      "I dreamt I was a dumpling. It was beautiful.",
+    ],
+    moments: {
+      petted: ["Squishy pats! ♥", "Mmm, knead me more ♥", "*melts like warm mochi*"],
+      thrown: ["Flying dumpling! 🍡", "Weeee, squishy rocket!", "Catch me, I'm soft!"],
+      dizzy: ["I feel like dough...", "Spun like a rice cake 😵‍💫", "Where is the snack table..."],
+      scared: ["I'll be a pancake!! 😱", "Too high for mochi!", "Squish incoming!!"],
+      wakeUp: ["Five more minutes... and a snack.", "I was dreaming of red bean paste!", "Mmf? Food?"],
+      spill: ["My water! Now I'm all sticky! 😭", "Noooo, rice needs water!", "Who will rehydrate me now?"],
+      shaken: ["I'm turning into a smoothie!", "Stop jiggling me! 🍡", "Mochi isn't a maraca!"],
+      carried: ["Snack delivery! 🍡", "Take me to the fridge!", "Wheee, mochi taxi!"],
+      refilled: ["Water and snacks! Living the dream.", "Got the water! Didn't eat it. Promise."],
+    },
+  },
+  cloud: {
+    poke: ["You poked a weather system.", "Hey, I'm 90% fluff!", "Forecast: grumpy. ⛈️"],
+    idle: [
+      "Forecast for today: drink water, 100% chance.",
+      "I'm not lazy, I'm drifting.",
+      "Every glass you skip, a raincloud sheds a tear.",
+      "I used to be a puddle. I've been through a lot.",
+    ],
+    moments: {
+      petted: ["Fluffy pats ♥", "*happy rumble*", "Partly cloudy, mostly happy ♥"],
+      thrown: ["Wind gust! 🌬️", "I'm a storm front now!", "Whoosh, high pressure!"],
+      dizzy: ["I'm a tornado now 😵‍💫", "Turbulence...", "Which way is the sky?"],
+      scared: ["Clouds don't fall! Clouds don't fall!!", "I'm losing altitude! 😱", "Mayday, mayday!"],
+      wakeUp: ["Huh? I was drifting...", "*foggy noises*", "Don't startle the weather."],
+      spill: ["I can make more, but still! 😤", "That was premium rain!", "A drought. You caused a drought."],
+      shaken: ["Thunderstorm warning! ⚡", "Stop it, I'll rain on you!", "You're making me fizz!"],
+      carried: ["Drifting with the breeze! ☁️", "Is this a jet stream?", "Weather on the move!"],
+      refilled: ["Fresh from the sky! 🌧️", "Condensed it myself. Drink."],
+    },
+  },
+  boba: {
+    poke: ["Hey! Don't pop my pearls!", "Shake well before poking.", "Extra pearls, extra attitude. 🧋"],
+    idle: [
+      "Rate my outfit: lid, straw, pearls. 10/10.",
+      "I'm basically a dessert with a job.",
+      "Plain water is my skincare secret.",
+      "Fun fact: the pearls are the best part. Don't argue.",
+    ],
+    moments: {
+      petted: ["Pearl-fect pats ♥", "Stir me gently ♥", "*happy tapioca wobble*"],
+      thrown: ["Bubble tea, express delivery! 🧋", "Wheee, don't spill me!", "To-go cup, literally!"],
+      dizzy: ["My pearls are spinning...", "I feel like a milkshake 😵‍💫", "Too much stirring..."],
+      scared: ["I'll spill everywhere!! 😱", "Lid! Hold the lid!", "Not the pearls!!"],
+      wakeUp: ["Huh? Is it bubble tea o'clock?", "I was chilling. Literally, I'm iced.", "Mm, five more sips."],
+      spill: ["My drink spilled my drink! 😭", "That's a crime in three countries.", "Refund! I want a refund!"],
+      shaken: ["Okay, NOW I'm well mixed!", "Stop, I'm frothing!", "Shaken boba! New flavour!"],
+      carried: ["Takeaway! 🧋", "Careful with the straw!", "Delivery for you!"],
+      refilled: ["Water, no sugar, no ice. Classic. 💧", "Got it! Sip it, don't slurp it."],
+    },
+  },
+  elf: {
+    poke: ["A curious hand. I've seen a few in a thousand years.", "That's a spell-casting arm you're poking."],
+    idle: [
+      "I once spent a decade learning a spell that warms tea. Worth it.",
+      "Drink water. Even elves dry out after a few centuries.",
+    ],
+    moments: {},
+  },
+  frog: {
+    poke: ["Ribbit! That's my jumping leg!", "Poke detected. Tongue loaded. 👅", "Hey! I'm slimy for a reason."],
+    idle: [
+      "Pond life is the best life. 🐸",
+      "Frogs drink through their skin. You need a glass. Sad.",
+      "Have you seen any flies? Asking for me.",
+      "I'm practicing my croak. RIBBIT. Nailed it.",
+    ],
+    moments: {
+      petted: ["Ribbit ♥", "*happy croak*", "Pats are better than flies. Almost. ♥"],
+      thrown: ["Super jump! 🐸", "Ribbiiiiit!", "Look, I'm flying like a fly!"],
+      dizzy: ["The lily pads are spinning...", "Croak... 😵‍💫", "Which way is the pond?"],
+      scared: ["Frogs jump UP, not DOWN!! 😱", "Too high! Too high! Ribbit!", "I'm not a flying frog!!"],
+      wakeUp: ["Ribbit? I was dreaming of flies.", "*sleepy croak*", "Is it raining? I love rain."],
+      spill: ["My pond! 😭", "That was my swimming pool!", "Who drains a frog's water?!"],
+      shaken: ["Ribbit ribbit ribbit!", "I'm a frog, not a rattle!", "My eyes are rolling!"],
+      carried: ["Hop-hop-hooray! 🐸", "Frog taxi!", "Are we going to a pond?"],
+      refilled: ["Fresh pond water! Well, tap water. 💧", "Got water! Didn't swim in it. Much."],
+    },
+  },
+  penguin: {
+    poke: ["Noot noot! That's rude.", "Please, mind the tuxedo.", "I'm a very important bird. 🐧"],
+    idle: [
+      "Your room is a sauna. Drink water before you melt.",
+      "I miss the ice. And the fish. Mostly the fish.",
+      "I'm dressed for a gala and I'm sitting on your desk.",
+      "Penguins can't fly, but we can slide. Better, honestly.",
+    ],
+    moments: {
+      petted: ["Noot ♥", "*proud happy flap*", "Pats? For me? I'm honoured ♥"],
+      thrown: ["I'M FLYING! Penguins CAN fly! 🐧", "Noot noooot!", "Look, Mum, I'm an albatross!"],
+      dizzy: ["The iceberg is spinning...", "Noot... 😵‍💫", "Too many twirls for a gentleman."],
+      scared: ["Penguins don't fly!! 😱", "Where's the snow to land on?!", "Noot noot NOOT!"],
+      wakeUp: ["Huh? Is it fishing time?", "I was dreaming of ice...", "Noot! I'm up!"],
+      spill: ["That was meltwater! Precious! 😭", "Who spilled the fjord?!", "My ice water!"],
+      shaken: ["I'm not a snow globe!", "Noot! Noot! Stop!", "Brrr-rrr-rrr!"],
+      carried: ["Ice-cold express! 🐧", "Waddle-free travel!", "To the South Pole, please."],
+      refilled: ["Ice-cold water, as it should be. 🧊", "Fresh from the glacier! Well, the tap."],
+    },
+  },
+  mage: {
+    poke: ["Touching an arch witch? Bold.", "Careful. I'm charged.", "My mana is not a toy! 💥"],
+    idle: ["One spell, but what a spell.", "Water keeps the mana flowing. Science."],
+    moments: {},
+  },
+  slime: {
+    poke: ["Blorp! You're sticky now.", "*jiggles defensively*", "Squish me, I dare you. 🟢"],
+    idle: [
+      "I'm 99% water. The other 1% is attitude.",
+      "Slime tip: stay moist. Drink water.",
+      "I tried to be solid once. Didn't stick.",
+      "Every slime needs a hydrated human.",
+    ],
+    moments: {
+      petted: ["Bloop ♥", "*happy jiggle*", "Your hand is all gooey now. Worth it ♥"],
+      thrown: ["Splat incoming! 🟢", "Wobble launch!", "I'm a goo rocket!"],
+      dizzy: ["I'm a smoothie now...", "Everything's jiggly 😵‍💫", "Which side is up? I'm all sides."],
+      scared: ["I'll splat! I'll splat!! 😱", "Goo can't fly!", "Too high for jelly!"],
+      wakeUp: ["Bloop? I was melting peacefully.", "*sleepy squelch*", "Huh? I'm up. Mostly."],
+      spill: ["My water! I'm drying out! 😭", "Slime needs moisture!", "Now I'm crusty. Thanks."],
+      shaken: ["I'm turning into foam!", "Stop, I'll fall apart!", "Jiggle overload!"],
+      carried: ["Goo on the move! 🟢", "Wheee, slimy ride!", "Don't drop me, I'll splat!"],
+      refilled: ["Fresh water! Back to full jiggle. 🟢", "Got water! Only absorbed a little."],
+    },
+  },
+  ghost: {
+    poke: ["Your hand is cold. Or am I?", "Boo! Did I scare you? No? Ugh.", "*spooky giggle* 👻"],
+    idle: [
+      "Ghosts don't need water. Humans do. Go on.",
+      "I haunt this desktop. Professionally.",
+      "Being see-through has its perks. You can't see me judge you.",
+      "I was a very hydrated human once. Probably.",
+    ],
+    moments: {
+      petted: ["You... petted a ghost? ♥", "That tickles my ectoplasm ♥", "*spooky purring*"],
+      wakeUp: ["Boo? Oh, it's you.", "I was haunting a dream.", "*yawns eerily*"],
+      spill: ["My spectral glass! 😭", "Even ghosts hate spills.", "That water passed through me."],
+      shaken: ["You can't shake a ghost! ...can you?", "Ooooh, my ectoplasm!", "Stop rattling my chains!"],
+      dizzy: ["I'm a whirlwind of spooks 😵‍💫", "Spinning... spooooky...", "Wooo... ooh..."],
+      refilled: ["Ghostly water delivered! 👻", "Floated there and back. Drink."],
+    },
+  },
+  rock: {
+    poke: ["Still a rock.", "Pebble acknowledges your poke.", "*minimal reaction*"],
+    idle: [
+      "Patience is a rock. I am a rock. Coincidence?",
+      "Water carved the Grand Canyon. Imagine what it does for you.",
+      "I'm not lazy. I'm sedimentary.",
+      "Hydrate. Then sit. Like me.",
+    ],
+    moments: {
+      petted: ["...Nice.", "Rock appreciates the pat.", "*warmer than usual*"],
+      thrown: ["Rock. In flight.", "I am a meteor now.", "Gravity will win."],
+      dizzy: ["The world spins. I don't.", "...Minerals rattled.", "Rock is mildly disoriented."],
+      scared: ["Rocks fall. It's fine.", "Brace for geology.", "Impact in 3... 2..."],
+      wakeUp: ["Wasn't asleep. Was resting.", "...", "Rock was meditating."],
+      spill: ["Erosion is a slow process. Not this.", "The river is gone.", "...Wet rock."],
+      shaken: ["Earthquake. Classic.", "Rock does not rattle.", "Seismic activity detected."],
+      carried: ["Rock is relocating.", "New spot. Same rock.", "Wheee. (calmly)"],
+      refilled: ["Water. Brought by a rock. Drink it.", "Rolled there. Rolled back."],
+    },
+  },
+};

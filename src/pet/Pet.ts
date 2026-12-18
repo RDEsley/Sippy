@@ -17,6 +17,7 @@ import { L, tr } from "../shared/i18n";
 import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { createSwallowedCursor, type Character } from "./characters";
+import { crashFor, type Crash, type Surface } from "./crashes";
 import { appKind, appName, commentOn, IDLE_LINES, QUESTIONS, timeLines, WELCOME_BACK, type Question } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
@@ -25,6 +26,7 @@ import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, typ
 import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
+import { VOICE_CHANCE, VOICES } from "./voices";
 import { sounds } from "./sounds";
 import { grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
 import { castCircle } from "./spellCircle";
@@ -40,7 +42,7 @@ import { appear, vanish } from "./transitions";
 type Presence = "here" | "leaving" | "gone" | "arriving";
 
 /** What the pet is physically doing right now. */
-type Mode = "idle" | "walking" | "dragging" | "flying" | "carried" | "splat" | "fetching" | "ceiling";
+type Mode = "idle" | "walking" | "dragging" | "flying" | "carried" | "splat" | "crash" | "fetching" | "ceiling";
 
 /**
  * What the pet is doing to the cursor, as told by the core:
@@ -76,6 +78,10 @@ const DRAG_THRESHOLD = 4; // px the pointer must move before a press becomes a d
 const THROW_SAMPLE_MS = 90; // how far back the release velocity is measured
 const DIZZY_LANDING_SPEED = 1.6;
 const SPLAT_SPEED = 2.1; // wall hits faster than this stick for a moment
+const CRASH_SPEED = 1.7; // wall hits faster than this play the pet's own crash
+const FLOOR_CRASH_SPEED = 1.75; // and floor hits faster than this
+/** Lumi blinks away instead of braking this often. */
+const BLINK_CHANCE = 0.35;
 const SPILL_SPEED = 1.3; // throws and hits that spill a full glass
 const SLOSH_SPEED = 1.1; // drag speeds that slosh water over the rim
 const SCARED_FALL_SPEED = 0.35;
@@ -182,6 +188,9 @@ export class Pet {
   private level = 1;
   /** Lumi stopping herself in mid-air with magic, instead of crashing. */
   private brake: { ms: number; side: number; up: boolean; smug: boolean } | null = null;
+  /** A pet-specific crash animation (see crashes.ts) and what it draws. */
+  private crash: { animation: Crash; side: -1 | 0 | 1 } | null = null;
+  private readonly crashLayer = new Container();
   private nextStardustMs = 0;
   private readonly inhaleFx = new Graphics();
   private readonly effects: Effects;
@@ -309,7 +318,8 @@ export class Pet {
     this.swallowed.visible = false;
     this.inhaleFx.eventMode = "none";
 
-    this.figure.addChild(this.glass);
+    this.crashLayer.eventMode = "none";
+    this.figure.addChild(this.crashLayer, this.glass);
     this.view.addChild(this.figure, this.menu, this.bubble);
     this.front.eventMode = "none";
     this.effects.front.addChild(this.inhaleFx);
@@ -1125,7 +1135,14 @@ export class Pet {
   /** A line for a shared moment, in a star's own words most of the time. */
   private line(moment: Moment): string {
     const own = this.persona?.lines[moment];
-    return own && Math.random() < OWN_VOICE ? pick(own) : pick(LINES[moment]);
+    if (own && Math.random() < OWN_VOICE) return pick(own);
+    const voice = this.voice.moments[moment];
+    return voice && Math.random() < VOICE_CHANCE ? pick(voice) : pick(LINES[moment]);
+  }
+
+  /** This pet's own extra lines (see voices.ts). */
+  private get voice() {
+    return VOICES[this.character.id] ?? { moments: {} };
   }
 
   /** What the pet keeps saying in its current mood. */
@@ -1145,8 +1162,8 @@ export class Pet {
     const now = new Date();
     const persona = this.persona;
     if (persona && Math.random() < OWN_VOICE)
-      return pick([...this.character.lines.idle, ...persona.idle, ...persona.times(now)]);
-    return pick([...IDLE_LINES, ...this.character.lines.idle, ...timeLines(now)]);
+      return pick([...this.character.lines.idle, ...(this.voice.idle ?? []), ...persona.idle, ...persona.times(now)]);
+    return pick([...IDLE_LINES, ...this.character.lines.idle, ...(this.voice.idle ?? []), ...timeLines(now)]);
   }
 
   /** Reaction to the panic hotkey. */
@@ -1167,6 +1184,8 @@ export class Pet {
     this.typingMs = Math.max(0, this.typingMs - deltaMs);
     this.askAgainInMs = Math.max(0, this.askAgainInMs - deltaMs);
 
+    // Picked up, swapped or sent away mid-crash: the crash is over.
+    if (this.crash && this.mode !== "crash") this.clearCrash();
     if (this.activity && !this.activity.update(deltaMs)) this.endActivity();
     this.menu.update(deltaMs);
     this.front.visible = this.view.visible;
@@ -1183,6 +1202,9 @@ export class Pet {
         break;
       case "splat":
         this.updateSplat(deltaMs);
+        break;
+      case "crash":
+        this.updateCrash(deltaMs);
         break;
       case "fetching":
         this.updateFetch(deltaMs);
@@ -1346,7 +1368,13 @@ export class Pet {
   private updateFlying(deltaMs: number): void {
     const t = this.traits;
     this.flightMs += deltaMs;
-    if (this.brake || (t.levitates && this.aboutToCrash())) {
+    if (t.levitates && !this.brake && this.aboutToCrash() && Math.random() < BLINK_CHANCE) {
+      // Now and then she doesn't bother braking: she just blinks away.
+      const side = this.brake!.side;
+      this.brake = null;
+      if (this.startCrash("wall", side < 0 ? -1 : side > 0 ? 1 : 0, Math.hypot(this.vx, this.vy))) return;
+    }
+    if (this.brake) {
       this.updateBrake(deltaMs);
       return;
     }
@@ -1392,6 +1420,7 @@ export class Pet {
       this.view.y = ground;
       if (!this.grounded) {
         const speed = this.vy;
+        if (speed > FLOOR_CRASH_SPEED && this.flightMs > 60 && this.startCrash("floor", 0, speed)) return;
         if (speed > BOUNCE_STOP && this.flightMs > 60) {
           this.vy = -speed * t.bounce;
           this.vx *= 0.8;
@@ -1510,6 +1539,7 @@ export class Pet {
 
   private hitWall(side: -1 | 1): void {
     const speed = Math.abs(this.vx);
+    if (speed > CRASH_SPEED && this.startCrash("wall", side, speed)) return;
     const splatSpeed = this.traits.goo ? SPLAT_SPEED * 0.6 : SPLAT_SPEED;
     if (speed > splatSpeed && this.character.id !== "ghost") {
       this.impact(side, 0, speed);
@@ -1545,12 +1575,88 @@ export class Pet {
     this.launch(-this.splat.side * 0.12, 0);
   }
 
+  /** Starts this pet's own crash, if it has one for this surface. */
+  private startCrash(surface: Surface, side: -1 | 0 | 1, speed: number): boolean {
+    if (this.crash || this.presence !== "here") return false;
+    const scale = this.figure.scale.x || 1;
+    const span = () => this.screens.span;
+    const half = this.halfWidth;
+    const vx = this.vx;
+    const animation = crashFor(
+      {
+        character: this.character,
+        effects: this.effects,
+        layer: this.crashLayer,
+        side,
+        speed,
+        vx,
+        halfWidth: half / scale,
+        scale,
+        toScreen: (point) => this.figure.toGlobal(point),
+        aboveFloor: () => Math.max(0, (this.groundY - this.view.y) / scale),
+        move: (dx, dy) => {
+          const { left, right } = span();
+          const x = this.view.x + dx * scale;
+          this.view.x = clamp(x, left + half, right - half);
+          this.view.y = Math.min(this.groundY, this.view.y + dy * scale);
+          return this.view.x === x;
+        },
+        relocate: () => {
+          this.view.x = this.screens.randomX(this.view.x, EDGE_MARGIN * 2);
+          this.view.y = this.groundY;
+        },
+        say: (line, ms) => this.say(line, ms),
+        shake: (ms) => (this.shakeMs = Math.max(this.shakeMs, ms)),
+      },
+      surface,
+    );
+    if (!animation) return false;
+    this.crash = { animation, side };
+    this.mode = "crash";
+    this.brake = null;
+    this.vx = 0;
+    this.vy = 0;
+    this.body.rotation = 0;
+    this.grounded = false;
+    this.squash.ms = 0;
+    if (speed > SPILL_SPEED) this.spillGlass(-side * speed * 0.5, -speed * 0.4);
+    return true;
+  }
+
+  private updateCrash(deltaMs: number): void {
+    const crash = this.crash;
+    if (!crash) {
+      this.landNow();
+      return;
+    }
+    if (crash.animation.update(deltaMs)) return;
+    const { exit } = crash.animation;
+    this.clearCrash();
+    this.body.rotation = 0;
+    if (exit) {
+      this.launch(exit.vx, exit.vy);
+    } else if (this.view.y < this.groundY - 1) {
+      this.launch(-crash.side * 0.12, 0);
+    } else {
+      this.land();
+    }
+  }
+
+  /** Takes away whatever the crash drew. */
+  private clearCrash(): void {
+    this.crash = null;
+    for (const child of this.crashLayer.removeChildren()) child.destroy({ children: true });
+    this.body.alpha = 1;
+    if (this.mode === "crash") this.mode = "flying";
+  }
+
   /** What happens on any hit: squash, dust, a face, maybe spilled water. */
   private impact(normalX: number, normalY: number, speed: number): void {
     const t = this.traits;
     const axis = normalX !== 0 ? "x" : "y";
     const strength = clamp(speed / 2, 0.2, 1);
-    this.squashNow(axis, strength);
+    // A rock barely squashes, but a cartoon rock still flattens a little on a hit.
+    this.squashNow(axis, this.character.id === "rock" ? strength * 3 : strength);
     this.jiggle = Math.max(this.jiggle, strength * t.squish * 0.12);
     if (speed < 0.45) return;
 
@@ -2280,7 +2386,14 @@ export class Pet {
             L(`${this.userName}! Drink water! ...please? 🥺`, `${this.userName}! Bebe água! ...por favor? 🥺`),
           ]
         : [];
-      this.say(pick([...(this.persona?.lines.poke ?? LINES.poke), ...this.character.lines.poke, ...named]));
+      this.say(
+        pick([
+          ...(this.persona?.lines.poke ?? LINES.poke),
+          ...this.character.lines.poke,
+          ...(this.voice.poke ?? []),
+          ...named,
+        ]),
+      );
     } else {
       this.react({ eyes: "half", mouth: "pout", brows: "worried", puffed: true }, 900);
       this.say(this.line("pokeWhileWaiting"), 2500);
@@ -2339,6 +2452,7 @@ export class Pet {
     }
     if (this.mode === "flying" && !this.grounded) return this.flyingExpression();
     if (this.mode === "splat") return { eyes: "dizzy", mouth: "wavy", brows: "none" };
+    if (this.mode === "crash" && this.crash?.animation.expression) return this.crash.animation.expression;
     if (this.fetch) {
       return this.fetch.phase === "returning"
         ? { eyes: "normal", mouth: "smile", brows: "focused" }
@@ -2497,6 +2611,19 @@ export class Pet {
     );
     if (!spinning) this.body.rotation = lean + this.pose.spin;
     if (this.mode === "splat") this.body.rotation = 0;
+
+    if (this.mode === "crash" && this.crash) {
+      // The crash shapes the body on its own.
+      const pose = this.crash.animation.pose;
+      const middle = this.character.height * pose.pivot;
+      this.body.pivot.set(0, -middle);
+      this.body.scale.set(pose.scaleX, pose.scaleY);
+      this.body.position.set(pose.x, pose.y - middle * pose.scaleY);
+      this.body.rotation = pose.rotation;
+      this.body.alpha = pose.alpha;
+      this.glass.alpha = pose.alpha;
+      return;
+    }
 
     // A ghost turns see-through when touched.
     let alpha = this.pose.alpha;
