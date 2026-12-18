@@ -17,6 +17,7 @@ const XP_QUICK_BONUS = 10; // drank within QUICK_MS of a reminder
 const XP_GOAL_DAY = 100;
 const XP_STREAK_DAY = 50; // each goal day that extends a streak of 3+
 const XP_ALL_DAILIES = 100; // bonus for finishing every daily quest
+const XP_ALL_WEEKLIES = 300; // bonus for finishing every weekly quest
 const QUICK_MS = 5 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -124,7 +125,9 @@ export function xpBreakdown(history: History, goal: number, since = 0): XpSource
   let weekly = 0;
   for (const week of activeWeeks(history)) {
     if (week.getTime() < since - 7 * DAY_MS) continue;
-    for (const quest of weeklyQuests(history, goal, week)) if (quest.value >= quest.target) weekly += quest.xp;
+    const quests = weeklyQuests(history, goal, week);
+    for (const quest of quests) if (quest.value >= quest.target) weekly += quest.xp;
+    if (quests.every((quest) => quest.value >= quest.target)) weekly += XP_ALL_WEEKLIES;
   }
 
   return [

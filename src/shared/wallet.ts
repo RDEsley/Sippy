@@ -123,9 +123,9 @@ export function earnedRewards(history: History, goal: number, now = new Date()):
   const thisWeek = startOfWeek(now);
   for (const week of [new Date(thisWeek.getTime() - 1), now]) {
     const monday = dayId(startOfWeek(week));
-    for (const quest of weeklyQuests(history, goal, week)) {
-      if (quest.value >= quest.target) ids.push(`weekly:${monday}:${quest.id}`);
-    }
+    const quests = weeklyQuests(history, goal, week);
+    for (const quest of quests) if (quest.value >= quest.target) ids.push(`weekly:${monday}:${quest.id}`);
+    if (quests.every((quest) => quest.value >= quest.target)) ids.push(`weeklies:${monday}`);
   }
 
   for (const trophy of achievements(history, goal)) if (trophy.unlocked) ids.push(`trophy:${trophy.id}`);

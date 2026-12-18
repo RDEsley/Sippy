@@ -13,6 +13,7 @@ use crate::settings::{History, Settings, Store};
 
 /// Sent with the new [`WalletView`] after the balance or the pets change.
 pub const WALLET_CHANGED: &str = "wallet:changed";
+pub const REWARDS_PAID: &str = "rewards:paid";
 
 /// Pets everyone has from the start.
 pub const STARTER_PETS: [&str; 4] = ["droplet", "mochi", "cloud", "boba"];
@@ -182,7 +183,7 @@ pub fn price_of(pet: &str) -> Option<u64> {
 ///
 /// * `goal:<day>`: the daily goal reached that day.
 /// * `daily:<day>:<quest>` and `dailies:<day>`: a daily quest, and all of them.
-/// * `weekly:<monday>:<quest>`: a weekly quest.
+/// * `weekly:<monday>:<quest>` and `weeklies:<monday>`: a weekly quest, and all of them.
 /// * `trophy:<id>`: a trophy.
 /// * `level:<n>`: the player reached level n.
 /// * `petlevel:<pet>:<level>`: a pet reached a milestone level.
@@ -194,8 +195,9 @@ pub fn reward_for(id: &str) -> Option<Reward> {
     let drops = match (kind, rest.as_slice()) {
         ("goal", [day]) if !day.is_empty() => 20,
         ("daily", [day, quest]) if !day.is_empty() && !quest.is_empty() => 10,
-        ("dailies", [day]) if !day.is_empty() => 15,
+        ("dailies", [day]) if !day.is_empty() => 40,
         ("weekly", [week, quest]) if !week.is_empty() && !quest.is_empty() => 50,
+        ("weeklies", [week]) if !week.is_empty() => 150,
         ("trophy", [trophy]) if !trophy.is_empty() => 40,
         ("level", [level]) => {
             let level: u64 = level.parse().ok()?;
@@ -286,6 +288,8 @@ pub fn claim_rewards(app: AppHandle, store: State<'_, Store>, ids: Vec<String>) 
     });
     if !paid.is_empty() {
         let _ = app.emit(WALLET_CHANGED, &wallet);
+        // The desktop pet celebrates them, whichever window claimed them.
+        let _ = app.emit(REWARDS_PAID, &paid);
     }
     Claimed { wallet, paid }
 }
@@ -388,6 +392,13 @@ mod tests {
         assert_eq!(wallet.drops, 135);
         assert!(wallet.claim(&ids).is_empty());
         assert_eq!(wallet.drops, 135);
+    }
+
+    #[test]
+    fn finishing_every_quest_pays_a_bonus() {
+        assert_eq!(reward_for("dailies:2026-12-18"), Some(Reward::Drops(40)));
+        assert_eq!(reward_for("weeklies:2026-12-14"), Some(Reward::Drops(150)));
+        assert_eq!(reward_for("weeklies:"), None);
     }
 
     #[test]
