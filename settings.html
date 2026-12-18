@@ -566,6 +566,23 @@
               <ol class="unlock-track" id="pet-unlocks"></ol>
               <p class="next-unlock" id="pet-next-unlock"></p>
             </article>
+            <article class="card bond-card">
+              <div class="card-header">
+                <h2>How your pet feels</h2>
+                <span class="muted"
+                  >Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.</span
+                >
+              </div>
+              <div class="bond">
+                <div class="bond-face" id="bond-face">🙂</div>
+                <div class="bond-text">
+                  <strong id="bond-name"></strong>
+                  <div class="bond-meter"><span id="bond-meter"></span></div>
+                  <span class="muted small-text" id="bond-hint"></span>
+                </div>
+              </div>
+              <ul class="bond-memory" id="bond-memory"></ul>
+            </article>
             <article class="card accessories-card">
               <div class="card-header">
                 <h2>Accessories</h2>
@@ -840,6 +857,20 @@
               </span>
               <span class="toggle"><input type="checkbox" name="autoSpecials" /><i></i></span>
             </label>
+          </article>
+          <article class="card topics-card">
+            <div class="card-header">
+              <h2>What your pet talks about</h2>
+              <span class="muted">Besides water, it shares facts, lessons and encouragement. Pick what you like.</span>
+            </div>
+            <div class="topics" id="topics"></div>
+            <div class="row muted-row">
+              <span>
+                <strong>Hidden lines</strong>
+                <small id="muted-count">Click the little × on a speech bubble and your pet never says it again</small>
+              </span>
+              <button type="button" class="btn ghost" id="restore-lines" disabled>Show them again</button>
+            </div>
           </article>
           <article class="card">
             <h2>Safety</h2>

@@ -36,6 +36,7 @@ import { CHARACTERS, characterById } from "../pet/characters";
 import { L, setLang, tr, translatePage } from "../shared/i18n";
 import { goalFromWeight, litres } from "../shared/plan";
 import { setUpAccount } from "./account";
+import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
 import { renderPetLevel } from "./petCard";
 import { renderGame, type GameState } from "./game";
@@ -114,6 +115,7 @@ async function main(): Promise<void> {
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
       renderPetLevel(history, settings);
+      renderBond(history);
       await shop?.sync(history);
       renderAccessories();
       translatePage(document.body);
@@ -462,6 +464,7 @@ async function main(): Promise<void> {
     $("#test-lab").hidden = !settings.testerMode;
     shop?.render();
     renderReminders();
+    renderTopics();
     plan.render();
     renderBanner(settings);
     translatePage(document.body);
@@ -497,6 +500,7 @@ async function main(): Promise<void> {
     (reminders) => update({ reminders }),
   );
   const plan = setUpPlan(() => settings, update, toast);
+  const renderTopics = setUpTopics(() => settings, update);
   const renderBanner = setUpBanner(update, () => showTab("reminders"));
 
   form.addEventListener("input", (event) => {
