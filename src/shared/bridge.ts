@@ -402,3 +402,56 @@ export function buyPet(id: string): Promise<{ wallet: Wallet; simulated: boolean
 export function onWalletChanged(handler: (wallet: Wallet) => void): Promise<UnlistenFn> {
   return listen<Wallet>("wallet:changed", (event) => handler(event.payload));
 }
+
+// --- Accounts and cloud backup --------------------------------------------------
+
+export interface Account {
+  signedIn: boolean;
+  email: string;
+  name: string;
+  /** When this computer last backed up, in ms since the epoch (0: never). */
+  lastSync: number;
+  syncing: boolean;
+  /** Why the last backup failed, in English (translate with `tr`). */
+  error: string | null;
+}
+
+export function accountStatus(): Promise<Account> {
+  return invoke("account_status");
+}
+
+/** Creates an account and backs up right away. Rejects with a message for the user. */
+export function signUp(email: string, password: string, name: string): Promise<Account> {
+  return invoke("sign_up", { email, password, name });
+}
+
+/** Signs in and merges the account's progress with this computer's. */
+export function signIn(email: string, password: string): Promise<Account> {
+  return invoke("sign_in", { email, password });
+}
+
+export function signOut(): Promise<Account> {
+  return invoke("sign_out");
+}
+
+export function syncNow(): Promise<Account> {
+  return invoke("sync_now");
+}
+
+/** Emails a code to reset a forgotten password. */
+export function sendResetCode(email: string): Promise<void> {
+  return invoke("send_reset_code", { email });
+}
+
+export function resetPassword(email: string, code: string, password: string): Promise<void> {
+  return invoke("reset_password", { email, code, password });
+}
+
+/** Deletes the account and its cloud backup; this computer keeps its progress. */
+export function deleteAccount(): Promise<Account> {
+  return invoke("delete_account");
+}
+
+export function onAccountChanged(handler: (account: Account) => void): Promise<UnlistenFn> {
+  return listen<Account>("account:changed", (event) => handler(event.payload));
+}

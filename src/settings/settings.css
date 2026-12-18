@@ -1202,6 +1202,8 @@ body.is-idle *::after {
 
 select,
 input[type="text"],
+input[type="email"],
+input[type="password"],
 input[type="number"],
 input[type="time"] {
   min-height: 38px;
@@ -3197,4 +3199,123 @@ kbd {
     opacity: 0;
     transform: translate(var(--drift), 520px) rotate(var(--spin));
   }
+}
+
+/* --- Account and backup ------------------------------------------------- */
+
+.account-card {
+  margin-bottom: 18px;
+}
+
+.account-pitch {
+  margin: 0 0 14px;
+  max-width: 62ch;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border: var(--border);
+  border-radius: 99px;
+  background: var(--card-2);
+}
+
+.seg {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.seg:hover {
+  color: var(--ink);
+}
+
+.seg[aria-selected="true"] {
+  background: var(--water);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.account-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 16px;
+}
+
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.account-field[hidden] {
+  display: none;
+}
+
+.account-field input {
+  width: 100%;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  grid-column: 1 / -1;
+}
+
+.account-message {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.account-message.is-error {
+  color: #c2412b;
+}
+
+.account-message.is-good {
+  color: #1f8a5b;
+}
+
+.account-who {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.account-who > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--water-soft);
+  font-size: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.account-note {
+  display: block;
+  margin-top: 12px;
+}
+
+.btn.is-busy {
+  opacity: 0.7;
+  cursor: progress;
 }

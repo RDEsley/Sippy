@@ -15,6 +15,7 @@ import {
   getHistory,
   getSettings,
   MOODS,
+  onSettingsChanged,
   onStatsChanged,
   onStatusChanged,
   onMoodChanged,
@@ -34,6 +35,7 @@ import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessor
 import { CHARACTERS, characterById } from "../pet/characters";
 import { L, setLang, tr, translatePage } from "../shared/i18n";
 import { goalFromWeight, litres } from "../shared/plan";
+import { setUpAccount } from "./account";
 import { renderDashboard } from "./dashboard";
 import { renderPetLevel } from "./petCard";
 import { renderGame, type GameState } from "./game";
@@ -101,6 +103,7 @@ async function main(): Promise<void> {
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => element.classList.remove("is-visible"), 1800);
   };
+  setUpAccount(toast);
 
   // --- Dashboard and profile ---------------------------------------------
 
@@ -465,7 +468,10 @@ async function main(): Promise<void> {
   };
 
   let saveTimer: number | undefined;
+  /** When this window last changed the settings itself. */
+  let editedAt = 0;
   const update = (changes: Partial<Settings>, quiet = false): void => {
+    editedAt = Date.now();
     settings = { ...settings, ...changes };
     render();
     void refresh();
@@ -577,6 +583,15 @@ async function main(): Promise<void> {
   // --- Live updates ----------------------------------------------------
 
   await onStatsChanged(() => void refresh());
+  // Signing in on a new computer brings the account's settings along.
+  await onSettingsChanged((next) => {
+    // Our own saves echo back here: never let one undo a newer edit.
+    if (Date.now() - editedAt < 3000 || JSON.stringify(next) === JSON.stringify(settings)) return;
+    settings = next;
+    setLang(settings.language);
+    render();
+    void refresh();
+  });
   await onStatusChanged(() => void refresh());
   await onMoodChanged(() => void refresh());
   window.setInterval(() => void refresh(), REFRESH_MS);

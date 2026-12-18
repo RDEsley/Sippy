@@ -265,16 +265,16 @@ impl Settings {
 }
 
 /// Everything that is saved to disk.
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
-struct SavedData {
-    settings: Settings,
+pub struct SavedData {
+    pub settings: Settings,
     /// Reminders are paused until the user resumes them.
-    paused: bool,
+    pub paused: bool,
     #[serde(flatten)]
-    history: History,
+    pub history: History,
     /// Drops and the pets bought or unlocked with them.
-    wallet: Wallet,
+    pub wallet: Wallet,
 }
 
 /// When things happened, in milliseconds since the Unix epoch. Grouping
@@ -451,6 +451,23 @@ impl Store {
         history.drinks.last().max(history.snoozes.last()).copied()
     }
 
+    /// A copy of everything saved, for the cloud backup.
+    pub fn snapshot(&self) -> SavedData {
+        self.data.lock().unwrap().clone()
+    }
+
+    /// Folds a save from the cloud into this one (see [`crate::sync::merge`])
+    /// and saves the result. Returns whether the settings changed.
+    pub fn merge_in(&self, cloud: SavedData, take_settings: bool) -> bool {
+        let mut data = self.data.lock().unwrap();
+        let before = data.settings.clone();
+        crate::sync::merge(&mut data, cloud, take_settings);
+        let changed = data.settings != before;
+        drop(data);
+        self.save();
+        changed
+    }
+
     pub fn set_paused(&self, paused: bool) {
         self.data.lock().unwrap().paused = paused;
         self.save();
@@ -555,7 +572,7 @@ fn now_ms() -> u64 {
         .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
-fn trim<T>(list: &mut Vec<T>) {
+pub(crate) fn trim<T>(list: &mut Vec<T>) {
     let excess = list.len().saturating_sub(HISTORY_LIMIT);
     list.drain(..excess);
 }

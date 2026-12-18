@@ -10,6 +10,7 @@
 //! * [`mischief`]: what the pet does to the mouse when ignored.
 //! * [`settings`] and [`settings_window`]: persisted preferences and stats.
 //! * [`wallet`]: drops 💧, the currency that unlocks pets.
+//! * [`account`] and [`sync`]: optional accounts that back progress up to the cloud.
 //! * [`presence`]: game mode (hide in full screen) and uptime.
 //! * [`updates`]: background check for new signed releases.
 //! * [`shortcuts`] and [`tray`]: global hotkeys and tray menu.
@@ -17,6 +18,7 @@
 //! The pet is always active: launching the app again (or starting it by
 //! hand) only opens the settings window.
 
+mod account;
 mod escalation;
 mod focus;
 mod hit_test;
@@ -28,6 +30,7 @@ mod presence;
 mod settings;
 mod settings_window;
 mod shortcuts;
+mod sync;
 mod tray;
 mod updates;
 mod wallet;
@@ -82,6 +85,14 @@ pub fn run() {
             wallet::get_wallet,
             wallet::claim_rewards,
             wallet::buy_pet,
+            account::account_status,
+            account::sign_up,
+            account::sign_in,
+            account::sign_out,
+            account::sync_now,
+            account::send_reset_code,
+            account::reset_password,
+            account::delete_account,
         ])
         .setup(|app| {
             let store = settings::Store::load(app.handle());
@@ -93,6 +104,7 @@ pub fn run() {
                 store.last_drink_or_snooze(),
             ));
             app.manage(store);
+            app.manage(account::Account::load(app.handle()));
             settings::apply(app.handle(), &user_settings);
 
             let window = app
@@ -113,6 +125,7 @@ pub fn run() {
             presence::spawn(window.clone());
             overlay::watch_monitors(window);
             updates::spawn(app.handle().clone());
+            account::spawn(app.handle().clone());
             legacy::spawn();
 
             // If the app ever crashes, or Windows restarts for an update,
