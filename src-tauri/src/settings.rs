@@ -43,6 +43,10 @@ pub enum Event {
     Trick,
     /// The user did something from one of their own reminders.
     Task,
+    /// The pet got hurt: shaken hard, or slammed into a wall or the floor.
+    Hurt,
+    /// The user comforted the pet (a cuddle from its menu).
+    Comfort,
 }
 
 impl Event {
@@ -55,6 +59,8 @@ impl Event {
             "chat" => Self::Chat,
             "trick" => Self::Trick,
             "task" => Self::Task,
+            "hurt" => Self::Hurt,
+            "comfort" => Self::Comfort,
             _ => return None,
         })
     }
@@ -139,6 +145,19 @@ pub struct Settings {
     /// Beta testing: every accessory and move unlocked, plus a test lab in the
     /// app window. Hidden; it never touches the real stats.
     pub tester_mode: bool,
+    /// What the pet likes to talk about besides water (see lessons.ts).
+    #[serde(default = "default_topics")]
+    pub topics: Vec<String>,
+    /// Lines the user asked the pet never to say again.
+    pub muted_lines: Vec<String>,
+}
+
+/// Topics on for everyone: light ones. Faith, relationships and school
+/// subjects are opt-in.
+fn default_topics() -> Vec<String> {
+    ["animals", "world", "life", "inspiration", "deep"]
+        .map(String::from)
+        .to_vec()
 }
 
 /// Something else the pet reminds you of: stretching, eye breaks, meds...
@@ -238,6 +257,8 @@ impl Default for Settings {
             profile: Profile::default(),
             reminders: Vec::new(),
             tester_mode: false,
+            topics: default_topics(),
+            muted_lines: Vec::new(),
         }
     }
 }
@@ -292,6 +313,10 @@ pub struct History {
     pub chats: Vec<u64>,
     pub tricks: Vec<u64>,
     pub tasks: Vec<u64>,
+    /// Times the pet got hurt (shaken hard, slammed into things): it remembers.
+    pub hurts: Vec<u64>,
+    /// Times the user comforted the pet.
+    pub comforts: Vec<u64>,
     /// Periods the computer was on with the pet running: [start, end].
     pub sessions: Vec<[u64; 2]>,
     /// Time each pet has spent on the desktop with you, in ms, by character
@@ -387,6 +412,8 @@ impl Store {
             Event::Chat => &mut history.chats,
             Event::Trick => &mut history.tricks,
             Event::Task => &mut history.tasks,
+            Event::Hurt => &mut history.hurts,
+            Event::Comfort => &mut history.comforts,
         };
         let now = now_ms();
         let before_today = list.iter().filter(|&&at| at >= day_start_ms(now)).count();
@@ -580,6 +607,19 @@ pub(crate) fn trim<T>(list: &mut Vec<T>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_saves_get_the_default_topics_and_no_feelings_yet() {
+        let json = r#"{"settings":{"character":"frog"},"drinks":[1]}"#;
+        let data: SavedData = serde_json::from_str(json).unwrap();
+        assert_eq!(data.settings.topics, default_topics());
+        assert!(data.settings.muted_lines.is_empty());
+        assert!(data.history.hurts.is_empty() && data.history.comforts.is_empty());
+        // Someone who turned every topic off keeps it that way.
+        let json = r#"{"settings":{"topics":[]}}"#;
+        let data: SavedData = serde_json::from_str(json).unwrap();
+        assert!(data.settings.topics.is_empty());
+    }
 
     #[test]
     fn old_saves_load_with_a_wallet_to_open() {

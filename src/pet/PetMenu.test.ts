@@ -37,6 +37,11 @@ describe("menuArc", () => {
     }
   });
 
+  it("fits a full menu of ten without overlaps, even by an edge", () => {
+    expect(overlaps(centers(10))).toBe(false);
+    expect(overlaps(centers(10, { left: 40, right: 1500 }))).toBe(false);
+  });
+
   it("puts a single button straight up", () => {
     const { angles } = menuArc(1, 96);
     expect(angles).toEqual([Math.PI * 1.5]);

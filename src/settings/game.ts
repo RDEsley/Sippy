@@ -47,18 +47,21 @@ export function renderGame(history: History, settings: Settings, toast: (message
   const done = quests.filter((quest) => quest.value >= quest.target).length;
   $("quests-label").textContent =
     done === quests.length
-      ? tr("All done! +100 XP bonus 🎉")
+      ? tr("All done! +100 XP and +40 💧 bonus 🎉")
       : L(
-          `${done} of ${quests.length} done · new ones at midnight`,
-          `${done} de ${quests.length} feitas · novas à meia-noite`,
+          `${done} of ${quests.length} done · finish all for +40 💧 · new ones at midnight`,
+          `${done} de ${quests.length} feitas · termine todas pra ganhar +40 💧 · novas à meia-noite`,
         );
   $("quests").replaceChildren(...quests.map(questItem));
   const weekly = weeklyQuests(history, goal);
   const weeklyDone = weekly.filter((quest) => quest.value >= quest.target).length;
-  $("weekly-label").textContent = L(
-    `${weeklyDone} of ${weekly.length} done · new ones on Monday`,
-    `${weeklyDone} de ${weekly.length} feitas · novas na segunda`,
-  );
+  $("weekly-label").textContent =
+    weeklyDone === weekly.length
+      ? tr("All done! +300 XP and +150 💧 bonus 🏆")
+      : L(
+          `${weeklyDone} of ${weekly.length} done · finish all for +150 💧 · new ones on Monday`,
+          `${weeklyDone} de ${weekly.length} feitas · termine todas pra ganhar +150 💧 · novas na segunda`,
+        );
   $("weekly").replaceChildren(...weekly.map(questItem));
 
   // Trophies.

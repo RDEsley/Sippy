@@ -49,6 +49,8 @@ fn merge_history(local: &mut History, cloud: History) {
         chats,
         tricks,
         tasks,
+        hurts,
+        comforts,
         sessions,
         pet_time,
     } = cloud;
@@ -62,6 +64,8 @@ fn merge_history(local: &mut History, cloud: History) {
     union(&mut local.chats, chats);
     union(&mut local.tricks, tricks);
     union(&mut local.tasks, tasks);
+    union(&mut local.hurts, hurts);
+    union(&mut local.comforts, comforts);
     join_sessions(&mut local.sessions, sessions);
     keep_most_time(&mut local.pet_time, pet_time);
 }

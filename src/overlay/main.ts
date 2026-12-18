@@ -14,6 +14,10 @@ import {
   getWallet,
   claimRewards,
   onWalletChanged,
+  onRewardsPaid,
+  onStatsChanged,
+  saveSettings,
+  type PaidReward,
   onHydrationConfirmed,
   WARN_ML,
   foregroundBounds,
@@ -45,9 +49,12 @@ import { Pet } from "../pet/Pet";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
-import { L, setLang } from "../shared/i18n";
+import { L, setLang, tr } from "../shared/i18n";
 import { MAX_PET_LEVEL, petLevel } from "../shared/petLevel";
 import { newRewards } from "../shared/wallet";
+import { achievements, dailyQuests, weeklyQuests } from "../shared/progress";
+import { feel } from "../pet/feelings";
+import type { RewardParty } from "../pet/Pet";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -91,17 +98,117 @@ async function main(): Promise<void> {
     pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
     onLetGo: () => void letGo().catch(() => {}),
     onPostpone: () => void postponeReminder().catch(() => {}),
+    onMute: (line) => {
+      const mutedLines = [...new Set([...(settings.mutedLines ?? []), line])];
+      settings = { ...settings, mutedLines };
+      void saveSettings(settings).catch(() => {});
+    },
   });
   app.stage.addChild(effects, pet.view, pet.front, effects.front);
 
   // The pet's own level, from the time it has spent with you. Switching
   // pets shows the new one's level without a level-up party.
   let levelCharacter = "";
+  let lastHistory: History | null = null;
+
+  // How the pet feels about you, and the quests it cheers you on with.
+  const feelAndCheer = (history: History): void => {
+    pet.setFeelings(feel(history));
+    const goal = settings.dailyGoal;
+    pet.setQuests(
+      [
+        ...dailyQuests(history, goal).map((quest) => ({ ...quest, weekly: false })),
+        ...weeklyQuests(history, goal).map((quest) => ({ ...quest, weekly: true })),
+      ],
+      goal,
+    );
+  };
+  let feelTimer: number | undefined;
+  await onStatsChanged(() => {
+    window.clearTimeout(feelTimer);
+    feelTimer = window.setTimeout(async () => {
+      const history = await getHistory().catch(() => null);
+      if (history) {
+        lastHistory = history;
+        feelAndCheer(history);
+      }
+    }, 2500);
+  });
+
+  // Rewards the core paid (here or from the app window): the pet throws a party.
+  const partyFor = (paid: PaidReward): RewardParty | null => {
+    const [kind, a, b] = paid.id.split(":");
+    const goal = settings.dailyGoal;
+    const questTitle = (weekly: boolean, id: string | undefined): string => {
+      if (!lastHistory || !id) return "";
+      const list = weekly ? weeklyQuests(lastHistory, goal) : dailyQuests(lastHistory, goal);
+      const quest = list.find((q) => q.id === id);
+      return quest ? tr(quest.title) : "";
+    };
+    switch (kind) {
+      case "daily": {
+        const title = questTitle(false, b);
+        return {
+          kind: "quest",
+          drops: paid.drops,
+          text: title
+            ? L(`Quest done: "${title}"! ✅`, `Missão concluída: "${title}"! ✅`)
+            : L("Quest done! ✅", "Missão concluída! ✅"),
+        };
+      }
+      case "dailies":
+        return {
+          kind: "dailies",
+          drops: paid.drops,
+          text: L("All daily quests done! Bonus drops! 🎉", "Todas as missões do dia feitas! Gotas de bônus! 🎉"),
+        };
+      case "weekly": {
+        const title = questTitle(true, b);
+        return {
+          kind: "weekly",
+          drops: paid.drops,
+          text: title
+            ? L(`Weekly quest done: "${title}"! 🏆`, `Missão semanal concluída: "${title}"! 🏆`)
+            : L("Weekly quest done! 🏆", "Missão semanal concluída! 🏆"),
+        };
+      }
+      case "weeklies":
+        return {
+          kind: "weeklies",
+          drops: paid.drops,
+          text: L("EVERY weekly quest done! You're a legend! 👑", "TODAS as missões semanais feitas! Você é lenda! 👑"),
+        };
+      case "trophy": {
+        const trophy = lastHistory ? achievements(lastHistory, goal).find((t) => t.id === a) : undefined;
+        return {
+          kind: "trophy",
+          drops: paid.drops,
+          text: trophy ? L(`New trophy: ${trophy.name}! 🏅`, `Troféu novo: ${tr(trophy.name)}! 🏅`) : "",
+        };
+      }
+      case "level":
+        return {
+          kind: "level",
+          drops: paid.drops,
+          text: L(`You reached level ${a}! ⭐`, `Você chegou ao nível ${a}! ⭐`),
+        };
+      case "goal":
+        return { kind: "goal", drops: paid.drops, text: "" };
+      default:
+        return paid.drops > 0 ? { kind: "other", drops: paid.drops, text: "" } : null;
+    }
+  };
+  await onRewardsPaid(async (paid) => {
+    lastHistory = (await getHistory().catch(() => null)) ?? lastHistory;
+    pet.rewarded(paid.map(partyFor).filter((party): party is RewardParty => party !== null));
+  });
   let testing = false;
   async function syncLevel(): Promise<void> {
     const history = await getHistory().catch(() => null);
     if (!history) return;
     void payRewards(history);
+    lastHistory = history;
+    feelAndCheer(history);
     const quietly = levelCharacter !== settings.character;
     levelCharacter = settings.character;
     // Tester mode: a master pet, so every move can be tried.
@@ -154,6 +261,7 @@ async function main(): Promise<void> {
     pet.setServing(next.glassMl);
     pet.setAccessories(next.accessories);
     pet.setUserName(next.profile.name);
+    pet.setTopics(next.topics, next.mutedLines);
   };
   applySettings(settings);
   await onSettingsChanged(applySettings);

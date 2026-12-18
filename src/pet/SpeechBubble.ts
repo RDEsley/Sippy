@@ -12,6 +12,9 @@ const INK = 0x23304d;
 const BUBBLE_FILL = 0xfffaf0;
 const BUBBLE_STROKE = { width: 2.5, color: INK, join: "round" } as const;
 const FONT = "Segoe UI, Segoe UI Emoji, sans-serif";
+/** Answers always sit side by side; past this width they get more compact. */
+const ROW_WIDTH = 300;
+const MUTE_RADIUS = 8;
 
 export interface BubbleChoice {
   label: string;
@@ -40,11 +43,29 @@ export class SpeechBubble extends Container {
   private remainingMs = 0;
   private pop = 0;
   private asking: string | null = null;
+  /** The little × that asks the pet never to say a line again. */
+  private readonly mute = new Container();
+  private readonly muteHint = new Text({
+    text: "",
+    style: { fontFamily: FONT, fontSize: 11, fontWeight: "700", fill: 0xffffff },
+  });
+  private onMute: (() => void) | null = null;
+  private hovered = false;
 
   constructor() {
     super();
-    this.addChild(this.background, this.text, this.buttons);
+    this.addChild(this.background, this.text, this.buttons, this.mute);
     this.visible = false;
+    // Lingers while the cursor is on it, so there's time to read and click.
+    this.eventMode = "static";
+    this.on("pointerover", () => (this.hovered = true));
+    this.on("pointerout", () => (this.hovered = false));
+    this.buildMute();
+  }
+
+  /** Whether it has something to click: answers, or the × of a line that can be muted. */
+  get clickable(): boolean {
+    return this.hasChoices || (this.visible && this.onMute !== null);
   }
 
   /** Whether it is waiting for an answer (and so must stay clickable). */
@@ -57,9 +78,14 @@ export class SpeechBubble extends Container {
     return this.hasChoices ? this.asking : null;
   }
 
-  say(text: string, durationMs = 2500): void {
+  /**
+   * Says something. With `onMute`, a small × in the corner lets the user ask
+   * for that line never to come back.
+   */
+  say(text: string, durationMs = 2500, onMute?: () => void): void {
     this.asking = null;
     this.clearButtons();
+    this.onMute = onMute ?? null;
     this.layout(text);
     this.show(durationMs);
   }
@@ -67,14 +93,27 @@ export class SpeechBubble extends Container {
   /** Asks a question; the bubble closes once an answer is picked. */
   ask(text: string, choices: readonly BubbleChoice[], durationMs = 15_000, tag: string | null = null): void {
     this.asking = tag;
+    this.onMute = null;
     this.clearButtons();
+    this.addButtons(choices, false);
+    // Long answers: smaller and tighter, but still side by side.
+    if (this.buttons.width > ROW_WIDTH) {
+      this.clearButtons();
+      this.addButtons(choices, true);
+    }
+    this.layout(text);
+    this.show(durationMs);
+  }
+
+  private addButtons(choices: readonly BubbleChoice[], compact: boolean): void {
+    let x = 0;
     for (const choice of choices) {
       const button = new Container();
       const label = new Text({
         text: tr(choice.label),
-        style: { fontFamily: FONT, fontSize: 13, fontWeight: "800", fill: INK },
+        style: { fontFamily: FONT, fontSize: compact ? 11.5 : 13, fontWeight: "800", fill: INK },
       });
-      const width = Math.max(44, label.width + 20);
+      const width = Math.max(compact ? 36 : 44, label.width + (compact ? 12 : 20));
       const background = new Graphics();
       const paint = (hover: boolean): void => {
         background
@@ -98,21 +137,69 @@ export class SpeechBubble extends Container {
         this.hide();
         choice.onPick();
       });
+      button.x = x;
+      x += width + BUTTON_GAP;
       this.buttons.addChild(button);
     }
-    this.layout(text);
-    this.show(durationMs);
+  }
+
+  private buildMute(): void {
+    const circle = new Graphics();
+    const paint = (hover: boolean): void => {
+      circle
+        .clear()
+        .circle(0, 0, MUTE_RADIUS)
+        .fill(hover ? 0xff8f8f : 0xffffff)
+        .stroke({ width: 1.8, color: INK })
+        .moveTo(-3, -3)
+        .lineTo(3, 3)
+        .moveTo(3, -3)
+        .lineTo(-3, 3)
+        .stroke({ width: 1.8, color: INK, cap: "round" });
+    };
+    paint(false);
+    const hint = new Container();
+    const hintBack = new Graphics();
+    hint.addChild(hintBack, this.muteHint);
+    hint.visible = false;
+    this.mute.addChild(circle, hint);
+    this.mute.eventMode = "static";
+    this.mute.cursor = "pointer";
+    this.mute.hitArea = { contains: (x: number, y: number) => x * x + y * y <= (MUTE_RADIUS + 3) ** 2 };
+    this.mute.on("pointerover", () => {
+      paint(true);
+      this.muteHint.text = tr("Don't show again");
+      hintBack
+        .clear()
+        .roundRect(-this.muteHint.width / 2 - 6, -MUTE_RADIUS - 24, this.muteHint.width + 12, 19, 9)
+        .fill(INK);
+      this.muteHint.position.set(-this.muteHint.width / 2, -MUTE_RADIUS - 22);
+      hint.visible = true;
+    });
+    this.mute.on("pointerout", () => {
+      paint(false);
+      hint.visible = false;
+    });
+    this.mute.on("pointertap", (event) => {
+      event.stopPropagation();
+      const onMute = this.onMute;
+      this.hide();
+      onMute?.();
+    });
   }
 
   hide(): void {
     this.remainingMs = 0;
     this.visible = false;
+    this.hovered = false;
+    this.onMute = null;
     this.clearButtons();
   }
 
   update(deltaMs: number): void {
     if (!this.visible) return;
-    this.remainingMs -= deltaMs;
+    // Held open while the cursor is on something clickable.
+    if (!(this.hovered && this.clickable && this.remainingMs > FADE_MS)) this.remainingMs -= deltaMs;
     this.alpha = Math.min(1, Math.max(0, this.remainingMs / FADE_MS));
     // A little pop when it appears.
     this.pop = Math.min(1, this.pop + deltaMs / 160);
@@ -136,34 +223,21 @@ export class SpeechBubble extends Container {
     // Texts are written in English; the dictionary has the other language.
     this.text.text = tr(text);
 
-    // Answers go in a row (or two) under the text.
-    const rows: Container[][] = [[]];
-    let rowWidth = 0;
-    for (const button of this.buttons.children as Container[]) {
-      if (rowWidth > 0 && rowWidth + button.width > 220) {
-        rows.push([]);
-        rowWidth = 0;
-      }
-      rows[rows.length - 1].push(button);
-      rowWidth += button.width + BUTTON_GAP;
-    }
+    // Answers sit side by side in one row under the text, never stacked.
     const hasButtons = this.buttons.children.length > 0;
-    const rowWidths = rows.map((row) => row.reduce((sum, b) => sum + b.width, 0) + BUTTON_GAP * (row.length - 1));
-    const buttonsHeight = hasButtons ? rows.length * (BUTTON_HEIGHT + BUTTON_GAP) + 4 : 0;
+    const rowWidth = hasButtons ? this.buttons.width : 0;
+    const buttonsHeight = hasButtons ? BUTTON_HEIGHT + BUTTON_GAP + 4 : 0;
+    // Wider text when there are answers, so the bubble isn't tall and thin over a wide row.
+    this.text.style.wordWrapWidth = hasButtons ? Math.max(190, Math.min(rowWidth, 280)) : 190;
 
-    const width = Math.max(this.text.width, ...rowWidths) + PADDING_X * 2;
+    const width = Math.max(this.text.width, rowWidth) + PADDING_X * 2;
     const height = this.text.height + buttonsHeight + PADDING_Y * 2;
     const top = -height - TAIL_SIZE;
 
     this.text.position.set(-this.text.width / 2, top + PADDING_Y);
-    rows.forEach((row, r) => {
-      let x = -rowWidths[r] / 2;
-      const y = top + PADDING_Y + this.text.height + 8 + r * (BUTTON_HEIGHT + BUTTON_GAP);
-      for (const button of row) {
-        button.position.set(x, y);
-        x += button.width + BUTTON_GAP;
-      }
-    });
+    this.buttons.position.set(-rowWidth / 2, top + PADDING_Y + this.text.height + 8);
+    this.mute.visible = this.onMute !== null;
+    this.mute.position.set(width / 2 - 2, top + 2);
 
     this.background
       .clear()

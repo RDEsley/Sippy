@@ -473,6 +473,62 @@ export class Effects extends Container {
     }
   }
 
+  /**
+   * A scrape in the floor where something heavy dragged itself along: a
+   * jagged crack with a ridge of loose earth, slowly fading away.
+   */
+  furrow(at: Point, direction: number): void {
+    const length = randomBetween(20, 28);
+    const g = new Graphics();
+    // Loose earth heaped along the scrape.
+    for (let i = 0; i < 4; i++) {
+      g.ellipse(randomBetween(-length / 2, length / 2), -randomBetween(1, 2.5), randomBetween(3, 5.5), 2.4).fill(
+        pick([0x8a6a4a, 0xa5845f, 0x6e5238]),
+      );
+    }
+    // The crack itself, zigzagging, with a little branch.
+    const points: number[] = [];
+    for (let i = 0; i <= 5; i++)
+      points.push(-length / 2 + (length * i) / 5, (i % 2 ? -1 : 1) * randomBetween(0.6, 1.8));
+    g.poly(points, false).stroke({ width: 2.2, color: 0x3f2e20, cap: "round", join: "round" });
+    const bx = randomBetween(-length / 4, length / 4);
+    g.moveTo(bx, 0)
+      .lineTo(bx + direction * 4, 3)
+      .stroke({ width: 1.4, color: 0x3f2e20, cap: "round" });
+    g.scale.x = direction;
+    this.spawn(g, { x: at.x, y: at.y - 1 }, { lifeMs: 3800, fade: "end" });
+  }
+
+  /** A little label that floats up and fades, like "+10 💧" for a reward. */
+  rewardLabel(at: Point, text: string, color = 0x23304d): void {
+    const label = new Text({
+      text,
+      style: {
+        fontFamily: "Segoe UI, Segoe UI Emoji, sans-serif",
+        fontSize: 18,
+        fontWeight: "900",
+        fill: color,
+        stroke: { color: 0xffffff, width: 4, join: "round" },
+      },
+    });
+    label.anchor.set(0.5);
+    label.scale.set(0.4);
+    this.spawn(
+      label,
+      { x: at.x, y: at.y - 10 },
+      {
+        vy: -0.05,
+        lifeMs: 1800,
+        fade: "end",
+        front: true,
+        tick: (p) => {
+          const age = p.maxLifeMs - p.lifeMs;
+          p.view.scale.set(Math.min(1, 0.4 + age / 200) + Math.max(0, 0.15 - Math.abs(age - 260) / 900));
+        },
+      },
+    );
+  }
+
   /** A soft flash over the whole desktop, white unless told otherwise. */
   flash(durationMs = 220, color = 0xffffff, strength = 0.3): void {
     const { width, height } = this.screenSize();

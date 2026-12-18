@@ -93,6 +93,10 @@ export interface Settings {
   language: "pt" | "en";
   /** Global shortcut that confirms a drink, like "ctrl+alt+shift+d". */
   drinkShortcut: string;
+  /** What the pet likes to talk about besides water (ids from lessons.ts). */
+  topics?: string[];
+  /** Lines the user asked the pet never to say again. */
+  mutedLines?: string[];
 }
 
 /** Something else the pet reminds you of: stretching, eye breaks, meds... */
@@ -134,6 +138,10 @@ export interface History {
   chats: number[];
   tricks: number[];
   tasks: number[];
+  /** Times the pet got hurt (shaken hard, slammed into things): it remembers. */
+  hurts?: number[];
+  /** Times the user comforted the pet. */
+  comforts?: number[];
   /** Periods the computer was in use: [start, end]. */
   sessions: [number, number][];
   /** Time each pet has spent on the desktop with you, in ms, by character id. */
@@ -278,7 +286,7 @@ export function resumeReminders(): Promise<void> {
 }
 
 /** Things the pet counts for XP and trophies. */
-export type PetEvent = "pet" | "throw" | "spill" | "chat" | "trick" | "task";
+export type PetEvent = "pet" | "throw" | "spill" | "chat" | "trick" | "task" | "hurt" | "comfort";
 
 export function recordEvent(kind: PetEvent): Promise<void> {
   return invoke("record_event", { kind });
@@ -397,6 +405,11 @@ export function claimRewards(ids: string[]): Promise<{ wallet: Wallet; paid: Pai
 /** Buys a pet with drops. Rejects with "missing:<n>", "already-owned" or "not-for-sale". */
 export function buyPet(id: string): Promise<{ wallet: Wallet; simulated: boolean }> {
   return invoke("buy_pet", { id });
+}
+
+/** Rewards the core just paid, whichever window claimed them. */
+export function onRewardsPaid(handler: (paid: PaidReward[]) => void): Promise<UnlistenFn> {
+  return listen<PaidReward[]>("rewards:paid", (event) => handler(event.payload));
 }
 
 export function onWalletChanged(handler: (wallet: Wallet) => void): Promise<UnlistenFn> {

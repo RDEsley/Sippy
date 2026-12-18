@@ -16,7 +16,10 @@ import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { CRASH_LINES } from "./crashes";
 import { VOICES } from "./voices";
-import { LINES, STONE_HITS } from "./Pet";
+import { LINES, MUTED_REPLIES, STONE_HITS } from "./Pet";
+import { BOND_LINES, MOMENT_LINES } from "./feelings";
+import { LESSONS, TOPICS } from "./lessons";
+import { AWAY_DEEDS } from "./welcome";
 import { SPECIAL_NAMES } from "./specials";
 import specialsSource from "./specials.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
@@ -62,6 +65,8 @@ describe("Portuguese translations", () => {
       "Grand finale",
       "Settings",
       "Special move",
+      "Cuddle",
+      "Teach me",
     ];
     const unlocks = PET_UNLOCKS.flatMap((unlock) => [unlock.name, unlock.description]);
     expect(missing([...pet, ...moods, ...menu, ...Object.values(SPECIAL_NAMES), ...unlocks])).toEqual([]);
@@ -109,6 +114,19 @@ describe("Portuguese translations", () => {
     const crashes = Object.values(CRASH_LINES).flatMap((lines) => Object.values(lines).flat());
     expect(voices.length).toBeGreaterThan(200);
     expect(missing([...voices, ...crashes])).toEqual([]);
+  });
+
+  it("cover feelings, welcomes and lessons", () => {
+    const feelings = [
+      ...Object.values(BOND_LINES).flat(),
+      ...Object.values(MOMENT_LINES).flatMap((moments) => Object.values(moments ?? {}).flat()),
+      ...AWAY_DEEDS,
+      ...MUTED_REPLIES,
+      "Turn on some topics in Behavior and I'll teach you things! 📚",
+    ];
+    const lessons = [...TOPICS.flatMap((topic) => [topic.name, topic.description]), ...Object.values(LESSONS).flat()];
+    for (const topic of TOPICS) expect(LESSONS[topic.id].length).toBeGreaterThanOrEqual(25);
+    expect(missing([...feelings, ...lessons])).toEqual([]);
   });
 
   it("cover accessory names", () => {
