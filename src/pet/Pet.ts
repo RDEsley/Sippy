@@ -146,10 +146,8 @@ const PET_REACTIONS: readonly { expression: Expression; effect: "hearts" | "note
     { expression: { eyes: "wink", mouth: "cat", brows: "none", blush: true }, effect: "hop" },
     { expression: { eyes: "happy", mouth: "laugh", brows: "none", blush: true }, effect: "wiggle" },
   ];
-/** Pebble's drag: one heave every cycle, pushing for the first part of it. */
-const DRAG_CYCLE_MS = 640;
-const DRAG_SHOVE_MS = 300;
-const DRAG_SPEED = 0.3;
+/** How fast Pebble drags itself along the floor, in px per ms. */
+const DRAG_SPEED = 0.09;
 const DIRT_COLORS = [0x8a6a4a, 0x6e5238, 0xa5845f] as const;
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
@@ -1640,7 +1638,7 @@ export class Pet {
   /** Walks towards x, falling if the floor drops away; true once there. */
   private stepTowards(x: number, speed: number, deltaMs: number): boolean {
     const distance = x - this.view.x;
-    const step = (this.drags ? this.heaveSpeed(Math.sign(distance) || 1, deltaMs) : speed) * deltaMs;
+    const step = (this.drags ? this.scrapeSpeed(Math.sign(distance) || 1, deltaMs) : speed) * deltaMs;
     const arrived = Math.abs(distance) <= step;
     this.view.x = arrived ? x : this.view.x + Math.sign(distance) * step;
 
@@ -1659,28 +1657,29 @@ export class Pet {
   }
 
   /**
-   * Pebble's way of getting somewhere: heave, scrape forward, rest. Each
-   * heave kicks up clods of earth behind it and the floor cracks under it.
+   * Pebble's way of getting somewhere: it drags itself straight along the
+   * floor, slowly, leaving a cracked furrow and loose earth behind it.
    */
-  private heaveSpeed(direction: number, deltaMs: number): number {
-    const before = this.dragClock % DRAG_CYCLE_MS;
+  private scrapeSpeed(direction: number, deltaMs: number): number {
+    // A steady scrape along the floor: no steps, no hops, no sound.
     this.dragClock += deltaMs;
-    const t = this.dragClock % DRAG_CYCLE_MS;
     this.dragDir = direction;
+    this.dragShove = 1;
     const feet = { x: this.view.x, y: this.groundY };
-    if (t < before) {
-      // A new heave: earth flies off behind it.
-      const back = { x: feet.x - direction * this.halfWidth * 0.8, y: feet.y - 4 };
-      this.effects.chips(back, -direction * 0.7, -0.7, 4, DIRT_COLORS);
-      this.effects.dust(back, -direction, -0.3, 2, 6);
-      sounds.play("pop");
-    }
-    if (Number.isNaN(this.furrowX) || Math.abs(feet.x - this.furrowX) > 22) {
+    if (Number.isNaN(this.furrowX) || Math.abs(feet.x - this.furrowX) > 18) {
       this.furrowX = feet.x;
       this.effects.furrow({ x: feet.x - direction * this.halfWidth * 0.5, y: feet.y }, direction);
+      // Loose earth pushed up and left behind.
+      this.effects.chips(
+        { x: feet.x - direction * this.halfWidth * 0.7, y: feet.y - 3 },
+        -direction * 0.4,
+        -0.5,
+        1,
+        DIRT_COLORS,
+      );
+      this.effects.dust({ x: feet.x - direction * this.halfWidth * 0.8, y: feet.y - 2 }, -direction, -0.2, 1, 4);
     }
-    this.dragShove = t < DRAG_SHOVE_MS ? Math.sin((t / DRAG_SHOVE_MS) * Math.PI) : 0;
-    return DRAG_SPEED * this.dragShove;
+    return DRAG_SPEED;
   }
 
   // --- Physics ---------------------------------------------------------
@@ -2924,9 +2923,10 @@ export class Pet {
     } else if (this.mode === "walking" || (this.mode === "fetching" && this.fetch?.phase !== "sad")) {
       if (this.drags) {
         // Heaving itself forward: leans in and squats with each push.
-        lean += this.dragDir * 0.14 * this.dragShove + Math.sin(this.clockMs / 30) * 0.015 * this.dragShove;
-        scaleY -= 0.07 * this.dragShove;
-        scaleX += 0.06 * this.dragShove;
+        // Leaning into it, low and steady, grinding a little against the floor.
+        lean += this.dragDir * 0.1 * this.dragShove + Math.sin(this.clockMs / 45) * 0.008 * this.dragShove;
+        scaleY -= 0.05 * this.dragShove;
+        scaleX += 0.04 * this.dragShove;
       } else if (this.traits.hover === 0) offsetY -= Math.abs(Math.sin(this.clockMs / 90)) * 4;
     }
 
