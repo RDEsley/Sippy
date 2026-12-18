@@ -487,16 +487,21 @@
                 <button type="button" data-mood="hungry" title="Hungry" aria-label="Hungry">🤤</button>
               </div>
               <p class="mood-caption"><span>Mood</span> <strong id="mood-name">Calm</strong></p>
-              <p id="preview-tagline" class="stage-tagline"></p>
-              <div class="stage-hobby">
-                <span class="stage-hobby-icon" aria-hidden="true">🎪</span>
-                <div>
-                  <span class="eyebrow">Hobby</span>
-                  <strong id="preview-hobby"></strong>
-                  <small id="preview-hobby-text"></small>
+              <section class="stage-bond" aria-labelledby="bond-title">
+                <h3 id="bond-title">How your pet feels</h3>
+                <p class="muted small-text">
+                  Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.
+                </p>
+                <div class="bond">
+                  <div class="bond-face" id="bond-face">🙂</div>
+                  <div class="bond-text">
+                    <strong id="bond-name"></strong>
+                    <div class="bond-meter"><span id="bond-meter"></span></div>
+                    <span class="muted small-text" id="bond-hint"></span>
+                  </div>
                 </div>
-              </div>
-              <button type="button" class="btn secondary full" id="trick">✨ Show me its hobby</button>
+                <ul class="bond-memory" id="bond-memory"></ul>
+              </section>
             </article>
             <article class="card appearance">
               <h2>Appearance</h2>
@@ -565,23 +570,6 @@
               </div>
               <ol class="unlock-track" id="pet-unlocks"></ol>
               <p class="next-unlock" id="pet-next-unlock"></p>
-            </article>
-            <article class="card bond-card">
-              <div class="card-header">
-                <h2>How your pet feels</h2>
-                <span class="muted"
-                  >Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.</span
-                >
-              </div>
-              <div class="bond">
-                <div class="bond-face" id="bond-face">🙂</div>
-                <div class="bond-text">
-                  <strong id="bond-name"></strong>
-                  <div class="bond-meter"><span id="bond-meter"></span></div>
-                  <span class="muted small-text" id="bond-hint"></span>
-                </div>
-              </div>
-              <ul class="bond-memory" id="bond-memory"></ul>
             </article>
             <article class="card accessories-card">
               <div class="card-header">

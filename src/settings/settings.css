@@ -1632,47 +1632,18 @@ kbd {
   color: var(--ink);
 }
 
-.stage-tagline {
-  margin: 0;
+.stage-bond {
   padding-top: 12px;
   border-top: 2px dotted var(--line);
-  color: var(--ink-2);
-  font-size: 13.5px;
-  line-height: 1.45;
 }
 
-.stage-hobby {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 12px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: var(--card-2);
+.stage-bond h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
 }
 
-.stage-hobby > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.stage-hobby small {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.stage-hobby-icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--sun-soft);
-  font-size: 18px;
+.stage-bond p {
+  margin: 0;
 }
 
 /* In the narrow column, sliders go under their label. */

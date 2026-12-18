@@ -278,16 +278,6 @@ async function main(): Promise<void> {
     });
   }
 
-  $("#trick").addEventListener("click", async () => {
-    const status = await reminderStatus();
-    if (status.paused) toast("Your pet is on a break. Bring it back first!");
-    else if (status.mood !== "calm") toast("It's busy reminding you to drink! 💧");
-    else {
-      await emit("pet:trick");
-      toast("Look at your desktop! ✨");
-    }
-  });
-
   // Accessories: thumbnails are drawn once, then the grid is rebuilt as
   // the level and trophies change.
   const thumbnails = new Map<string, string>();
@@ -410,9 +400,6 @@ async function main(): Promise<void> {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
     $("#preview-name").textContent = character.name;
-    $("#preview-tagline").textContent = tr(character.tagline);
-    $("#preview-hobby").textContent = tr(character.hobby.name);
-    $("#preview-hobby-text").textContent = tr(character.hobby.description);
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
       button.setAttribute("aria-checked", String(button.dataset.id === character.id));
     }
