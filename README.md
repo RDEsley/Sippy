@@ -254,3 +254,18 @@ The script checks you're on a clean, up-to-date `main`, runs the same checks as 
 ## License
 
 [MIT](LICENSE) · Made by **Richard Oliveira** · Stay hydrated 💧
+
+---
+
+<div align="center">
+
+<a href="https://github.com/RDEsley"><img src="https://github.com/RDEsley.png?size=200" width="100" alt="Richard Oliveira"></a>
+
+**Richard Oliveira**<br>
+Full Stack Developer · Founder of [Fate Eight Tech](https://fateeight.com.br)
+
+[GitHub](https://github.com/RDEsley) · [LinkedIn](https://linkedin.com/in/richardesley) · [Portfolio](https://richardesley.dev)
+
+<sub>Made in Brasília, Brazil</sub>
+
+</div>
