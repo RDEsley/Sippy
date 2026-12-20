@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { PT } from "../shared/pt";
 import { PET_UNLOCKS } from "../shared/petLevel";
 import { ACCESSORIES } from "./accessories";
+import { HIT_WORDS } from "./ammo";
 import { CHARACTERS } from "./characters";
 import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
@@ -54,6 +55,7 @@ describe("Portuguese translations", () => {
       ...Object.values(TASK_NAGS).flat(),
       ...TASK_LET_GO,
       ...STONE_HITS,
+      ...HIT_WORDS,
       "Your reminder first! ⏰",
     ];
     const menu = [

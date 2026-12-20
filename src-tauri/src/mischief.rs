@@ -1,8 +1,8 @@
 //! Mouse mischief: what the pet does to your cursor when ignored.
 //!
-//! * **Mischievous**: every few seconds the pet shoves the cursor away.
-//!   Pebble, who can't walk up to it, throws a stone: the cursor only moves
-//!   when the stone arrives.
+//! * **Mischievous**: every few seconds the pet throws something at the
+//!   cursor (a stone, a snowball, a spell...), which only moves when it
+//!   arrives.
 //! * **Hungry**: the pet inhales the cursor and swallows it. While it's in
 //!   its belly, moving the mouse carries the pet around the screen, until it
 //!   spits the cursor back out and drops to the floor. From the second
@@ -37,11 +37,9 @@ const IDLE_CHECK: Duration = Duration::from_millis(250);
 /// Frames a shove or a spit takes to play out.
 const PUSH_FRAMES: u32 = 10;
 const SHOVE_DISTANCE: (f64, f64) = (60.0, 130.0);
-/// The pet that throws stones at the cursor instead of shoving it.
-const STONE_THROWER: &str = "rock";
-/// How long it takes aim before letting go of the stone.
+/// How long it takes aim before throwing.
 const WINDUP_MS: u64 = 700;
-/// How long a stone flies: longer the further the cursor is, within reason.
+/// How long a throw flies: longer the further the cursor is, within reason.
 const FLIGHT_MS: (f64, f64) = (450.0, 900.0);
 
 const SHOVE_PAUSE_SECS: (f64, f64) = (3.0, 6.0);
@@ -70,7 +68,7 @@ static GRACE: AtomicBool = AtomicBool::new(false);
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Mischief {
-    /// A stone is being thrown at the cursor: `windup` ms taking aim, then
+    /// Something is being thrown at the cursor: `windup` ms taking aim, then
     /// `flight` ms in the air. A [`Mischief::Nudge`] follows when it hits.
     Throw { windup: u64, flight: u64 },
     /// The cursor is being shoved in direction (dx, dy).
@@ -92,7 +90,7 @@ pub enum Mischief {
 #[derive(Debug, Clone, Copy)]
 enum Action {
     Waiting,
-    /// A stone is on its way: shove when it arrives.
+    /// Something is on its way: shove when it arrives.
     Incoming {
         hits_at: Instant,
     },
@@ -167,7 +165,7 @@ impl MischiefLoop {
             }
             Action::Waiting => self.start(mood),
             Action::Incoming { hits_at } if Instant::now() < hits_at => self.action,
-            // A full-screen app came up meanwhile: the stone misses.
+            // A full-screen app came up meanwhile: it misses.
             Action::Incoming { .. } if focus::user_is_busy() => self.pause(mood),
             Action::Incoming { .. } => self.shove(),
             Action::Push { frames_left: 0, .. } => self.pause(mood),
@@ -201,24 +199,22 @@ impl MischiefLoop {
             return Action::Inhale { frames: 0 };
         }
 
-        if self.window.state::<Store>().settings().character == STONE_THROWER {
-            let reach = match (
-                hit_test::local_cursor(&self.window),
-                hit_test::pet_mouth(&self.window),
-            ) {
-                (Ok(cursor), Some(mouth)) => distance(cursor, mouth),
-                _ => 0.0,
-            };
-            let flight = flight_ms(reach);
-            self.announce(Mischief::Throw {
-                windup: WINDUP_MS,
-                flight,
-            });
-            return Action::Incoming {
-                hits_at: Instant::now() + Duration::from_millis(WINDUP_MS + flight),
-            };
+        // Takes aim: the shove comes when what it threw arrives.
+        let reach = match (
+            hit_test::local_cursor(&self.window),
+            hit_test::pet_mouth(&self.window),
+        ) {
+            (Ok(cursor), Some(mouth)) => distance(cursor, mouth),
+            _ => 0.0,
+        };
+        let flight = flight_ms(reach);
+        self.announce(Mischief::Throw {
+            windup: WINDUP_MS,
+            flight,
+        });
+        Action::Incoming {
+            hits_at: Instant::now() + Duration::from_millis(WINDUP_MS + flight),
         }
-        self.shove()
     }
 
     /// Shoves the cursor away from the pet, or anywhere if we can't tell.
@@ -433,7 +429,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stones_take_longer_to_reach_a_far_cursor_but_never_too_long() {
+    fn throws_take_longer_to_reach_a_far_cursor_but_never_too_long() {
         assert_eq!(flight_ms(0.0), 450);
         assert!(flight_ms(600.0) > flight_ms(300.0));
         assert_eq!(flight_ms(5000.0), 900);
