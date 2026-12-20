@@ -114,37 +114,6 @@ export const VOICES: Record<string, Voice> = {
       refilled: ["Fresh from the sky! 🌧️", "Condensed it myself. Drink."],
     },
   },
-  boba: {
-    poke: ["Hey! Don't pop my pearls!", "Shake well before poking.", "Extra pearls, extra attitude. 🧋"],
-    idle: [
-      "Rate my outfit: lid, straw, pearls. 10/10.",
-      "I'm basically a dessert with a job.",
-      "Plain water is my skincare secret.",
-      "Fun fact: the pearls are the best part. Don't argue.",
-    ],
-    moments: {
-      petted: [
-        "Pearl-fect pats ♥",
-        "Stir me gently ♥",
-        "*happy tapioca wobble*",
-        "My pearls are bouncing with joy ♥",
-        "*slurpy happy noise*",
-        "Extra pats, no ice, please ♥",
-        "I'm shaken... with happiness ♥",
-        "Sweetness level: 100% ♥",
-        "Careful with my lid, it's new ♥",
-        "Bubble tea, bubble pats ♥",
-      ],
-      thrown: ["Bubble tea, express delivery! 🧋", "Wheee, don't spill me!", "To-go cup, literally!"],
-      dizzy: ["My pearls are spinning...", "I feel like a milkshake 😵‍💫", "Too much stirring..."],
-      scared: ["I'll spill everywhere!! 😱", "Lid! Hold the lid!", "Not the pearls!!"],
-      wakeUp: ["Huh? Is it bubble tea o'clock?", "I was chilling. Literally, I'm iced.", "Mm, five more sips."],
-      spill: ["My drink spilled my drink! 😭", "That's a crime in three countries.", "Refund! I want a refund!"],
-      shaken: ["Okay, NOW I'm well mixed!", "Stop, I'm frothing!", "Shaken boba! New flavour!"],
-      carried: ["Takeaway! 🧋", "Careful with the straw!", "Delivery for you!"],
-      refilled: ["Water, no sugar, no ice. Classic. 💧", "Got it! Sip it, don't slurp it."],
-    },
-  },
   elf: {
     poke: ["A curious hand. I've seen a few in a thousand years.", "That's a spell-casting arm you're poking."],
     idle: [

@@ -320,42 +320,6 @@ function joyride(pet: PetHandle): Activity {
   ]);
 }
 
-/** Boba: a fountain of tapioca pearls that rain down and bounce. */
-function pearlRain(pet: PetHandle): Activity {
-  return new Sequence([
-    {
-      ms: 700,
-      enter: () => {
-        pet.react({ eyes: "squeeze", mouth: "full", brows: "none", puffed: true }, 700);
-        pet.say(pick(["Pearl party! 🧋", "It's raining boba!"]), 1600);
-      },
-      tick: (t) => (pet.pose.scaleY = 1 - ease(t) * 0.15),
-    },
-    {
-      ms: 1800,
-      enter: () => pet.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2500),
-      tick: every(60, () => {
-        pet.pose.scaleY = 1.06;
-        pet.effects.ball(pet.mouth(), randomBetween(-0.45, 0.45), randomBetween(-1.4, -0.9), 0x4a2f24, 5, 3200);
-        if (Math.random() < 0.3)
-          pet.effects.ball(pet.mouth(), randomBetween(-0.4, 0.4), randomBetween(-1.3, -0.9), 0xff8fb1, 4.5, 3200);
-      }),
-    },
-    {
-      // The grand finale: one giant pearl, up high, and down with a boing.
-      ms: 1200,
-      enter: () => {
-        pet.react({ eyes: "squeeze", mouth: "full", brows: "focused", puffed: true }, 600);
-        pet.effects.ball(pet.mouth(), randomBetween(-0.12, 0.12), -1.15, 0x3d2419, 16, 3400);
-        pet.effects.ring(pet.mouth(), 0xffffff, 30, 300, 2);
-        pet.say(pick(["And the BIG one! 🧋", "Jumbo pearl!"]), 1400);
-      },
-      tick: (t) => (pet.pose.scaleY = 1 + Math.sin(t * Math.PI) * 0.12),
-    },
-    { ms: 1600, enter: () => pet.say("Free refills. You're welcome.", 2000) },
-  ]);
-}
-
 /** A layered beam of light between two points that flares and fades. */
 function beam(
   pet: PetHandle,
@@ -1418,7 +1382,6 @@ const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   mochi: megaBounce,
   slime: megaBounce,
   cloud: joyride,
-  boba: pearlRain,
   elf: arcaneBarrage,
   mage: grandExplosion,
   frog: megaLeap,
@@ -1437,7 +1400,6 @@ export const SPECIAL_NAMES: Record<string, string> = {
   mochi: "Mega bounce",
   slime: "Bounce house",
   cloud: "Joyride",
-  boba: "Pearl rain",
   elf: "Arcane barrage",
   mage: "Grand explosion",
   frog: "Mega leap",

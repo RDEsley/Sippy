@@ -3,7 +3,7 @@
  * comes back. Both are short sequences on the same pose as the hobbies; the
  * pet hides itself once its exit is over.
  */
-import { pick, randomBetween } from "../shared/math";
+import { pick } from "../shared/math";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { sounds } from "./sounds";
@@ -83,18 +83,6 @@ export function vanish(pet: PetHandle): Activity {
             p.lean = 0;
             p.hover = ease(t) * skyHeight(pet);
             rain(t, deltaMs);
-          },
-        },
-      ]);
-    case "boba":
-      return new Sequence([
-        wave,
-        {
-          ms: 800,
-          tick: (t) => {
-            p.spin = ease(t) * Math.PI * 4;
-            p.scaleX = p.scaleY = 1 - ease(t);
-            if (Math.random() < 0.3) pet.effects.ball(pet.mouth(), randomBetween(-0.3, 0.3), -0.5, 0x4a2f24, 4, 1200);
           },
         },
       ]);
@@ -293,17 +281,6 @@ export function appear(pet: PetHandle): Activity {
           },
         },
         happy,
-      ]);
-    case "boba":
-      return new Sequence([
-        {
-          ms: 700,
-          tick: (t) => {
-            p.scaleX = p.scaleY = ease(t);
-            p.spin = (1 - ease(t)) * Math.PI * 4;
-          },
-        },
-        { ...happy, enter: () => (hello("Fresh boba, coming through! 🧋"), pet.effects.confetti(pet.headTop(), 12)) },
       ]);
     case "elf":
     case "mage":

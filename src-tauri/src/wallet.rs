@@ -16,7 +16,7 @@ pub const WALLET_CHANGED: &str = "wallet:changed";
 pub const REWARDS_PAID: &str = "rewards:paid";
 
 /// Pets everyone has from the start.
-pub const STARTER_PETS: [&str; 4] = ["droplet", "mochi", "cloud", "boba"];
+pub const STARTER_PETS: [&str; 3] = ["droplet", "mochi", "cloud"];
 
 /// Drops for each glass of water.
 pub const DROPS_PER_GLASS: u64 = 5;
@@ -105,7 +105,7 @@ impl Wallet {
     /// Every pet the user can pick: the starters first, then the rest.
     pub fn owned(&self) -> Vec<String> {
         let mut owned: Vec<String> = STARTER_PETS.iter().map(|id| id.to_string()).collect();
-        owned.extend(self.pets.iter().cloned()); // Never starters: see `add_pet`.
+        owned.extend(self.pets.iter().filter(|pet| is_pet(pet)).cloned()); // Never starters: see `add_pet`.
         owned
     }
 
@@ -166,10 +166,15 @@ impl Wallet {
     }
 
     fn add_pet(&mut self, pet: &str) {
-        if !pet.is_empty() && !self.owns(pet) {
+        if is_pet(pet) && !self.owns(pet) {
             self.pets.push(pet.to_string());
         }
     }
+}
+
+/// A pet this version has. Saves may still name one that was retired (Boba).
+pub fn is_pet(pet: &str) -> bool {
+    STARTER_PETS.contains(&pet) || price_of(pet).is_some()
 }
 
 pub fn price_of(pet: &str) -> Option<u64> {
@@ -350,6 +355,16 @@ mod tests {
         }
         assert!(price_of("elf").unwrap() > price_of("ghost").unwrap());
         assert!(price_of("mage").unwrap() >= price_of("elf").unwrap());
+    }
+
+    #[test]
+    fn a_retired_pet_is_neither_owned_nor_offered() {
+        let mut wallet = Wallet::default();
+        wallet.open(&settings("boba"), &history(2, &[("boba", 60_000)]));
+        assert_eq!(wallet.drops, 2 * DROPS_PER_GLASS, "the progress stays");
+        assert!(!wallet.owns("boba"));
+        assert_eq!(wallet.owned(), STARTER_PETS);
+        assert_eq!(wallet.buy("boba"), Err(BuyError::NotForSale));
     }
 
     #[test]

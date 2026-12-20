@@ -5,7 +5,7 @@
  */
 import { Graphics } from "pixi.js";
 
-import { pick, randomBetween } from "../shared/math";
+import { pick } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
 import { castCircle } from "./spellCircle";
 
@@ -88,27 +88,6 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
         ms: 1500,
         enter: () => pet.react({ eyes: "closed", mouth: "smile", brows: "none", puffed: true }, 1400),
         tick: (t) => (pet.pose.scaleX = pet.pose.scaleY = 1 + arch(t) * 0.13),
-      },
-    ],
-  ],
-  boba: [
-    // Shakes itself, ice and all.
-    (pet) => [
-      {
-        ms: 1000,
-        enter: () => pet.react({ eyes: "squeeze", mouth: "grin", brows: "none" }, 900),
-        tick: (t) => (pet.pose.lean = wave(t, 5) * 0.09 * (1 - t)),
-      },
-    ],
-    // A single pearl hops out of the straw.
-    (pet) => [
-      {
-        ms: 900,
-        enter: () => {
-          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 850);
-          pet.effects.ball(pet.headTop(), randomBetween(-0.12, 0.12), -0.5, 0x4a2f24, 5.5 * pet.scale, 1900);
-        },
-        tick: (t) => (pet.pose.scaleY = 1 - arch(Math.min(1, t * 2)) * 0.09),
       },
     ],
   ],

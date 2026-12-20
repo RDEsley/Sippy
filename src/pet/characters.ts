@@ -37,7 +37,7 @@ export interface Traits {
  * How the pet catches the cursor. All of them pull it in; "bind" doesn't eat
  * it: the cursor is sealed in a glowing orb at the tip of the staff.
  */
-export type InhaleStyle = "breath" | "vortex" | "straw" | "magic" | "bind" | "tongue" | "goo" | "spectral" | "gravity";
+export type InhaleStyle = "breath" | "vortex" | "magic" | "bind" | "tongue" | "goo" | "spectral" | "gravity";
 
 /**
  * A pet the user can pick. Every character is drawn around its feet at
@@ -306,78 +306,6 @@ const cloud: Character = {
     for (const [x, y, r] of puffs) g.circle(x, y, r - 1.5);
     g.fill(this.color);
     return wrap(shine(g, -22, -50, 0.7));
-  },
-};
-
-const boba: Character = {
-  id: "boba",
-  name: "Boba",
-  tagline: "A bubble tea with opinions about your hydration. Straw included.",
-  height: 100,
-  // Boba drinks your cursor through its straw.
-  mouth: { x: 12, y: -100 },
-  belly: { x: 12, y: -14 },
-  face: {
-    eyesY: -48,
-    eyeSpacing: 13,
-    mouthY: -32,
-    cheekX: 22,
-    cheekY: -37,
-    skin: 0xe9c9a5,
-    bead: { rx: 4.2, ry: 5.4, color: 0x2e1d17 },
-  },
-  color: 0xe9c9a5,
-  head: { x: -12, y: -78 },
-  hatScale: 0.85,
-  neck: { x: 0, y: -20 },
-  traits: traits({ base: 26 }),
-  inhale: "straw",
-  hobby: { name: "Pearl fountain", description: "Shoots tapioca pearls out of its straw. They bounce!" },
-  lines: {
-    poke: [
-      "Don't shake me, the pearls get dizzy! 🧋",
-      "Slurp?",
-      "Less sugar, more water.",
-      "Hey! Mind the straw!",
-      "Shake me and I'll become a smoothie.",
-      "*pearl noises*",
-    ],
-    idle: [
-      "I'm 70% tea, 30% opinions.",
-      "*pearls rattling*",
-      "Life tip: always ask for less ice. Unless it's water.",
-      "My pearls are judging your hydration.",
-      "Boba is a meal. Water is a lifestyle.",
-      "My pearls are chewy. My advice is not. Drink water.",
-      "Half sugar, full sass.",
-    ],
-  },
-  drawBody() {
-    const g = new Graphics()
-      // Straw, behind the lid.
-      .roundRect(8, -100, 8, 30, 3)
-      .fill(0xff8fb1)
-      .stroke({ width: 2, color: 0xc9567c })
-      // Cup.
-      .poly([-34, -72, 34, -72, 27, 0, -27, 0])
-      .fill(this.color)
-      .stroke(outline(0xa77b55))
-      // Lid.
-      .roundRect(-38, -78, 76, 9, 4)
-      .fill({ color: PALETTE.glass, alpha: 0.95 })
-      .stroke({ width: 2.5, color: 0xa77b55 });
-    // Tapioca pearls at the bottom.
-    for (const [x, y] of [
-      [-17, -7],
-      [-6, -9],
-      [5, -7],
-      [16, -8],
-      [-11, -16],
-      [11, -15],
-    ]) {
-      g.circle(x, y, 4.5).fill(0x4a2f24);
-    }
-    return wrap(shine(g, -27, -58, 0.6));
   },
 };
 
@@ -1186,7 +1114,7 @@ const rock: Character = {
   head: { x: -14, y: -63 }, // On the moss, next to the sprout.
   hatScale: 0.9,
   neck: { x: 0, y: -6 },
-  traits: traits({ base: 36, walks: false, gravity: 1.7, bounce: 0.08, squish: 0, rigid: true }),
+  traits: traits({ base: 36, walks: false, gravity: 1.7, bounce: 0.42, squish: 0, rigid: true }),
   inhale: "gravity",
   hobby: { name: "Zen garden", description: "Meditates with floating stones, or skips one across your desktop." },
   lines: {
@@ -1318,19 +1246,7 @@ const rock: Character = {
   },
 };
 
-export const CHARACTERS: readonly Character[] = [
-  droplet,
-  mochi,
-  cloud,
-  boba,
-  elf,
-  mage,
-  frog,
-  penguin,
-  slime,
-  ghost,
-  rock,
-];
+export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, elf, mage, frog, penguin, slime, ghost, rock];
 
 export function characterById(id: string): Character {
   return CHARACTERS.find((character) => character.id === id) ?? droplet;

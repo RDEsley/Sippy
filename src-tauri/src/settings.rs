@@ -208,6 +208,13 @@ impl Default for Profile {
 }
 
 impl Settings {
+    /// A pet that no longer exists hands over to the default one.
+    pub fn replace_retired_pet(&mut self) {
+        if !crate::wallet::is_pet(&self.character) {
+            self.character = Self::default().character;
+        }
+    }
+
     /// Whether the pet steps off the screen while something is full screen.
     pub fn hides_in_full_screen(&self) -> bool {
         !self.show_in_full_screen
@@ -350,6 +357,7 @@ impl Store {
         }
         let first_run = json.is_none();
         let mut data = saved.unwrap_or_default();
+        data.settings.replace_retired_pet();
         // The first run of a version with drops: keep the user's pets and progress.
         let opening = !data.wallet.started;
         let SavedData {
@@ -619,6 +627,21 @@ mod tests {
         let json = r#"{"settings":{"topics":[]}}"#;
         let data: SavedData = serde_json::from_str(json).unwrap();
         assert!(data.settings.topics.is_empty());
+    }
+
+    #[test]
+    fn a_save_with_a_retired_pet_keeps_its_progress() {
+        let json = r#"{"settings":{"character":"boba","dailyGoal":6},"drinks":[1,2],"petTime":{"boba":5000}}"#;
+        let mut data: SavedData = serde_json::from_str(json).unwrap();
+        data.settings.replace_retired_pet();
+        assert_eq!(data.settings.character, Settings::default().character);
+        assert_eq!(data.settings.daily_goal, 6);
+        assert_eq!(data.history.drinks.len(), 2);
+        assert_eq!(data.history.pet_time["boba"], 5000);
+        // A pet that still exists is left alone.
+        data.settings.character = "frog".into();
+        data.settings.replace_retired_pet();
+        assert_eq!(data.settings.character, "frog");
     }
 
     #[test]

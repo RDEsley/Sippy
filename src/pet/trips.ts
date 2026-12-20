@@ -1,5 +1,5 @@
 /**
- * Going to get a glass of water. Mochi, Boba and Ribbit simply walk off the
+ * Going to get a glass of water. Mochi and Ribbit simply walk off the
  * screen and back, each with its own gait; the others have better ways to
  * travel. Pebble, who can't walk, takes one enormous jump through the top of
  * the screen and comes back as a (small, polite) meteor.
