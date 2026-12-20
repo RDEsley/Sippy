@@ -386,114 +386,6 @@ function thunderstorm(pet: PetHandle): Activity {
   ]);
 }
 
-function pearls(pet: PetHandle): Activity {
-  return new Sequence([
-    {
-      ms: 700,
-      enter: () => {
-        pet.react({ eyes: "squeeze", mouth: "full", brows: "none", puffed: true }, 700);
-        pet.say("Pearl fountain! 🧋", 1500);
-      },
-      tick: (t) => (pet.pose.lean = Math.sin(t * 50) * 0.06),
-    },
-    {
-      ms: 1100,
-      enter: () => pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 1600),
-      tick: every(110, () => {
-        pet.effects.ball(pet.mouth(), randomBetween(-0.3, 0.3), randomBetween(-0.95, -0.65), 0x4a2f24, 6.5);
-      }),
-    },
-    { ms: 1400 },
-  ]);
-}
-
-/** Boba juggles three pearls over its head. The last one lands on it. */
-function juggling(pet: PetHandle): Activity {
-  const r = 7.5 * pet.scale;
-  const balls = [0x4a2f24, 0x6b4030, 0x3b2418].map((color) =>
-    new Graphics()
-      .circle(0, 0, r)
-      .fill(color)
-      .stroke({ width: 1.6, color: 0x24130c })
-      .circle(-r * 0.35, -r * 0.35, r * 0.28)
-      .fill({ color: 0xffffff, alpha: 0.7 }),
-  );
-  const top = pet.character.crown ?? pet.character.height;
-  let clock = 0;
-  /** A wide arc from one hand to the other, then back: `t` from 0 to 1. */
-  const arc = (t: number, height: number): Point => {
-    const there = t < 0.5;
-    const k = there ? t * 2 : t * 2 - 1;
-    return {
-      x: pet.x + (there ? k * 2 - 1 : 1 - k * 2) * 44 * pet.scale,
-      y: pet.ground - (top * 0.55 + Math.sin(k * Math.PI) * height) * pet.scale,
-    };
-  };
-  const juggle = (deltaMs: number, height: number): void => {
-    clock += deltaMs;
-    balls.forEach((ball, i) => {
-      if (ball.destroyed) return;
-      const at = arc((clock / 1500 + i / 3) % 1, height);
-      ball.position.set(at.x, at.y);
-    });
-    pet.pose.lean = Math.sin((clock / 1500) * Math.PI * 4) * 0.07;
-  };
-  const drop = (): void => {
-    for (const ball of balls) {
-      if (ball.destroyed) continue;
-      const at = { x: ball.x, y: ball.y };
-      pet.effects.release(ball);
-      ball.removeFromParent();
-      pet.effects.thing(ball, at, {
-        vx: randomBetween(-0.12, 0.12),
-        vy: -0.15,
-        gravity: 0.0018,
-        bounce: 0.6,
-        radius: r,
-        lifeMs: 2000,
-      });
-    }
-  };
-  let dropped = false;
-  return new Sequence(
-    [
-      {
-        ms: 500,
-        enter: () => {
-          pet.react({ eyes: "half", mouth: "smirk", brows: "focused" }, 900);
-          pet.say(pick(["Three pearls. No hands. 🧋", "Watch the pearls!"]), 1800);
-          // Out of the straw and into the air.
-          for (const ball of balls)
-            pet.effects.thing(ball, pet.headTop(), { lifeMs: 20_000, fade: "none", front: true });
-          pet.pose.headroom = 70 * pet.scale;
-        },
-        tick: (t, deltaMs) => juggle(deltaMs, 40 + t * 50),
-      },
-      {
-        ms: 3600,
-        enter: () => pet.react({ eyes: "star", mouth: "grin", brows: "raised" }, 3600),
-        tick: (t, deltaMs) => juggle(deltaMs, 90 + Math.sin(t * Math.PI) * 30),
-      },
-      {
-        ms: 1500,
-        enter: () => {
-          dropped = true;
-          drop();
-          pet.pose.lean = 0;
-          sounds.play("clack");
-          pet.react({ eyes: "squeeze", mouth: "wavy", brows: "worried" }, 700);
-          pet.effects.star(pet.headTop());
-          pet.say(pick(["Ow. ...Ta-da!", "That last one was on purpose."]), 1800);
-        },
-        tick: (t) => (pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 4) * Math.PI) * 0.14),
-      },
-    ],
-    () => {
-      if (!dropped) drop();
-    },
-  );
-}
-
 function arcaneBlast(pet: PetHandle): Activity {
   const staffTip = (): Point => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
   const violet = 0xb48cff;
@@ -1750,7 +1642,7 @@ export function focusMode(pet: PetHandle): Activity {
         ms: 700,
         enter: () => {
           drawStatic();
-          pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: 600_000, fade: "none" });
+          pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: 3 * 60 * 60_000, fade: "none" });
           pet.front.addChild(rig);
           pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 900);
@@ -1877,7 +1769,6 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   droplet: (pet) => pick([bubbles, bubbleRide])(pet),
   mochi: snack,
   cloud: thunderstorm,
-  boba: (pet) => pick([pearls, juggling])(pet),
   elf: spellCollection,
   frog: flyCatcher,
   penguin: bellySlide,

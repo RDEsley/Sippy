@@ -103,8 +103,12 @@ export class PetMenu extends Container {
     this.addChild(this.title);
   }
 
+  /**
+   * Not while it's closing: picking an option starts the pet's answer right
+   * away, and a pet with its menu open neither talks nor starts anything.
+   */
   get isOpen(): boolean {
-    return this.visible;
+    return this.visible && !this.closing;
   }
 
   /**
