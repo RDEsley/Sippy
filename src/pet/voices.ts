@@ -324,8 +324,8 @@ export const VOICES: Record<string, Voice> = {
       spill: ["Erosion is a slow process. Not this.", "The river is gone.", "...Wet rock."],
       shaken: ["Earthquake. Classic.", "Rock does not rattle.", "Seismic activity detected."],
       carried: ["Rock is relocating.", "New spot. Same rock.", "Wheee. (calmly)"],
-      refilled: ["Water. Brought by a rock. Drink it.", "Dragged there. Dragged back."],
-      fetching: ["Rock will move. Slowly.", "Dragging myself to the water. For you.", "Geology in motion."],
+      refilled: ["Water. Brought by a rock. Drink it.", "Went up. Came down. Brought water."],
+      fetching: ["Stand back. Rock launching.", "Rocks don't walk. Rocks orbit.", "BRB. Going up."],
     },
   },
 };

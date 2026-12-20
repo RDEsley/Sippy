@@ -96,7 +96,7 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
   rock: {
     wall: ["CRACK.", "I am in the wall now.", "The wall lost."],
     floor: ["THUD.", "Crater. Mine now.", "*geological event*"],
-    back: ["Unharmed. Rocks are like that.", "...Again? No.", "That wall will need repairs."],
+    back: ["Unharmed. Rocks are like that.", "...Again? No.", "I think I won that one."],
   },
   mochi: {
     wall: ["Squish! I'm stuck!", "Mmmf! Sticky!", "I'm part of the wall now 🍡"],
@@ -464,15 +464,15 @@ class Puddle extends Base {
 // --- Pebble: cracks in the wall, a crater in the floor -----------------------
 
 /**
- * Pebble doesn't bounce, it cracks things. Against a wall it squashes flat
- * (cartoon physics) and leaves a crack in the screen's edge; on the floor it
- * flattens into a crater. Then it pops back into shape, unbothered.
+ * Pebble doesn't bounce and doesn't bend: the wall does. It stays lodged in
+ * the crack it made, quivering like an arrow, then comes loose; on the floor
+ * it lands tilted in its crater and rocks back upright, unbothered.
  */
 class Rockfall extends Base {
-  constructor(
-    host: CrashHost,
-    private readonly surface: Surface,
-  ) {
+  /** Which way it ends up leaning on the floor. */
+  private readonly lands = Math.random() < 0.5 ? -1 : 1;
+
+  constructor(host: CrashHost, surface: Surface) {
     super(host, 1350);
     sounds.play("thud");
     host.shake(surface === "floor" ? 450 : 320);
@@ -485,20 +485,26 @@ class Rockfall extends Base {
   }
 
   protected step(before: number, now: number): void {
-    const HIT = 90;
-    const HOLD = 850;
-    const POP = 1150;
-    const squash = now < HIT ? easeOut(now / HIT) : now < HOLD ? 1 : 1 - easeOutBack(progress(now, HOLD, POP));
-    this.flatten(squash * (this.surface === "floor" ? 0.75 : 0.9));
-    // Pushed into the wall a little, then popping back out of it.
-    if (this.host.side) this.pose.x += this.host.side * 6 * clamp(squash, 0, 1);
-    // A small hop as it pops out of its crater.
-    if (this.surface === "floor" && now > HOLD)
-      this.pose.y = -Math.sin(progress(now, HOLD, this.length) * Math.PI) * 10;
-    this.expression =
-      now < HOLD ? { eyes: "dizzy", mouth: "flat", brows: "none" } : { eyes: "half", mouth: "flat", brows: "none" };
-    if (this.passed(before, HOLD)) sounds.play("pop");
-    if (this.passed(before, POP)) this.sayBack(0.45);
+    const LOOSE = 850;
+    const UP = 1150;
+    const quiver = Math.sin(now / 14) * Math.exp(-now / 170);
+    this.pose.pivot = this.host.side ? 0.5 : 0;
+    if (this.host.side) {
+      // Lodged a few px into the wall, and shaken by the hit.
+      const out = progress(now, LOOSE, this.length);
+      this.pose.x = this.host.side * 7 * (1 - out);
+      this.pose.rotation = this.host.side * (0.16 * (1 - out) + quiver * 0.07);
+    } else {
+      // Tilted, then rolling back onto its base and settling.
+      const tilt = this.lands * 0.2;
+      const back = progress(now, LOOSE, this.length);
+      this.pose.rotation = now < LOOSE ? tilt + quiver * 0.06 : tilt * Math.cos(back * Math.PI * 2.5) * (1 - back);
+      // It tips over the edge of its base, not through the floor.
+      this.pose.y = -Math.abs(Math.sin(this.pose.rotation)) * this.host.character.traits.base * 0.55;
+    }
+    this.expression = { eyes: now < 260 ? "closed" : "half", mouth: "flat", brows: "none" };
+    if (this.passed(before, LOOSE)) sounds.play("clack");
+    if (this.passed(before, UP)) this.sayBack(0.45);
     if (this.host.side) this.exit = { vx: -this.host.side * 0.1, vy: 0 };
   }
 }

@@ -21,6 +21,8 @@ export interface Traits {
   base: number;
   /** How much it squashes and wobbles (1: normal). */
   squish: number;
+  /** Never bends, squashes or stretches: it's made of stone. */
+  rigid?: boolean;
   /** A slime leaves goo of this color where it lands. */
   goo?: number;
   /** Stops itself in mid-air before hitting a wall or the floor (with magic). */
@@ -1184,7 +1186,7 @@ const rock: Character = {
   head: { x: -14, y: -63 }, // On the moss, next to the sprout.
   hatScale: 0.9,
   neck: { x: 0, y: -6 },
-  traits: traits({ base: 36, walks: false, gravity: 1.7, bounce: 0.08, squish: 0.15 }),
+  traits: traits({ base: 36, walks: false, gravity: 1.7, bounce: 0.08, squish: 0, rigid: true }),
   inhale: "gravity",
   hobby: { name: "Zen garden", description: "Meditates with floating stones, or skips one across your desktop." },
   lines: {
