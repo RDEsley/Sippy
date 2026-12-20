@@ -279,6 +279,7 @@ export class Effects extends Container {
       .circle(0, 0, r)
       .fill({ color: 0xe8f6ff, alpha: 0.18 })
       .stroke({ width: 1.5, color: 0x9be3ff, alpha: 0.9 })
+      .moveTo(Math.cos(Math.PI * 1.1) * r * 0.65, Math.sin(Math.PI * 1.1) * r * 0.65) // No line to the middle.
       .arc(0, 0, r * 0.65, Math.PI * 1.1, Math.PI * 1.45)
       .stroke({ width: 2, color: PALETTE.shine, alpha: 0.9 });
     const phase = Math.random() * 10;
@@ -450,14 +451,21 @@ export class Effects extends Container {
   }
 
   /** Little chips of stone flying off something hard. */
-  chips(at: Point, normalX: number, normalY: number, count = 6, colors: readonly number[] = STONE_COLORS): void {
+  chips(
+    at: Point,
+    normalX: number,
+    normalY: number,
+    count = 6,
+    colors: readonly number[] = STONE_COLORS,
+    outline = 0x4e5461,
+  ): void {
     const base = Math.atan2(normalY, normalX);
     for (let i = 0; i < count; i++) {
       const r = randomBetween(2.5, 4.5);
       const chip = new Graphics()
         .poly([-r, r * 0.3, -r * 0.3, -r * 0.9, r, -r * 0.2, r * 0.4, r * 0.8])
         .fill(pick(colors))
-        .stroke({ width: 1.4, color: 0x4e5461, join: "round" });
+        .stroke({ width: 1.4, color: outline, join: "round" });
       const a = base + randomBetween(-1.15, 1.15);
       const speed = randomBetween(0.16, 0.36);
       this.spawn(chip, at, {
@@ -471,32 +479,6 @@ export class Effects extends Container {
         front: true,
       });
     }
-  }
-
-  /**
-   * A scrape in the floor where something heavy dragged itself along: a
-   * jagged crack with a ridge of loose earth, slowly fading away.
-   */
-  furrow(at: Point, direction: number): void {
-    const length = randomBetween(20, 28);
-    const g = new Graphics();
-    // Loose earth heaped along the scrape.
-    for (let i = 0; i < 4; i++) {
-      g.ellipse(randomBetween(-length / 2, length / 2), -randomBetween(1, 2.5), randomBetween(3, 5.5), 2.4).fill(
-        pick([0x8a6a4a, 0xa5845f, 0x6e5238]),
-      );
-    }
-    // The crack itself, zigzagging, with a little branch.
-    const points: number[] = [];
-    for (let i = 0; i <= 5; i++)
-      points.push(-length / 2 + (length * i) / 5, (i % 2 ? -1 : 1) * randomBetween(0.6, 1.8));
-    g.poly(points, false).stroke({ width: 2.2, color: 0x3f2e20, cap: "round", join: "round" });
-    const bx = randomBetween(-length / 4, length / 4);
-    g.moveTo(bx, 0)
-      .lineTo(bx + direction * 4, 3)
-      .stroke({ width: 1.4, color: 0x3f2e20, cap: "round" });
-    g.scale.x = direction;
-    this.spawn(g, { x: at.x, y: at.y - 1 }, { lifeMs: 3800, fade: "end" });
   }
 
   /** A little label that floats up and fades, like "+10 💧" for a reward. */

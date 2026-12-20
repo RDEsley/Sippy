@@ -1,28 +1,25 @@
 /**
- * Pebble's shove: it can't walk up to your cursor, so it throws a stone at
- * it. The core announces the throw, waits for it to arrive and only then
- * pushes the cursor, so what you see is what moves it.
+ * A shove from afar: the pet throws something at your cursor. The core
+ * announces the throw, waits for it to arrive and only then pushes the
+ * cursor, so what you see is what moves it. Pebble throws stones; everyone
+ * else throws a bit of themselves (see ammo.ts).
  */
 import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
-import { L } from "../shared/i18n";
+import { tr } from "../shared/i18n";
 import { clamp, pick } from "../shared/math";
+import { ammoFor, type Ammo } from "./ammo";
 import type { Effects } from "./Effects";
 import { sounds } from "./sounds";
-import { drawStone, JADE, ROSE, SANDSTONE, SLATE, stoneHalfHeight, type StoneTone } from "./stones";
 
-/** The soft, colourful ones: they stand out on any wallpaper, unlike grey. */
-const THROWN = [SANDSTONE, SLATE, ROSE, JADE] as const;
 /** How long a stone waits for the hit before it just falls (you drank in time). */
 const PATIENCE_MS = 400;
-
-let lastTone: StoneTone | null = null;
 
 export class StoneThrow {
   private readonly view = new Container();
   private readonly target = new Graphics();
-  private readonly tone = pick(THROWN.filter((tone) => tone !== lastTone));
+  private readonly ammo: Ammo;
   private readonly radius: number;
   private ageMs = 0;
   private trailMs = 0;
@@ -33,6 +30,7 @@ export class StoneThrow {
 
   constructor(
     private readonly effects: Effects,
+    petId: string,
     private readonly scale: number,
     private readonly windupMs: number,
     private readonly flightMs: number,
@@ -40,11 +38,9 @@ export class StoneThrow {
     private readonly hold: () => Point,
     private readonly cursor: () => Point | null,
   ) {
-    lastTone = this.tone;
     this.radius = 21 * Math.max(0.8, scale);
-    // A pale rim around the dark outline keeps it visible on dark wallpapers too.
-    const rim = new Graphics().ellipse(0, 0, this.radius + 3.5, this.radius * 0.78 + 3.5).fill(0xffffff);
-    this.view.addChild(rim, drawStone(this.radius, this.tone, Math.floor(Math.random() * 3)));
+    this.ammo = ammoFor(petId);
+    this.view.addChild(this.ammo.draw(this.radius));
     const lifeMs = 60_000;
     effects.thing(this.target, cursor() ?? hold(), { lifeMs, fade: "none", front: true });
     effects.thing(this.view, hold(), { lifeMs, fade: "none", front: true });
@@ -95,10 +91,7 @@ export class StoneThrow {
     if (t < 1 && this.trailMs <= 0) {
       this.trailMs = 22;
       this.effects.thing(
-        new Graphics()
-          .circle(0, 0, this.radius * 0.62)
-          .fill({ color: this.tone.light, alpha: 0.6 })
-          .stroke({ width: 2, color: this.tone.line, alpha: 0.35 }),
+        new Graphics().circle(0, 0, this.radius * 0.62).fill({ color: this.ammo.light, alpha: 0.45 }),
         { x: this.view.x, y: this.view.y },
         { lifeMs: 380, grow: -0.0018, fade: "linear" },
       );
@@ -112,19 +105,23 @@ export class StoneThrow {
     const length = Math.hypot(dx, dy) || 1;
     const [nx, ny] = [dx / length, dy / length];
     const burst = new Graphics()
-      .star(0, 0, 9, 44, 24)
-      .fill(this.tone.body)
-      .stroke({ width: 3, color: this.tone.line, join: "round" })
-      .star(0, 0, 9, 29, 15)
-      .fill(0xfff6d8);
-    this.effects.thing(burst, at, { lifeMs: 320, grow: 0.0016, spin: 0.002, front: true });
-    this.effects.ring(at, 0xffffff, 80, 380, 6);
-    this.effects.ring(at, this.tone.line, 88, 420, 3);
-    this.effects.chips(at, -nx, -ny, 9, [this.tone.light, this.tone.body, this.tone.shade]);
-    this.effects.emote({ x: at.x, y: at.y - 62 }, L("BONK!", "POC!"), this.tone.line);
-    sounds.play("clack");
-    sounds.play("thud");
-    // The stone bounces back off the cursor, lands on the floor and stays a moment.
+      .star(0, 0, 9, 34, 19)
+      .fill({ color: this.ammo.light, alpha: 0.75 })
+      .star(0, 0, 9, 20, 11)
+      .fill({ color: 0xfff6d8, alpha: 0.8 });
+    this.effects.thing(burst, at, { lifeMs: 260, grow: 0.0016, spin: 0.002, front: true });
+    this.effects.ring(at, this.ammo.line, 58, 340, 2);
+    this.ammo.burst(this.effects, at, -nx, -ny);
+    this.effects.emote({ x: at.x, y: at.y - 52 }, tr(pick(this.ammo.sounds)), this.ammo.line);
+    for (const sound of this.ammo.noise) sounds.play(sound);
+    if (!this.ammo.solid) {
+      // It burst on the cursor: nothing left to fall.
+      this.done = true;
+      this.effects.remove(this.target);
+      this.effects.remove(this.view);
+      return;
+    }
+    // It bounces back off the cursor, lands on the floor and stays a moment.
     this.view.position.set(at.x - nx * this.radius, at.y - ny * this.radius);
     this.fall(-nx * 0.22, -0.3);
   }
@@ -148,7 +145,7 @@ export class StoneThrow {
       spin: vx * 0.05,
       bounce: 0.4,
       settles: true,
-      radius: stoneHalfHeight(this.radius),
+      radius: this.ammo.halfHeight(this.radius),
       front: true,
       lifeMs: 2400,
     });
@@ -158,23 +155,18 @@ export class StoneThrow {
   private drawTarget(aim: Point): void {
     if (this.target.destroyed) return;
     const t = clamp(this.ageMs / (this.windupMs + this.flightMs), 0, 1);
-    const r = 46 - 24 * t;
+    const r = 42 - 22 * t;
+    // Four thin arcs closing in: enough to see it coming, easy on the eyes.
     this.target.clear();
-    for (const [width, color] of [
-      [6, 0xffffff],
-      [3, this.tone.line],
-    ] as const) {
-      this.target.circle(0, 0, r).stroke({ width, color });
-      for (let i = 0; i < 4; i++) {
-        const [x, y] = [Math.cos((i * Math.PI) / 2), Math.sin((i * Math.PI) / 2)];
-        this.target
-          .moveTo(x * (r - 6), y * (r - 6))
-          .lineTo(x * (r + 7), y * (r + 7))
-          .stroke({ width, color, cap: "round" });
-      }
+    for (let i = 0; i < 4; i++) {
+      const from = (i * Math.PI) / 2 + 0.3;
+      this.target
+        .moveTo(Math.cos(from) * r, Math.sin(from) * r)
+        .arc(0, 0, r, from, from + 0.97)
+        .stroke({ width: 2, color: this.ammo.line, cap: "round" });
     }
     this.target.position.set(aim.x, aim.y);
     this.target.rotation = t * 1.6;
-    this.target.alpha = Math.min(1, t * 5);
+    this.target.alpha = Math.min(0.55, t * 3);
   }
 }

@@ -1,0 +1,220 @@
+/**
+ * What each pet throws at your cursor when it's ignored for too long. Every
+ * piece is drawn around its own center, as wide as `radius`, with a dark
+ * outline in its own color so it reads on any wallpaper without a halo.
+ */
+import { Container, Graphics } from "pixi.js";
+
+import type { Point } from "../shared/bridge";
+import { pick, randomBetween } from "../shared/math";
+import type { Effects } from "./Effects";
+import { PALETTE } from "./palette";
+import type { Sound } from "./sounds";
+import { drawStone, JADE, ROSE, SANDSTONE, SLATE, stoneHalfHeight, type StoneTone } from "./stones";
+
+export interface Ammo {
+  draw(radius: number): Container;
+  /** The trail and the flash of the hit. */
+  light: number;
+  /** The outline, the target and the word that pops up. */
+  line: number;
+  /** Falls to the floor after hitting; otherwise it bursts. */
+  solid: boolean;
+  /** From its center to its bottom, for landing. */
+  halfHeight(radius: number): number;
+  noise: readonly Sound[];
+  /** The word that pops up over the cursor. */
+  sounds: readonly string[];
+  /** The mess it makes, flying back along (nx, ny). */
+  burst(effects: Effects, at: Point, nx: number, ny: number): void;
+}
+
+const ball = (radius: number, fill: number, line: number): Graphics =>
+  new Graphics()
+    .circle(0, 0, radius)
+    .fill(fill)
+    .stroke({ width: Math.max(2, radius * 0.14), color: line })
+    .ellipse(-radius * 0.35, -radius * 0.42, radius * 0.26, radius * 0.16)
+    .fill({ color: 0xffffff, alpha: 0.75 });
+
+const round = (radius: number): number => radius;
+
+/** The soft, colourful ones: they stand out on any wallpaper, unlike grey. */
+const STONES = [SANDSTONE, SLATE, ROSE, JADE] as const;
+let lastTone: StoneTone | null = null;
+
+function stone(): Ammo {
+  const tone = pick(STONES.filter((other) => other !== lastTone));
+  lastTone = tone;
+  return {
+    draw: (radius) => drawStone(radius, tone, Math.floor(Math.random() * 3)),
+    light: tone.light,
+    line: tone.line,
+    solid: true,
+    halfHeight: stoneHalfHeight,
+    noise: ["clack", "thud"],
+    sounds: ["BONK!"],
+    burst: (effects, at, nx, ny) => effects.chips(at, nx, ny, 7, [tone.light, tone.body, tone.shade]),
+  };
+}
+
+/** A blob of liquid that splashes. */
+const liquid = (fill: number, line: number, sounds: readonly string[]): Ammo => ({
+  draw: (radius) =>
+    new Graphics()
+      .moveTo(0, -radius * 1.15)
+      .bezierCurveTo(radius * 0.5, -radius * 0.6, radius * 0.95, -radius * 0.1, radius * 0.9, radius * 0.3)
+      .bezierCurveTo(radius * 0.8, radius * 1.1, -radius * 0.8, radius * 1.1, -radius * 0.9, radius * 0.3)
+      .bezierCurveTo(-radius * 0.95, -radius * 0.1, -radius * 0.5, -radius * 0.6, 0, -radius * 1.15)
+      .closePath()
+      .fill(fill)
+      .stroke({ width: Math.max(2, radius * 0.14), color: line, join: "round" })
+      .ellipse(-radius * 0.35, 0, radius * 0.16, radius * 0.3)
+      .fill({ color: 0xffffff, alpha: 0.75 }),
+  light: fill,
+  line,
+  solid: false,
+  halfHeight: round,
+  noise: ["splash"],
+  sounds,
+  burst: (effects, at, nx, ny) => effects.splash(at, nx * 0.5, ny * 0.5 - 0.3, fill, 12),
+});
+
+/** A glowing spell. */
+const spell = (core: number, glow: number, line: number, sounds: readonly string[], noise: Sound): Ammo => ({
+  draw: (radius) => {
+    const g = new Graphics()
+      .circle(0, 0, radius * 1.15)
+      .fill({ color: glow, alpha: 0.28 })
+      .circle(0, 0, radius * 0.78)
+      .fill(glow)
+      .stroke({ width: 2, color: line, alpha: 0.8 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      g.circle(Math.cos(a) * radius, Math.sin(a) * radius, radius * 0.16).fill(glow);
+    }
+    return g.circle(0, 0, radius * 0.42).fill(core);
+  },
+  light: glow,
+  line,
+  solid: false,
+  halfHeight: round,
+  noise: [noise],
+  sounds,
+  burst: (effects, at) => effects.sparkles(at, 14, 26, [core, glow, line]),
+});
+
+const AMMO: Record<string, () => Ammo> = {
+  rock: stone,
+  droplet: () => liquid(PALETTE.water, PALETTE.outline, ["SPLASH!"]),
+  slime: () => liquid(0x8ef0a8, 0x3fae67, ["SPLAT!"]),
+  // A tiny mochi. It's fine, it has plenty.
+  mochi: () => ({
+    draw: (radius) =>
+      new Graphics()
+        .ellipse(0, 0, radius, radius * 0.78)
+        .fill(0xffdfe7)
+        .stroke({ width: Math.max(2, radius * 0.14), color: 0xe89aae })
+        .ellipse(-radius * 0.35, -radius * 0.35, radius * 0.24, radius * 0.13)
+        .fill({ color: 0xffffff, alpha: 0.85 }),
+    light: 0xffdfe7,
+    line: 0xc9708a,
+    solid: true,
+    halfHeight: (radius) => radius * 0.78,
+    noise: ["pop"],
+    sounds: ["BOING!"],
+    burst: (effects, at) => effects.crumbs(at, 0xfff4f6),
+  }),
+  // A thundercloud the size of a fist.
+  cloud: () => ({
+    draw: (radius) => {
+      const g = new Graphics();
+      const lumps = [
+        [-0.6, 0.15, 0.48],
+        [0.6, 0.15, 0.48],
+        [-0.2, -0.28, 0.56],
+        [0.32, -0.18, 0.5],
+        [0, 0.25, 0.5],
+      ];
+      for (const [x, y, r] of lumps) g.circle(x * radius, y * radius, r * radius + 2.5).fill(0x56688c);
+      for (const [x, y, r] of lumps) g.circle(x * radius, y * radius, r * radius).fill(0xa9bbd8);
+      return g
+        .poly([0.1, -0.35, -0.28, 0.2, 0, 0.2, -0.14, 0.72, 0.34, 0.02, 0.06, 0.02, 0.28, -0.35].map((n) => n * radius))
+        .fill(0xffd95a)
+        .stroke({ width: 1.5, color: 0xb98a1c, join: "round" });
+    },
+    light: 0xfff0a8,
+    line: 0x56688c,
+    solid: false,
+    halfHeight: round,
+    noise: ["zap"],
+    sounds: ["ZAP!"],
+    burst: (effects, at) => {
+      effects.lightning({ x: at.x + randomBetween(-20, 20), y: at.y - 90 }, at);
+      effects.sparkles(at, 8, 24, [0xfff3a6, 0xffffff]);
+    },
+  }),
+  boba: () => ({
+    draw: (radius) => ball(radius * 0.8, 0x4a2f24, 0x24130c),
+    light: 0xc79a78,
+    line: 0x4a2f24,
+    solid: true,
+    halfHeight: (radius) => radius * 0.8,
+    noise: ["spit", "pop"],
+    sounds: ["PTUI!"],
+    burst: (effects, at) => {
+      for (let i = 0; i < 3; i++)
+        effects.ball(at, randomBetween(-0.2, 0.2), randomBetween(-0.4, -0.2), 0x4a2f24, 4, 1600);
+    },
+  }),
+  elf: () => spell(0xffffff, 0xc9a8ff, 0x7a5cc4, ["PING!"], "sparkle"),
+  mage: () => ({
+    ...spell(0xfff3c4, 0xff9a4c, 0xc0392b, ["BOOM!"], "boom"),
+    burst: (effects, at) => effects.puff(at, 1.5),
+  }),
+  // It's a fly. It was saving it for later.
+  frog: () => ({
+    draw: (radius) => {
+      const g = new Graphics();
+      for (const side of [-1, 1])
+        g.ellipse(side * radius * 0.55, -radius * 0.5, radius * 0.5, radius * 0.3)
+          .fill({ color: 0xdff3ff, alpha: 0.85 })
+          .stroke({ width: 1.5, color: 0x4a5568 });
+      g.ellipse(0, 0.1 * radius, radius * 0.62, radius * 0.5)
+        .fill(0x4a5568)
+        .stroke({ width: 2, color: 0x232a38 });
+      for (const side of [-1, 1])
+        g.circle(side * radius * 0.26, -radius * 0.08, radius * 0.18)
+          .fill(0xffffff)
+          .circle(side * radius * 0.26, -radius * 0.06, radius * 0.08)
+          .fill(0x232a38);
+      return g;
+    },
+    light: 0xbfe3a0,
+    line: 0x3f7a4a,
+    solid: true,
+    halfHeight: (radius) => radius * 0.6,
+    noise: ["pop"],
+    sounds: ["BZZT!"],
+    burst: (effects, at) => effects.sparkles(at, 8, 22, [0xbfe3a0, 0xffffff]),
+  }),
+  penguin: () => ({
+    draw: (radius) => ball(radius * 0.9, 0xf4fbff, 0x7fb2d6),
+    light: 0xe3f4ff,
+    line: 0x4b86b4,
+    solid: false,
+    halfHeight: round,
+    noise: ["thud"],
+    sounds: ["POFF!"],
+    burst: (effects, at) => {
+      for (let i = 0; i < 10; i++) effects.snow({ x: at.x + randomBetween(-26, 26), y: at.y + randomBetween(-20, 14) });
+      effects.chips(at, 0, -0.6, 6, [0xffffff, 0xe3f4ff, 0xbfdcf0], 0x8fc4ea);
+    },
+  }),
+  ghost: () => spell(0xffffff, 0xb9aaff, 0x6d5ccf, ["BOO!"], "whoosh"),
+};
+
+export const ammoFor = (id: string): Ammo => (AMMO[id] ?? AMMO.droplet)();
+
+/** Every word that can pop up over the cursor (translated in pt.ts). */
+export const HIT_WORDS: readonly string[] = [...new Set(Object.values(AMMO).flatMap((ammo) => ammo().sounds))];
