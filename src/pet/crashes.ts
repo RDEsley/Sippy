@@ -1,18 +1,18 @@
 /**
  * Crashes: what each pet does when it slams into a wall or the floor hard.
  * Every pet is made of something different, so every crash is too: Drip
- * bursts into a puddle and pulls itself back together, Pebble cracks the
- * wall, Mochi sticks like dough and peels off, Nimbus poofs apart, Boba
- * spills its pearls and slurps them back, Ribbit clings to the wall,
- * Waddle belly-slides, Kaboo explodes (on purpose, she says) and Lumi
+ * bursts into a puddle and pulls itself back together, Mochi sticks like
+ * dough and peels off, Nimbus poofs apart, Ribbit clings to the wall, Waddle
+ * belly-slides, Kaboo explodes (on purpose, she says) and Lumi
  * simply teleports away.
  *
  * A crash is a short scripted animation: it shapes the pet's body through a
  * pose (squash, stretch, tilt, see-through), draws extra parts in a layer
  * that moves with the pet (a puddle, puffs, a strand of dough), and leaves
- * longer-lived things (cracks, pearls, splashes) to the effects. The pet
+ * longer-lived things (petals, splashes) to the effects. The pet
  * stays put meanwhile, unless the crash moves it (sliding down a wall,
- * belly-sliding). Moods never change size or color here: only the face.
+ * belly-sliding). Pebble has none: it bounces off and leaves a crack
+ * (`crackAt`). Moods never change size or color here: only the face.
  */
 import { Container, Graphics } from "pixi.js";
 
@@ -24,7 +24,6 @@ import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
-import { GRANITE } from "./stones";
 
 export type Surface = "wall" | "floor";
 
@@ -94,9 +93,9 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     ],
   },
   rock: {
-    wall: ["CRACK.", "I am in the wall now.", "The wall lost."],
-    floor: ["THUD.", "Crater. Mine now.", "*geological event*"],
-    back: ["Unharmed. Rocks are like that.", "...Again? No.", "I think I won that one."],
+    wall: ["CRACK.", "The wall blinked first.", "The wall lost.", "I think I won that one."],
+    floor: ["THUD.", "Crater. Mine now.", "*geological event*", "Unharmed. Rocks are like that."],
+    back: [],
   },
   mochi: {
     wall: ["Squish! I'm stuck!", "Mmmf! Sticky!", "I'm part of the wall now 🍡"],
@@ -107,11 +106,6 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     wall: ["Poof! ☁️", "I'm scattered!", "Pieces of me everywhere!"],
     floor: ["POOF! ☁️", "Oops, I came apart.", "Cloud... burst!"],
     back: ["Reassembled! Fluffier than before. ☁️", "Clouds always come back together.", "*puffs back up*"],
-  },
-  boba: {
-    wall: ["My pearls! 🧋", "Not the tapioca!", "Spilled the tea! Literally."],
-    floor: ["Pearls everywhere! 🧋", "Noooo, my toppings!", "Pearl rain!"],
-    back: ["Slurp! All back in. 🧋", "Five-second rule! Slurp!", "Every pearl counted. Every. Single. One."],
   },
   elf: {
     back: [
@@ -147,7 +141,7 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
   },
 };
 
-const crashLines = (id: string, surface: Surface): string[] | undefined => CRASH_LINES[id]?.[surface];
+export const crashLines = (id: string, surface: Surface): string[] | undefined => CRASH_LINES[id]?.[surface];
 
 /** Picks the crash for this pet and surface, or null to use the ordinary bump. */
 export function crashFor(host: CrashHost, surface: Surface): Crash | null {
@@ -155,14 +149,10 @@ export function crashFor(host: CrashHost, surface: Surface): Crash | null {
   switch (id) {
     case "droplet":
       return new Puddle(host, surface);
-    case "rock":
-      return new Rockfall(host, surface);
     case "mochi":
       return surface === "wall" ? new Dough(host) : new Pancake(host);
     case "cloud":
       return new Poof(host);
-    case "boba":
-      return new Pearls(host);
     case "elf":
       return new Blink(host);
     case "frog":
@@ -461,52 +451,13 @@ class Puddle extends Base {
   }
 }
 
-// --- Pebble: cracks in the wall, a crater in the floor -----------------------
+// --- Pebble: it bounces, and whatever it hit cracks -----------------------
 
-/**
- * Pebble doesn't bounce and doesn't bend: the wall does. It stays lodged in
- * the crack it made, quivering like an arrow, then comes loose; on the floor
- * it lands tilted in its crater and rocks back upright, unbothered.
- */
-class Rockfall extends Base {
-  /** Which way it ends up leaning on the floor. */
-  private readonly lands = Math.random() < 0.5 ? -1 : 1;
-
-  constructor(host: CrashHost, surface: Surface) {
-    super(host, 1350);
-    sounds.play("thud");
-    host.shake(surface === "floor" ? 450 : 320);
-    this.sayCrash(surface, 0.9);
-    const at = host.toScreen(this.contact());
-    host.effects.chips(at, -host.side, host.side ? 0 : -1, 10, [GRANITE.light, GRANITE.body, GRANITE.shade]);
-    host.effects.dust(at, -host.side, host.side ? 0 : -1, 14, surface === "floor" ? 60 : 40);
-    host.effects.impact(at, -host.side, host.side ? 0 : -1);
-    host.effects.thing(cracks(surface, host.side), at, { lifeMs: 2200 });
-  }
-
-  protected step(before: number, now: number): void {
-    const LOOSE = 850;
-    const UP = 1150;
-    const quiver = Math.sin(now / 14) * Math.exp(-now / 170);
-    this.pose.pivot = this.host.side ? 0.5 : 0;
-    if (this.host.side) {
-      // Lodged a few px into the wall, and shaken by the hit.
-      const out = progress(now, LOOSE, this.length);
-      this.pose.x = this.host.side * 7 * (1 - out);
-      this.pose.rotation = this.host.side * (0.16 * (1 - out) + quiver * 0.07);
-    } else {
-      // Tilted, then rolling back onto its base and settling.
-      const tilt = this.lands * 0.2;
-      const back = progress(now, LOOSE, this.length);
-      this.pose.rotation = now < LOOSE ? tilt + quiver * 0.06 : tilt * Math.cos(back * Math.PI * 2.5) * (1 - back);
-      // It tips over the edge of its base, not through the floor.
-      this.pose.y = -Math.abs(Math.sin(this.pose.rotation)) * this.host.character.traits.base * 0.55;
-    }
-    this.expression = { eyes: now < 260 ? "closed" : "half", mouth: "flat", brows: "none" };
-    if (this.passed(before, LOOSE)) sounds.play("clack");
-    if (this.passed(before, UP)) this.sayBack(0.45);
-    if (this.host.side) this.exit = { vx: -this.host.side * 0.1, vy: 0 };
-  }
+/** Leaves a crack where something very hard hit a wall, the floor or the top of the screen. */
+export function crackAt(effects: Effects, at: Point, normalX: number, normalY: number, size: number): void {
+  const crack = cracks(normalY !== 0 ? "floor" : "wall", normalX);
+  crack.scale.set(size, normalY < 0 ? -size : size);
+  effects.thing(crack, at, { lifeMs: 6000 });
 }
 
 /**
@@ -706,71 +657,6 @@ class Poof extends Base {
         sounds.play("pop");
         this.sayBack();
       }
-    }
-  }
-}
-
-// --- Boba: pearls everywhere ---------------------------------------------------------
-
-const PEARL = 0x3b2418;
-
-/** The pearls fly out, bounce around the floor, and get slurped back up the straw. */
-class Pearls extends Base {
-  constructor(host: CrashHost) {
-    super(host, 2600);
-    sounds.play("thud");
-    this.sayCrash(host.side ? "wall" : "floor");
-    const straw = host.toScreen({ x: 12, y: -96 });
-    const count = 7;
-    for (let i = 0; i < count; i++) {
-      const pearl = new Graphics()
-        .circle(0, 0, 4.5)
-        .fill(PEARL)
-        .circle(-1.4, -1.6, 1.4)
-        .fill({ color: 0xffffff, alpha: 0.6 });
-      const delay = randomBetween(1300, 1700);
-      host.effects.thing(pearl, straw, {
-        vx: randomBetween(-0.3, 0.3) - host.side * 0.2,
-        vy: randomBetween(-0.55, -0.25),
-        gravity: 0.0018,
-        bounce: 0.45,
-        radius: 4.5,
-        lifeMs: 3200,
-        fade: "none",
-        tick: (p) => {
-          const age = p.maxLifeMs - p.lifeMs;
-          if (age < delay) return;
-          // Slurped back: straight up the straw.
-          p.gravity = 0;
-          p.bounce = undefined;
-          const dx = straw.x - p.view.x;
-          const dy = straw.y - p.view.y;
-          const distance = Math.hypot(dx, dy);
-          if (distance < 8) {
-            p.lifeMs = 0;
-            return;
-          }
-          p.vx = (dx / distance) * 0.7;
-          p.vy = (dy / distance) * 0.7;
-        },
-      });
-    }
-  }
-
-  protected step(before: number, now: number): void {
-    const wobble = Math.exp(-now / 600) * Math.sin(now / 45) * 0.18;
-    this.pose.rotation = wobble;
-    this.pose.pivot = 0;
-    if (now < 120) this.flatten(easeOut(now / 120) * 0.6);
-    this.expression =
-      now < 1300
-        ? { eyes: "teary", mouth: "wavy", brows: "worried", tears: now > 400 }
-        : now < 2200
-          ? { eyes: "closed", mouth: "o", brows: "focused", puffed: true }
-          : { eyes: "happy", mouth: "cat", brows: "none" };
-    if (this.passed(before, 2200)) {
-      sounds.play("gulp");
-      this.sayBack(0.85);
     }
   }
 }
