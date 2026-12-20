@@ -370,7 +370,6 @@ async function main(): Promise<void> {
   );
   await onMischief((mischief) => pet.onMischief(mischief));
   await onStatusChanged((status) => pet.setPaused(status.paused));
-  await listen("pet:trick", () => pet.performTrick());
   await listen<"trick" | "special" | "dance" | "finale" | "levelUp">("pet:test", (event) => {
     if (settings.testerMode) pet.test(event.payload);
   });

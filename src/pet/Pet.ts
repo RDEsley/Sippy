@@ -18,8 +18,19 @@ import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { Recent, SubjectDeck, type Subject } from "./chatter";
 import { createSwallowedCursor, type Character } from "./characters";
-import { crashFor, type Crash, type Surface } from "./crashes";
-import { appKind, appName, commentOn, IDLE_LINES, QUESTIONS, timeLines, type Question } from "./dialogue";
+import { crackAt, crashFor, crashLines, type Crash, type Surface } from "./crashes";
+import { cuddleLines, startCuddle } from "./cuddle";
+import {
+  appKind,
+  appName,
+  commentOn,
+  DOING_FINE,
+  IDLE_LINES,
+  QUESTIONS,
+  TALK_OPENERS,
+  timeLines,
+  type Question,
+} from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { startFidget } from "./fidgets";
@@ -310,6 +321,7 @@ export class Pet {
   private quests: QuestNudge[] = [];
   private parties: RewardParty[] = [];
   private partyInMs = 0;
+  private lastThudMs = -Infinity;
   private lastHurtMs = -Infinity;
   private awaySince = 0;
   private lastLine = "";
@@ -788,12 +800,6 @@ export class Pet {
     levelUpBurst(this.handle, this.level);
     sounds.play("levelUp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
-  }
-
-  /** Shows off the pet's hobby right now (from the app window). */
-  performTrick(): void {
-    if (this.presence !== "here" || !this.settled) return;
-    this.doTrick();
   }
 
   private leave(quietly: boolean): void {
@@ -1390,7 +1396,36 @@ export class Pet {
         );
   }
 
-  /** From the menu: teaches something right now. */
+  /** "Talk" in the menu: you pick what about, and it answers. */
+  private talk(): void {
+    this.wake();
+    this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1800);
+    this.bubble.ask(pick(TALK_OPENERS), [
+      { label: "How are you?", onPick: () => this.tellHowItFeels() },
+      { label: "Teach me something", onPick: () => this.teach() },
+      { label: "Ask me something", onPick: () => this.ask(this.question()) },
+    ]);
+    this.nextLineMs = 20_000;
+  }
+
+  /** An honest answer: something it remembers about you two, or how it feels. */
+  private tellHowItFeels(): void {
+    this.options.record("chat");
+    const bond = this.feelings?.bond ?? "neutral";
+    const felt = BOND_LINES[bond].length > 0 ? BOND_LINES[bond] : DOING_FINE;
+    const remembered = this.feelings && Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal) : null;
+    const line = remembered ?? pick(this.recentLines.fresh(felt, String));
+    this.recentLines.add(line);
+    if (bond === "hurt" || bond === "wary") {
+      this.react({ eyes: "teary", mouth: "flat", brows: "worried" }, 2600);
+    } else {
+      this.react({ eyes: "happy", mouth: "smile", brows: "none", blush: bond !== "neutral" }, 2600);
+      this.effects.heart(this.headTop());
+    }
+    this.say(line, readingMs(line));
+  }
+
+  /** Teaches something right now, from the topics the user picked. */
   private teach(): void {
     const lesson = this.lesson();
     if (!lesson) {
@@ -1410,19 +1445,22 @@ export class Pet {
     this.wake();
     const bond = this.feelings?.bond ?? "neutral";
     const hurting = bond === "hurt" || bond === "wary";
-    this.react(
-      hurting
-        ? { eyes: "teary", mouth: "smile", brows: "worried", blush: true, tears: bond === "hurt" }
-        : { eyes: "heart", mouth: "cat", brows: "none", blush: true },
-      2600,
-    );
-    this.wobbleMs = 900;
-    const head = this.headTop();
-    for (let i = 0; i < (hurting ? 3 : 5); i++)
-      this.effects.heart({ x: head.x + randomBetween(-26, 26), y: head.y + randomBetween(-6, 8) });
-    if (!hurting) this.effects.sparkles(head, 8, 30, [0xff8fb8, 0xffd6e8, 0xffffff]);
+    const line =
+      (hurting || Math.random() < 0.35 ? this.feelingLine("comfort", 1) : null) ?? pick(cuddleLines(this.character.id));
     this.options.record("comfort");
-    this.say(this.feelingLine("comfort", 1) ?? "Aww, a cuddle! ♥", 3000);
+    const free =
+      this.presence === "here" && this.belly === "empty" && (this.mode === "idle" || this.mode === "walking");
+    if (free && !this.focusing) {
+      this.cancelActivity();
+      this.enterIdle();
+      this.activity = startCuddle(this.handle, hurting, line);
+      return;
+    }
+    // Both hands busy: a quick one.
+    this.react({ eyes: "heart", mouth: "cat", brows: "none", blush: true }, 2600);
+    for (let i = 0; i < 4; i++)
+      this.effects.heart({ x: this.headTop().x + randomBetween(-26, 26), y: this.headTop().y });
+    this.say(line, 3000);
   }
 
   /** Records a bump it'll remember (at most once every few seconds). */
@@ -2090,35 +2128,51 @@ export class Pet {
     if (speed < 0.45) return;
 
     const contact = this.contactPoint(normalX, normalY);
+    if (t.rigid) {
+      this.rockImpact(normalX, normalY, speed, contact);
+      return;
+    }
     if (t.goo) {
       this.effects.splash(contact, -normalX * speed, -normalY * speed - 0.2, t.goo, Math.round(10 + speed * 6));
       if (normalY > 0)
         this.effects.puddle({ x: contact.x, y: this.screens.groundAt(contact.x) - GROUND_MARGIN }, t.goo, 50);
     } else {
-      const rock = this.character.id === "rock";
       const spread = normalY !== 0 ? this.halfWidth * 0.9 : this.height * 0.45;
-      this.effects.dust(contact, -normalX, -normalY, rock ? 12 : 6, spread);
-      if (rock && speed > 0.7) this.effects.chips(contact, -normalX, -normalY, Math.round(4 + speed * 3));
+      this.effects.dust(contact, -normalX, -normalY, 6, spread);
     }
     if (speed > 1.1) this.effects.impact(contact, -normalX, -normalY);
     if (normalX !== 0 && speed > 1) this.persona?.flair.wall?.(this.effects, contact);
-    if (this.character.id === "rock" && speed > 0.8) this.shakeMs = 300;
 
-    this.react(
-      this.character.id === "rock"
-        ? { eyes: "half", mouth: "flat", brows: "none" }
-        : { eyes: "squeeze", mouth: speed > 1.2 ? "shout" : "wavy", brows: "worried" },
-      500,
-    );
+    this.react({ eyes: "squeeze", mouth: speed > 1.2 ? "shout" : "wavy", brows: "worried" }, 500);
     if (normalX !== 0 && speed > 1 && Math.random() < 0.6) {
-      this.say(
-        this.character.id === "rock" ? "Clonk." : t.goo ? pick(["Splat! 🟢", "*squelch*"]) : this.line("wall"),
-        1500,
-      );
-    } else if (normalY > 0 && this.character.id === "rock" && speed > 1) {
-      this.say("THUD.", 1200);
+      this.say(t.goo ? pick(["Splat! 🟢", "*squelch*"]) : this.line("wall"), 1500);
     }
 
+    if (speed > SPILL_SPEED) this.spillGlass(-normalX * speed * 0.5, -Math.abs(speed) * 0.4);
+  }
+
+  /**
+   * Pebble hits hard, doesn't bend and bounces right off, without missing a
+   * beat: whatever it hit is what cracks, and stays cracked for a while.
+   */
+  private rockImpact(normalX: number, normalY: number, speed: number, contact: Point): void {
+    const floor = normalY > 0;
+    const spread = normalY !== 0 ? this.halfWidth * 0.9 : this.height * 0.45;
+    this.effects.dust(contact, -normalX, -normalY, 10, spread);
+    sounds.play(speed > 1 ? "thud" : "clack");
+    if (speed > 0.7) this.effects.chips(contact, -normalX, -normalY, Math.round(4 + speed * 3));
+    if (speed > 1.1) {
+      crackAt(this.effects, contact, normalX, normalY, clamp(speed / 2.4, 0.5, 1) * this.figure.scale.y);
+      this.effects.impact(contact, -normalX, -normalY);
+      this.hurt();
+    }
+    this.react({ eyes: speed > 1.1 ? "closed" : "half", mouth: "flat", brows: "none" }, 350);
+    const lines = speed > 1 ? crashLines(this.character.id, floor ? "floor" : "wall") : undefined;
+    // One remark per throw, not one per bounce.
+    if (lines && this.clockMs - this.lastThudMs > 2500) {
+      this.lastThudMs = this.clockMs;
+      this.say(pick(lines), 1600);
+    }
     if (speed > SPILL_SPEED) this.spillGlass(-normalX * speed * 0.5, -Math.abs(speed) * 0.4);
   }
 
@@ -2476,13 +2530,6 @@ export class Pet {
           .fill(color);
         break;
       }
-      case "straw":
-        for (let i = 0; i < 6; i++) {
-          const f = ((t / 300 + i / 6) % 1) * 0.95;
-          const p = along(f, Math.sin(f * 10 + t / 100) * 3);
-          g.circle(p.x, p.y, 3.5 - f * 1.5).fill({ color: 0x4a2f24, alpha: 0.4 + f * 0.6 });
-        }
-        break;
       case "magic":
       case "bind":
         g.moveTo(from.x, from.y)
@@ -2674,49 +2721,34 @@ export class Pet {
     this.hop();
     this.bubble.hide();
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1500);
-    const lockedAt = (id: Parameters<typeof hasUnlocked>[1]): string | undefined => {
-      const unlock = PET_UNLOCKS.find((u) => u.id === id);
-      return unlock && this.level < unlock.level ? L(`Level ${unlock.level}`, `Nível ${unlock.level}`) : undefined;
+    // Hobbies and dances happen on their own: the menu only keeps what you'd
+    // actually ask a pet for.
+    const unlessBusy = (action: () => void) => (): void => {
+      if (this.task && this.mood === "calm") this.say("Your reminder first! ⏰");
+      else if (!this.settled) this.say("Water first! 💧");
+      else if (this.belly === "empty") action();
     };
-    const busy = (): boolean => !this.settled || this.belly !== "empty";
-    const first = (): string => (this.task && this.mood === "calm" ? "Your reminder first! ⏰" : "Water first! 💧");
     const items: MenuItem[] = [
-      { icon: "💬", label: "Talk", onPick: () => this.ask(this.question()) },
-      { icon: "🤗", label: "Cuddle", onPick: () => this.comfort() },
-      { icon: "📚", label: "Teach me", onPick: () => this.teach() },
-      {
-        icon: "🎪",
-        label: this.character.hobby.name,
-        onPick: () => (busy() ? this.say(first()) : this.doTrick()),
-      },
-      {
-        icon: "✨",
-        label: SPECIAL_NAMES[this.character.id] ?? "Special move",
-        locked: lockedAt("special"),
-        onPick: () => (busy() ? this.say(first()) : this.perform("special")),
-      },
-      {
-        icon: "💃",
-        label: "Happy dance",
-        locked: lockedAt("dance"),
-        onPick: () => this.perform("dance"),
-      },
-      this.focusing
-        ? { icon: "💤", label: "Stop working", onPick: () => this.stopFocus() }
-        : {
-            icon: "💻",
-            label: "Work with me",
-            onPick: () => (busy() ? this.say(first()) : this.startFocus()),
-          },
       {
         icon: "💧",
-        label: "I drank",
+        label: "Drink water",
         onPick: () => {
           this.say("Yay! Good human! 💧", 2000);
           this.options.onDrink();
         },
       },
+      { icon: "💬", label: "Talk", onPick: unlessBusy(() => this.talk()) },
+      { icon: "🤗", label: "Cuddle", onPick: () => this.comfort() },
+      this.focusing
+        ? { icon: "💤", label: "Stop working", onPick: () => this.stopFocus() }
+        : { icon: "💻", label: "Work with me", onPick: unlessBusy(() => this.startFocus()) },
     ];
+    if (hasUnlocked(this.level, "special"))
+      items.push({
+        icon: "✨",
+        label: SPECIAL_NAMES[this.character.id] ?? "Special move",
+        onPick: unlessBusy(() => this.perform("special")),
+      });
     if (this.level >= MAX_PET_LEVEL)
       items.push({ icon: "👑", label: "Grand finale", onPick: () => this.perform("finale") });
     items.push({ icon: "⚙️", label: "Settings", onPick: () => this.options.onOpenSettings() });

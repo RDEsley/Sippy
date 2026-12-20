@@ -11,11 +11,12 @@ import { PET_UNLOCKS } from "../shared/petLevel";
 import { ACCESSORIES } from "./accessories";
 import { HIT_WORDS } from "./ammo";
 import { CHARACTERS } from "./characters";
-import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines } from "./dialogue";
+import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines, DOING_FINE, TALK_OPENERS } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
 import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { CRASH_LINES } from "./crashes";
+import { CUDDLE_LINES } from "./cuddle";
 import { VOICES } from "./voices";
 import { LINES, MUTED_REPLIES, STONE_HITS } from "./Pet";
 import { BOND_LINES, MOMENT_LINES } from "./feelings";
@@ -60,15 +61,19 @@ describe("Portuguese translations", () => {
     ];
     const menu = [
       "Talk",
-      "Happy dance",
       "Work with me",
       "Stop working",
-      "I drank",
+      "Drink water",
+      "How are you?",
+      "Teach me something",
+      "Ask me something",
       "Grand finale",
       "Settings",
       "Special move",
       "Cuddle",
-      "Teach me",
+      ...TALK_OPENERS,
+      ...DOING_FINE,
+      ...CUDDLE_LINES,
     ];
     const unlocks = PET_UNLOCKS.flatMap((unlock) => [unlock.name, unlock.description]);
     expect(missing([...pet, ...moods, ...menu, ...Object.values(SPECIAL_NAMES), ...unlocks])).toEqual([]);
