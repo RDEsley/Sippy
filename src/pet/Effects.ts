@@ -779,7 +779,7 @@ export class Effects extends Container {
     );
   }
 
-  /** Bouncy balls (tapioca pearls, mini slimes...) with real floor bounces. */
+  /** Bouncy balls (mini slimes...) with real floor bounces. */
   ball(at: Point, vx: number, vy: number, color: number, radius = 5, lifeMs = 2600): void {
     const ball = new Graphics()
       .circle(0, 0, radius)

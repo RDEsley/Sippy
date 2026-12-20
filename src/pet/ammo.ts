@@ -154,19 +154,6 @@ const AMMO: Record<string, () => Ammo> = {
       effects.sparkles(at, 8, 24, [0xfff3a6, 0xffffff]);
     },
   }),
-  boba: () => ({
-    draw: (radius) => ball(radius * 0.8, 0x4a2f24, 0x24130c),
-    light: 0xc79a78,
-    line: 0x4a2f24,
-    solid: true,
-    halfHeight: (radius) => radius * 0.8,
-    noise: ["spit", "pop"],
-    sounds: ["PTUI!"],
-    burst: (effects, at) => {
-      for (let i = 0; i < 3; i++)
-        effects.ball(at, randomBetween(-0.2, 0.2), randomBetween(-0.4, -0.2), 0x4a2f24, 4, 1600);
-    },
-  }),
   elf: () => spell(0xffffff, 0xc9a8ff, 0x7a5cc4, ["PING!"], "sparkle"),
   mage: () => ({
     ...spell(0xfff3c4, 0xff9a4c, 0xc0392b, ["BOOM!"], "boom"),

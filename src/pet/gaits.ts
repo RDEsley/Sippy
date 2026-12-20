@@ -63,7 +63,6 @@ export const GAITS: Record<string, Gait> = {
   droplet: hops(520, 0.34, 13, 0.16, 0.12),
   mochi: hops(700, 0.42, 11, 0.24, 0.05),
   frog: hops(980, 0.5, 38, 0.24, 0.22),
-  boba: waddle(620, 0.1, 4),
   penguin: waddle(560, 0.17, 2.5),
   // Never touches the ground: leans into the wind and bobs.
   cloud: {

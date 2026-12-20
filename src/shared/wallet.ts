@@ -12,7 +12,7 @@ import { achievements, dailyQuests, experience, levelFor, startOfWeek, weeklyQue
 import { bestStreak, responseTimes } from "./stats";
 
 /** Pets everyone has from the start. */
-export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud", "boba"];
+export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud"];
 
 const QUICK_MS = 5 * 60 * 1000;
 /** Pet levels that pay drops (the core knows how many). */

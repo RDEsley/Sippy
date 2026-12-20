@@ -23,6 +23,7 @@ pub fn merge(local: &mut SavedData, cloud: SavedData, take_settings: bool) {
     merge_wallet(&mut local.wallet, &cloud.wallet);
     if take_settings {
         local.settings = with_this_computer(cloud.settings, &local.settings);
+        local.settings.replace_retired_pet();
     }
 }
 
