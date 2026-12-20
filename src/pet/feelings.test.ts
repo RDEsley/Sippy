@@ -63,7 +63,7 @@ describe("feelings", () => {
     history.throws = times(9, NOW - HOUR);
     const feelings = feel(history, NOW);
     expect(feelings.memory.throwsToday).toBe(9);
-    expect(memoryLine(feelings, 8)).toMatch(/9/);
+    expect(memoryLine(feelings, 8, 10)).toMatch(/9/);
   });
 
   it("say something when the bond changes", () => {
