@@ -268,8 +268,15 @@ async function main(): Promise<void> {
 
   const bounds = new BoundsReporter(updatePetBounds);
   app.ticker.add((ticker) => {
-    pet.update(ticker.deltaMS);
-    effects.update(ticker.deltaMS);
+    // An error here would stop the ticker for good, and the pet would freeze
+    // or stay off the screen until the app restarts.
+    try {
+      pet.update(ticker.deltaMS);
+      effects.update(ticker.deltaMS);
+    } catch (error) {
+      console.error("The pet tripped:", error);
+      pet.recover();
+    }
     // Only as many frames as the moment needs (particles get the most), and
     // never more than the user's choice of smooth (60) or light (30).
     const most = settings.frameRate === 30 ? 30 : 60;
