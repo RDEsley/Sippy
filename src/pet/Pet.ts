@@ -16,11 +16,14 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import { L, tr } from "../shared/i18n";
 import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
+import { Recent, SubjectDeck, type Subject } from "./chatter";
 import { createSwallowedCursor, type Character } from "./characters";
 import { crashFor, type Crash, type Surface } from "./crashes";
 import { appKind, appName, commentOn, IDLE_LINES, QUESTIONS, timeLines, type Question } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
+import { startFidget } from "./fidgets";
+import { landsBetween, strideAt } from "./gaits";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
@@ -35,6 +38,7 @@ import { PALETTE } from "./palette";
 import { SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
 import { StoneThrow } from "./stoneThrow";
+import { TRIPS, type Trip } from "./trips";
 import { escapeX } from "./typing";
 import {
   BOND_LINES,
@@ -124,7 +128,13 @@ const LINE_EVERY_MS = 14_000;
 const PET_STROKES = 3; // back-and-forth strokes that count as petting
 const PET_WINDOW_MS = 1200;
 const DOUBLE_TAP_MS = 350;
-const COMMENT_COOLDOWN_MS = 5 * 60_000;
+const COMMENT_COOLDOWN_MS = 8 * 60_000;
+/** Between one thing said out of the blue and the next, in minutes (times the temper's pace). */
+const CHATTER_MINUTES = [4, 8] as const;
+/** Between two fidgets while standing around. */
+const FIDGET_MS = [7_000, 18_000] as const;
+/** How long a gait takes to ease in and out. */
+const GAIT_BLEND_MS = 140;
 /** Petting: a line at most this often, and a big reaction every few pets in a row. */
 const PET_LINE_GAP_MS = 12_000;
 /** Long enough to read a line, lessons included. */
@@ -146,9 +156,6 @@ const PET_REACTIONS: readonly { expression: Expression; effect: "hearts" | "note
     { expression: { eyes: "wink", mouth: "cat", brows: "none", blush: true }, effect: "hop" },
     { expression: { eyes: "happy", mouth: "laugh", brows: "none", blush: true }, effect: "wiggle" },
   ];
-/** How fast Pebble drags itself along the floor, in px per ms. */
-const DRAG_SPEED = 0.09;
-const DIRT_COLORS = [0x8a6a4a, 0x6e5238, 0xa5845f] as const;
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
 const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [150_000, 320_000], 2: [45_000, 100_000] };
@@ -309,12 +316,14 @@ export class Pet {
   private lastPetMs = -Infinity;
   private lastPetLineMs = -Infinity;
   private lastPetReaction = -1;
-  /** Pebble dragging itself along: where in its heave it is, how hard it's pushing, which way. */
-  private dragClock = 0;
-  private dragShove = 0;
-  private dragDir = 1;
-  private furrowX = Number.NaN;
-  /** A stone being thrown at the cursor. */
+  /** How far into its walk it is, which way it goes, and how much of the gait shows (0 to 1). */
+  private strideMs = 0;
+  private strideDir = 1;
+  private striding = false;
+  private gait = 0;
+  /** How high the gait has it off the floor right now, in its own units. */
+  private lift = 0;
+  /** Something being thrown at the cursor. */
   private stone: StoneThrow | null = null;
   private wobbleMs = 0;
   private shakeMs = 0;
@@ -337,7 +346,13 @@ export class Pet {
     side: number;
     back: number;
     kind: "glass" | "wander" | "ceiling";
+    /** Where it was standing, to come back to. */
+    home: number;
+    /** You drank meanwhile: it still comes back, but has nothing to add. */
+    done?: boolean;
   } | null = null;
+  /** The leaving or arriving animation of a pet that doesn't walk to the water (see trips.ts). */
+  private travel: Activity | null = null;
   /** Walking on the ceiling, upside down, until `ms` runs out. */
   private ceiling: { ms: number; targetX: number; exiting: boolean } | null = null;
   /** Time until the next little adventure off the screen. */
@@ -361,7 +376,14 @@ export class Pet {
   private focusing = false;
   private keyTaps = 0;
   private servingMl = 0;
-  private chatterInMs = randomBetween(8, 14) * 60_000;
+  private chatterInMs = randomBetween(2, 4) * 60_000;
+  private readonly subjects = new SubjectDeck();
+  private readonly recentLines = new Recent(40);
+  private readonly recentQuestions = new Recent(8);
+  private lastTopic = "";
+  private fidgetInMs = randomBetween(...FIDGET_MS);
+  /** The activity is just a fidget: anything else may interrupt it. */
+  private fidgeting = false;
   private pendingTrickMs = 0;
   private pendingSpecialMs = 0;
   private pendingDanceMs = 0;
@@ -466,7 +488,7 @@ export class Pet {
 
   /** The pet's clickable area (body, glass and any open question), in overlay coordinates. */
   hitbox(): Rect | null {
-    if (this.presence === "gone") return null;
+    if (this.presence === "gone" || this.fetch?.phase === "away") return null;
     const figure = this.figure.getBounds();
     const extra = this.menu.isOpen ? this.menu.getBounds() : this.bubble.clickable ? this.bubble.getBounds() : null;
     if (!extra) return { x: figure.x, y: figure.y, width: figure.width, height: figure.height };
@@ -542,6 +564,8 @@ export class Pet {
 
     // A rock left mid-walk just stops.
     if (!character.traits.walks && this.mode === "walking") this.enterIdle();
+    if (this.fetch && (this.travel || !character.traits.walks)) this.finishFetch(false);
+    this.wake(); // The last pet's nap isn't this one's.
     this.layout();
   }
 
@@ -589,7 +613,7 @@ export class Pet {
     if (temper === this.temper) return;
     this.temper = temper;
     this.scheduleHobby();
-    this.chatterInMs = Math.min(this.chatterInMs, randomBetween(8, 16) * 60_000 * temper.pace);
+    this.chatterInMs = Math.min(this.chatterInMs, randomBetween(...CHATTER_MINUTES) * 60_000 * temper.pace);
   }
 
   /** The user's name from their profile, to greet them with. */
@@ -620,7 +644,7 @@ export class Pet {
     this.wake();
     this.cancelActivity();
     if (this.mode === "flying" || this.mode === "splat") this.landNow();
-    this.hopMs = HOP_MS;
+    this.hop();
     this.effects.emote(this.headTop(), reminder.emoji || "⏰");
     sounds.play("remind");
     this.react({ eyes: "wide", mouth: "smile", brows: "raised", blush: true }, 2000);
@@ -738,7 +762,7 @@ export class Pet {
     if (quietly) return;
     if (level <= previous || this.presence !== "here") return;
     this.wake();
-    this.hopMs = HOP_MS;
+    this.hop();
     levelUpBurst(this.handle, level);
     this.persona?.flair.levelUp?.(this.effects, this.headTop());
     sounds.play("levelUp");
@@ -760,7 +784,7 @@ export class Pet {
     if (move === "trick") return this.doTrick(false);
     if (move !== "levelUp") return this.perform(move, false);
     this.wake();
-    this.hopMs = HOP_MS;
+    this.hop();
     levelUpBurst(this.handle, this.level);
     sounds.play("levelUp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
@@ -826,7 +850,7 @@ export class Pet {
     if (mood === "calm") {
       this.bubble.hide();
       this.digest();
-      this.cancelFetch();
+      this.callOffFetch();
     } else {
       this.cancelActivity();
       if (mood === "reminding") this.goForGlass();
@@ -834,12 +858,12 @@ export class Pet {
   }
 
   /**
-   * Time to drink: the pet walks off the screen to get a glass of water and
-   * comes back with it, maybe from the other side. Already out on a wander,
-   * it just brings one back.
+   * Time to drink: the pet leaves the screen to get a glass of water, its own
+   * way (see trips.ts) or on foot, and comes back with it. Already out on a
+   * wander, it just brings one back.
    */
   private goForGlass(): void {
-    if ((!this.traits.walks && !this.drags) || this.belly !== "empty") return;
+    if (this.belly !== "empty") return;
     if (this.mode === "ceiling") this.leaveCeiling(false);
     if (this.fetch) {
       this.fetch.kind = "glass";
@@ -858,7 +882,33 @@ export class Pet {
     const span = this.screens.span;
     const side = this.view.x - span.left < span.right - this.view.x ? -1 : 1;
     this.mode = "fetching";
-    this.fetch = { phase: "leaving", ms: 0, side, back: Math.random() < 0.5 ? -side : side, kind };
+    this.fetch = { phase: "leaving", ms: 0, side, back: Math.random() < 0.5 ? -side : side, kind, home: this.home() };
+  }
+
+  /** Where to come back to: right here, a little away from the edges. */
+  private home(): number {
+    const { left, right } = this.screens.span;
+    return clamp(this.view.x, left + EDGE_MARGIN, right - EDGE_MARGIN);
+  }
+
+  /** The pet's own way to the water, if it's going there and doesn't walk. */
+  private get trip(): Trip | undefined {
+    return this.fetch?.kind === "glass" ? TRIPS[this.character.id] : undefined;
+  }
+
+  /** Plays a travelling animation; true once it's over. */
+  private travels(start: () => Activity, deltaMs: number): boolean {
+    this.travel ??= start();
+    if (this.travel.update(deltaMs)) return false;
+    this.endTravel();
+    return true;
+  }
+
+  private endTravel(): void {
+    if (!this.travel) return;
+    this.travel.cancel();
+    this.travel = null;
+    Object.assign(this.pose, NEUTRAL_POSE);
   }
 
   /**
@@ -927,17 +977,22 @@ export class Pet {
     this.typingField = field;
   }
 
-  /** Walks out of the window being typed in, if it's standing over it. */
+  /**
+   * Walks out of the window being typed in, if it's standing over it. Only
+   * within its monitor: with the window maximized there's nowhere to go, and
+   * moving to another screen looked like the pet had vanished.
+   */
   private stepAside(): boolean {
+    if (!this.traits.walks) return false;
     const box = this.figure.getBounds();
-    const span = this.screens.span;
+    const area = this.screens.areaAt(this.view.x);
     const target =
       this.typingField &&
       escapeX({ x: box.x, y: box.y, width: box.width, height: box.height }, this.typingField, this.view.x, {
-        left: span.left + EDGE_MARGIN,
-        right: span.right - EDGE_MARGIN,
+        left: area.x + EDGE_MARGIN,
+        right: area.x + area.width - EDGE_MARGIN,
       });
-    if (target === null || target === undefined || (!this.traits.walks && !this.drags)) return false;
+    if (target === null || target === undefined) return false;
     this.targetX = target;
     this.mode = "walking";
     return true;
@@ -969,6 +1024,7 @@ export class Pet {
       return;
     }
     this.wake();
+    this.cancelActivity();
     this.enterIdle();
     this.activity = focusMode(this.handle);
     this.focusing = true;
@@ -992,7 +1048,7 @@ export class Pet {
       if (this.settled && this.belly === "empty" && !this.paused) {
         this.wake();
         const bond = this.feelings?.bond ?? "neutral";
-        if (bond !== "hurt" && bond !== "wary") this.hopMs = this.traits.walks ? HOP_MS : 0;
+        if (bond !== "hurt" && bond !== "wary") this.hop();
         if (bond === "devoted") for (let i = 0; i < 4; i++) this.effects.heart(this.headTop());
         this.ask(welcomeBack(Date.now() - this.awaySince, bond, this.userName));
       }
@@ -1031,7 +1087,7 @@ export class Pet {
           this.stone.hit(mischief.dx, mischief.dy);
           this.stone = null;
           this.react({ eyes: "wink", mouth: "grin", brows: "sly" }, 1200);
-          this.say(pick(STONE_HITS), 1600);
+          this.say(this.character.id === "rock" ? pick(STONE_HITS) : this.line("nudge"), 1600);
           break;
         }
         this.leanKick = Math.sign(mischief.dx) * 0.35;
@@ -1099,20 +1155,22 @@ export class Pet {
     }
   }
 
-  /** Calls off a throw: the stone just falls. */
+  /** Calls off a throw: what it threw just falls. */
   private dropStone(): void {
     this.stone?.drop();
     this.stone = null;
   }
 
-  /** Winds up and throws a stone at the cursor; the core pushes it on impact. */
+  /** Winds up and throws something at the cursor; the core pushes it on impact. */
   private throwStone(windup: number, flight: number): void {
+    if (this.mode === "fetching" || this.mode === "ceiling") return; // Not around to throw anything.
     this.cancelActivity();
     this.wake();
     this.dropStone();
     const scale = this.figure.scale.y;
     this.stone = new StoneThrow(
       this.effects,
+      this.character.id,
       scale,
       windup,
       flight,
@@ -1130,8 +1188,8 @@ export class Pet {
     this.dropStone();
     this.wake();
     this.digest();
-    this.cancelFetch();
-    this.hopMs = HOP_MS;
+    this.callOffFetch();
+    this.hop();
     sounds.play("gulp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2500);
     this.effects.confetti(this.headTop());
@@ -1169,7 +1227,7 @@ export class Pet {
 
   announce(text: string): void {
     this.wake();
-    this.hopMs = HOP_MS;
+    this.hop();
     this.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 2000);
     this.say(text, 6000);
   }
@@ -1178,7 +1236,7 @@ export class Pet {
   welcomeFriends(names: readonly string[]): void {
     if (this.presence !== "here" || names.length === 0) return;
     this.wake();
-    this.hopMs = HOP_MS;
+    this.hop();
     sounds.play("levelUp");
     const head = this.headTop();
     this.effects.confetti(head, 34);
@@ -1235,34 +1293,54 @@ export class Pet {
   /** Something to ask, for the menu's "Talk" and for chatter. */
   private question(): Question {
     const own = this.persona?.questions;
-    return own && Math.random() < OWN_VOICE ? pick(own) : pick(QUESTIONS);
+    const pool = own && Math.random() < OWN_VOICE ? own : QUESTIONS;
+    const question = pick(this.recentQuestions.fresh(pool, ({ text }) => text));
+    this.recentQuestions.add(question.text);
+    return question;
   }
 
-  /** Something to say out of the blue. */
-  private chatter(): string {
-    const now = new Date();
-    const roll = Math.random();
-    if (roll < 0.3) {
-      const lesson = this.lesson(now);
-      if (lesson) return lesson;
+  /** Says something out of the blue, waking up for it if it has to. */
+  private chat(): void {
+    const subject = this.subjects.next();
+    this.wake();
+    if (subject === "question") {
+      this.ask(this.question());
+      return;
     }
-    if (roll < 0.48 && this.feelings) {
+    const line = this.chatter(subject);
+    this.recentLines.add(line);
+    const topic = topicOf(line);
+    if (topic) {
+      this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 2200);
+      this.effects.emote(this.headTop(), topic.icon);
+    }
+    this.say(line, readingMs(line), true);
+  }
+
+  /** Something to say about a subject, or about whatever it can. */
+  private chatter(subject: Subject): string {
+    const now = new Date();
+    if (subject === "quest") {
+      const nudge = this.questNudge();
+      if (nudge) return nudge;
+    }
+    if (subject === "feeling" && this.feelings) {
       const remembered = Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal, now.getHours()) : null;
       const felt = this.fresh(BOND_LINES[this.feelings.bond]);
       const line = remembered ?? (felt.length > 0 ? pick(felt) : null);
       if (line && !this.muted.has(line)) return line;
     }
-    if (roll < 0.58) {
-      const nudge = this.questNudge();
-      if (nudge) return nudge;
+    if (subject !== "own") {
+      const lesson = this.lesson(now);
+      if (lesson) return lesson;
     }
     const persona = this.persona;
     const pool =
       persona && Math.random() < OWN_VOICE
         ? [...this.character.lines.idle, ...(this.voice.idle ?? []), ...persona.idle, ...persona.times(now)]
         : [...IDLE_LINES, ...this.character.lines.idle, ...(this.voice.idle ?? []), ...timeLines(now)];
-    const fresh = this.fresh(pool);
-    return pick(fresh.length > 0 ? fresh : pool);
+    const unhidden = this.fresh(pool);
+    return pick(this.recentLines.fresh(unhidden.length > 0 ? unhidden : pool, String));
   }
 
   /** Lines the user hasn't hidden. */
@@ -1276,7 +1354,7 @@ export class Pet {
    * when it's been a rough day.
    */
   private lesson(now = new Date()): string | null {
-    const topics = this.topics.filter((topic) => LESSONS[topic]);
+    const topics = this.topics.filter((topic) => LESSONS[topic] && this.fresh(LESSONS[topic]).length > 0);
     if (topics.length === 0) return null;
     const hour = now.getHours();
     const fitting: string[] = [];
@@ -1284,10 +1362,13 @@ export class Pet {
     if (now.getDay() === 1 && hour < 12) fitting.push("inspiration");
     if (this.feelings && this.feelings.bond === "hurt") fitting.push("inspiration", "faith");
     if (this.focusing) fitting.push("inspiration", "life");
-    const preferred = topics.filter((topic) => fitting.includes(topic));
-    const from = preferred.length > 0 && Math.random() < 0.5 ? preferred : topics;
-    const lines = this.fresh(from.flatMap((topic) => LESSONS[topic]));
-    return lines.length > 0 ? pick(lines) : null;
+    // A different topic each time, whatever the number of lines in each.
+    const others = topics.filter((topic) => topic !== this.lastTopic);
+    const from = others.length > 0 ? others : topics;
+    const preferred = from.filter((topic) => fitting.includes(topic));
+    const topic = pick(preferred.length > 0 && Math.random() < 0.4 ? preferred : from);
+    this.lastTopic = topic;
+    return pick(this.recentLines.fresh(this.fresh(LESSONS[topic]), String));
   }
 
   /** Cheers on the quest closest to done. */
@@ -1316,6 +1397,7 @@ export class Pet {
       this.say("Turn on some topics in Behavior and I'll teach you things! 📚", 3500);
       return;
     }
+    this.recentLines.add(lesson);
     const topic = topicOf(lesson);
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 2200);
     if (topic) this.effects.emote(this.headTop(), topic.icon);
@@ -1435,7 +1517,7 @@ export class Pet {
         break;
       case "weekly":
         this.react({ eyes: "star", mouth: "laugh", brows: "raised" }, 2500);
-        this.hopMs = HOP_MS;
+        this.hop();
         this.effects.firework({ x: this.view.x, y: this.view.y });
         sounds.play("fanfare");
         break;
@@ -1446,7 +1528,7 @@ export class Pet {
         break;
       case "quest":
         this.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 2000);
-        this.hopMs = this.traits.walks ? HOP_MS : 0;
+        this.hop();
         this.effects.sparkles(head, 10, 28, [0xffd166, 0x7fd4ff, 0xffffff]);
         sounds.play("sparkle");
         break;
@@ -1524,8 +1606,32 @@ export class Pet {
     this.updateParties(deltaMs);
     // Upside down on the ceiling, right way up everywhere else.
     this.figure.rotation = this.mode === "ceiling" ? Math.PI : 0;
+    this.figure.visible = this.fetch?.phase !== "away";
     this.askForWater();
     this.askForTask();
+  }
+
+  /**
+   * Something broke while it was moving: whatever it was doing is over, and
+   * it stands on the floor, in sight, instead of staying frozen or gone.
+   */
+  recover(): void {
+    this.activity = null;
+    this.travel = null;
+    this.fetch = null;
+    this.ceiling = null;
+    this.brake = null;
+    this.stone = null;
+    this.fidgeting = false;
+    this.focusing = false;
+    Object.assign(this.pose, NEUTRAL_POSE);
+    if (this.crash) this.clearCrash();
+    if (this.presence === "arriving") this.presence = "here";
+    if (this.presence === "leaving") this.presence = "gone";
+    this.view.visible = this.presence !== "gone";
+    this.figure.visible = true;
+    this.glassGone = false;
+    if (this.mode !== "carried" && this.mode !== "dragging") this.landNow();
   }
 
   // --- Behaviour -------------------------------------------------------
@@ -1552,14 +1658,20 @@ export class Pet {
     return (this.body.getLocalBounds().width / 2) * this.figure.scale.x;
   }
 
-  /** Free to do its own thing: calm, awake, not busy with anything else. */
-  private canChat(): boolean {
+  /** A little hop for joy. A rock can't: it trembles a bit instead. */
+  private hop(): void {
+    if (this.traits.walks) this.hopMs = HOP_MS;
+    else this.wobbleMs = Math.max(this.wobbleMs, 350);
+  }
+
+  /** Free to do its own thing: calm, awake (unless naps don't matter), not busy with anything else. */
+  private canChat(napping = false): boolean {
     return (
       this.presence === "here" &&
       this.settled &&
-      !this.asleep &&
+      (napping || !this.asleep) &&
       this.belly === "empty" &&
-      !this.activity &&
+      (!this.activity || this.fidgeting) &&
       !this.bubble.hasChoices &&
       !this.menu.isOpen &&
       (this.mode === "idle" || this.mode === "walking")
@@ -1575,18 +1687,19 @@ export class Pet {
   private enterIdle(): void {
     this.mode = "idle";
     this.modeTimeMs = this.style.followsCursor ? 250 : randomBetween(2000, 6000);
-    this.dragShove = 0;
-    this.dragClock = 0;
   }
 
   private updateIdle(deltaMs: number): void {
-    this.view.y = this.groundY; // Follows the taskbar if the screen changes.
+    // Follows the taskbar if the screen changes, and never stays on a monitor that was unplugged.
+    this.view.x = clamp(this.view.x, this.screens.span.left, this.screens.span.right);
+    this.view.y = this.groundY;
     if (this.spillPending) {
       this.startFetch();
       return;
     }
     // Stays put while its menu is open, so the buttons don't wander off.
     if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity || this.menu.isOpen) return;
+    if (this.stone) return; // Taking aim.
 
     if (this.typingMs > 0 && this.stepAside()) return;
     if (this.maybeWander(deltaMs)) return;
@@ -1595,9 +1708,9 @@ export class Pet {
     if (this.modeTimeMs > 0) return;
 
     // Now and then a calm pet does a little hop instead of walking. A rock
-    // never walks, but even a rock hops once in a while.
+    // does neither: it stays right where you put it.
     if (!this.traits.walks || (this.settled && Math.random() < 0.15)) {
-      if (this.traits.walks || Math.random() < 0.1) this.hopMs = HOP_MS;
+      if (this.traits.walks) this.hop();
       this.enterIdle();
       return;
     }
@@ -1616,7 +1729,7 @@ export class Pet {
   }
 
   private updateWalking(deltaMs: number): void {
-    if (this.belly !== "empty" || this.activity || this.menu.isOpen) {
+    if (this.belly !== "empty" || this.activity || this.menu.isOpen || this.stone) {
       this.enterIdle(); // Stand still and concentrate.
       return;
     }
@@ -1638,7 +1751,7 @@ export class Pet {
   /** Walks towards x, falling if the floor drops away; true once there. */
   private stepTowards(x: number, speed: number, deltaMs: number): boolean {
     const distance = x - this.view.x;
-    const step = (this.drags ? this.scrapeSpeed(Math.sign(distance) || 1, deltaMs) : speed) * deltaMs;
+    const step = speed * this.stride(Math.sign(distance) || 1, deltaMs) * deltaMs;
     const arrived = Math.abs(distance) <= step;
     this.view.x = arrived ? x : this.view.x + Math.sign(distance) * step;
 
@@ -1651,35 +1764,20 @@ export class Pet {
     return arrived;
   }
 
-  /** Pebble has no legs: it only ever moves when it must, and then it drags itself. */
-  private get drags(): boolean {
-    return this.character.id === "rock";
-  }
-
-  /**
-   * Pebble's way of getting somewhere: it drags itself straight along the
-   * floor, slowly, leaving a cracked furrow and loose earth behind it.
-   */
-  private scrapeSpeed(direction: number, deltaMs: number): number {
-    // A steady scrape along the floor: no steps, no hops, no sound.
-    this.dragClock += deltaMs;
-    this.dragDir = direction;
-    this.dragShove = 1;
-    const feet = { x: this.view.x, y: this.groundY };
-    if (Number.isNaN(this.furrowX) || Math.abs(feet.x - this.furrowX) > 18) {
-      this.furrowX = feet.x;
-      this.effects.furrow({ x: feet.x - direction * this.halfWidth * 0.5, y: feet.y }, direction);
-      // Loose earth pushed up and left behind.
-      this.effects.chips(
-        { x: feet.x - direction * this.halfWidth * 0.7, y: feet.y - 3 },
-        -direction * 0.4,
-        -0.5,
-        1,
-        DIRT_COLORS,
-      );
-      this.effects.dust({ x: feet.x - direction * this.halfWidth * 0.8, y: feet.y - 2 }, -direction, -0.2, 1, 4);
+  /** Takes the next bit of a stride, its own way (see gaits.ts); returns how fast it advances right now. */
+  private stride(direction: number, deltaMs: number): number {
+    const { id } = this.character;
+    const before = this.strideMs;
+    this.strideMs += deltaMs;
+    this.strideDir = direction;
+    this.striding = true;
+    if (landsBetween(id, before, this.strideMs) && this.mode !== "ceiling" && this.pose.hover < 2) {
+      const feet = { x: this.view.x, y: this.screens.groundAt(this.view.x) - GROUND_MARGIN };
+      if (id === "frog" || id === "mochi") this.effects.dust(feet, -direction, -0.6, 3, this.halfWidth * 0.8);
+      if (id === "droplet") this.effects.drip({ x: feet.x - direction * 6, y: feet.y - 10 }, -direction * 0.1);
+      if (id === "slime" && Math.random() < 0.4) this.effects.puddle(feet, this.traits.goo, 26);
     }
-    return DRAG_SPEED;
+    return strideAt(id, this.strideMs, direction).pace;
   }
 
   // --- Physics ---------------------------------------------------------
@@ -1871,7 +1969,7 @@ export class Pet {
     const speed = Math.abs(this.vx);
     if (speed > CRASH_SPEED && this.startCrash("wall", side, speed)) return;
     const splatSpeed = this.traits.goo ? SPLAT_SPEED * 0.6 : SPLAT_SPEED;
-    if (speed > splatSpeed && this.character.id !== "ghost") {
+    if (speed > splatSpeed && this.character.id !== "ghost" && !this.traits.rigid) {
       this.impact(side, 0, speed);
       this.mode = "splat";
       sounds.play("thud");
@@ -1987,8 +2085,7 @@ export class Pet {
     const t = this.traits;
     const axis = normalX !== 0 ? "x" : "y";
     const strength = clamp(speed / 2, 0.2, 1);
-    // A rock barely squashes, but a cartoon rock still flattens a little on a hit.
-    this.squashNow(axis, this.character.id === "rock" ? strength * 3 : strength);
+    this.squashNow(axis, strength);
     this.jiggle = Math.max(this.jiggle, strength * t.squish * 0.12);
     if (speed < 0.45) return;
 
@@ -2042,7 +2139,11 @@ export class Pet {
   }
 
   private updateGlass(deltaMs: number): void {
-    this.glass.visible = this.glassShown;
+    // Not while it's lying down: nobody slides on their belly holding a full glass.
+    this.glass.visible = this.glassShown && Math.abs(this.pose.lean) < 0.8;
+    // It comes along when the pet hops, or falls from the sky with it.
+    const hover = this.mode === "fetching" ? this.pose.hover / Math.max(0.01, this.figure.scale.y) : 0;
+    this.glass.y = -this.lift - hover;
     if (!this.glass.visible) return;
 
     // The glass follows the body's tilt, and the water stays level.
@@ -2094,7 +2195,7 @@ export class Pet {
     const span = this.screens.span;
     const side = this.view.x - span.left < span.right - this.view.x ? -1 : 1;
     this.mode = "fetching";
-    this.fetch = { phase: "sad", ms: 1400, side, back: side, kind: "glass" };
+    this.fetch = { phase: "sad", ms: 1400, side, back: side, kind: "glass", home: this.home() };
     this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1400);
   }
 
@@ -2106,6 +2207,7 @@ export class Pet {
     }
     const span = this.screens.span;
     const outside = fetch.side < 0 ? span.left - 120 : span.right + 120;
+    const trip = this.trip;
     fetch.ms -= deltaMs;
 
     switch (fetch.phase) {
@@ -2117,14 +2219,17 @@ export class Pet {
         }
         break;
       case "leaving":
-        if (this.stepTowards(outside, 0.3, deltaMs)) {
+        if (trip ? this.travels(() => trip.leave(this.handle), deltaMs) : this.stepTowards(outside, 0.3, deltaMs)) {
           fetch.phase = "away";
+          this.bubble.hide(); // Nobody left there to say it.
           fetch.ms =
             fetch.kind === "wander"
               ? randomBetween(20_000, 60_000)
               : fetch.kind === "ceiling"
                 ? 1200
-                : randomBetween(2500, 4000);
+                : fetch.done
+                  ? 300
+                  : randomBetween(2500, 4000);
         }
         break;
       case "away":
@@ -2138,11 +2243,20 @@ export class Pet {
           this.glass.refill();
           this.glassGone = false;
         }
+        if (trip) {
+          this.bubble.hide();
+          this.updateFetch(0); // Into its first pose before it's seen again.
+          break;
+        }
         // In from the side it comes back on, off the screen.
         this.view.x = fetch.back < 0 ? span.left - 120 : span.right + 120;
         this.view.y = this.groundY;
         break;
       case "returning": {
+        if (trip) {
+          if (this.travels(() => trip.arrive(this.handle, fetch.home), deltaMs)) this.finishFetch(false);
+          break;
+        }
         const home = fetch.back < 0 ? span.left + 160 : span.right - 160;
         if (this.stepTowards(home, 0.22, deltaMs)) this.finishFetch(false);
         break;
@@ -2152,22 +2266,39 @@ export class Pet {
 
   private finishFetch(teleport: boolean): void {
     const fetch = this.fetch;
+    const ownWay = this.trip !== undefined;
+    this.endTravel();
     this.fetch = null;
     this.ceiling = null;
     this.glass.refill();
     this.glassGone = false;
     if (teleport && fetch) {
       const span = this.screens.span;
-      this.view.x = fetch.back < 0 ? span.left + 160 : span.right - 160;
+      this.view.x = ownWay ? fetch.home : fetch.back < 0 ? span.left + 160 : span.right - 160;
       this.view.y = this.groundY;
     }
     this.enterIdle();
-    this.hopMs = HOP_MS;
+    if (fetch?.done) return;
+    this.hop();
     this.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 1500);
     // Back with a glass, the reminder bubble takes over; back from a wander,
     // it just says hi.
     if (fetch?.kind === "glass" && this.mood === "calm") this.say(this.line("refilled"), 3000);
     else if (fetch?.kind !== "glass") this.say(pick(LINES.back), 2500);
+  }
+
+  /**
+   * You drank while it was out. One that travels its own way finishes the
+   * trip (it would look odd popping back from mid-air); a walker just stops.
+   */
+  private callOffFetch(): void {
+    if (!this.fetch || !this.trip || this.fetch.phase === "sad") {
+      this.cancelFetch();
+      return;
+    }
+    this.spillPending = false;
+    this.fetch.done = true;
+    if (this.fetch.phase === "away") this.fetch.ms = Math.min(this.fetch.ms, 300);
   }
 
   /** Now and then, a calm pet goes off on a little adventure. */
@@ -2228,7 +2359,7 @@ export class Pet {
 
   private walkOnCeiling(x: number, deltaMs: number): boolean {
     const distance = x - this.view.x;
-    const step = this.style.walkSpeed * deltaMs;
+    const step = this.style.walkSpeed * this.stride(Math.sign(distance) || 1, deltaMs) * deltaMs;
     const arrived = Math.abs(distance) <= step;
     this.view.x = arrived ? x : this.view.x + Math.sign(distance) * step;
     this.view.y = this.ceilingY;
@@ -2256,9 +2387,14 @@ export class Pet {
     this.glass.refill();
     if (this.fetch) {
       const wasAway = this.fetch.phase === "away" || this.fetch.phase === "leaving";
-      const side = this.fetch.side;
+      const { side, home } = this.fetch;
+      const ownWay = this.trip !== undefined;
+      this.endTravel();
       this.fetch = null;
-      if (wasAway) {
+      if (ownWay) {
+        this.view.x = home;
+        this.view.y = this.groundY;
+      } else if (wasAway) {
         const span = this.screens.span;
         this.view.x = side < 0 ? span.left + 160 : span.right - 160;
         this.view.y = this.groundY;
@@ -2429,9 +2565,12 @@ export class Pet {
       this.pendingFinaleMs -= deltaMs;
       if (this.pendingFinaleMs <= 0) this.perform("finale");
     }
-    if (!this.canChat() || this.paused) return;
-    // Working together: no hobbies or chatter until the session ends.
-    if (this.focusing) return;
+    // A nap doesn't stop the clock: the pet wakes up for whatever comes next.
+    // (It used to, and a pet that never walks slept its whole life away.)
+    if (!this.canChat(true) || this.paused) return;
+    // Working together, or nobody there to see it: no hobbies or chatter.
+    if (this.focusing || this.away) return;
+    this.updateFidget(deltaMs);
 
     this.hobbyInMs -= deltaMs;
     if (this.hobbyInMs <= 0) {
@@ -2445,13 +2584,20 @@ export class Pet {
 
     this.chatterInMs -= deltaMs;
     if (this.chatterInMs <= 0) {
-      this.chatterInMs = randomBetween(8, 16) * 60_000 * this.temper.pace;
-      if (Math.random() < 0.3) this.ask(this.question());
-      else {
-        const line = this.chatter();
-        this.say(line, readingMs(line), true);
-      }
+      this.chatterInMs = randomBetween(...CHATTER_MINUTES) * 60_000 * this.temper.pace;
+      this.chat();
     }
+  }
+
+  /** Little signs of life while it stands around. */
+  private updateFidget(deltaMs: number): void {
+    if (this.mode !== "idle" || this.asleep || this.activity || this.bubble.visible || this.dizzyMs > 0) return;
+    this.fidgetInMs -= deltaMs;
+    if (this.fidgetInMs > 0) return;
+    // A rock fidgets too. At a rock's pace.
+    this.fidgetInMs = randomBetween(...FIDGET_MS) * (this.traits.walks ? 1 : 3);
+    this.activity = startFidget(this.handle);
+    this.fidgeting = this.activity !== null;
   }
 
   private doTrick(record = true): void {
@@ -2475,6 +2621,7 @@ export class Pet {
   private endActivity(): void {
     this.activity = null;
     this.focusing = false;
+    this.fidgeting = false;
     Object.assign(this.pose, NEUTRAL_POSE);
     if (this.presence === "leaving") {
       this.presence = "gone";
@@ -2524,7 +2671,7 @@ export class Pet {
       return;
     }
     this.wake();
-    this.hopMs = HOP_MS;
+    this.hop();
     this.bubble.hide();
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1500);
     const lockedAt = (id: Parameters<typeof hasUnlocked>[1]): string | undefined => {
@@ -2633,6 +2780,7 @@ export class Pet {
     this.effects.emote(this.headTop(), "?");
     if (process === "spotify.exe") for (let i = 0; i < 3; i++) this.effects.note(this.headTop());
     this.say(line, 4000);
+    this.chatterInMs = Math.max(this.chatterInMs, 60_000); // One thing at a time.
   }
 
   /** Notices a frantic cursor, or one resting nearby. */
@@ -2698,7 +2846,10 @@ export class Pet {
 
   /** A calm pet left alone long enough dozes off. */
   private updateSleep(deltaMs: number): void {
-    const resting = this.settled && this.mode === "idle" && !this.reaction && !this.activity;
+    const resting =
+      this.settled &&
+      this.mode === "idle" &&
+      (this.fidgeting || (!this.reaction && !this.activity && !this.bubble.visible));
     this.calmIdleMs = resting ? this.calmIdleMs + deltaMs * (this.away ? 3 : 1) : 0;
     if (this.calmIdleMs > SLEEP_AFTER_MS) this.asleep = true;
   }
@@ -2709,7 +2860,7 @@ export class Pet {
   }
 
   private poke(): void {
-    this.hopMs = this.traits.walks ? HOP_MS : 0;
+    this.hop();
     sounds.play(this.traits.walks ? "boing" : "pop");
     if (this.asleep) {
       this.wake();
@@ -2773,7 +2924,7 @@ export class Pet {
         this.effects.heart(around());
         break;
       case "hop":
-        this.hopMs = this.traits.walks ? HOP_MS : 0;
+        this.hop();
         this.effects.heart(around());
         this.effects.star(around());
         break;
@@ -2846,10 +2997,6 @@ export class Pet {
     if (this.mode === "flying" && !this.grounded) return this.flyingExpression();
     if (this.mode === "splat") return { eyes: "dizzy", mouth: "wavy", brows: "none" };
     if (this.mode === "crash" && this.crash?.animation.expression) return this.crash.animation.expression;
-    if (rock && this.dragShove > 0.15 && (this.mode === "walking" || this.fetch?.phase !== "sad")) {
-      if (this.mode === "walking" || this.mode === "fetching")
-        return { eyes: "squeeze", mouth: "flat", brows: "focused", sweat: true };
-    }
     if (this.fetch) {
       return this.fetch.phase === "returning"
         ? { eyes: "normal", mouth: "smile", brows: "focused" }
@@ -2920,14 +3067,23 @@ export class Pet {
         if (this.style.tapsFoot) lean += Math.sin(this.clockMs / 140) > 0.3 ? 0.04 : 0; // tap, tap, tap...
         if (this.style.bounces) offsetY -= Math.max(0, Math.sin(this.clockMs / 160)) * 3;
       }
-    } else if (this.mode === "walking" || (this.mode === "fetching" && this.fetch?.phase !== "sad")) {
-      if (this.drags) {
-        // Heaving itself forward: leans in and squats with each push.
-        // Leaning into it, low and steady, grinding a little against the floor.
-        lean += this.dragDir * 0.1 * this.dragShove + Math.sin(this.clockMs / 45) * 0.008 * this.dragShove;
-        scaleY -= 0.05 * this.dragShove;
-        scaleX += 0.04 * this.dragShove;
-      } else if (this.traits.hover === 0) offsetY -= Math.abs(Math.sin(this.clockMs / 90)) * 4;
+    }
+
+    // Getting around, each its own way; eased, so stopping mid-hop isn't a jolt.
+    const moving = this.striding && this.pose.hover < 2 ? 1 : 0;
+    this.striding = false;
+    const ease = deltaMs / GAIT_BLEND_MS;
+    this.gait += clamp(moving - this.gait, -ease, ease);
+    this.lift = 0;
+    if (this.gait > 0) {
+      const stride = strideAt(this.character.id, this.strideMs, this.strideDir);
+      this.lift = stride.lift * this.gait;
+      offsetY -= this.lift;
+      lean += stride.lean * this.gait;
+      scaleX += (stride.scaleX - 1) * this.gait;
+      scaleY += (stride.scaleY - 1) * this.gait;
+    } else {
+      this.strideMs = 0;
     }
 
     // Floaters bob up and down.
@@ -2992,6 +3148,8 @@ export class Pet {
     // Hobby poses on top.
     scaleX *= this.pose.scaleX;
     scaleY *= this.pose.scaleY;
+    // Stone doesn't bend, whatever hits it.
+    if (this.traits.rigid) scaleX = scaleY = 1;
     offsetY -= this.pose.hover / Math.max(0.01, this.figure.scale.y);
     lean += this.pose.lean;
     // Leaning tips it over the edge of its base, instead of through the floor.
@@ -3141,7 +3299,7 @@ export class Pet {
       this.registerTap();
       return;
     }
-    if (this.mode === "fetching" && this.fetch?.phase !== "returning") return;
+    if (this.mode === "fetching" && (this.fetch?.phase !== "returning" || this.trip)) return;
     this.press = { x: event.global.x, y: event.global.y };
     this.dragOffset = { x: this.view.x - event.global.x, y: this.view.y - event.global.y };
   };
