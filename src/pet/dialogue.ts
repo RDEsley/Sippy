@@ -23,6 +23,22 @@ export interface Question {
   choices: Choice[];
 }
 
+/** How it starts when you ask to talk. */
+export const TALK_OPENERS: readonly string[] = [
+  "I'm all ears! What'll it be? 💬",
+  "Oh, a chat! What about?",
+  "Yes? I'm listening. 👂",
+];
+
+/** "How are you?", when there's nothing special to tell. */
+export const DOING_FINE: readonly string[] = [
+  "I'm good! Better now that you asked. 😊",
+  "Hydrated and happy. And you, had your water?",
+  "Can't complain: nice desktop, nice company.",
+  "A bit sleepy, a bit curious. The usual.",
+  "Great! Today I watched your cursor go by 300 times.",
+];
+
 const HAPPY: Expression = { eyes: "happy", mouth: "grin", brows: "none" };
 const PROUD: Expression = { eyes: "star", mouth: "laugh", brows: "none" };
 const SAD: Expression = { eyes: "teary", mouth: "wavy", brows: "worried", tears: true };
