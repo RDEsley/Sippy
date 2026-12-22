@@ -235,6 +235,28 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       },
     ],
   ],
+  spider: [
+    // Counts its legs. All there.
+    (pet) => [
+      {
+        ms: 1600,
+        enter: () => pet.react({ eyes: "half", mouth: "o", brows: "focused" }, 1500),
+        tick: (t) => (pet.pose.lean = wave(t, 4) * 0.05),
+      },
+      { ms: 500, enter: () => pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 500) },
+    ],
+    // A hero's pose, held for as long as it can.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => pet.react({ eyes: "star", mouth: "smirk", brows: "focused" }, 1400),
+        tick: (t) => {
+          pet.pose.scaleY = 1 + arch(t) * 0.12;
+          pet.pose.lean = arch(t) * 0.1;
+        },
+      },
+    ],
+  ],
   rock: [
     // A very slow blink. That's it. It's a rock.
     (pet) => [{ ms: 1600, enter: () => pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 1500) }],

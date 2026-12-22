@@ -155,6 +155,8 @@ const CHATTER_MINUTES = [4, 8] as const;
 const FIDGET_MS = [7_000, 18_000] as const;
 /** How long a gait takes to ease in and out. */
 const GAIT_BLEND_MS = 140;
+/** Modes in which its feet touch nothing. */
+const AIRBORNE: ReadonlySet<string> = new Set(["flying", "gliding", "dragging", "carried", "splat", "crash"]);
 /** Petting: a line at most this often, and a big reaction every few pets in a row. */
 const PET_LINE_GAP_MS = 12_000;
 /** Long enough to read a line, lessons included. */
@@ -341,6 +343,8 @@ export class Pet {
   private lastPetReaction = -1;
   /** How far into its walk it is, which way it goes, and how much of the gait shows (0 to 1). */
   private strideMs = 0;
+  /** Where the body was on the last frame, hobbies' hovering included. */
+  private bodyWas: Point | null = null;
   private strideDir = 1;
   private striding = false;
   private gait = 0;
@@ -1661,6 +1665,7 @@ export class Pet {
     this.updateSchedule(deltaMs);
     this.updateSleep(deltaMs);
     this.updatePose(deltaMs);
+    this.animateBody(deltaMs);
     this.updateGlass(deltaMs);
     this.updateFace(deltaMs);
     this.updateEffects(deltaMs);
@@ -3340,6 +3345,25 @@ export class Pet {
     }
     this.body.alpha = alpha;
     this.glass.alpha = alpha;
+  }
+
+  /** Lets a pet with moving parts move them, from how far the body went since the last frame. */
+  private animateBody(deltaMs: number): void {
+    const scale = Math.max(0.01, this.figure.scale.y);
+    // On the ceiling it's upside down, and so are its directions.
+    const flip = this.mode === "ceiling" ? -1 : 1;
+    const at = { x: this.view.x, y: this.view.y - this.pose.hover };
+    const from = this.bodyWas ?? at;
+    this.bodyWas = at;
+    this.character.animate?.(this.body, {
+      deltaMs,
+      dx: ((at.x - from.x) / scale) * flip,
+      dy: ((at.y - from.y) / scale) * flip,
+      gait: this.gait,
+      lift: this.lift,
+      airborne: AIRBORNE.has(this.mode) || this.pose.hover > 2 || this.hopMs > 0,
+      asleep: this.asleep,
+    });
   }
 
   private updateEffects(deltaMs: number): void {

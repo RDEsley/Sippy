@@ -198,6 +198,24 @@ const AMMO: Record<string, () => Ammo> = {
       effects.chips(at, 0, -0.6, 6, [0xffffff, 0xe3f4ff, 0xbfdcf0], 0x8fc4ea);
     },
   }),
+  // A ball of its own yarn. It'll want that back.
+  spider: () => ({
+    draw: (radius) => {
+      const g = ball(radius * 0.95, 0x7fe3d7, 0x1f8f86);
+      for (const bend of [-0.55, 0, 0.55])
+        g.moveTo(-radius * 0.65, radius * (bend - 0.1))
+          .quadraticCurveTo(0, radius * (bend + 0.35), radius * 0.65, radius * (bend - 0.1))
+          .stroke({ width: Math.max(1.4, radius * 0.1), color: 0x1f8f86, alpha: 0.7, cap: "round" });
+      return g;
+    },
+    light: 0x7fe3d7,
+    line: 0x1f8f86,
+    solid: true,
+    halfHeight: round,
+    noise: ["pop"],
+    sounds: ["FWUMP!"],
+    burst: (effects, at) => effects.sparkles(at, 8, 22, [0x7fe3d7, 0xffc45c, 0xffffff]),
+  }),
   ghost: () => spell(0xffffff, 0xb9aaff, 0x6d5ccf, ["BOO!"], "whoosh"),
 };
 

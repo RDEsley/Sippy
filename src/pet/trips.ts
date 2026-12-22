@@ -10,6 +10,7 @@ import type { Point } from "../shared/bridge";
 import { randomBetween } from "../shared/math";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
+import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
 
@@ -403,6 +404,32 @@ const fading: Trip = {
     ]),
 };
 
+/** Aracnídeo takes the thread: up through the top of the screen, and back down with the glass. */
+const thread = (pet: PetHandle, x: number | null): Activity => {
+  let silk: Thread | null = null;
+  const height = skyHeight(pet) + 20;
+  return new Sequence(
+    [
+      {
+        ms: 1300,
+        enter: () => {
+          if (x !== null) {
+            pet.setX(x);
+            pet.pose.hover = height;
+          }
+          silk = hangThread(pet, () => pet.headTop());
+        },
+        tick: (t) => {
+          pet.pose.hover = height * (x === null ? ease(t) : 1 - ease(t));
+          pet.pose.lean = Math.sin(t * Math.PI * 5) * 0.07 * (1 - t);
+        },
+      },
+    ],
+    () => silk?.cut(),
+  );
+};
+const silkLift: Trip = { leave: (pet) => thread(pet, null), arrive: (pet, home) => thread(pet, home) };
+
 /** The pets with a way of their own; the rest walk. */
 export const TRIPS: Record<string, Trip> = {
   rock: meteor,
@@ -413,4 +440,5 @@ export const TRIPS: Record<string, Trip> = {
   penguin: slide,
   slime: melt,
   ghost: fading,
+  spider: silkLift,
 };

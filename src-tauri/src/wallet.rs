@@ -22,15 +22,19 @@ pub const STARTER_PETS: [&str; 3] = ["droplet", "mochi", "cloud"];
 pub const DROPS_PER_GLASS: u64 = 5;
 
 /// What each locked pet costs in the shop. Lumi and Kaboo are the stars.
-const PRICES: [(&str, u64); 7] = [
+const PRICES: [(&str, u64); 8] = [
     ("rock", 300),
     ("frog", 400),
     ("penguin", 500),
     ("slime", 500),
     ("ghost", 650),
+    ("spider", 800),
     ("elf", 1800),
     ("mage", 2000),
 ];
+
+/// Accessories sold for drops; the others come with levels and trophies.
+const ITEM_PRICES: [(&str, u64); 1] = [("heroscarf", 250)];
 
 /// Drops for reaching a pet level milestone.
 const PET_MILESTONES: [(u32, u64); 5] = [(5, 30), (10, 60), (25, 150), (50, 300), (99, 1000)];
@@ -44,6 +48,8 @@ pub struct Wallet {
     pub earned: u64,
     /// Pets bought or unlocked, besides the starters.
     pub pets: Vec<String>,
+    /// Accessories bought with drops.
+    pub items: Vec<String>,
     /// Rewards already paid out, so each one pays only once.
     pub claimed: Vec<String>,
     /// Set once the wallet was opened for an existing user (see [`Wallet::open`]).
@@ -155,14 +161,30 @@ impl Wallet {
         if self.owns(pet) {
             return Err(BuyError::AlreadyOwned);
         }
+        self.spend(price)?;
+        self.add_pet(pet);
+        Ok(price)
+    }
+
+    /// Buys an accessory from the shop, if there are enough drops.
+    pub fn buy_item(&mut self, item: &str) -> Result<u64, BuyError> {
+        let price = item_price(item).ok_or(BuyError::NotForSale)?;
+        if self.items.iter().any(|owned| owned == item) {
+            return Err(BuyError::AlreadyOwned);
+        }
+        self.spend(price)?;
+        self.items.push(item.to_string());
+        Ok(price)
+    }
+
+    fn spend(&mut self, price: u64) -> Result<(), BuyError> {
         if self.drops < price {
             return Err(BuyError::NotEnoughDrops {
                 missing: price - self.drops,
             });
         }
         self.drops -= price;
-        self.add_pet(pet);
-        Ok(price)
+        Ok(())
     }
 
     fn add_pet(&mut self, pet: &str) {
@@ -181,6 +203,13 @@ pub fn price_of(pet: &str) -> Option<u64> {
     PRICES
         .iter()
         .find(|(id, _)| *id == pet)
+        .map(|(_, price)| *price)
+}
+
+pub fn item_price(item: &str) -> Option<u64> {
+    ITEM_PRICES
+        .iter()
+        .find(|(id, _)| *id == item)
         .map(|(_, price)| *price)
 }
 
@@ -236,6 +265,9 @@ pub struct WalletView {
     /// Pets the user owns, starters included.
     pub pets: Vec<String>,
     pub prices: Vec<PriceTag>,
+    /// Accessories bought with drops.
+    pub items: Vec<String>,
+    pub item_prices: Vec<PriceTag>,
     /// Rewards already paid out.
     pub claimed: Vec<String>,
 }
@@ -246,19 +278,25 @@ pub struct PriceTag {
     pub price: u64,
 }
 
+fn price_tags(prices: &[(&str, u64)]) -> Vec<PriceTag> {
+    prices
+        .iter()
+        .map(|(id, price)| PriceTag {
+            id: id.to_string(),
+            price: *price,
+        })
+        .collect()
+}
+
 impl From<&Wallet> for WalletView {
     fn from(wallet: &Wallet) -> Self {
         Self {
             drops: wallet.drops,
             earned: wallet.earned,
             pets: wallet.owned(),
-            prices: PRICES
-                .iter()
-                .map(|(id, price)| PriceTag {
-                    id: id.to_string(),
-                    price: *price,
-                })
-                .collect(),
+            prices: price_tags(&PRICES),
+            items: wallet.items.clone(),
+            item_prices: price_tags(&ITEM_PRICES),
             claimed: wallet.claimed.clone(),
         }
     }
@@ -311,6 +349,29 @@ pub fn buy_pet(app: AppHandle, store: State<'_, Store>, id: String) -> Result<Pu
         }
         wallet.buy(&id).map(|_| (WalletView::from(&*wallet), false))
     });
+    finish_purchase(&app, result)
+}
+
+/// Buys an accessory with drops; simulated in tester mode, like [`buy_pet`].
+#[tauri::command]
+pub fn buy_item(app: AppHandle, store: State<'_, Store>, id: String) -> Result<Purchase, String> {
+    let result = store.wallet_mut(|wallet, settings| {
+        if settings.tester_mode {
+            return item_price(&id)
+                .map(|_| (WalletView::from(&*wallet), true))
+                .ok_or(BuyError::NotForSale);
+        }
+        wallet
+            .buy_item(&id)
+            .map(|_| (WalletView::from(&*wallet), false))
+    });
+    finish_purchase(&app, result)
+}
+
+fn finish_purchase(
+    app: &AppHandle,
+    result: Result<(WalletView, bool), BuyError>,
+) -> Result<Purchase, String> {
     match result {
         Ok((wallet, simulated)) => {
             if !simulated {
@@ -440,6 +501,32 @@ mod tests {
         assert_eq!(paid[0].pet.as_deref(), Some("frog"));
         assert!(wallet.owns("frog"));
         assert_eq!(wallet.drops, 0);
+    }
+
+    #[test]
+    fn an_accessory_is_bought_once() {
+        let mut wallet = Wallet::default();
+        assert_eq!(
+            wallet.buy_item("heroscarf"),
+            Err(BuyError::NotEnoughDrops { missing: 250 })
+        );
+        wallet.credit(600);
+        assert_eq!(wallet.buy_item("heroscarf"), Ok(250));
+        assert_eq!(wallet.drops, 350);
+        assert_eq!(wallet.items, vec!["heroscarf"]);
+        assert_eq!(wallet.buy_item("heroscarf"), Err(BuyError::AlreadyOwned));
+        assert_eq!(wallet.buy_item("crown"), Err(BuyError::NotForSale));
+        assert_eq!(wallet.drops, 350);
+    }
+
+    #[test]
+    fn a_wallet_from_before_the_accessory_shop_still_loads() {
+        let wallet: Wallet =
+            serde_json::from_str(r#"{"drops":40,"earned":90,"pets":["frog"],"started":true}"#)
+                .unwrap();
+        assert_eq!((wallet.drops, wallet.earned), (40, 90));
+        assert!(wallet.owns("frog"));
+        assert!(wallet.items.is_empty());
     }
 
     #[test]

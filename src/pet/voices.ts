@@ -265,6 +265,37 @@ export const VOICES: Record<string, Voice> = {
       refilled: ["Ghostly water delivered! 👻", "Floated there and back. Drink."],
     },
   },
+  spider: {
+    poke: ["Eight legs, and you poked the ticklish one.", "Hero hotline, how can I help?", "*fluffs up*"],
+    idle: [
+      "Small spider. Big plans.",
+      "I tidied up the corners of your screen. You're welcome.",
+      "Silk is stronger than steel. And water is stronger than thirst.",
+      "A good scarf makes the hero.",
+    ],
+    moments: {
+      petted: [
+        "Ooh, right on the fluff ♥",
+        "*all eight feet tap happily*",
+        "My knees went weak. All of them ♥",
+        "Most people scream. You pet. I like you ♥",
+        "I'll knit you a scarf for this ♥",
+      ],
+      thrown: ["Hero in flight!", "Look, no hands! Well, eight feet!", "Wheee! Eight-legged landing coming up!"],
+      dizzy: ["Which leg is the left one?", "I see sixteen legs... 😵‍💫", "My threads are all tangled..."],
+      scared: ["Where's my thread?! 😱", "Heroes aren't afraid of heights! ...I am!", "Somebody catch me!!"],
+      wakeUp: ["Huh? Who needs saving?", "I was napping in my hammock...", "Up! All eight legs, up!"],
+      spill: ["My dewdrops! 😭", "Wet feet. Eight wet feet.", "A hero never cries over spilled water. *sniff*"],
+      shaken: ["My legs are getting tangled!", "I'm not a pompom!", "Legs! Everywhere!"],
+      carried: [
+        "To the rescue! That way!",
+        "And I didn't move a single leg.",
+        "Hold on tight, I've got plenty of legs!",
+      ],
+      refilled: ["Water delivery, by thread!", "Mission complete: one glass of water. 💧"],
+      fetching: ["Mission: water. Going up!", "Be right back. Hang in there. I will."],
+    },
+  },
   rock: {
     poke: ["Still a rock.", "Pebble acknowledges your poke.", "*minimal reaction*"],
     idle: [

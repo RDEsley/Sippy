@@ -13,6 +13,7 @@ import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
+import { drawWeb, hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
 import { drawStone, ROSE, SANDSTONE, SLATE, STONE_TONES, stoneHalfHeight } from "./stones";
@@ -1764,6 +1765,88 @@ function practiceSpell(pet: PetHandle): Activity {
   ]);
 }
 
+/**
+ * Aracnídeo climbs a thread, turns upside down as spiders do, and weaves a
+ * web beside it that catches the morning dew.
+ */
+function dewCatcher(pet: PetHandle): Activity {
+  const height = 150 * pet.scale;
+  const area = pet.screens.areaAt(pet.x);
+  const side = pet.x < area.x + area.width / 2 ? 1 : -1;
+  const web = drawWeb(46);
+  let thread: Thread | null = null;
+  let upsideDown = false;
+  return new Sequence(
+    [
+      {
+        ms: 1300,
+        enter: () => {
+          thread = hangThread(pet, () => (upsideDown ? pet.toGlobal({ x: 0, y: -13 }) : pet.headTop()));
+          pet.react({ eyes: "sparkle", mouth: "grin", brows: "focused" }, 1300);
+          pet.say(pick(["Up we go! 🕷️", "Time to catch some dew."]), 1500);
+        },
+        // Hand over hand over hand over hand...
+        tick: (t) => (pet.pose.hover = height * (ease(t) + Math.sin(t * Math.PI * 8) * 0.015)),
+      },
+      {
+        ms: 450,
+        enter: () => (upsideDown = true),
+        tick: (t) => (pet.pose.spin = ease(t) * Math.PI),
+      },
+      {
+        ms: 2600,
+        enter: () => {
+          web.scale.set(0);
+          const at = { x: pet.x + side * 125 * pet.scale, y: pet.ground - height - 40 * pet.scale };
+          pet.effects.thing(web, at, { lifeMs: 20_000, fade: "none" });
+          pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 2600);
+        },
+        tick: (t) => {
+          pet.pose.lean = Math.sin(t * Math.PI * 4) * 0.12;
+          if (web.destroyed) return;
+          web.scale.set(ease(Math.min(1, t * 1.6)) * pet.scale);
+          web.rotation = (1 - ease(Math.min(1, t * 1.6))) * 2;
+        },
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          pet.effects.sparkles(web.position, 10, 40 * pet.scale, [0xbfe9ff, 0xffffff]);
+          pet.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1500);
+          pet.say(pick(["Fresh dew! Your turn: a glass of water. 💧", "Look, water! It grows on webs."]), 2200);
+        },
+        tick: (t) => (pet.pose.lean = Math.sin(t * Math.PI * 2) * 0.08),
+      },
+      {
+        ms: 420,
+        enter: () => {
+          thread?.cut();
+          pet.effects.remove(web);
+          pet.react({ eyes: "squeeze", mouth: "grin", brows: "none" }, 420);
+        },
+        tick: (t) => {
+          pet.pose.lean = 0;
+          pet.pose.spin = (1 + ease(t)) * Math.PI;
+          pet.pose.hover = height * (1 - t * t);
+        },
+      },
+      {
+        ms: 600,
+        enter: () => {
+          pet.pose.spin = 0;
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 6, 34 * pet.scale);
+          pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 900);
+        },
+        tick: (t) => (pet.pose.scaleY = 1 - Math.sin(t * Math.PI) * 0.18),
+      },
+    ],
+    () => {
+      thread?.cut();
+      pet.effects.remove(web);
+    },
+  );
+}
+
 const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   mage: practiceSpell,
   droplet: (pet) => pick([bubbles, bubbleRide])(pet),
@@ -1775,6 +1858,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   slime: mitosis,
   ghost: haunt,
   rock: zenGarden,
+  spider: dewCatcher,
 };
 
 export function startHobby(pet: PetHandle): Activity {

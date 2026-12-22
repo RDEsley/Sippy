@@ -413,6 +413,10 @@ export interface Wallet {
   pets: string[];
   /** What each locked pet costs. */
   prices: { id: string; price: number }[];
+  /** Accessories bought with drops. */
+  items: string[];
+  /** What each accessory in the shop costs. */
+  itemPrices: { id: string; price: number }[];
   /** Rewards already paid out. */
   claimed: string[];
 }
@@ -436,6 +440,11 @@ export function claimRewards(ids: string[]): Promise<{ wallet: Wallet; paid: Pai
 /** Buys a pet with drops. Rejects with "missing:<n>", "already-owned" or "not-for-sale". */
 export function buyPet(id: string): Promise<{ wallet: Wallet; simulated: boolean }> {
   return invoke("buy_pet", { id });
+}
+
+/** Buys an accessory with drops. Rejects like `buyPet`. */
+export function buyItem(id: string): Promise<{ wallet: Wallet; simulated: boolean }> {
+  return invoke("buy_item", { id });
 }
 
 /** Rewards the core just paid, whichever window claimed them. */
