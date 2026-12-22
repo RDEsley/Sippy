@@ -489,8 +489,8 @@ export const PT: Record<string, string> = {
   Mitosis: "Mitose",
   "Splits into tiny slimes that bounce around, then merges back.":
     "Se divide em slimes pequeninos que quicam por aí, depois se junta de novo.",
-  "A friendly ghost. Floats around, can't be grabbed, loves a good BOO.":
-    "Um fantasma amigável. Flutua, não dá para pegar e adora um bom BU.",
+  "A little ghost in a bedsheet cloak. Leave it up in the air and it stays there, haunting nicely.":
+    "Um fantasminha com capa de lençol. Solte no ar e ele fica lá em cima, assombrando com carinho.",
   Haunting: "Assombração",
   "Vanishes, then pops up next to your cursor. BOO!": "Some e aparece do lado do seu cursor. BU!",
   "A rock. It doesn't walk. It doesn't do much. It believes in you.":
@@ -637,9 +637,15 @@ export const PT: Record<string, string> = {
   "Is that... a cursor?": "Isso é... um cursor?",
   "Switching apps won't save you. Drink! 😤": "Trocar de app não vai te salvar. Bebe! 😤",
   "I can see you! Water! 💧": "Tô te vendo! Água! 💧",
-  "You can't touch me, I'm a ghost! 👻": "Você não pode me tocar, sou um fantasma! 👻",
+  "Now you see me... now you see through me. 👻": "Agora você me vê... agora vê através de mim. 👻",
   "Whoooo~ right through me!": "Uuuuu~ atravessou!",
-  "Hands off! ...literally can't. 👻": "Tira a mão! ...literalmente não dá. 👻",
+  "Pick me up! I weigh nothing. 👻": "Me pega no colo! Eu não peso nada. 👻",
+  "Wooo, ghost taxi! 👻": "Uuuu, táxi fantasma! 👻",
+  "Higher! I'm not scared of heights.": "Mais alto! Não tenho medo de altura.",
+  "Careful with the lantern!": "Cuidado com a lanterna!",
+  "I'll haunt this spot for a bit. 👻": "Vou assombrar este cantinho um pouco. 👻",
+  "Nice view from up here.": "Bela vista daqui de cima.",
+  "Gravity? Never met them.": "Gravidade? Não conheço.",
   "Ooooh, spooky!": "Uuuuh, que medo!",
   "Wheee. (said the rock)": "Uhuu. (disse a pedra)",
   "I am being moved.": "Estou sendo movida.",
@@ -955,12 +961,6 @@ export const PT: Record<string, string> = {
   "After each glass, the next reminder spreads what's left of your goal over the rest of the day":
     "Depois de cada copo, o próximo lembrete divide o que falta da meta pelo resto do dia",
   "Grand finale": "Grande final",
-  Settings: "Configurações",
-  "Geyser mode! 💦": "Modo gêiser! 💦",
-  "Hold my water...": "Segura minha água...",
-  "Up we go!": "Lá vamos nós!",
-  "Splash landing! 💧": "Pouso com respingo! 💧",
-  "Refreshing!": "Refrescante!",
   // The grand finale (level 99): how each pet opens and closes its show.
   "Lights down. It's about to rain light. 💧": "Apaguem as luzes. Vai chover luz. 💧",
   "Level 99... I started out as a single drop. With you, I became a whole ocean. 🌊":
@@ -992,6 +992,12 @@ export const PT: Record<string, string> = {
     "Dizem que fantasmas vão embora quando terminam o que têm a fazer. Eu já terminei... e vou ficar mesmo assim. Por você. 👻",
   "...Something is about to happen. I may even blink.": "...Algo vai acontecer. Talvez eu até pisque.",
   "I'm a rock. Nothing moves me. ...You did. 🪨": "Eu sou uma pedra. Nada me comove. ...Você conseguiu. 🪨",
+  Settings: "Configurações",
+  "Geyser mode! 💦": "Modo gêiser! 💦",
+  "Hold my water...": "Segura minha água...",
+  "Up we go!": "Lá vamos nós!",
+  "Splash landing! 💧": "Pouso com respingo! 💧",
+  "Refreshing!": "Refrescante!",
   "10/10, would geyser again.": "Nota 10, faria gêiser de novo.",
   "Bounce house! 🟢": "Pula-pula! 🟢",
   "Boing, boing, BLORP!": "Boing, boing, BLORP!",
@@ -1125,7 +1131,8 @@ export const PT: Record<string, string> = {
   "If you don't drink water, you'll end up as dry as a raisin.":
     "Se não beber água, você vai ficar seco que nem uva-passa.",
   "I'm feeling... bouncy.": "Tô me sentindo... saltitante.",
-  "You can't touch me. I'm very spooky.": "Você não consegue me tocar. Sou muito assustador.",
+  "You can hold me, but only if I let you. I'm very spooky.":
+    "Você pode me segurar, mas só se eu deixar. Sou muito assustador.",
   "Ooh, that tickled my ectoplasm.": "Uuh, isso fez cócegas no meu ectoplasma.",
   "Was that a high five? I'll allow it.": "Isso foi um toca aqui? Vou permitir.",
   "I haunt this desktop. Nicely.": "Eu assombro essa área de trabalho. Com carinho.",

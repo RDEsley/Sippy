@@ -22,11 +22,15 @@ const WIGGLE_MS = 200;
 const ARC_FROM = Math.PI * 0.98;
 const ARC_TO = Math.PI * 2.02;
 const MAX_RADIUS = 320;
+/** From the arc to the top edge of the pill with the pet's name. */
+const TITLE_ROOM = 66;
 
 /** How much room the menu has around the pet's center, in px (the screen edges). */
 export interface MenuRoom {
   left: number;
   right: number;
+  /** From the pet's feet to the top of the screen. */
+  top?: number;
 }
 
 /**
@@ -133,6 +137,8 @@ export class PetMenu extends Container {
     // An arc over the top of the pet, from lower left to lower right.
     const arc = menuArc(items.length, Math.max(84, Math.max(petHeight, petWidth) * 0.62 + 34), this.room);
     this.radius = arc.radius;
+    // Up by the top of the screen, the menu slides down so its title still fits.
+    this.y = Math.max(this.y, arc.radius + TITLE_ROOM - (this.room.top ?? Infinity));
     items.forEach((item, i) => {
       const button = this.makeButton(item, arc.angles[i]);
       this.buttons.push(button);
