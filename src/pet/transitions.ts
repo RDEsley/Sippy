@@ -4,8 +4,9 @@
  * pet hides itself once its exit is over.
  */
 import { pick } from "../shared/math";
-import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle } from "./hobbies";
+import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle, type Step } from "./hobbies";
 import { PALETTE } from "./palette";
+import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 
 const GOODBYES = [
@@ -20,6 +21,26 @@ const HELLOS = ["I'm back! 💧", "Did you miss me?", "Hello again! Water time s
 function skyHeight(pet: PetHandle): number {
   const area = pet.screens.areaAt(pet.x);
   return pet.ground - area.y + 40;
+}
+
+/** Up a silk thread and off the screen, or back down it. */
+function climb(pet: PetHandle, up: boolean): Step[] {
+  let thread: Thread | null = null;
+  return [
+    {
+      ms: 1200,
+      enter: () => {
+        pet.pose.lean = 0;
+        pet.pose.alpha = 1;
+        if (!up) pet.pose.hover = skyHeight(pet);
+        thread = hangThread(pet, () => pet.headTop());
+      },
+      tick: (t) => {
+        pet.pose.hover = (up ? ease(t) : 1 - ease(t)) * skyHeight(pet);
+        if (t >= 1) thread?.cut();
+      },
+    },
+  ];
 }
 
 export function vanish(pet: PetHandle): Activity {
@@ -202,6 +223,17 @@ export function vanish(pet: PetHandle): Activity {
           },
         },
       ]);
+    case "spider":
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (
+            goodbye("Time to hang out somewhere else! 🕷️"),
+            pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 900)
+          ),
+        },
+        ...climb(pet, true),
+      ]);
     case "rock":
       return new Sequence([
         {
@@ -371,6 +403,17 @@ export function appear(pet: PetHandle): Activity {
           },
         },
         { ...happy, enter: () => hello("Boo! Did you miss me? 👻") },
+      ]);
+    case "spider":
+      return new Sequence([
+        ...climb(pet, false),
+        {
+          ...happy,
+          enter: () => (
+            hello("Your tiny hero is back! 🕷️"),
+            pet.react({ eyes: "star", mouth: "grin", brows: "none" }, 1200)
+          ),
+        },
       ]);
     case "rock":
       return new Sequence([

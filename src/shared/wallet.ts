@@ -68,6 +68,12 @@ export const MISSIONS: readonly Mission[] = [
     progress: (history) => ({ value: history.chats?.length ?? 0, target: 20 }),
   },
   {
+    pet: "spider",
+    icon: "🕷️",
+    text: () => L("Reach your daily goal 5 days in a row", "Bata sua meta 5 dias seguidos"),
+    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 5 }),
+  },
+  {
     pet: "elf",
     icon: "🌟",
     text: () => L("Get any pet to level 25", "Leve qualquer pet ao nível 25"),

@@ -3,6 +3,7 @@ import { Container, Graphics, FillGradient } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import type { FaceLayout } from "./Face";
 import { PALETTE } from "./palette";
+import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
 
 /** How a pet moves and reacts to physics. */
@@ -78,6 +79,8 @@ export interface Character {
   /** Its own things to say when poked or bored. */
   lines: { poke: readonly string[]; idle: readonly string[] };
   drawBody(): Container;
+  /** Moves parts of the body on their own (legs), once per frame, for pets that have them. */
+  animate?(body: Container, motion: BodyMotion): void;
 }
 
 const DEFAULT_TRAITS: Traits = {
@@ -1421,7 +1424,74 @@ const rock: Character = {
   },
 };
 
-export const CHARACTERS: readonly Character[] = [droplet, mochi, cloud, elf, mage, frog, penguin, slime, ghost, rock];
+/** An original little jumping spider: plum fluff on eight busy legs (see spiderBody.ts). */
+const spider: Character = {
+  id: "spider",
+  name: "Aracnídeo",
+  tagline: "A fluffy little spider with a hero's heart. Eight legs, zero fear, always up for a dewdrop.",
+  height: 86,
+  crown: 94,
+  mouth: { x: 0, y: -33 },
+  belly: { x: 12, y: -28 },
+  face: {
+    eyesY: -47,
+    eyeSpacing: 14,
+    mouthY: -34,
+    cheekX: 26,
+    cheekY: -37,
+    skin: FLUFF,
+    bead: { rx: 5.4, ry: 6.8, color: 0x261a45 },
+    mouthScale: 0.9,
+  },
+  color: FLUFF,
+  head: { x: 0, y: -80 },
+  hatScale: 0.95,
+  neck: { x: 0, y: -19 },
+  traits: traits({ base: 34, gravity: 0.85, bounce: 0.5 }),
+  inhale: "breath",
+  hobby: {
+    name: "Dew catcher",
+    description: "Climbs a silk thread, hangs upside down and weaves a web full of dewdrops.",
+  },
+  lines: {
+    poke: [
+      "Hey! That tickles eight times as much!",
+      "Tiny hero, at your service!",
+      "Watch the toes! All eight of them!",
+      "High five! And five more. And five more...",
+      "You found my fluffiest spot.",
+      "Boo! ...Sorry. Force of habit.",
+    ],
+    idle: [
+      "Eight legs and not a single pair of shoes that fits.",
+      "Dew is just water that got up early. Be like dew.",
+      "Even heroes stop for a glass of water.",
+      "*knits a very small scarf*",
+      "I live in the corner of your screen. Rent-free.",
+      "I counted my legs again. Still eight. Phew.",
+      "Don't worry about the bugs in your code. I'm on it.",
+    ],
+  },
+  drawBody: () => new SpiderBody(),
+  // Wearing one of the user's pictures, it has no legs to move.
+  animate: (body, motion) => {
+    if (body instanceof SpiderBody) body.animate(motion);
+  },
+};
+
+export const CHARACTERS: readonly Character[] = [
+  droplet,
+  mochi,
+  cloud,
+  elf,
+  mage,
+  frog,
+  penguin,
+  slime,
+  ghost,
+  rock,
+  spider,
+];
 
 export function characterById(id: string): Character {
   return CHARACTERS.find((character) => character.id === id) ?? droplet;

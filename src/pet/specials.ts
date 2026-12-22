@@ -11,6 +11,7 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
+import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import {
   BASALT,
@@ -1357,6 +1358,70 @@ function familyReunion(pet: PetHandle): Activity {
   );
 }
 
+/** Aracnídeo: a bungee jump on its own thread, higher every time, with a pose at the end. */
+function silkBungee(pet: PetHandle): Activity {
+  const area = pet.screens.areaAt(pet.x);
+  const top = Math.min(420 * pet.scale, Math.max(120, pet.ground - area.y - pet.character.height * pet.scale - 60));
+  let thread: Thread | null = null;
+  const jump = (from: number, to: number, ms: number): Step => ({
+    ms,
+    enter: () => pet.react({ eyes: "wide", mouth: "laugh", brows: "raised" }, ms),
+    tick: (t) => {
+      // Falls to the floor, stretches the thread and flies back up.
+      const down = t < 0.5;
+      const k = down ? 1 - Math.pow(t * 2, 2) : 1 - Math.pow(2 - t * 2, 2);
+      pet.pose.hover = k * (down ? from : to);
+      pet.pose.scaleY = 1 + (1 - k) * (down ? 0.14 : 0.08);
+      pet.pose.lean = Math.sin(t * Math.PI * 2) * 0.12;
+    },
+  });
+  return new Sequence(
+    [
+      {
+        ms: 900,
+        enter: () => {
+          thread = hangThread(pet, () => pet.headTop());
+          pet.say(pick(["Thread: checked. Legs: all eight. Fear: none.", "Hero practice! Stand back!"]), 1700);
+          pet.react({ eyes: "star", mouth: "grin", brows: "focused" }, 900);
+        },
+        tick: (t) => (pet.pose.hover = ease(t) * top * 0.6),
+      },
+      jump(top * 0.6, top * 0.8, 900),
+      jump(top * 0.8, top, 1000),
+      {
+        // At the very top: lets go and tumbles down.
+        ms: 750,
+        enter: () => {
+          thread?.cut();
+          sounds.play("whoosh");
+          pet.effects.sparkles(pet.headTop(), 16, 40 * pet.scale, [0x46d3c3, 0xffc45c, 0xffffff]);
+          pet.react({ eyes: "squeeze", mouth: "shout", brows: "focused" }, 750);
+        },
+        tick: (t) => {
+          pet.pose.scaleY = 1;
+          pet.pose.lean = 0;
+          pet.pose.spin = ease(t) * Math.PI * 4;
+          pet.pose.hover = top * (1 - t * t);
+        },
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          pet.pose.spin = 0;
+          sounds.play("thud");
+          pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0x46d3c3, 110 * pet.scale, 450, 4, 0.22);
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 12, 40 * pet.scale);
+          pet.effects.confetti(pet.headTop(), 16);
+          pet.react({ eyes: "star", mouth: "smirk", brows: "focused" }, 1500);
+          pet.say(pick(["Landed on all eight. 🕷️", "And that's how you do it. Water break!"]), 1900);
+        },
+        tick: (t) => (pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 3) * Math.PI) * 0.25),
+      },
+    ],
+    () => thread?.cut(),
+  );
+}
+
 const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   droplet: geyser,
   mochi: megaBounce,
@@ -1368,6 +1433,7 @@ const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   penguin: iceDance,
   ghost: poltergeist,
   rock: familyReunion,
+  spider: silkBungee,
 };
 
 export function startSpecial(pet: PetHandle): Activity {
@@ -1386,6 +1452,7 @@ export const SPECIAL_NAMES: Record<string, string> = {
   penguin: "Ice dance",
   ghost: "Poltergeist",
   rock: "Family reunion",
+  spider: "Silk bungee",
 };
 
 // --- Happy dance (level 25) ------------------------------------------------------

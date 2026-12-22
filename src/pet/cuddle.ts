@@ -120,6 +120,17 @@ const CUDDLES: Record<string, Cuddle> = {
     after: (pet) => pet.effects.sparkles(middle(pet), 10, 40 * pet.scale, [0xb9aaff, 0xffffff]),
     lines: ["I went right through you. It still counts. ♥", "Did you feel a warm chill? That was me. 👻"],
   },
+  spider: {
+    hug: (pet, t, side) => {
+      squeeze(pet, t, 0.12);
+      pet.pose.lean = side * 0.14 * hold(t);
+    },
+    after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0x46d3c3, 0xffc45c, 0xffffff]),
+    lines: [
+      "An eight-armed hug! Nobody else can offer you that. ♥",
+      "Hold still, I'm still wrapping my legs around you. ♥",
+    ],
+  },
   // Stone doesn't squeeze. It tips over, slowly, until it rests against you.
   rock: {
     hug: (pet, t, side) => (pet.pose.lean = side * 0.2 * hold(t)),

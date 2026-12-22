@@ -88,6 +88,16 @@ export const GAITS: Record<string, Gait> = {
       lean: direction * 0.04 + Math.sin(t * TAU) * 0.05,
     }),
   },
+  // The legs do the walking (spiderBody.ts); the body just rides along on top.
+  spider: {
+    cycleMs: 640,
+    at: (t, direction) => ({
+      ...STILL,
+      lift: 1.6 + Math.sin(t * TAU * 2) * 1.6,
+      lean: direction * 0.035 + Math.sin(t * TAU) * 0.018,
+      pace: 1 + Math.sin(t * TAU * 2) * 0.12,
+    }),
+  },
   // Stretches out, then pulls its back end in.
   slime: {
     cycleMs: 900,

@@ -135,6 +135,16 @@ export class Preview {
     this.body.rotation = style.tapsFoot && Math.sin(this.clockMs / 140) > 0.3 ? 0.04 : 0;
     this.body.alpha = this.character.id === "ghost" ? 0.9 : 1;
 
+    this.character.animate?.(this.body, {
+      deltaMs,
+      dx: 0,
+      dy: 0,
+      gait: 0,
+      lift: 0,
+      airborne: false,
+      asleep: false,
+    });
+
     this.showcase.remainingMs -= deltaMs;
     this.face.show(this.showcase.remainingMs > 0 ? SHOWCASE[this.showcase.index] : style.expression);
     const eyes = this.body.toGlobal({ x: 0, y: this.character.face.eyesY });

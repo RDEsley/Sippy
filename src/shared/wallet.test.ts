@@ -29,6 +29,8 @@ const wallet = (claimed: string[] = [], pets: string[] = [...STARTER_PETS]): Wal
   earned: 0,
   pets,
   prices: [],
+  items: [],
+  itemPrices: [],
   claimed,
 });
 
@@ -96,7 +98,7 @@ describe("ownsPet", () => {
   });
 
   it("has a mission for every pet that isn't a starter", () => {
-    const locked = ["frog", "rock", "penguin", "slime", "ghost", "elf", "mage"];
+    const locked = ["frog", "rock", "penguin", "slime", "ghost", "spider", "elf", "mage"];
     expect(MISSIONS.map((mission) => mission.pet).sort()).toEqual([...locked].sort());
     for (const pet of STARTER_PETS) expect(missionFor(pet)).toBeUndefined();
   });

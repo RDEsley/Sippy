@@ -94,6 +94,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     opening: "...Something is about to happen. I may even blink.",
     message: "I'm a rock. Nothing moves me. ...You did. 🪨",
   },
+  spider: {
+    colors: [0xa58be8, 0x46d3c3, 0xffc45c, 0xffffff],
+    shape: "star",
+    opening: "I hung every star up there myself. By a thread. 🌟",
+    message:
+      "I've tied a thousand threads in my life, and the strongest one goes from me to you. Level 99, little hero. 💜",
+  },
 };
 
 const styleOf = (pet: PetHandle): FinaleStyle => FINALES[pet.character.id] ?? FINALES.droplet;
