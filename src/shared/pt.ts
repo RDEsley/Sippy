@@ -500,8 +500,8 @@ export const PT: Record<string, string> = {
   Mitosis: "Mitose",
   "Splits into tiny slimes that bounce around, then merges back.":
     "Se divide em slimes pequeninos que quicam por aí, depois se junta de novo.",
-  "A little schoolboy ghost with two wisp flames for friends. Leave it up in the air and it stays there, haunting nicely.":
-    "Um fantasminha estudante com duas chamas espirituais de amigas. Solte no ar e ele fica lá em cima, assombrando com carinho.",
+  "A mischievous little night watchman with a ghost flame in a lantern. Leave it up in the air and it stays there, haunting nicely.":
+    "Um pequeno vigia noturno travesso, com uma chama fantasma na lanterna. Solte no ar e ele fica lá em cima, assombrando com carinho.",
   Haunting: "Assombração",
   "Vanishes, then pops up next to your cursor. BOO!": "Some e aparece do lado do seu cursor. BU!",
   "A rock. It doesn't walk. It doesn't do much. It believes in you.":
