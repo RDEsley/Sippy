@@ -3,7 +3,8 @@ import { Application, Container } from "pixi.js";
 import type { Accessories, Mood } from "../shared/bridge";
 import { dressUp, NO_ACCESSORIES } from "../pet/accessories";
 import type { Character } from "../pet/characters";
-import { Face, type Expression } from "../pet/Face";
+import { type Face, type Expression } from "../pet/Face";
+import { bodyOf, faceOf } from "../pet/petImages";
 import { Glass } from "../pet/Glass";
 import { MOOD_STYLES } from "../pet/moods";
 import { clamp } from "../shared/math";
@@ -66,13 +67,13 @@ export class Preview {
     return new Preview(app);
   }
 
-  show(character: Character, accessories: Accessories = this.accessories): void {
-    if (character === this.character && sameOutfit(accessories, this.accessories)) return;
+  show(character: Character, accessories: Accessories = this.accessories, redraw = false): void {
+    if (!redraw && character === this.character && sameOutfit(accessories, this.accessories)) return;
     this.character = character;
     this.accessories = accessories;
     this.body.destroy({ children: true });
-    this.body = character.drawBody();
-    this.face = new Face(character.face);
+    this.body = bodyOf(character);
+    this.face = faceOf(character);
     this.body.addChild(this.face, dressUp(character, accessories));
     this.figure.addChildAt(this.body, 0);
     const bounds = this.body.getLocalBounds();
@@ -97,8 +98,8 @@ export class Preview {
 
   /** A still image of a character, for the picker. */
   async thumbnail(character: Character): Promise<string> {
-    const view = character.drawBody();
-    const face = new Face(character.face);
+    const view = bodyOf(character);
+    const face = faceOf(character);
     face.show(MOOD_STYLES.calm.expression);
     view.addChild(face);
     const image = await this.app.renderer.extract.base64({ target: view, resolution: 2 });

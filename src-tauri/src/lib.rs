@@ -9,6 +9,7 @@
 //! * [`escalation`] and [`hydration`]: reminder timer and mood state machine.
 //! * [`mischief`]: what the pet does to the mouse when ignored.
 //! * [`settings`] and [`settings_window`]: persisted preferences and stats.
+//! * [`pet_images`]: the user's own pictures for their pets, kept on this computer.
 //! * [`wallet`]: drops 💧, the currency that unlocks pets.
 //! * [`account`] and [`sync`]: optional accounts that back progress up to the cloud.
 //! * [`presence`]: game mode (hide in full screen) and uptime.
@@ -26,6 +27,7 @@ mod hydration;
 mod legacy;
 mod mischief;
 mod overlay;
+mod pet_images;
 mod presence;
 mod settings;
 mod settings_window;
@@ -82,6 +84,8 @@ pub fn run() {
             settings_window::open_settings,
             settings_window::quit_app,
             updates::available_update,
+            pet_images::get_pet_images,
+            pet_images::set_pet_image,
             wallet::get_wallet,
             wallet::claim_rewards,
             wallet::buy_pet,

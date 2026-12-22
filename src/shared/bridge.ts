@@ -272,6 +272,37 @@ export function onSettingsChanged(handler: (settings: Settings) => void): Promis
   return listen<Settings>("settings:changed", (event) => handler(event.payload));
 }
 
+/** A picture of the user's own that a pet wears, as PNG data URLs. */
+export interface PetImage {
+  body: string;
+  /** Only the pupils, lined up with the body. Empty: none. */
+  pupils: string;
+  /** Other drawings of the same pet, by pose name (see poses.ts). */
+  poses?: Record<string, PosePicture>;
+}
+
+export interface PosePicture {
+  image: string;
+  /** Where the pet's feet are in the picture, from 0 to 1. */
+  x: number;
+  y: number;
+  /** Its height next to the body's (1: the same). */
+  height: number;
+}
+
+/** Pictures by character id. They never leave this computer. */
+export function getPetImages(): Promise<Record<string, PetImage>> {
+  return invoke("get_pet_images");
+}
+
+export function setPetImage(id: string, image: PetImage | null): Promise<void> {
+  return invoke("set_pet_image", { id, image });
+}
+
+export function onPetImagesChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("pet-images:changed", () => handler());
+}
+
 export function getHistory(): Promise<History> {
   return invoke("get_history");
 }

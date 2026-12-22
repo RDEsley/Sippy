@@ -1,6 +1,7 @@
 import { Container, Graphics } from "pixi.js";
 
 import type { Accessories } from "../shared/bridge";
+import { hasPetImage } from "./petImages";
 import type { Character } from "./characters";
 import { PALETTE } from "./palette";
 
@@ -323,6 +324,8 @@ const MIN_NECK_SCALE = 0.58;
  */
 export function dressUp(character: Character, worn: Accessories): Container {
   const outfit = new Container();
+  // Hats and glasses are placed for the drawn pet, not for a picture.
+  if (hasPetImage(character.id)) return outfit;
   for (const slot of ["neck", "face", "hat"] as const) {
     const accessory = accessoryById(worn[slot]);
     if (!accessory || accessory.slot !== slot) continue;

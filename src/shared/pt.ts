@@ -232,6 +232,16 @@ export const PT: Record<string, string> = {
   Size: "Tamanho",
   "How big the pet is on the desktop": "O tamanho do pet na área de trabalho",
   "Speech bubbles": "Balões de fala",
+  "Your own picture": "Sua própria imagem",
+  "This pet can wear your own drawing: a transparent PNG, or several named after poses (idle, happy, sleep, walk1...). They never leave this computer.":
+    "Este pet pode usar o seu desenho: um PNG transparente, ou vários com nome de pose (idle, happy, sleep, walk1...). Eles nunca saem deste computador.",
+  "Choose pictures": "Escolher imagens",
+  Remove: "Remover",
+  "That file couldn't be opened as a picture 😕": "Não deu pra abrir esse arquivo como imagem 😕",
+  "That picture has a solid background. Use a PNG with a transparent one.":
+    "Essa imagem tem fundo. Use um PNG com fundo transparente.",
+  "All the pictures need to have the same size.": "Todas as imagens precisam ter o mesmo tamanho.",
+  "Your pet has a new look! 🎨": "Seu pet está de visual novo! 🎨",
   "Let the pet talk to you": "Deixe o pet falar com você",
   Animation: "Animação",
   "Smoother, or lighter on older computers": "Mais suave, ou mais leve em computadores antigos",

@@ -30,7 +30,10 @@ import {
   type Mood,
   type Personality,
   type Settings,
+  getPetImages,
+  onPetImagesChanged,
 } from "../shared/bridge";
+import { hasPetImage, loadPetImages } from "../pet/petImages";
 import { sounds } from "../pet/sounds";
 import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
@@ -41,6 +44,7 @@ import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
 import { renderPetLevel } from "./petCard";
 import { renderGame, type GameState } from "./game";
+import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
 import { setUpPlan, setUpBanner } from "./plan";
@@ -226,6 +230,7 @@ async function main(): Promise<void> {
   preview = await Preview.create($("#preview"));
   preview.setActive(document.querySelector<HTMLElement>('.tab[aria-selected="true"]')?.dataset.tab === "pet");
   const picker = $("#characters");
+  await loadPetImages(await getPetImages().catch(() => ({})));
   for (const character of CHARACTERS) {
     const button = document.createElement("button");
     button.type = "button";
@@ -251,6 +256,16 @@ async function main(): Promise<void> {
     settings: () => settings,
     choose: (id) => update({ character: id }),
     toast,
+  });
+
+  const renderPetImage = setUpPetImage({ pet: () => settings.character, has: hasPetImage, toast });
+  await onPetImagesChanged(async () => {
+    await loadPetImages(await getPetImages().catch(() => ({})));
+    const character = characterById(settings.character);
+    preview.show(character, settings.accessories, true);
+    const image = picker.querySelector<HTMLImageElement>(`.character[data-id="${character.id}"] img`);
+    if (image) image.src = await preview.thumbnail(character);
+    renderPetImage();
   });
 
   const shareButton = $<HTMLButtonElement>("#share-card");
@@ -405,6 +420,7 @@ async function main(): Promise<void> {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
     $("#preview-name").textContent = character.name;
+    renderPetImage();
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
       button.setAttribute("aria-checked", String(button.dataset.id === character.id));
     }

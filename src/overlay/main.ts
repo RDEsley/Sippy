@@ -41,11 +41,14 @@ import {
   type Rect,
   type Settings,
   type Wallet,
+  getPetImages,
+  onPetImagesChanged,
 } from "../shared/bridge";
 import { BoundsReporter } from "./hitbox";
 import { characterById } from "../pet/characters";
 import { Effects } from "../pet/Effects";
 import { Pet } from "../pet/Pet";
+import { loadPetImages } from "../pet/petImages";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
@@ -90,6 +93,7 @@ async function main(): Promise<void> {
   const effects = new Effects();
   effects.floorAt = (x) => screens.groundAt(x) - 2;
   effects.screenSize = () => ({ width: app.screen.width, height: app.screen.height });
+  await loadPetImages(await getPetImages().catch(() => ({})));
   const pet = new Pet(app.stage, screens, characterById(settings.character), {
     effects,
     onDrink: () => confirmDrink().catch((error) => console.error("Could not confirm drink:", error)),
@@ -236,6 +240,10 @@ async function main(): Promise<void> {
     if (ids.length > 0) await claimRewards(ids).catch(() => null);
   }
   await onWalletChanged(greetNewPets);
+  await onPetImagesChanged(async () => {
+    await loadPetImages(await getPetImages().catch(() => ({})));
+    pet.setCharacter(characterById(settings.character), true);
+  });
 
   const applySettings = (next: Settings): void => {
     settings = next;
