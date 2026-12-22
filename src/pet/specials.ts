@@ -1,14 +1,13 @@
 /**
  * Moves pets learn as they level up: a special move of their own (level
- * 10), a happy dance (level 25) and the grand finale of a mastered pet
- * (level 99). Like hobbies, each one is a short scripted sequence.
+ * 10) and a happy dance (level 25). Like hobbies, each one is a short
+ * scripted sequence. The grand finale (level 99) lives in finale.ts.
  */
 import { Container, Graphics, Text } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
-import { Face } from "./Face";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
@@ -33,7 +32,7 @@ const easeIn = (t: number): number => t * t;
 // --- Shared pieces -----------------------------------------------------------
 
 /** Big text that pops in, holds and fades, like a fighting-game banner. */
-function banner(pet: PetHandle, text: string, at: Point, color: number, lifeMs = 2200, size = 34): void {
+export function banner(pet: PetHandle, text: string, at: Point, color: number, lifeMs = 2200, size = 34): void {
   const label = new Text({
     text,
     style: {
@@ -57,25 +56,6 @@ function banner(pet: PetHandle, text: string, at: Point, color: number, lifeMs =
       label.alpha = Math.min(1, p.lifeMs / 400);
     },
   });
-}
-
-/** Sparks shooting out in a ring, falling softly: a firework. */
-function firework(pet: PetHandle, at: Point, colors: readonly number[]): void {
-  pet.effects.ring(at, pick(colors), 60, 500, 2);
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + randomBetween(-0.1, 0.1);
-    const speed = randomBetween(0.18, 0.32);
-    const size = randomBetween(2.5, 4.5);
-    const spark = new Graphics().star(0, 0, 4, size, size * 0.4).fill(pick(colors));
-    pet.effects.thing(spark, at, {
-      vx: Math.cos(a) * speed,
-      vy: Math.sin(a) * speed,
-      gravity: 0.0003,
-      drag: 0.997,
-      spin: 0.01,
-      lifeMs: randomBetween(900, 1400),
-    });
-  }
 }
 
 /** A side-to-side jump to `x`, `height` px high, over `ms`. */
@@ -1442,135 +1422,6 @@ export function happyDance(pet: PetHandle): Activity {
       },
     },
   ]);
-}
-
-// --- Grand finale (level 99) ------------------------------------------------------
-
-/**
- * A mastered pet's show: a giant, see-through spirit of the pet rises
- * behind the desktop, waves, fireworks pop around it in the pet's colors,
- * and it bursts into stars that rain back into the little one.
- */
-export function grandFinale(pet: PetHandle): Activity {
-  const area = pet.screens.areaAt(pet.x);
-  const color = pet.character.color;
-  const colors = [color, 0xffffff, 0xffd166, 0xb48cff, 0x7cf0ff] as const;
-  const spirit = new Container();
-  const glow = new Graphics();
-  let spiritScale = 1;
-  const center = { x: area.x + area.width / 2, y: area.y + area.height * 0.92 };
-  const gather = every(90, () => pet.effects.charge(pet.headTop(), 60));
-  const fireworks = every(420, () => {
-    const x = center.x + randomBetween(-area.width * 0.38, area.width * 0.38);
-    const y = area.y + randomBetween(area.height * 0.15, area.height * 0.5);
-    firework(pet, { x, y }, colors);
-  });
-
-  return new Sequence(
-    [
-      {
-        ms: 1200,
-        enter: () => {
-          pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 1500);
-          pet.say(L("Watch this. ✨ All of it.", "Olha isso. ✨ Tudinho."), 1800);
-          sounds.play("fanfare");
-          spiritScale = (area.height * 0.62) / pet.character.height;
-          glow.ellipse(0, -pet.character.height / 2, pet.character.height * 0.75, pet.character.height * 0.6).fill({
-            color,
-            alpha: 0.18,
-          });
-          const face = new Face(pet.character.face);
-          face.show({ eyes: "happy", mouth: "smile", brows: "none", blush: true });
-          spirit.addChild(glow, pet.character.drawBody(), face);
-          spirit.alpha = 0;
-          spirit.scale.set(spiritScale * 0.6);
-          pet.effects.thing(spirit, { x: center.x, y: center.y + 200 }, { lifeMs: 12_000, fade: "none" });
-        },
-        tick: (t, deltaMs) => {
-          pet.pose.hover = ease(t) * 20;
-          gather(t, deltaMs);
-        },
-      },
-      {
-        ms: 2200,
-        enter: () => {
-          banner(
-            pet,
-            L("★ MASTER ★", "★ MESTRE ★"),
-            { x: center.x, y: area.y + area.height * 0.18 },
-            0xffd166,
-            4200,
-            46,
-          );
-          banner(
-            pet,
-            `${pet.character.name} · ${L("Lv", "Nv")} 99`,
-            { x: center.x, y: area.y + area.height * 0.18 + 52 },
-            0xffffff,
-            4000,
-            24,
-          );
-        },
-        tick: (t) => {
-          // The spirit rises behind everything, gently.
-          spirit.alpha = 0.42 * ease(t);
-          spirit.y = center.y + 200 * (1 - easeOut(t));
-          spirit.scale.set(spiritScale * (0.6 + 0.4 * easeOut(t)));
-        },
-      },
-      {
-        ms: 3200,
-        tick: (t, deltaMs) => {
-          // It sways and waves, and fireworks go off around it.
-          spirit.rotation = Math.sin(t * Math.PI * 3) * 0.08;
-          spirit.scale.set(spiritScale * (1 + Math.sin(t * Math.PI * 6) * 0.02));
-          fireworks(t, deltaMs);
-          pet.pose.lean = Math.sin(t * Math.PI * 6) * 0.12;
-        },
-      },
-      {
-        ms: 1600,
-        enter: () => {
-          // The spirit bursts into stars that rain back into the pet.
-          const top = pet.headTop();
-          for (let i = 0; i < 60; i++) {
-            const size = randomBetween(3, 6);
-            const star = new Graphics().star(0, 0, 4, size, size * 0.4).fill(pick(colors));
-            const from = {
-              x: center.x + randomBetween(-area.height * 0.3, area.height * 0.3),
-              y: center.y - randomBetween(0, area.height * 0.62),
-            };
-            const lifeMs = randomBetween(900, 1500);
-            pet.effects.thing(star, from, {
-              vx: (top.x - from.x) / lifeMs,
-              vy: (top.y - from.y) / lifeMs,
-              spin: 0.01,
-              lifeMs,
-              fade: "none",
-            });
-          }
-        },
-        tick: (t) => {
-          spirit.alpha = 0.42 * (1 - ease(t));
-          spirit.scale.set(spiritScale * (1 + ease(t) * 0.15));
-        },
-      },
-      {
-        ms: 1800,
-        enter: () => {
-          pet.effects.confetti(pet.headTop(), 50);
-          pet.effects.ring(pet.headTop(), 0xffd166, 90, 700, 4);
-          pet.react({ eyes: "star", mouth: "laugh", brows: "none", blush: true }, 2200);
-          pet.say(L("Thank you for every glass. 💧👑", "Obrigado por cada copo. 💧👑"), 3000);
-        },
-        tick: (t) => {
-          pet.pose.hover = 20 * (1 - ease(t));
-          pet.pose.lean = 0;
-        },
-      },
-    ],
-    () => pet.effects.remove(spirit),
-  );
 }
 
 /** A little celebration when the pet levels up. */

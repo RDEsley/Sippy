@@ -961,6 +961,37 @@ export const PT: Record<string, string> = {
   "Up we go!": "Lá vamos nós!",
   "Splash landing! 💧": "Pouso com respingo! 💧",
   "Refreshing!": "Refrescante!",
+  // The grand finale (level 99): how each pet opens and closes its show.
+  "Lights down. It's about to rain light. 💧": "Apaguem as luzes. Vai chover luz. 💧",
+  "Level 99... I started out as a single drop. With you, I became a whole ocean. 🌊":
+    "Nível 99... Eu comecei como uma gotinha só. Com você, virei um oceano inteiro. 🌊",
+  "Close your eyes... okay, open them! 🌸": "Fecha os olhos... tá, pode abrir! 🌸",
+  "Hard days came and went, and I never got any harder. That's because of you. Level 99, still soft. 🌸":
+    "Os dias duros vieram e foram, e eu nunca endureci. Foi por sua causa. Nível 99, e ainda macio. 🌸",
+  "I cleared the sky. Just for this. ☁️": "Eu abri o céu. Só pra isso. ☁️",
+  "I've drifted over the whole world, and this is still my favorite piece of sky: the one with you under it. ☁️":
+    "Já flutuei pelo mundo todo, e este ainda é meu pedaço de céu favorito: o que tem você embaixo. ☁️",
+  "I saved one spell for tonight. It's completely useless. You'll love it. ✨":
+    "Guardei um feitiço pra esta noite. É completamente inútil. Você vai adorar. ✨",
+  "I've filled whole grimoires, but the page I'll reread the most is the one about our afternoons. ✨":
+    "Já enchi grimórios inteiros, mas a página que mais vou reler é a das nossas tardes. ✨",
+  "Stand back! Tonight the sky itself is my target! 💥": "Para trás! Hoje o alvo é o próprio céu! 💥",
+  "Did you see that?! The biggest blast of my career... and you're still the best thing that ever happened to it! 💥":
+    "Você viu isso?! A maior explosão da minha carreira... e a melhor coisa que aconteceu nela ainda é você! 💥",
+  "Tonight, the fireflies are HUGE. 🐸": "Hoje os vaga-lumes estão ENORMES. 🐸",
+  "I used to think my pond was the whole world. Then you came along, and the world got a lot bigger. Ribbit. 🐸":
+    "Eu achava que minha lagoa era o mundo todo. Aí você chegou, e o mundo ficou bem maior. Ribbit. 🐸",
+  "Dressed for the occasion. As always. 🐧": "Traje a rigor. Como sempre. 🐧",
+  "Penguins cross all that ice to get back to the one they picked. I picked you. Level 99 and I'd waddle it again. 🐧":
+    "Pinguins cruzam o gelo todo pra voltar pra quem escolheram. Eu escolhi você. Nível 99, e eu faria tudo de novo. 🐧",
+  "I've been absorbing sparkles all week. Watch! 🟢": "Passei a semana absorvendo brilhos. Olha só! 🟢",
+  "I absorb everything I touch, and the best thing I ever absorbed was time with you. I'm never giving it back. 💚":
+    "Eu absorvo tudo que toco, e a melhor coisa que já absorvi foi o tempo com você. Não devolvo nunca mais. 💚",
+  "Lanterns up. The night shift begins. 🏮": "Lanternas acesas. Começou o turno da noite. 🏮",
+  "They say ghosts leave once their business is done. Mine is done... and I'm staying anyway. For you. 👻":
+    "Dizem que fantasmas vão embora quando terminam o que têm a fazer. Eu já terminei... e vou ficar mesmo assim. Por você. 👻",
+  "...Something is about to happen. I may even blink.": "...Algo vai acontecer. Talvez eu até pisque.",
+  "I'm a rock. Nothing moves me. ...You did. 🪨": "Eu sou uma pedra. Nada me comove. ...Você conseguiu. 🪨",
   "10/10, would geyser again.": "Nota 10, faria gêiser de novo.",
   "Bounce house! 🟢": "Pula-pula! 🟢",
   "Boing, boing, BLORP!": "Boing, boing, BLORP!",

@@ -42,7 +42,8 @@ import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { VOICE_CHANCE, VOICES } from "./voices";
 import { sounds } from "./sounds";
-import { grandFinale, happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
+import { grandFinale } from "./finale";
+import { happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
@@ -1542,7 +1543,8 @@ export class Pet {
     if (party.drops > 0) this.effects.rewardLabel(head, `+${party.drops} 💧`, 0x2f8fe0);
     switch (party.kind) {
       case "weeklies":
-        this.perform("finale", false);
+        // The grand finale belongs to mastered pets; the rest dance to it.
+        this.perform(this.level >= MAX_PET_LEVEL ? "finale" : "dance", false);
         for (let i = 0; i < 3; i++)
           window.setTimeout(
             () => this.effects.firework({ x: this.view.x + randomBetween(-120, 120), y: this.view.y }),
