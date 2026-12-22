@@ -87,6 +87,8 @@ export interface FaceLayout {
   plainEyes?: boolean;
   /** Glossy bead eyes, for every other pet. */
   bead?: BeadEyes;
+  /** Drowsy lines instead of beads while calm (Gloop): the beads only open for stronger feelings. */
+  dozy?: boolean;
   /** Scales the mouth, for small faces (1: normal). */
   mouthScale?: number;
   /** A light edge around the brows, for pets with dark fur or hair behind them. */
@@ -392,6 +394,7 @@ class Eye extends Container {
   private readonly skin: number;
   private readonly iris?: number;
   private readonly bead?: BeadEyes;
+  private readonly dozy: boolean;
   private style: Eyes = "normal";
   /** Whether only an inner part (iris or bead) follows the cursor. */
   private anime = false;
@@ -407,6 +410,7 @@ class Eye extends Container {
     this.skin = layout.skin;
     this.iris = layout.iris;
     this.bead = layout.bead;
+    this.dozy = layout.dozy ?? false;
     this.addChild(this.shape);
     if (kind === "anime") {
       this.addChild(this.irisMask, this.irisShape, this.lids);
@@ -602,6 +606,17 @@ class Eye extends Container {
     }
   }
 
+  /** Dozy eye: a soft, sagging line with one lash at the outer corner; flat when unimpressed. */
+  private drawDozy(flat: boolean): void {
+    const s = this.side;
+    this.shape
+      .moveTo(-6 * s, flat ? 0 : -1)
+      .quadraticCurveTo(0, flat ? 0 : 5, 6 * s, flat ? 0 : -1)
+      .moveTo(4 * s, flat ? 0 : 0.8)
+      .lineTo(8 * s, flat ? 3 : 3.6)
+      .stroke(ink(2.8));
+  }
+
   /** Clears the iris or bead layers, for the shared drawings (stars, hearts, > <...). */
   private clearInner(): void {
     if (this.kind === "plain") return;
@@ -625,7 +640,8 @@ class Eye extends Container {
       this.drawAnime(style === "wink" || style === "confused" ? "normal" : style, size);
       return;
     }
-    this.beaded = this.kind === "bead" && BEAD.has(style) && open;
+    const drowsy = this.dozy && (style === "normal" || style === "half" || (style === "wink" && open));
+    this.beaded = this.kind === "bead" && BEAD.has(style) && open && !drowsy;
     if (this.beaded) {
       this.drawBead(style === "wink" ? "normal" : style);
       return;
@@ -634,6 +650,11 @@ class Eye extends Container {
     const g = this.shape.clear();
     // Bead-eyed pets draw the shared shapes at the size of their eyes.
     this.shape.scale.set(this.bead ? Math.max(0.7, Math.min(1.15, this.bead.ry / 7)) : 1);
+
+    if (drowsy) {
+      this.drawDozy(style === "half");
+      return;
+    }
 
     switch (style) {
       case "normal":
