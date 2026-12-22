@@ -941,8 +941,7 @@ const slime: Character = {
   id: "slime",
   name: "Gloop",
   tagline: "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.",
-  height: 64,
-  crown: 77,
+  height: 66,
   mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -14 },
   face: {
@@ -955,7 +954,7 @@ const slime: Character = {
     bead: { rx: 5.4, ry: 7, color: 0x12285c },
   },
   color: 0x5cbcf8,
-  head: { x: 0, y: -62 },
+  head: { x: 0, y: -64 },
   hatScale: 1,
   neck: { x: 0, y: -6 },
   traits: traits({ base: 42, squish: 2, bounce: 0.55, goo: 0x5cbcf8 }),
@@ -996,15 +995,12 @@ const slime: Character = {
       ],
       textureSpace: "local",
     });
-    // A plump drop of jelly: a little wave curls on top, and the hem settles on the floor.
+    // A plump, smooth drop of jelly that settles on the floor.
     const silhouette = (g: Graphics): Graphics =>
       g
         .moveTo(-50, -15)
-        .bezierCurveTo(-50, -40, -34, -56, -13, -61)
-        .bezierCurveTo(-5, -63, -4, -75, 8, -76)
-        .bezierCurveTo(18, -77, 23, -69, 17, -65)
-        .bezierCurveTo(14, -67, 9, -66, 11, -61)
-        .bezierCurveTo(34, -56, 50, -40, 50, -15)
+        .bezierCurveTo(-50, -44, -29, -66, 0, -66)
+        .bezierCurveTo(29, -66, 50, -44, 50, -15)
         .bezierCurveTo(50, -3, 40, 1, 24, 1)
         .bezierCurveTo(10, 1, -10, 1, -24, 1)
         .bezierCurveTo(-40, 1, -50, -3, -50, -15)
@@ -1043,10 +1039,8 @@ const slime: Character = {
       .bezierCurveTo(-24, -47, -31, -42, -35, -34)
       .bezierCurveTo(-37, -30, -42, -30, -41, -34)
       .closePath()
-      .circle(-3, -55.5, 2.2)
+      .circle(-3, -57.5, 2.2)
       .fill({ color: glass, alpha: 0.92 })
-      .moveTo(4, -70)
-      .quadraticCurveTo(6, -73, 10, -73)
       .moveTo(40, -39)
       .quadraticCurveTo(43.5, -33, 45, -26)
       .stroke({ width: 2.2, color: glass, alpha: 0.75, cap: "round" });
