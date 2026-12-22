@@ -510,7 +510,6 @@ export const PT: Record<string, string> = {
   "Meditates with floating stones, or skips one across your desktop.":
     "Medita com pedrinhas flutuando em volta, ou faz uma quicar pela sua área de trabalho.",
   "Ommm...": "Ommm...",
-  "Breathe in. Sip. Breathe out.": "Inspira. Um gole. Expira.",
   "Balance.": "Equilíbrio.",
   "Nobody sneeze.": "Ninguém espirra.",
   "Impermanence.": "Impermanência.",
@@ -685,29 +684,16 @@ export const PT: Record<string, string> = {
   "Yay! Good human! 💧": "Eba! Bom humano! 💧",
 
   // Questions.
-  "Did you drink water recently? 💧": "Você bebeu água agora há pouco? 💧",
   "Yes! 💧": "Sim! 💧",
-  "Yay! I'll write that down. 📝": "Eba! Vou anotar. 📝",
-  "Not yet": "Ainda não",
-  "Then go get a glass! I'll wait right here. 👀": "Então vai pegar um copo! Espero aqui. 👀",
   "How are you feeling today?": "Como você está hoje?",
   "😊 Great": "😊 Ótimo",
-  "Yay! Hydrated and happy, just how I like you!": "Eba! Hidratado e feliz, do jeitinho que eu gosto!",
   "😐 Meh": "😐 Mais ou menos",
-  "Water helps with meh. Trust me. 💧": "Água ajuda no mais ou menos. Confia. 💧",
   "😫 Tired": "😫 Cansado",
-  "Tired? Could be thirst! Have a glass and a stretch. 🙆": "Cansado? Pode ser sede! Bebe um copo e alonga. 🙆",
   "Want to see a trick? ✨": "Quer ver um truque? ✨",
   "Yes!": "Quero!",
   "Okay, watch closely...": "Tá bom, presta atenção...",
   Later: "Depois",
   "Aww, okay. It's a really good trick though.": "Aaah, tá. Mas é um truque muito bom, viu.",
-  "Coffee, tea or water?": "Café, chá ou água?",
-  "☕ Coffee": "☕ Café",
-  "Coffee's fine... but a glass of water after, deal? 🤝": "Café pode... mas um copo d'água depois, fechado? 🤝",
-  "🍵 Tea": "🍵 Chá",
-  "Tea is basically fancy water. Approved. 🍵": "Chá é basicamente água chique. Aprovado. 🍵",
-  "💧 Water": "💧 Água",
   "Do you like me? 🥺": "Você gosta de mim? 🥺",
   "♥ Of course": "♥ Claro",
   "Hehe... ♥ I like you too!": "Hehe... ♥ Eu também gosto de você!",
@@ -716,22 +702,14 @@ export const PT: Record<string, string> = {
   "✊ Rock": "✊ Pedra",
   "✋ Paper": "✋ Papel",
   "✌️ Scissors": "✌️ Tesoura",
-  "Quiz! How much of your body is water?": "Quiz! Quanto do seu corpo é água?",
-  "Nope! About 60%. You're mostly water, like me! 💧": "Não! Uns 60%. Você é quase só água, igual eu! 💧",
-  "Correct! About 60%. Big brain! 🧠": "Certo! Uns 60%. Que cabeção! 🧠",
-  "That's a jellyfish! You're about 60%. 🪼": "Isso é uma água-viva! Você tem uns 60%. 🪼",
   "What are you up to?": "O que você está fazendo?",
   "💻 Work": "💻 Trabalho",
-  "Work hard, sip often. 💪": "Trabalha firme, bebe sempre. 💪",
   "🎮 Fun": "🎮 Diversão",
-  "Fun is better hydrated! 🎉": "Diversão é melhor hidratado! 🎉",
   "🤫 Secret": "🤫 Segredo",
   "Ooh, mysterious... 🕵️ I'll find out.": "Hmm, misterioso... 🕵️ Eu vou descobrir.",
   "Is it hot where you are?": "Tá calor aí onde você está?",
   "🔥 Hot": "🔥 Calor",
-  "Then double the water! 🥵💧": "Então dobra a água! 🥵💧",
   "❄️ Cold": "❄️ Frio",
-  "You still need water when it's cold! Warm tea counts. 🍵": "No frio também precisa de água! Chá quentinho conta. 🍵",
   "Welcome back! Did you drink water while you were away? 👀":
     "Bem-vindo de volta! Bebeu água enquanto estava fora? 👀",
   "Good human! Logged it. ✍️": "Bom humano! Anotado. ✍️",
@@ -739,8 +717,6 @@ export const PT: Record<string, string> = {
   "Then that's your next mission! 🥤": "Então essa é sua próxima missão! 🥤",
 
   // Idle chatter.
-  "Fun fact: your brain is about 75% water. 🧠": "Curiosidade: seu cérebro é uns 75% água. 🧠",
-  "Thirst often feels like hunger. Just saying. 🍪💧": "Sede muitas vezes parece fome. Só dizendo. 🍪💧",
   "I'm bored. Throw me? 🎈": "Tô entediado. Me joga? 🎈",
   "*hums a little song* ♪": "*cantarola uma musiquinha* ♪",
   "Have you stretched today? 🙆": "Você já se alongou hoje? 🙆",
@@ -748,7 +724,6 @@ export const PT: Record<string, string> = {
   "Psst... double-click me. I have questions.": "Psiu... clica duas vezes em mim. Tenho perguntas.",
   "If you drag me fast and let go, I fly! Wanna try?": "Se você me arrastar rápido e soltar, eu voo! Quer tentar?",
   "Rub the cursor on me for pats. ♥": "Passa o cursor em mim pra fazer carinho. ♥",
-  "A glass of water a day keeps... me happy.": "Um copo d'água por dia deixa... eu feliz.",
 
   // Comments on what you're doing.
   "Ooh, coding? What does that do? 🤔": "Opa, programando? Isso faz o quê? 🤔",
@@ -756,46 +731,27 @@ export const PT: Record<string, string> = {
   "So many semicolons... 😵": "Quanto ponto e vírgula... 😵",
   "Did you try turning it off and on again?": "Já tentou desligar e ligar de novo?",
   "I'd help, but I don't have fingers. 🙃": "Eu ajudaria, mas não tenho dedos. 🙃",
-  "Commit, then sip. Deal?": "Commit e depois um gole. Fechado?",
   "What are you looking at? 👀": "O que você está olhando? 👀",
-  "Searching for 'how to drink water'?": "Pesquisando 'como beber água'?",
   "So many tabs... 😵": "Quanta aba... 😵",
   "Can I see? I can't see. 🥲": "Posso ver? Não tô vendo. 🥲",
   "Watching videos? Can I watch too? 👀": "Vendo vídeo? Posso ver também? 👀",
-  "One more video, then water. Promise?": "Mais um vídeo e depois água. Promete?",
-  "Movie time? Grab some water first! 🍿💧": "Hora do filme? Pega uma água antes! 🍿💧",
   "Is it a good one? No spoilers!": "É bom? Sem spoiler!",
   "Shipping code? 🚀": "Subindo código? 🚀",
-  "Is the build green? Is YOUR water glass full?": "O build tá verde? E o SEU copo, tá cheio?",
   "Copying from Stack Overflow again? 😏": "Copiando do Stack Overflow de novo? 😏",
   "Just one more scroll, right? 😏": "Só mais uma rolagem, né? 😏",
-  "Doomscrolling detected. Hydrate to escape!": "Rolagem infinita detectada. Se hidrate para escapar!",
-  "Ooh, a stream! Is the streamer hydrated?": "Opa, uma live! O streamer tá hidratado?",
   "Emails... want me to eat them? 🤤": "E-mails... quer que eu coma eles? 🤤",
-  "Inbox zero, water one. 💧": "Caixa de entrada zero, água um. 💧",
   "Talking to another AI? I'm jealous. 😤": "Conversando com outra IA? Fiquei com ciúmes. 😤",
-  "Ask it if YOU drank water today.": "Pergunta pra ela se VOCÊ bebeu água hoje.",
-  "Shopping? Buy a bigger water bottle! 🛒": "Comprinhas? Compra uma garrafa d'água maior! 🛒",
-  "Who are you talking to? Tell them to drink water!": "Com quem você está falando? Manda beber água!",
   "Say hi from me! 👋": "Manda um oi meu! 👋",
   "Gossip? 👀 Tell me everything.": "Fofoca? 👀 Me conta tudo.",
   "What are we listening to? 🎵": "O que a gente tá ouvindo? 🎵",
   "Is this a bop? *wiggles* ♪": "Essa é boa? *rebola* ♪",
-  "Turn it up! ...and drink some water. 🎶": "Aumenta o som! ...e bebe água. 🎶",
   "Spreadsheets... thrilling. 😴": "Planilhas... emocionante. 😴",
-  "Add a column for glasses of water!": "Adiciona uma coluna de copos de água!",
-  "Writing something? Use the word 'water'! ✍️": "Escrevendo algo? Usa a palavra 'água'! ✍️",
-  "Slides! Add one about hydration. 📊": "Slides! Coloca um sobre hidratação. 📊",
   "Hacker mode activated 💻": "Modo hacker ativado 💻",
   "Typing scary commands? 😨": "Digitando comandos assustadores? 😨",
-  "sudo drink water": "sudo beba água",
   "Ooh, pretty! Draw me next! 🎨": "Que lindo! Me desenha depois! 🎨",
-  "Art takes time. Water takes 10 seconds.": "Arte leva tempo. Água leva 10 segundos.",
   "Making a game? Put me in it! 🎮": "Fazendo um jogo? Me coloca nele! 🎮",
-  "Is there a water level? There should be.": "Tem uma fase de água? Deveria ter.",
   "Looking for something? 🔍": "Procurando alguma coisa? 🔍",
   "Lost a file? I didn't eat it. Probably.": "Perdeu um arquivo? Não fui eu que comi. Acho.",
-  "Gaming? Hydrate before the boss fight! 🎮": "Jogando? Se hidrata antes do chefão! 🎮",
   "Which game? Can I be player 2?": "Que jogo? Posso ser o jogador 2?",
   "Are we live?! 😳 *fixes hair*": "A gente tá ao vivo?! 😳 *arruma o cabelo*",
   "Hmm, what are you doing? 🧐": "Hmm, o que você está fazendo? 🧐",
@@ -806,18 +762,14 @@ export const PT: Record<string, string> = {
   "Hey! I'm 100% water, be gentle! 💧": "Ei! Sou 100% água, com carinho! 💧",
   "Splish!": "Splish!",
   "Drip drop!": "Ping ping!",
-  "Fun fact: I'm the most hydrated being on this desktop.":
-    "Curiosidade: sou o ser mais hidratado desta área de trabalho.",
   "*sloshes around*": "*chacoalha*",
   "Squish! 🍡": "Squish! 🍡",
   "I'm soft, not a stress ball!": "Sou fofo, não uma bolinha antiestresse!",
   "Hungry... always hungry.": "Fome... sempre fome.",
   "Is it snack time? It's always snack time.": "É hora do lanche? Sempre é hora do lanche.",
-  "Water goes great with snacks. Just saying.": "Água combina com lanche. Só dizendo.",
   "Careful, I'm full of thunder! ⚡": "Cuidado, tô cheio de trovão! ⚡",
   "Pfff, a cloud doesn't feel pokes.": "Pff, nuvem não sente cutucada.",
   "Rumble rumble...": "Brrrum brrrum...",
-  "Forecast: 100% chance of you drinking water.": "Previsão: 100% de chance de você beber água.",
   "*drizzles quietly*": "*garoa baixinho*",
   "A thousand years old and still getting poked.": "Mil anos de idade e ainda levando cutucada.",
   "Careful, I know fireball. ✨": "Cuidado, eu sei bola de fogo. ✨",
@@ -827,29 +779,23 @@ export const PT: Record<string, string> = {
   "Ribbit! 🐸": "Ribbit! 🐸",
   "Croak?": "Croac?",
   "Don't poke the frog.": "Não cutuca o sapo.",
-  "Frogs drink through their skin. You can't. Use a glass.": "Sapo bebe pela pele. Você não. Usa um copo.",
   "*catches an imaginary fly*": "*pega uma mosca imaginária*",
   "Noot? 🐧": "Nut? 🐧",
   "Brrr, your finger is warm!": "Brrr, seu dedo é quente!",
   "*flaps angrily*": "*bate as asinhas bravo*",
   "Is it hot in here or is it just your CPU?": "Tá calor aqui ou é só sua CPU?",
-  "Ice water. That's the dream.": "Água gelada. Esse é o sonho.",
   "*squelch*": "*splosh*",
   "Hey, you'll get goo on your finger!": "Ei, vai sujar seu dedo de gosma!",
   "Bloop! 💧": "Blup! 💧",
-  "I'm 98% water. The other 2% is attitude.": "Sou 98% água. Os outros 2% são atitude.",
   "*jiggles*": "*treme*",
   "Your finger went right through me! 👻": "Seu dedo me atravessou! 👻",
   "Ooooh~": "Uuuuh~",
   "Boo? Boo.": "Bu? Bu.",
-  "Ghosts don't need water. You do. Life is unfair.": "Fantasma não precisa de água. Você precisa. A vida é injusta.",
   "*floats ominously*": "*flutua de um jeito sinistro*",
   "I am a rock.": "Eu sou uma pedra.",
   "You poked a rock. Proud of yourself?": "Você cutucou uma pedra. Orgulhoso?",
   "...": "...",
   "Still here. Still a rock.": "Ainda aqui. Ainda uma pedra.",
-  "Rocks don't need water. Rocks are wise. Drink anyway.":
-    "Pedras não precisam de água. Pedras são sábias. Beba mesmo assim.",
 
   // Hobbies.
   "Watch this! 🫧": "Olha isso! 🫧",
@@ -862,8 +808,6 @@ export const PT: Record<string, string> = {
   "*munch munch*": "*nhac nhac*",
   "Storm incoming! ⛈️": "Lá vem tempestade! ⛈️",
   "Feeling a bit... charged. ⚡": "Tô meio... carregado. ⚡",
-  "Bzzzt! Drink water! ⚡": "Bzzzt! Bebe água! ⚡",
-  "Thunder says: hydrate!": "O trovão diz: se hidrate!",
   "Ex... plo... SION! ✨": "Ex... plo... SÃO! ✨",
   "Behold, a thousand years of magic!": "Contemple mil anos de magia!",
   "Stand back, mortal.": "Afaste-se, mortal.",
@@ -936,7 +880,6 @@ export const PT: Record<string, string> = {
   "Careful! I'm full of fire! 🔥": "Cuidado! Eu tô cheia de fogo! 🔥",
   "Hey! I'm concentrating!": "Ei! Eu tô me concentrando!",
   "Do you want to see a BIG spell?": "Quer ver um feitiço GRANDE?",
-  "Fire magic is thirsty work. Drink up!": "Magia de fogo dá sede. Bebe água!",
   "*practises wand twirls*": "*treina giros de varinha*",
   "One day I'll blow up a mountain.": "Um dia eu ainda explodo uma montanha.",
   "Arcane... BLAST! ✨": "Rajada... ARCANA! ✨",
@@ -1062,7 +1005,6 @@ export const PT: Record<string, string> = {
   Poltergeist: "Poltergeist",
   "Family reunion": "Reunião de família",
   "Dance break! 💃": "Pausa pra dançar! 💃",
-  "♪ Hydrated and happy ♪": "♪ Hidratado e feliz ♪",
   "Can't stop, won't stop!": "Não paro, não paro!",
   "Rising Star": "Estrela em Ascensão",
   "Get a pet to level 10.": "Leve um pet ao nível 10.",
@@ -1083,21 +1025,16 @@ export const PT: Record<string, string> = {
   "You poked a raindrop. How does it feel?": "Você cutucou uma gota de chuva. Como se sente?",
   "Plip! ...that was my happy noise.": "Plip! ...esse foi meu barulhinho feliz.",
   "I was a cloud once. Long story.": "Eu já fui nuvem. Longa história.",
-  "Every glass you drink is a little cousin of mine. 💧": "Cada copo que você bebe é um priminho meu. 💧",
-  "Stay cool. Stay wet. Stay hydrated.": "Fique de boa. Fique molhado. Fique hidratado.",
   "Poke me again and I'll stick to you. 🍡": "Cutuca de novo e eu grudo em você. 🍡",
-  "Mochi rule: be soft, be sweet, be hydrated.": "Regra do mochi: seja macio, seja doce, seja hidratado.",
+  "Mochi is made by pounding rice again and again. That's how it gets soft. Hard days don't have to make you hard. 🍡":
+    "Mochi é feito socando arroz de novo e de novo. É assim que ele fica macio. Dia duro não precisa te deixar duro. 🍡",
   "Did you bring snacks? No? Then why are you here?": "Trouxe lanchinho? Não? Então o que veio fazer aqui?",
   "*dreams of strawberry filling*": "*sonha com recheio de morango*",
   "Being round is a full-time job.": "Ser redondo é um trabalho de tempo integral.",
-  "Tea and mochi. Water and mochi. Mochi and mochi.": "Chá e mochi. Água e mochi. Mochi e mochi.",
   "Poking a cloud? Bold. I have lightning.": "Cutucando uma nuvem? Corajoso. Eu tenho raios.",
   "Hey! That was my fluffiest part.": "Ei! Essa era minha parte mais fofinha.",
   "*a tiny thunder grumble*": "*um trovãozinho resmungando*",
   "Feeling a little cloudy today. Normal for me.": "Meio nublado hoje. Normal pra mim.",
-  "If you don't drink, I'll rain on your keyboard. Kidding. Mostly.":
-    "Se não beber, eu chovo no seu teclado. Brincadeira. Quase.",
-  "Sunny skies are overrated. Have some water.": "Céu de sol é superestimado. Toma uma água.",
   "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.":
     "Uma maga elfa com mais de mil anos. Coleciona feitiços estranhos, cochila muito e ainda esquece de beber água.",
   "Spell collection": "Coleção de feitiços",
@@ -1106,7 +1043,6 @@ export const PT: Record<string, string> = {
   "Poke me again and I'll turn your cursor into a flower.": "Cutuca de novo e eu transformo seu cursor numa flor.",
   "Careful. I know a lot of spells. Some are even useful.": "Cuidado. Eu sei muitos feitiços. Alguns até são úteis.",
   "That tickles. Mildly.": "Isso faz cócegas. Um pouquinho.",
-  "A human's day is so short. Drink water while you can.": "O dia de um humano é tão curto. Beba água enquanto pode.",
   "I found a spell that makes tea warm again. Best spell ever.":
     "Achei um feitiço que esquenta o chá de novo. Melhor feitiço de todos.",
   "Five more minutes... or fifty years. Either is fine.": "Mais cinco minutinhos... ou cinquenta anos. Tanto faz.",
@@ -1117,14 +1053,12 @@ export const PT: Record<string, string> = {
   "Ribbit means thank you. Mostly.": "Ribbit quer dizer obrigado. Quase sempre.",
   "*blinks slowly at you*": "*pisca devagar pra você*",
   "This desk needs a pond.": "Essa mesa precisa de um laguinho.",
-  "Hop, hop, hydrate.": "Pula, pula, hidrata.",
   "I could sit on a lily pad all day. Or on your taskbar.":
     "Eu ficaria o dia todo numa vitória-régia. Ou na sua barra de tarefas.",
   "I can't fly, but I can waddle away from you.": "Eu não voo, mas posso sair rebolando pra longe de você.",
   "Hey! I'm wearing a tuxedo here!": "Ei! Eu tô de smoking aqui!",
   "Personal space, please. I'm from the South Pole.": "Espaço pessoal, por favor. Eu sou do Polo Sul.",
   "Slide break? Slide break.": "Pausa pra escorregar? Pausa pra escorregar.",
-  "Penguins stick together. So drink water with me.": "Pinguins andam juntos. Então bebe água comigo.",
   "*waddles on the spot*": "*rebola sem sair do lugar*",
   "A crimson-eyed arch witch who knows exactly one spell. It's a very big one.":
     "Uma arquibruxa de olhos carmesim que sabe exatamente um feitiço. E é um feitiço enorme.",
@@ -1141,9 +1075,6 @@ export const PT: Record<string, string> = {
   "Now you have slime on your cursor. Sorry, not sorry.": "Agora tem gosma no seu cursor. Foi mal, só que não.",
   "Jiggle level: maximum.": "Nível de balanço: máximo.",
   "Poke harder, I dare you. Splat.": "Cutuca mais forte, duvido. Splat.",
-  "I absorb things. Mostly water. Sometimes crumbs.": "Eu absorvo coisas. Quase sempre água. Às vezes migalhas.",
-  "If you don't drink water, you'll end up as dry as a raisin.":
-    "Se não beber água, você vai ficar seco que nem uva-passa.",
   "I'm feeling... bouncy.": "Tô me sentindo... saltitante.",
   "You can hold me, but only if I let you. I'm very spooky.":
     "Você pode me segurar, mas só se eu deixar. Sou muito assustador.",
@@ -1151,12 +1082,10 @@ export const PT: Record<string, string> = {
   "Was that a high five? I'll allow it.": "Isso foi um toca aqui? Vou permitir.",
   "I haunt this desktop. Nicely.": "Eu assombro essa área de trabalho. Com carinho.",
   "Fun fact: ghosts love tea. Very spooky tea.": "Curiosidade: fantasmas amam chá. Chá bem assustador.",
-  "Did you hear that? ...it was me. Drink water.": "Ouviu isso? ...fui eu. Bebe água.",
   "Rock solid.": "Firme feito rocha.",
   "*remains a rock*": "*continua sendo pedra*",
   "I have been sitting here for 4 billion years. You can take a break.":
     "Tô sentado aqui faz 4 bilhões de anos. Você pode fazer uma pausa.",
-  "Rivers made me smooth. Water is powerful.": "Os rios me deixaram lisinho. Água é poderosa.",
   "*sits*": "*senta*",
   "A thousand years of magic, coming up.": "Mil anos de magia, saindo.",
   "Stand back. Or don't.": "Afaste-se. Ou não.",
@@ -1180,24 +1109,11 @@ export const PT: Record<string, string> = {
   "Arcane barrage": "Rajada arcana",
   "Snack check! What did you eat last?": "Hora da checagem! O que você comeu por último?",
   "🍎 Something healthy": "🍎 Algo saudável",
-  "Look at you! Add a glass of water and it's a perfect combo. 🏆":
-    "Olha só! Junta um copo d'água e vira o combo perfeito. 🏆",
   "🍫 Something sweet": "🍫 Um docinho",
-  "Sweet tooth! Water helps with that too. 😏": "Formiguinha! Água ajuda nisso também. 😏",
   "🤔 I forgot to eat": "🤔 Esqueci de comer",
-  "Hey! Food AND water, please. I'll wait. 🥺": "Ei! Comida E água, por favor. Eu espero. 🥺",
   "How did you sleep last night?": "Como você dormiu essa noite?",
   "😴 Great": "😴 Muito bem",
-  "Yay! Rested and hydrated is the dream combo.": "Eba! Descansado e hidratado é o combo dos sonhos.",
   "🥱 Not much": "🥱 Pouco",
-  "Oof. Water can help you feel less foggy. Go easy on yourself today.":
-    "Eita. Água ajuda a desembaçar a cabeça. Pega leve com você hoje.",
-  "Would you rather fight one giant glass or a hundred tiny glasses?":
-    "Você prefere enfrentar um copo gigante ou cem copinhos?",
-  "One giant": "Um gigante",
-  "Brave! Very brave. Start with a normal one. 💪": "Corajoso! Muito corajoso. Começa com um normal. 💪",
-  "100 tiny": "Cem copinhos",
-  "Smart. Sip by sip. That's the way. 🥤": "Esperto. Gole a gole. É assim que se faz. 🥤",
   "Pick my next hat!": "Escolhe meu próximo chapéu!",
   "🎩 Fancy": "🎩 Chique",
   "Ooh la la. Check the Accessories in settings! 🎩": "Uh lá lá. Dá uma olhada nos Acessórios nas configurações! 🎩",
@@ -1210,67 +1126,20 @@ export const PT: Record<string, string> = {
   "Drop them! Deep breath. Better? 🙆": "Solta eles! Respira fundo. Melhorou? 🙆",
   Down: "Pra baixo",
   "Relaxed and ready. Nice posture! 🪑": "Relaxado e pronto. Que postura! 🪑",
-  "Is your water bottle full right now?": "Sua garrafa de água está cheia agora?",
-  "Then take a sip! It's not decoration. 😄": "Então toma um gole! Ela não é enfeite. 😄",
   Empty: "Vazia",
-  "Refill mission! Go go go! 🚰": "Missão reabastecer! Vai vai vai! 🚰",
-  "What bottle?": "Que garrafa?",
-  "...We need to talk. Get a bottle. 😤": "...Precisamos conversar. Arruma uma garrafa. 😤",
-  "Your plants get water. Do you? 🪴": "Suas plantas ganham água. E você? 🪴",
-  "Breathe in... breathe out... now sip. 🧘": "Inspira... expira... agora um gole. 🧘",
-  "I believe in you. And in water. Mostly water.": "Eu acredito em você. E na água. Mais na água.",
   "Tiny reminder: you're doing great today. 💙": "Lembretinho: você está indo muito bem hoje. 💙",
-  "Ever notice you get thirsty right after a reminder? Coincidence? 👀":
-    "Já reparou que dá sede logo depois de um lembrete? Coincidência? 👀",
-  "Fun fact: by the time you feel thirsty, you're already a bit dehydrated.":
-    "Curiosidade: quando você sente sede, já está um pouco desidratado.",
-  "Fun fact: water helps you focus. You're welcome, brain.": "Curiosidade: água ajuda a focar. De nada, cérebro.",
   "If you look away from the screen for 20 seconds, I'll do a little dance.":
     "Se você olhar pra longe da tela por 20 segundos, eu faço uma dancinha.",
   "Unclench your jaw. Yes, you. 😌": "Relaxa a mandíbula. Sim, você. 😌",
-  "Good morning! Start the day with a glass of water. ☀️": "Bom dia! Comece o dia com um copo d'água. ☀️",
-  "Morning! Water first, coffee second. Deal?": "Bom dia! Primeiro água, depois café. Combinado?",
-  "Lunch time soon? Bring a glass of water with you. 🍽️": "Já é quase hora do almoço? Leva um copo d'água junto. 🍽️",
-  "Afternoon slump? Water and a stretch work wonders. 🙆": "Moleza da tarde? Água e um alongamento fazem milagres. 🙆",
-  "The 3 pm sleepies are here. Fight them with water!": "O sono das três da tarde chegou. Combata com água!",
   "Evening already? You did good today. 🌙": "Já é noite? Você mandou bem hoje. 🌙",
-  "Winding down? A last glass before bed is nice.": "Desacelerando? Um último copo antes de dormir cai bem.",
   "It's late... are you sure you shouldn't sleep? 🌙": "Tá tarde... tem certeza que não devia dormir? 🌙",
-  "Night owl mode. At least keep your water close. 🦉": "Modo coruja. Pelo menos deixa a água por perto. 🦉",
-  "Monday! New week, new chance to drink water. 💪": "Segunda! Semana nova, nova chance de beber água. 💪",
-  "It's Friday! Hydrate for the weekend. 🎉": "É sexta! Hidrata pro fim de semana. 🎉",
   "Weekend at the computer? I'm not judging. I'm here too. 😄":
     "Fim de semana no computador? Não tô julgando. Eu também tô aqui. 😄",
-  "Tests green? Glass full? Then we're good.": "Testes verdes? Copo cheio? Então tá tudo certo.",
   "Missing a bracket somewhere. I can feel it.": "Tá faltando uma chave em algum lugar. Eu sinto.",
   "Rubber duck debugging? I'm right here. Explain it to me.": "Debug com patinho de borracha? Tô aqui. Me explica.",
-  "Ship it! ...after a sip.": "Manda pra produção! ...depois de um gole.",
-  "Researching something important? Hydrate the brain first.": "Pesquisando algo importante? Hidrata o cérebro antes.",
-  "Close a tab, drink a glass. Fair trade.": "Fecha uma aba, bebe um copo. Troca justa.",
-  "Marked as duplicate. Of a glass of water. 💧": "Marcado como duplicado. De um copo d'água. 💧",
   "Reading the docs? A true professional. 🧐": "Lendo a documentação? Um verdadeiro profissional. 🧐",
-  "Pixel pushing? Push a glass of water too.": "Ajustando pixel? Ajusta um copo d'água também.",
-  "Networking? Tell them about me. I'm very hydrated.": "Fazendo networking? Fala de mim. Sou muito hidratado.",
-  "Wiki rabbit hole? Bring water, it's a long way down. 🐇":
-    "Caiu no buraco da Wikipédia? Leva água, a descida é longa. 🐇",
-  "Planning a trip? Pack a water bottle! 🧳": "Planejando uma viagem? Põe uma garrafa d'água na mala! 🧳",
-  "Food! Can I have some? With water? 🍜": "Comida! Me dá um pouco? Com água? 🍜",
-  "Anime time? Hydrate between episodes! 📺": "Hora do anime? Hidrata entre os episódios! 📺",
-  "Send a water reminder to your friends too. Spread the hydration.":
-    "Manda um lembrete de água pros seus amigos também. Espalhe a hidratação.",
-  "Typing... typing... still typing. Sip while you wait for a reply.":
-    "Digitando... digitando... ainda digitando. Toma um gole enquanto espera a resposta.",
   "Please don't rm -rf me. 🥺": "Por favor, não me dá rm -rf. 🥺",
-  "Health potion = glass of water. Use it.": "Poção de vida = copo d'água. Use.",
-  "Remember to save. And to drink.": "Lembra de salvar. E de beber.",
-  "Say hi to chat for me! And tell them to drink water.": "Manda um oi pro chat por mim! E fala pra beberem água.",
   "In a meeting? I'll be quiet. Mostly. 🤫": "Em reunião? Vou ficar quietinho. Quase. 🤫",
-  "Meetings are thirsty work. Keep a glass nearby.": "Reunião dá sede. Deixa um copo por perto.",
-  "Taking notes? Write down: drink water. ✍️": "Fazendo anotações? Anota aí: beber água. ✍️",
-  "Organizing your life? Start with hydration.": "Organizando a vida? Comece pela hidratação.",
-  "GG! Now drink some water. 🎮": "GG! Agora bebe uma água. 🎮",
-  "Don't rage, hydrate. 💧": "Não se estressa, hidrata. 💧",
-  "Movie night? Popcorn and water! 🍿": "Noite de filme? Pipoca e água! 🍿",
 
   // --- v0.10: lines that were missing a translation --------------------------
   "...Yes?": "...Sim?",
@@ -1279,10 +1148,8 @@ export const PT: Record<string, string> = {
   "...I live here now.": "...Agora eu moro aqui.",
   "BRB, refilling! 🏃": "Já volto, vou encher! 🏃",
   Hobby: "Hobby",
-  "CORRECT ANSWER! 🏆": "RESPOSTA CERTA! 🏆",
   "...😢 I'll just be over here. Being liquid.": "...😢 Vou ficar aqui. Sendo líquido.",
   Yes: "Sim",
-  'git commit -m "drank water"': 'git commit -m "bebi água"',
 
   // --- v0.10: drops and the pet shop -------------------------------------------
   "Your drops: spend them on new pets": "Suas gotas: use para liberar pets novos",
@@ -1393,7 +1260,6 @@ export const PT: Record<string, string> = {
   "Building a world? Hide a grimoire somewhere in it.": "Criando um mundo? Esconde um grimório em algum lugar.",
   "Searching the archives? I lost a spellbook in there once.":
     "Vasculhando os arquivos? Uma vez perdi um livro de feitiços aí.",
-  "Adventuring? Bring potions. Water counts.": "Aventura? Leva poções. Água conta.",
   "A party needs a mage. Just saying.": "Todo grupo precisa de uma maga. Só comentando.",
   "Are we performing? I'll do the flower spell.": "Estamos em apresentação? Faço o feitiço das flores.",
   "A council meeting. I'll be quiet. Mostly.": "Uma reunião do conselho. Vou ficar quieta. Quase.",
@@ -1401,24 +1267,25 @@ export const PT: Record<string, string> = {
   "A moving picture. Humans are so clever.": "Uma pintura que se mexe. Humanos são tão espertos.",
   "I once spent forty years on a spell that cleans teacups. Worth it.":
     "Uma vez passei quarenta anos num feitiço que lava xícaras. Valeu a pena.",
-  "Humans grow up so fast. Drink water while you can.": "Humanos crescem tão rápido. Bebe água enquanto dá.",
   "Don't tell anyone, but treasure chests make me nervous. 📦":
     "Não conta pra ninguém, mas baú de tesouro me deixa nervosa. 📦",
   "My staff is older than most countries.": "Meu cajado é mais velho que a maioria dos países.",
   "A spell to fold laundry. Useless. I love it.": "Um feitiço pra dobrar roupa. Inútil. Eu amo.",
-  "If I nap, wake me after your next glass.": "Se eu cochilar, me acorda depois do seu próximo copo.",
   "That witch with the big hat keeps asking me to rate her explosions.":
     "Aquela bruxa do chapéu grande vive pedindo nota pras explosões dela.",
   "It's late. Even mages sleep. Sometimes. 🌙": "Está tarde. Até magas dormem. Às vezes. 🌙",
   "The stars are out. They're old friends of mine. ✨": "As estrelas apareceram. São velhas amigas minhas. ✨",
-  "Night owls should keep water close. Elves too.": "Corujas da madrugada deviam deixar água por perto. Elfas também.",
+  "The light of some stars left before you were born. It travelled all this way to be seen. Look up. ✨":
+    "A luz de algumas estrelas saiu antes de você nascer. Viajou tudo isso pra ser vista. Olhe pra cima. ✨",
   "Morning already? I only closed my eyes for a moment.": "Já é de manhã? Só fechei os olhos um instante.",
-  "Good morning. Water first, spells second.": "Bom dia. Primeiro água, depois feitiços.",
+  "Good morning. I found a flower that only opens at dawn. It never once complained about the hour.":
+    "Bom dia. Achei uma flor que só abre ao amanhecer. Ela nunca reclamou do horário.",
   "Mornings were invented by humans. I don't approve.": "As manhãs foram inventadas pelos humanos. Não aprovo.",
-  "Lunch time. Elves like sweets. And water, I suppose. 🍰💧":
-    "Hora do almoço. Elfas gostam de doce. E de água, imagino. 🍰💧",
+  "Lunch time. I've forgotten the names of kings, but never who I ate with. 🍰":
+    "Hora do almoço. Já esqueci nomes de reis, mas nunca com quem eu comi. 🍰",
   "Eat something. Then drink something. In that order.": "Come alguma coisa. Depois bebe alguma coisa. Nessa ordem.",
-  "Afternoon. The perfect time for a nap. And a glass.": "Tarde. A hora perfeita pra um cochilo. E um copo.",
+  "Afternoon. The perfect time for a nap. Many good ideas were born from doing nothing.":
+    "Tarde. A hora perfeita pra um cochilo. Muita ideia boa nasceu de não fazer nada.",
   "The afternoon light is nice. Reminds me of an old journey.": "A luz da tarde é bonita. Me lembra uma viagem antiga.",
   "Evening. Another day, gone in a blink.": "Anoitecendo. Mais um dia, passou num piscar.",
   "The sun is setting. It does that every day. Still pretty.":
@@ -1427,12 +1294,6 @@ export const PT: Record<string, string> = {
   "Very well. Watch closely.": "Muito bem. Presta atenção.",
   "Not now": "Agora não",
   "Your loss. It's a very useless spell.": "Você que perde. É um feitiço muito inútil.",
-  "Did you drink water, or should I wait another century?": "Você bebeu água, ou espero mais um século?",
-  "I drank! 💧": "Bebi! 💧",
-  "Good. I'll write it in my diary. 📖": "Muito bem. Vou anotar no meu diário. 📖",
-  "Tea or water?": "Chá ou água?",
-  "Tea is water with a good story. Approved.": "Chá é água com uma boa história. Aprovado.",
-  "Simple and timeless. Like me.": "Simples e atemporal. Que nem eu.",
   "How long have we known each other?": "Faz quanto tempo que a gente se conhece?",
   Forever: "Desde sempre",
   "Not quite. But it already feels important.": "Nem tanto. Mas já parece importante.",
@@ -1440,14 +1301,9 @@ export const PT: Record<string, string> = {
   "For an elf, a blink. A very nice blink. ♥": "Pra uma elfa, um piscar. Um piscar muito bom. ♥",
   "Should I take a nap?": "Será que eu tiro um cochilo?",
   "Yes, rest": "Sim, descansa",
-  "Wake me in a decade. Or when you drink.": "Me acorda daqui a uma década. Ou quando você beber.",
   "Stay with me": "Fica comigo",
   "...Fine. I'll stay. For you.": "...Tá bom. Eu fico. Por você.",
-  "Do you know the spell for drinking water?": "Você conhece o feitiço de beber água?",
-  "Drink it?": "Beber?",
-  "Correct. Ancient and powerful.": "Correto. Antigo e poderoso.",
   No: "Não",
-  "Pick up glass. Tilt. Swallow. You're a mage now.": "Pega o copo. Inclina. Engole. Agora você é mago.",
   "Hey! Arch witch at work here!": "Ei! Arquibruxa trabalhando aqui!",
   "You poke the GREATEST witch of all time?!": "Você cutuca a MAIOR bruxa de todos os tempos?!",
   "One more poke and I start chanting. 🔥": "Mais uma cutucada e eu começo a conjurar. 🔥",
@@ -1532,7 +1388,6 @@ export const PT: Record<string, string> = {
   "My hunger is LEGENDARY!": "Minha fome é LENDÁRIA!",
   "Your code needs more explosions.": "Seu código precisa de mais explosões.",
   "An error? Blow it up and start again!": "Um erro? Explode tudo e começa de novo!",
-  "If it compiles, it's a victory. Celebrate with water!": "Se compilou, é vitória. Comemora com água!",
   "Searching for 'biggest explosion ever'? Me too.": "Pesquisando 'maior explosão do mundo'? Eu também.",
   "Close those tabs. With FIRE.": "Fecha essas abas. Com FOGO.",
   "Tell them the great Kaboo says hi!": "Diz que a grande Kaboo mandou um oi!",
@@ -1548,12 +1403,10 @@ export const PT: Record<string, string> = {
   "Put me in as the final boss!": "Me coloca de chefe final!",
   "Searching for treasure? I'll blow the door open!": "Procurando tesouro? Eu exploço a porta!",
   "Gaming? Pick the mage! Always pick the mage!": "Jogando? Escolhe a maga! Sempre escolhe a maga!",
-  "Use your ultimate! Then drink water!": "Usa a ultimate! Depois bebe água!",
   "We're live?! Behold my magnificence! 🔥": "Estamos ao vivo?! Contemplem minha magnificência! 🔥",
   "A meeting? I'll stay quiet... dramatically quiet.": "Reunião? Vou ficar quieta... dramaticamente quieta.",
   "If it gets boring, I can end it. With fire.": "Se ficar chato, eu encerro. Com fogo.",
   "Write this down: Kaboo is the greatest.": "Anota aí: a Kaboo é a maior.",
-  "Taking notes? Make one about drinking water!": "Fazendo anotações? Faz uma sobre beber água!",
   "Is there an explosion in this movie? There should be!": "Esse filme tem explosão? Devia ter!",
   "I only know one spell. But it's PERFECT.": "Eu só sei um feitiço. Mas ele é PERFEITO.",
   "My hat is part of my power. Don't touch it.": "Meu chapéu faz parte do meu poder. Não encosta.",
@@ -1561,15 +1414,16 @@ export const PT: Record<string, string> = {
   "After a big spell I need a nap. A BIG nap.":
     "Depois de um feitiço grande eu preciso de um cochilo. Um cochilo GRANDE.",
   "I practised my entrance pose for three hours today.": "Hoje treinei minha pose de entrada por três horas.",
-  "Drink water! A dry witch can't cast!": "Bebe água! Bruxa seca não conjura!",
   "That sleepy elf says small spells are 'charming'. Pfft.":
     "Aquela elfa sonolenta diz que feitiço pequeno é 'charmoso'. Pff.",
   "It's late! Even I need sleep after a big spell.": "Está tarde! Até eu preciso dormir depois de um feitiço grande.",
   "Night time. Dark. Perfect for a dramatic entrance.": "Noite. Escuro. Perfeito pra uma entrada dramática.",
-  "Morning! I'm fully charged! Water first, then GLORY!":
-    "Bom dia! Estou com carga total! Primeiro água, depois GLÓRIA!",
-  "Rise and shine! Hydrate for a day of greatness!": "De pé! Hidrate-se para um dia de grandeza!",
-  "Lunch! Even arch witches need fuel. Water too!": "Almoço! Até arquibruxas precisam de combustível. E de água!",
+  "Morning! The Sun is a giant explosion that has lasted billions of years! My ROLE MODEL! ☀️":
+    "Bom dia! O Sol é uma explosão gigante que já dura bilhões de anos! Meu EXEMPLO de vida! ☀️",
+  "Rise and shine! Greatness starts small! Even my explosions begin with a spark!":
+    "De pé! A grandeza começa pequena! Até as minhas explosões começam com uma faísca!",
+  "Lunch! Even arch witches need fuel. Nobody was ever glorious on an empty stomach!":
+    "Almoço! Até arquibruxas precisam de combustível. Ninguém foi glorioso de barriga vazia!",
   "Afternoon slump? I could wake you up. With a bang. 💥": "Sono da tarde? Posso te acordar. Com um estrondo. 💥",
   "3 pm. Peak explosion hour.": "Três da tarde. Horário nobre das explosões.",
   "Evening! The sky is perfect for fireworks. 🎆": "Anoitecendo! O céu está perfeito pra fogos. 🎆",
@@ -1580,9 +1434,6 @@ export const PT: Record<string, string> = {
   "Rate my last spell!": "Dá uma nota pro meu último feitiço!",
   "Correct answer! You have great taste.": "Resposta certa! Você tem ótimo gosto.",
   "SEVEN?! The next one will be a hundred!": "SETE?! O próximo vai ser cem!",
-  "Did you drink water, or do I need to cast something?": "Você bebeu água, ou vou ter que conjurar alguma coisa?",
-  "Good! Your hydration pleases me!": "Ótimo! Sua hidratação me agrada!",
-  "Then drink! Before I get creative. 😈": "Então bebe! Antes que eu fique criativa. 😈",
   "Big spell or small spell?": "Feitiço grande ou feitiço pequeno?",
   "💥 BIG": "💥 GRANDE",
   "A person of culture! BIG it is!": "Uma pessoa de cultura! GRANDE, então!",
@@ -1593,11 +1444,6 @@ export const PT: Record<string, string> = {
   "Hehe! I know! ...Say it again.": "Hehe! Eu sei! ...Fala de novo.",
   "Lumi?": "Lumi?",
   "WHAT?! She naps through half her spells!": "QUÊ?! Ela cochila no meio de metade dos feitiços!",
-  "Fire or water?": "Fogo ou água?",
-  "🔥 Fire": "🔥 Fogo",
-  "Yes! ...but drink water anyway. Fire mages get thirsty.":
-    "Isso! ...mas bebe água mesmo assim. Maga de fogo sente sede.",
-  "Fine. Water is fire's... respected rival.": "Tá bom. A água é a... respeitada rival do fogo.",
   "Not the wall. Never the wall.": "A parede não. Nunca a parede.",
   "A wall? How unoriginal.": "Uma parede? Que falta de criatividade.",
   "I've hit enough walls for one millennium.": "Já bati em parede o bastante por um milênio.",
@@ -1635,16 +1481,12 @@ export const PT: Record<string, string> = {
   "I'm 30% rice, 70% hugs. The math doesn't add up and I don't care.":
     "Sou 30% arroz e 70% abraço. A conta não fecha e eu não ligo.",
   "Is that a crumb on your keyboard? Asking for me.": "Isso é uma migalha no seu teclado? Perguntando por mim.",
-  "Forecast for you: 100% chance of a glass of water.": "Previsão pra você: 100% de chance de um copo d'água.",
   "I'm not grumpy. I'm overcast. There's a difference.": "Não tô de mau humor. Tô nublado. É diferente.",
   "I once spent eighty years on a spell that turns coffee into slightly better coffee.":
     "Uma vez passei oitenta anos num feitiço que deixa o café um pouquinho melhor.",
   "Humans grow up so fast. You were a junior developer last week, weren't you?":
     "Humanos crescem tão rápido. Semana passada você era júnior, não era?",
   "I'm not lazy. I'm conserving moisture.": "Não sou preguiçoso. Tô economizando umidade.",
-  "Ribbit means 'drink water' in frog. Probably.": "Ribbit quer dizer 'bebe água' em sapês. Provavelmente.",
-  "Your desk is a tropical island to me. Please hydrate for both of us.":
-    "Sua mesa é uma ilha tropical pra mim. Bebe água por nós dois.",
   "I wear a tuxedo every day. Business casual is for amateurs.":
     "Uso smoking todo dia. Esporte fino é coisa de amador.",
   "Today's mana forecast: dangerously high.": "Previsão de mana pra hoje: perigosamente alta.",
@@ -1653,13 +1495,8 @@ export const PT: Record<string, string> = {
   "I found a paperclip inside me. Not sure since when.": "Achei um clipe de papel dentro de mim. Não sei desde quando.",
   "Hugs from me are sticky but sincere.": "Meus abraços são grudentos, mas sinceros.",
   "I haunt this desktop because the rent is free.": "Assombro esta área de trabalho porque o aluguel é de graça.",
-  "Ghosts don't need water. You do. Lucky you, it's delicious.":
-    "Fantasma não precisa de água. Você precisa. Sorte sua, é uma delícia.",
   "I've been sitting here for four billion years. You can sit up straight for five minutes.":
     "Tô sentado aqui há quatro bilhões de anos. Você aguenta cinco minutos com a coluna reta.",
-  "Rivers shaped my ancestors. Water is powerful. Drink some.":
-    "Os rios moldaram meus ancestrais. Água é poderosa. Bebe um pouco.",
-  "Guess which hand the water drop is in! 🤲": "Adivinha em qual mão está a gota d'água! 🤲",
   "👈 Left": "👈 Esquerda",
   "Right 👉": "Direita 👉",
   "High five? ✋": "Toca aqui? ✋",
@@ -1673,17 +1510,10 @@ export const PT: Record<string, string> = {
   "Fine. I'll save it for a special occasion.": "Tá bom. Vou guardar pra uma ocasião especial.",
   "Would you rather live on a cloud or under the sea?": "Você prefere morar numa nuvem ou no fundo do mar?",
   "☁️ Cloud": "☁️ Nuvem",
-  "Fluffy and rainy! Free water every day. ☁️": "Fofinho e chuvoso! Água de graça todo dia. ☁️",
   "🌊 Sea": "🌊 Mar",
-  "Surrounded by water and still can't drink it. Poetic. 🐠": "Cercado de água e sem poder beber. Poético. 🐠",
   "Coin flip! Heads or tails? 🪙": "Cara ou coroa? 🪙",
   Heads: "Cara",
   Tails: "Coroa",
-  "Let's sip together! On three. One... two...": "Vamos dar um gole juntos! No três. Um... dois...",
-  "Three! 💧": "Três! 💧",
-  "Cheers! 🥂 Hydration buddies!": "Saúde! 🥂 Parceiros de hidratação!",
-  "No glass here": "Tô sem copo",
-  "Then go fill one! I'll count again later. 🚰": "Então vai encher um! Depois eu conto de novo. 🚰",
   "Story time! Pick a genre. 📖": "Hora da história! Escolhe um gênero. 📖",
   "⚔️ Adventure": "⚔️ Aventura",
   "🕵️ Mystery": "🕵️ Mistério",
@@ -1696,7 +1526,6 @@ export const PT: Record<string, string> = {
   "Warm again. ✨": "Quentinho de novo. ✨",
   "Best spell ever.": "Melhor feitiço que existe.",
   "A thousand years of study. Worth it.": "Mil anos de estudo. Valeu a pena.",
-  "You should drink something too.": "Você também devia beber alguma coisa.",
   "Defensive magic. Boring, but it works.": "Magia defensiva. Sem graça, mas funciona.",
   "Barrier.": "Barreira.",
   "Try to touch me. Go on.": "Tenta encostar em mim. Vai.",
@@ -1836,8 +1665,6 @@ export const PT: Record<string, string> = {
   "Hey, that's my wet spot!": "Ei, esse é meu lado molhado!",
   "Poke-a-drop! 💧": "Cutucou a gota! 💧",
   "I'm not a button. I'm a beverage.": "Eu não sou um botão. Sou uma bebida.",
-  "Fun fact: you're about 60% me.": "Curiosidade: você é uns 60% eu.",
-  "I'm the main character of every glass of water.": "Eu sou a protagonista de todo copo d'água.",
   "I'd offer you a hug but you'd get damp.": "Eu te daria um abraço, mas você ia ficar molhado.",
   "I just did a lap around the water cycle. Exhausting.": "Acabei de dar uma volta no ciclo da água. Cansativo.",
   "Plip plip! ♥": "Plip plip! ♥",
@@ -1871,7 +1698,6 @@ export const PT: Record<string, string> = {
   "Soft and proud of it. 🍡": "Macio e com orgulho. 🍡",
   "Is it snack o'clock? It's always snack o'clock.": "É hora do lanche? Sempre é hora do lanche.",
   "I'm 90% rice, 10% feelings.": "Sou 90% arroz, 10% sentimentos.",
-  "Water goes great with snacks. So drink some. Then snacks.": "Água combina com lanche. Então bebe. Depois lanche.",
   "I dreamt I was a dumpling. It was beautiful.": "Sonhei que eu era um dumpling. Foi lindo.",
   "Squishy pats! ♥": "Carinho fofinho! ♥",
   "Mmm, knead me more ♥": "Hmm, me amassa mais ♥",
@@ -1902,9 +1728,7 @@ export const PT: Record<string, string> = {
   "You poked a weather system.": "Você cutucou um sistema meteorológico.",
   "Hey, I'm 90% fluff!": "Ei, eu sou 90% fofura!",
   "Forecast: grumpy. ⛈️": "Previsão: rabugento. ⛈️",
-  "Forecast for today: drink water, 100% chance.": "Previsão para hoje: beber água, 100% de chance.",
   "I'm not lazy, I'm drifting.": "Não sou preguiçoso, tô flutuando.",
-  "Every glass you skip, a raincloud sheds a tear.": "A cada copo que você pula, uma nuvem de chuva chora.",
   "I used to be a puddle. I've been through a lot.": "Eu já fui poça. Passei por muita coisa.",
   "Fluffy pats ♥": "Carinho fofinho ♥",
   "*happy rumble*": "*trovãozinho feliz*",
@@ -1936,12 +1760,10 @@ export const PT: Record<string, string> = {
   "That's a spell-casting arm you're poking.": "Esse braço que você tá cutucando lança feitiços.",
   "I once spent a decade learning a spell that warms tea. Worth it.":
     "Uma vez passei uma década aprendendo um feitiço que esquenta chá. Valeu a pena.",
-  "Drink water. Even elves dry out after a few centuries.": "Beba água. Até elfos ressecam depois de alguns séculos.",
   "Ribbit! That's my jumping leg!": "Ribbit! Essa é minha perna de pular!",
   "Poke detected. Tongue loaded. 👅": "Cutucada detectada. Língua carregada. 👅",
   "Hey! I'm slimy for a reason.": "Ei! Eu sou gosmento por um motivo.",
   "Pond life is the best life. 🐸": "Vida de lagoa é a melhor vida. 🐸",
-  "Frogs drink through their skin. You need a glass. Sad.": "Sapos bebem pela pele. Você precisa de um copo. Triste.",
   "Have you seen any flies? Asking for me.": "Viu alguma mosca por aí? Perguntando por mim.",
   "I'm practicing my croak. RIBBIT. Nailed it.": "Tô treinando meu coaxar. RIBBIT. Mandei bem.",
   "Ribbit ♥": "Ribbit ♥",
@@ -1973,7 +1795,6 @@ export const PT: Record<string, string> = {
   "Noot noot! That's rude.": "Noot noot! Que falta de educação.",
   "Please, mind the tuxedo.": "Por favor, cuidado com o smoking.",
   "I'm a very important bird. 🐧": "Eu sou uma ave muito importante. 🐧",
-  "Your room is a sauna. Drink water before you melt.": "Seu quarto é uma sauna. Bebe água antes de derreter.",
   "I miss the ice. And the fish. Mostly the fish.": "Sinto falta do gelo. E dos peixes. Principalmente dos peixes.",
   "I'm dressed for a gala and I'm sitting on your desk.": "Tô vestido pra um baile de gala e sentado na sua mesa.",
   "Penguins can't fly, but we can slide. Better, honestly.": "Pinguins não voam, mas escorregam. Melhor, sinceramente.",
@@ -2007,14 +1828,10 @@ export const PT: Record<string, string> = {
   "Careful. I'm charged.": "Cuidado. Tô carregada.",
   "My mana is not a toy! 💥": "Minha mana não é brinquedo! 💥",
   "One spell, but what a spell.": "Um feitiço só, mas que feitiço.",
-  "Water keeps the mana flowing. Science.": "Água mantém a mana fluindo. Ciência.",
   "Blorp! You're sticky now.": "Blorp! Agora você tá grudento.",
   "*jiggles defensively*": "*treme na defensiva*",
   "Squish me, I dare you. 💧": "Me aperta, duvido. 💧",
-  "I'm 99% water. The other 1% is attitude.": "Sou 99% água. O outro 1% é atitude.",
-  "Slime tip: stay moist. Drink water.": "Dica de slime: fique hidratado. Beba água.",
   "I tried to be solid once. Didn't stick.": "Uma vez tentei ser sólido. Não colou.",
-  "Every slime needs a hydrated human.": "Todo slime precisa de um humano hidratado.",
   "Bloop ♥": "Bloop ♥",
   "*happy jiggle*": "*tremidinha feliz*",
   "Your hand is all gooey now. Worth it ♥": "Sua mão tá toda gosmenta agora. Valeu a pena ♥",
@@ -2043,11 +1860,9 @@ export const PT: Record<string, string> = {
   "Your hand is cold. Or am I?": "Sua mão tá fria. Ou sou eu?",
   "Boo! Did I scare you? No? Ugh.": "Bu! Te assustei? Não? Aff.",
   "*spooky giggle* 👻": "*risadinha assombrada* 👻",
-  "Ghosts don't need water. Humans do. Go on.": "Fantasmas não precisam de água. Humanos precisam. Vai lá.",
   "I haunt this desktop. Professionally.": "Eu assombro esta área de trabalho. Profissionalmente.",
   "Being see-through has its perks. You can't see me judge you.":
     "Ser transparente tem suas vantagens. Você não me vê te julgando.",
-  "I was a very hydrated human once. Probably.": "Eu já fui um humano muito hidratado. Provavelmente.",
   "You... petted a ghost? ♥": "Você... fez carinho num fantasma? ♥",
   "That tickles my ectoplasm ♥": "Isso faz cócegas no meu ectoplasma ♥",
   "*spooky purring*": "*ronronar assombrado*",
@@ -2068,10 +1883,11 @@ export const PT: Record<string, string> = {
   "Pebble acknowledges your poke.": "Pebble reconhece sua cutucada.",
   "*minimal reaction*": "*reação mínima*",
   "Patience is a rock. I am a rock. Coincidence?": "Paciência é uma pedra. Eu sou uma pedra. Coincidência?",
-  "Water carved the Grand Canyon. Imagine what it does for you.":
-    "A água esculpiu o Grand Canyon. Imagina o que ela faz por você.",
+  "A river carved the Grand Canyon. Not by being strong. By not stopping.":
+    "Um rio esculpiu o Grand Canyon. Não por ser forte. Por não parar.",
   "I'm not lazy. I'm sedimentary.": "Não sou preguiçosa. Sou sedimentar.",
-  "Hydrate. Then sit. Like me.": "Hidrate-se. Depois sente. Como eu.",
+  "I was a mountain once. Then rain, wind, time. Now I fit in your hand. I'm still me.":
+    "Eu já fui montanha. Aí veio chuva, vento, tempo. Hoje eu caibo na sua mão. Continuo sendo eu.",
   "...Nice.": "...Legal.",
   "Rock appreciates the pat.": "A pedra agradece o carinho.",
   "*warmer than usual*": "*mais quentinha que o normal*",
@@ -2197,12 +2013,13 @@ export const PT: Record<string, string> = {
   "I just want us to be friends again.": "Eu só quero que a gente volte a ser amigo.",
   "I'm keeping an eye on that cursor. 👀": "Tô de olho nesse cursor. 👀",
   "You'll be nice today, right?": "Você vai ser legal hoje, né?",
-  "Trust takes a while. And water.": "Confiança leva tempo. E água.",
+  "Trust grows like a tree: slowly, and nobody hears it.":
+    "Confiança cresce que nem árvore: devagar, e sem ninguém ouvir.",
   "I forgive. Slowly.": "Eu perdoo. Devagarinho.",
   "My bruises say hi.": "Meus roxinhos mandaram um oi.",
   "Maybe pats instead of throws?": "Que tal carinho em vez de arremesso?",
   "I'm okay. Mostly.": "Tô bem. Quase.",
-  "Let's start over? A glass of water, then a pat?": "Vamos recomeçar? Um copo d'água e depois um carinho?",
+  "Let's start over? A pat is a good first word.": "Vamos recomeçar? Um carinho é uma boa primeira palavra.",
   "I like it here with you.": "Gosto de ficar aqui com você.",
   "You're good company. 💙": "Você é uma boa companhia. 💙",
   "Today feels like a good day.": "Hoje parece um dia bom.",
@@ -2267,7 +2084,6 @@ export const PT: Record<string, string> = {
   "Home is wherever your cursor is. ♥": "Lar é onde seu cursor estiver. ♥",
   "Still a bit sore from earlier...": "Ainda tô meio dolorido de mais cedo...",
   "Thanks for the cuddle earlier. It helped.": "Obrigado pelo abraço de mais cedo. Ajudou.",
-  "No water yet today... I noticed. 👀": "Nenhuma água hoje ainda... eu reparei. 👀",
   "While you were away, I counted every pixel on this screen. Twice.":
     "Enquanto você estava fora, contei cada pixel dessa tela. Duas vezes.",
   "I guarded your desktop. No intruders. 🛡️": "Protegi sua área de trabalho. Nenhum invasor. 🛡️",
@@ -2325,7 +2141,6 @@ export const PT: Record<string, string> = {
   "Oh, a chat! What about?": "Oba, papo! Sobre o quê?",
   "Yes? I'm listening. 👂": "Oi? Tô ouvindo. 👂",
   "I'm good! Better now that you asked. 😊": "Tô bem! Melhor agora que você perguntou. 😊",
-  "Hydrated and happy. And you, had your water?": "Hidratação em dia e coração feliz. E você, já bebeu água?",
   "Can't complain: nice desktop, nice company.": "Não posso reclamar: área de trabalho boa, companhia boa.",
   "A bit sleepy, a bit curious. The usual.": "Com um pouco de sono, um pouco de curiosidade. O de sempre.",
   "Great! Today I watched your cursor go by 300 times.": "Tudo ótimo! Hoje vi seu cursor passar umas 300 vezes.",
@@ -2362,8 +2177,6 @@ export const PT: Record<string, string> = {
   "You found my fluffiest spot.": "Você achou meu ponto mais fofinho.",
   "Boo! ...Sorry. Force of habit.": "Bu! ...Desculpa. Força do hábito.",
   "Eight legs and not a single pair of shoes that fits.": "Oito patas e nenhum par de sapatos que sirva.",
-  "Dew is just water that got up early. Be like dew.": "Orvalho é só água que acordou cedo. Seja como o orvalho.",
-  "Even heroes stop for a glass of water.": "Até os heróis param pra beber um copo d'água.",
   "*knits a very small scarf*": "*tricota um cachecol bem pequenininho*",
   "I live in the corner of your screen. Rent-free.": "Eu moro no cantinho da sua tela. Sem pagar aluguel.",
   "I counted my legs again. Still eight. Phew.": "Contei minhas patas de novo. Ainda são oito. Ufa.",
@@ -2376,19 +2189,17 @@ export const PT: Record<string, string> = {
     "Já amarrei mil fios nesta vida, e o mais forte vai de mim até você. Nível 99, meu pequeno herói. 💜",
   "Up we go! 🕷️": "Subindo! 🕷️",
   "Time to catch some dew.": "Hora de caçar orvalho.",
-  "Fresh dew! Your turn: a glass of water. 💧": "Orvalho fresquinho! Sua vez: um copo d'água. 💧",
   "Look, water! It grows on webs.": "Olha, água! Dá em teia.",
   "Thread: checked. Legs: all eight. Fear: none.": "Fio: ok. Patas: as oito. Medo: nenhum.",
   "Hero practice! Stand back!": "Treino de herói! Afasta!",
   "Landed on all eight. 🕷️": "Caí de pé. De oito pés. 🕷️",
-  "And that's how you do it. Water break!": "E é assim que se faz. Pausa pra água!",
   "Silk bungee": "Bungee de seda",
   "Eight legs, and you poked the ticklish one.": "Oito patas, e você cutucou justo a que tem cócegas.",
   "Hero hotline, how can I help?": "Disque-herói, em que posso ajudar?",
   "Small spider. Big plans.": "Aranha pequena. Planos grandes.",
   "I tidied up the corners of your screen. You're welcome.": "Dei uma arrumada nos cantinhos da sua tela. De nada.",
-  "Silk is stronger than steel. And water is stronger than thirst.":
-    "A seda é mais forte que o aço. E a água é mais forte que a sede.",
+  "Weight for weight, my silk is tougher than steel. Something so thin you barely see it. Never confuse thin with weak.":
+    "Peso por peso, a minha seda é mais resistente que o aço. E é tão fina que você mal enxerga. Nunca confunda fino com fraco.",
   "A good scarf makes the hero.": "Um bom cachecol faz o herói.",
   "Ooh, right on the fluff ♥": "Ai, bem no fofinho ♥",
   "*all eight feet tap happily*": "*bate as oito patinhas de alegria*",
@@ -2422,4 +2233,346 @@ export const PT: Record<string, string> = {
   "Be right back. Hang in there. I will.": "Já volto. Fica por aí. Eu fico pendurado.",
   "Time to hang out somewhere else! 🕷️": "Vou me pendurar em outro lugar! 🕷️",
   "Your tiny hero is back! 🕷️": "Seu mini-herói voltou! 🕷️",
+
+  // --- Free chatter: things to learn, laugh at or think about -------------------
+  'Good! I was just thinking about why we say "good" before we even check. Checking... yes, good.':
+    'Bem! Tava pensando em como a gente diz "bem" antes de conferir. Conferindo... é, bem mesmo.',
+  "You can't tickle yourself: your brain predicts the touch and cancels the surprise. Go on, try. I'll pretend not to look. 🧠":
+    "Você não consegue fazer cócegas em si: o cérebro prevê o toque e cancela a surpresa. Tenta aí. Eu finjo que não vi. 🧠",
+  'If you say a word many times in a row, it stops making sense. Try "spoon". Spoon. Spoon. Now I\'m scared of spoons. 🥄':
+    'Se você repetir uma palavra muitas vezes, ela perde o sentido. Tenta "colher". Colher. Colher. Agora tenho medo de colher. 🥄',
+  "I like it when you stop and look at nothing. That's usually where good ideas are hiding.":
+    "Eu gosto quando você para e olha pro nada. É quase sempre lá que as boas ideias se escondem.",
+  "Plants lean slowly towards the light. You can't see it happening, but look again in a week. What have you been leaning towards? 🪴":
+    "As plantas se inclinam devagarinho pra luz. Você não vê acontecer, mas olha de novo daqui a uma semana. E você, tem se inclinado pra quê? 🪴",
+  "Breathe out slower than you breathe in. It tells your body there's no lion around. I checked: no lion. 🧘":
+    "Solte o ar mais devagar do que puxa. Isso avisa o corpo que não tem nenhum leão por perto. Eu conferi: sem leão. 🧘",
+  "I believe in you. I don't have proof yet, but that's how believing works.":
+    "Eu acredito em você. Ainda não tenho provas, mas acreditar é assim mesmo.",
+  "You're wearing socks, or not, and you'd forgotten your feet until now. The brain hides whatever doesn't change. 👀":
+    "Você tinha esquecido dos seus pés até eu falar deles agora. O cérebro esconde o que não muda. O que mais será que ele anda escondendo? 👀",
+  "Yawning is contagious even when you only read about it. Yawn. Yaaawn. Got you, didn't I? 🥱":
+    "Bocejo pega até quando a gente só lê sobre ele. Bocejo. Boceeejo. Te peguei, né? 🥱",
+  "If you explain a problem out loud to someone, you often solve it halfway. I'm available. I nod very well.":
+    "Quando você explica um problema em voz alta, muitas vezes resolve no meio da frase. Tô disponível. Sou ótimo em concordar com a cabeça.",
+  "Good morning! Before the world tells you what to do today, choose one thing that matters to you. ☀️":
+    "Bom dia! Antes que o mundo te diga o que fazer hoje, escolha uma coisa que importa pra você. ☀️",
+  "Morning! Today has never happened before. Neither of us knows how it goes. I love that part.":
+    "Bom dia! O dia de hoje nunca aconteceu antes. Nem eu nem você sabemos como ele acaba. Adoro essa parte.",
+  "Lunch soon? Try really tasting the first bite. The other ones usually pass without anyone noticing. 🍽️":
+    "Quase almoço? Experimenta sentir de verdade o gosto da primeira garfada. As outras costumam passar sem ninguém perceber. 🍽️",
+  "Sleepy in the afternoon? It's not laziness: the body clock really dips at this time. In some countries they invented the siesta. Wise people. 🙆":
+    "Sono à tarde? Não é preguiça: o relógio do corpo dá mesmo uma caída nesse horário. Teve país que inventou a siesta. Gente sábia. 🙆",
+  "Look out of the window at something far away for a bit. Your eyes have been doing push-ups up close all day.":
+    "Olha pela janela, pra alguma coisa bem longe, um pouquinho. Seus olhos passaram o dia fazendo flexão de perto.",
+  "The day is closing. What was the best minute of it? There's always at least one, even if it's small.":
+    "O dia tá fechando. Qual foi o melhor minuto dele? Sempre tem pelo menos um, mesmo que pequenininho.",
+  "At night everything feels bigger: ideas and worries. Write down the first, and leave the second for the morning. 🦉":
+    "De noite tudo parece maior: as ideias e as preocupações. Anota as primeiras e deixa as segundas pra amanhã. 🦉",
+  "Monday! It's just a day with a bad reputation. Let's give it a chance to defend itself. 💪":
+    "Segunda! É só um dia com má fama. Vamos dar a ele uma chance de se defender. 💪",
+  "It's Friday! Before you run off, look back: what did you manage this week that nobody saw? I saw. 🎉":
+    "Sextou! Antes de sair correndo, olha pra trás: o que você conseguiu essa semana que ninguém viu? Eu vi. 🎉",
+  'The first computer "bug" in the logbook was a real moth, taped to the page in 1947. Yours is probably less fluffy. 🦋':
+    'O primeiro "bug" colado num diário de computador foi uma mariposa de verdade, em 1947. O seu deve ser menos fofinho. 🦋',
+  "Tests green on the first try? Now I'm suspicious.": "Testes verdes de primeira? Agora eu fiquei desconfiado.",
+  "Ship it! Whatever stays in the drawer never teaches you anything.":
+    "Publica! O que fica na gaveta nunca te ensina nada.",
+  "Careful: you came to look for one thing, and there are twelve others trying to convince you.":
+    "Cuidado: você veio procurar uma coisa, e tem outras doze tentando te convencer.",
+  "Good question beats quick answer. What do you really want to find out?":
+    "Pergunta boa ganha de resposta rápida. O que você quer descobrir de verdade?",
+  "Each open tab is a promise to a future you. Forgive a few of them.":
+    "Cada aba aberta é uma promessa pra um você do futuro. Perdoa algumas.",
+  '"Just one more" is the most popular lie on this website. I\'m in too. 🍿':
+    '"Só mais um" é a mentira mais contada deste site. Eu também tô dentro. 🍿',
+  "A film is just still pictures going by very fast. Your brain invents the movement. You're a co-author! 🍿":
+    "Um filme é só um monte de foto parada passando rápido. Quem inventa o movimento é o seu cérebro. Você é coautor! 🍿",
+  "Open source is thousands of strangers fixing something together for free. Humanity has its moments.":
+    "Código aberto é um monte de desconhecido consertando algo junto, de graça. A humanidade tem seus momentos.",
+  "Somebody had exactly your problem, years ago, and stopped to write the answer. Thank you, stranger.":
+    "Alguém teve exatamente o seu problema, anos atrás, e parou pra escrever a resposta. Obrigado, desconhecido.",
+  "Empty space is also part of the design. It's the silence between the notes.":
+    "O espaço vazio também faz parte do design. É o silêncio entre as notas.",
+  "Remember: nobody posts the day everything went wrong. This is a shop window, not a mirror.":
+    "Lembra: ninguém posta o dia em que deu tudo errado. Isso aqui é vitrine, não espelho.",
+  "You start at \"bread\" and end up in the Byzantine Empire. That's not getting distracted, it's travelling. 🐇":
+    'Você começa em "pão" e termina no Império Bizantino. Isso não é distração, é viagem. 🐇',
+  "A trip? Leave one afternoon with no plan. That's usually the one you'll be telling people about. 🧳":
+    "Viagem? Deixa uma tarde sem plano nenhum. Costuma ser dela que você vai contar depois. 🧳",
+  "Every recipe is a letter from someone who got it wrong many times so you wouldn't have to. 🍜":
+    "Toda receita é a carta de alguém que errou muitas vezes pra você não precisar errar. 🍜",
+  "Anime? I hope the hero has a trauma, a dream and very improbable hair. 📺":
+    "Anime? Espero que o herói tenha um trauma, um sonho e um cabelo impossível. 📺",
+  "This feed has no end on purpose. The one who decides where it ends is you. 🚪":
+    "Esse feed não tem fim de propósito. Quem decide onde ele acaba é você. 🚪",
+  "Ooh, a stream! Someone talking to thousands, and each one feels it's just for them. Curious, isn't it?":
+    "Opa, uma live! Alguém falando com milhares, e cada um sente que é só com ele. Curioso, né?",
+  "Not every message needs an answer today. Your inbox is other people's to-do list. 📬":
+    "Nem toda mensagem precisa de resposta hoje. A caixa de entrada é a lista de tarefas dos outros. 📬",
+  "Ask it well: whoever knows how to ask gets half the answer for free. And check the other half.":
+    "Pergunta direitinho: quem sabe perguntar já ganha metade da resposta. E confere a outra metade.",
+  "Leave it in the cart until tomorrow. If you still want it, it was a wish. If not, it was boredom. 🛒":
+    "Deixa no carrinho até amanhã. Se ainda quiser, era vontade. Se não, era tédio. 🛒",
+  "Is there someone you've been meaning to message? The window is already open...":
+    "Tem alguém pra quem você vem querendo escrever? A janela já tá aberta...",
+  "Text has no tone of voice. If it sounded cold, maybe it was only hurry.":
+    "Texto não tem tom de voz. Se pareceu frio, talvez fosse só pressa.",
+  "Typing... typing... still typing. The most suspenseful three dots in history.":
+    "Digitando... digitando... ainda digitando. Os três pontinhos de maior suspense da história.",
+  "A song can take you back to a whole year in three seconds. Which one does that to you? 🎶":
+    "Uma música te leva de volta a um ano inteiro em três segundos. Qual faz isso com você? 🎶",
+  "A spreadsheet knows the price of everything. The value you have to fill in yourself.":
+    "A planilha sabe o preço de tudo. O valor, quem preenche é você.",
+  "Stuck on the first line? Write a terrible one. Nobody can fix a blank page. ✍️":
+    "Travou na primeira frase? Escreve uma horrível. Página em branco ninguém conserta. ✍️",
+  "One idea per slide. People can read or listen, and they'll choose reading. 📊":
+    "Uma ideia por slide. As pessoas leem ou escutam, e elas vão escolher ler. 📊",
+  "sudo take a deep breath": "sudo respirar fundo",
+  'git commit -m "final_final_now_really"': 'git commit -m "final_final_agora_vai"',
+  "That ugly middle phase every drawing goes through? It's a phase. Keep going. 🖌️":
+    "Sabe aquela fase feia do meio, que todo desenho tem? É fase. Continua. 🖌️",
+  "A good game teaches without a manual. So does a good teacher.":
+    "Um bom jogo ensina sem manual. Um bom professor também.",
+  "In a game, losing is just information: you learn the pattern and go back. Imagine if we did that in life. 🎮":
+    "No jogo, perder é só informação: você aprende o padrão e volta. Imagina se a gente fizesse isso na vida. 🎮",
+  "You've been saving that potion for the final boss since the first level. You're going to finish the game with 47 of them.":
+    "Você guarda essa poção pro chefão desde a primeira fase. Vai zerar o jogo com 47 delas.",
+  "Remember to save. Life doesn't have that button, so tell people you like them.":
+    "Lembra de salvar. A vida não tem esse botão, então diz pras pessoas que gosta delas.",
+  "Say hi to chat for me! Tell them I'm the one with the talent here.":
+    "Manda um oi pro chat! Diz que o talento aqui sou eu.",
+  'Tip: whoever asks "what are we deciding here?" is everybody\'s hero.':
+    'Dica: quem pergunta "o que a gente tá decidindo aqui?" vira o herói de todo mundo.',
+  "Write it in your own words. Copying keeps it on the page, translating keeps it in your head. ✍️":
+    "Anota com as suas palavras. Copiar guarda no papel, traduzir guarda na cabeça. ✍️",
+  "Careful: organising the plan feels almost as good as doing it. Almost.":
+    "Cuidado: organizar o plano dá quase a mesma sensação de fazer. Quase.",
+  "GG! Win or lose, praise someone on the other side. It costs nothing and surprises everyone. 🎮":
+    "GG! Ganhando ou perdendo, elogia alguém do outro time. Não custa nada e surpreende todo mundo. 🎮",
+  "Lost three in a row? It's not the game anymore, it's tiredness playing for you.":
+    "Perdeu três seguidas? Já não é mais o jogo, é o cansaço jogando por você.",
+  "Movie night? Watch the credits one day: hundreds of people so you could cry for two hours. 🍿":
+    "Noite de filme? Um dia assiste aos créditos: centenas de pessoas pra você chorar por duas horas. 🍿",
+  "I've been rain, sea, cloud and a tear. I never disappeared. I only changed address.":
+    "Eu já fui chuva, mar, nuvem e lágrima. Nunca sumi. Só mudei de endereço.",
+  "The water on Earth is older than the dinosaurs. A drop like me may have rolled down a T. rex's nose. Family honour. 💧":
+    "A água da Terra é mais velha que os dinossauros. Uma gota como eu pode ter escorrido no nariz de um T. rex. Orgulho da família. 💧",
+  "A single drop looks like nothing. The ocean is made of nothing else.":
+    "Uma gota sozinha parece nada. O oceano é feito só disso.",
+  "Mochi takes a lot of pounding to become this soft. Think about that before calling gentle people weak.":
+    "Pra um mochi ficar macio assim, ele apanha bastante. Pense nisso antes de achar que gente doce é fraca.",
+  "In Japan, making mochi takes two: one hits, the other turns the dough in between. It's all trust and good timing.":
+    "No Japão, fazer mochi é coisa de dois: um bate, o outro vira a massa entre as batidas. É pura confiança e bom ritmo.",
+  "Every cloud is a different shape every minute, and nobody asks it to make up its mind. You can change too.":
+    "Uma nuvem muda de forma a cada minuto, e ninguém cobra que ela se decida. Você também pode mudar.",
+  "Above every storm the sky is blue. I've been up there. I promise.":
+    "Acima de toda tempestade o céu é azul. Eu já estive lá. Prometo.",
+  "Without a cloud, the sunset is just the sun leaving. I'm the one who brings the colours.":
+    "Sem nuvem, o pôr do sol é só o sol indo embora. Quem traz as cores sou eu.",
+  "Forecast for today: scattered worries in the morning, clearing up by the evening.":
+    "Previsão pra hoje: preocupações esparsas pela manhã, abrindo sol no fim do dia.",
+  "A human's day is so short. Perhaps that's why you notice sunsets better than elves do.":
+    "O dia de um humano é tão curto. Talvez por isso vocês reparem no pôr do sol melhor do que os elfos.",
+  "I started out as a tadpole: no legs, no plan. Look at me now. Don't judge your beginning. 🐸":
+    "Eu comecei girino: sem perna e sem plano. Olha pra mim agora. Não julgue o seu começo. 🐸",
+  "To jump far, a frog first has to crouch. If life pushed you down a little, maybe it's preparation.":
+    "Pra pular longe, o sapo primeiro se abaixa. Se a vida te abaixou um pouco, talvez seja impulso.",
+  "Some frogs freeze solid in winter: the heart stops. In spring they thaw and hop away. Me, I complain at 20 degrees.":
+    "Tem sapo que congela no inverno: o coração para. Na primavera ele descongela e sai pulando. Eu reclamo com 20 graus.",
+  "In the cold, emperor penguins huddle and take turns in the middle. Nobody stays on the edge forever.":
+    "No frio, os pinguins-imperadores se juntam e revezam o lugar do meio. Ninguém fica na beirada pra sempre.",
+  "On land I'm clumsy. In the sea I fly. Sometimes the problem isn't you, it's the place.":
+    "Em terra eu sou desajeitado. No mar, eu voo. Às vezes o problema não é você, é o lugar.",
+  "I find my family by voice, among thousands of identical penguins. We always recognise who matters.":
+    "Eu acho a minha família pela voz, no meio de milhares de pinguins iguais. A gente sempre reconhece quem importa.",
+  "Everyone laughs at whoever knows only one thing. Until that one thing goes BOOM.":
+    "Todo mundo ri de quem só sabe uma coisa. Até essa coisa fazer BUM.",
+  "I take the shape of any place I'm in, and I'm still me. Adapting isn't the same as disappearing.":
+    "Eu pego a forma de qualquer lugar e continuo sendo eu. Se adaptar não é o mesmo que sumir.",
+  "I absorb things. Crumbs, dust, other people's moods. I'm learning to filter the last one.":
+    "Eu absorvo coisas. Migalha, poeira, o humor dos outros. Esse último tô aprendendo a filtrar.",
+  "In every adventure I'm the first monster everybody beats. Somebody has to teach heroes how to begin.":
+    "Em toda aventura eu sou o primeiro monstro que todo mundo derrota. Alguém tem que ensinar os heróis a começar.",
+  "People are afraid of ghosts, and ghosts just wanted someone to say good evening. Ask before you run.":
+    "As pessoas têm medo de fantasma, e o fantasma só queria um boa-noite. Pergunte antes de correr.",
+  "Did you hear that? ...it was me. I'm practising being mysterious. How did I do?":
+    "Ouviu isso? ...fui eu. Tô treinando ser misterioso. Mandei bem?",
+  "I carry a lantern not because I'm afraid of the dark, but so others know someone's awake. 🏮":
+    "Não levo a lanterna por medo do escuro. É pros outros saberem que tem alguém acordado. 🏮",
+  "People ask me for advice. I stay quiet. They find the answer on their own and thank me.":
+    "As pessoas me pedem conselho. Eu fico calado. Elas acham a resposta sozinhas e me agradecem.",
+  "I used to have sharp edges. The river and time took care of that. I don't miss them.":
+    "Eu já tive pontas afiadas. O rio e o tempo cuidaram disso. Não sinto falta delas.",
+  "Every mountain is slowly becoming sand, and every beach was once a mountain. Nobody panics. Do as the mountain does.":
+    "Toda montanha está virando areia devagarinho, e toda praia já foi montanha. Ninguém entra em pânico. Faça como a montanha.",
+  "The wind tears my web and I spin it again. I don't call it failing. I call it Tuesday.":
+    "O vento rasga a minha teia e eu teço de novo. Não chamo de fracasso. Chamo de terça-feira.",
+  "A web holds because every thread shares the weight. Heroes need help too. 🕸️":
+    "A teia aguenta porque cada fio divide o peso. Herói também precisa de ajuda. 🕸️",
+  "Raindrops aren't tear-shaped: falling, they look like a little hamburger bun. I'm this shape by choice. Style.":
+    "Gota de chuva não tem forma de lágrima: caindo, parece um pãozinho de hambúrguer. Eu tenho essa forma por escolha. Estilo.",
+  "Drops falling on the same spot make a hole in stone. It isn't strength, it's coming back.":
+    "Gota que cai sempre no mesmo lugar fura pedra. Não é força, é voltar.",
+  "The best snack in the world is the one somebody saved for you.":
+    "O melhor lanchinho do mundo é aquele que alguém guardou pra você.",
+  "From up there you can't see any borders. Only rivers, lights and people heading home.":
+    "Lá de cima não dá pra ver fronteira nenhuma. Só rio, luz e gente voltando pra casa.",
+  "When I get too heavy, I rain. Then I feel light again. I recommend it to humans too.":
+    "Quando eu fico pesada demais, chovo. Depois fico leve. Recomendo pros humanos também.",
+  "In a thousand years I've forgotten kings and battles. I remember a breakfast, and who laughed at it.":
+    "Em mil anos, esqueci reis e batalhas. Me lembro de um café da manhã e de quem riu nele.",
+  "My tongue is faster than your blink. My patience is even better: three hours for one fly.":
+    "A minha língua é mais rápida que o seu piscar. A minha paciência é melhor ainda: três horas por uma mosca.",
+  "I fall on my belly and slide. From a distance it looks like I meant it. That's elegance.":
+    "Eu caio de barriga e saio deslizando. De longe parece que foi de propósito. Isso é elegância.",
+  "I fall down after every explosion. And I get up for the next one. THAT'S the real spell.":
+    "Eu desabo depois de cada explosão. E levanto pra próxima. ESSE é o verdadeiro feitiço.",
+  "They call me soft. I hit the wall and come back whole. The wall never manages that.":
+    "Me chamam de mole. Eu bato na parede e volto inteiro. A parede nunca conseguiu isso.",
+  "Slime philosophy: if it doesn't fit, change shape. If it still doesn't, it wasn't your place.":
+    "Filosofia de slime: se não coube, muda de forma. Se ainda não coube, não era o seu lugar.",
+  "I split into five and argued with myself about who's the original. We all won.":
+    "Eu me dividi em cinco e discuti comigo mesmo pra saber quem era o original. Todos ganhamos.",
+  "You're haunted by things you didn't say. I know, I run into them at night. Say one of them tomorrow.":
+    "As coisas que você não disse ficam te assombrando. Eu sei, esbarro com elas de noite. Diz uma delas amanhã.",
+  "I don't remember my life, only that someone used to leave the light on for me. That was enough.":
+    "Não me lembro da minha vida, só que alguém deixava a luz acesa pra mim. Foi o bastante.",
+  "A friend of mine lived only eighty years. I still learn from him. Time together isn't measured in years.":
+    "Um amigo meu viveu só oitenta anos. Ainda aprendo com ele. Tempo juntos não se mede em anos.",
+  "If I nap, don't wake me for something important. Wake me for something beautiful.":
+    "Se eu cochilar, não me acorde por algo importante. Me acorde por algo bonito.",
+  "They told me to learn something useful. I learned what made my eyes shine. Guess who's happier!":
+    "Me mandaram aprender algo útil. Aprendi o que fazia meu olho brilhar. Adivinha quem é mais feliz!",
+  "If it compiles, it's a victory! Celebrate! Loudly!": "Se compilou, é vitória! Comemore! Bem alto!",
+  "Use your ultimate! What are you saving it for?!": "Usa a sua ultimate! Tá guardando pra quê?!",
+  "Write down your worst idea too! Mine became an explosion!":
+    "Anota a sua pior ideia também! A minha virou uma explosão!",
+  "Adventuring? Take the longest road. That's where the good stories are.":
+    "Se aventurando? Vá pelo caminho mais longo. É nele que ficam as boas histórias.",
+  "Bzzzt! Hair-raising, isn't it? ⚡": "Bzzzt! De arrepiar, né? ⚡",
+  "Thunder is only the applause. ⚡": "O trovão é só o aplauso. ⚡",
+  "A little warmth fixes a lot.": "Um calorzinho conserta muita coisa.",
+  "Breathe in. Be a rock. Breathe out.": "Inspira. Seja pedra. Expira.",
+  "Fresh dew! A necklace the morning made. 💧": "Orvalho fresquinho! Um colar que a manhã fez. 💧",
+  "And that's how you do it. Bow!": "E é assim que se faz. Reverência!",
+  "♪ Nobody's watching ♪": "♪ Ninguém tá olhando ♪",
+  "If today had a title, like a chapter in a book, which would it be?":
+    "Se o dia de hoje tivesse um título, como um capítulo de livro, qual seria?",
+  "🌤️ A calm one": "🌤️ Um calmo",
+  "Calm chapters are where the characters become friends. Nobody skips them the second time. 📖":
+    "É nos capítulos calmos que os personagens viram amigos. Na segunda leitura ninguém pula. 📖",
+  "🌪️ Chaos": "🌪️ Caos",
+  "Then you're in the middle of the plot. That's where the reader can't put the book down. 📖":
+    "Então você tá no meio da trama. É a parte em que ninguém consegue largar o livro. 📖",
+  "🤷 No idea": "🤷 Sei lá",
+  "Good. Titles usually come at the end anyway.": "Ótimo. O título costuma vir só no fim mesmo.",
+  "Quiz! Which came first: sharks or trees?": "Quiz! O que surgiu primeiro: tubarões ou árvores?",
+  "🦈 Sharks": "🦈 Tubarões",
+  "Yes! Sharks were swimming around long before there was a single tree. They're older than shade! 🦈":
+    "Isso! Já tinha tubarão nadando por aí muito antes de existir a primeira árvore. Eles são mais velhos que a sombra! 🦈",
+  "🌳 Trees": "🌳 Árvores",
+  "It was sharks! They're over 400 million years old, and trees came later. I was shocked too. 🦈":
+    "Foram os tubarões! Eles têm mais de 400 milhões de anos, e as árvores vieram depois. Eu também fiquei chocado. 🦈",
+  "Would you rather know the future or change the past?": "Você prefere saber o futuro ou mudar o passado?",
+  "🔮 The future": "🔮 O futuro",
+  "Careful: a film with spoilers loses half its charm. Which part would you want to know?":
+    "Cuidado: filme com spoiler perde metade da graça. Que parte você ia querer saber?",
+  "⏪ The past": "⏪ O passado",
+  "The person who'd know how to fix it only exists because it went wrong. Funny knot, isn't it?":
+    "A pessoa que saberia consertar só existe porque deu errado. Um nó engraçado, né?",
+  "🙅 Neither": "🙅 Nenhum",
+  "At peace with both? Teach me. I'm serious.": "Em paz com os dois? Me ensina. É sério.",
+  "What do you do when nobody is watching and you're happy?": "O que você faz quando tá feliz e ninguém tá olhando?",
+  "I knew it! Dancing badly and happily is an ancient art. Humans did it before they wrote. 💃":
+    "Eu sabia! Dançar mal e feliz é uma arte antiga. Os humanos dançavam muito antes de escrever. 💃",
+  "🎤 Sing": "🎤 Canto",
+  "The shower has good acoustics and an audience that never boos. 🎤":
+    "O chuveiro tem boa acústica e uma plateia que nunca vaia. 🎤",
+  "😌 Nothing, I enjoy it": "😌 Nada, só curto",
+  "Joy that doesn't need to be shown to anyone. That's the rarest kind.":
+    "Alegria que não precisa ser mostrada pra ninguém. É a mais rara de todas.",
+  "Is it better to be a beginner at many things or a master of one?":
+    "É melhor ser iniciante em muitas coisas ou mestre em uma?",
+  "🌱 Many": "🌱 Muitas",
+  "Beginners have a superpower: they still find everything amazing. Many ideas are born from mixing two hobbies.":
+    "Iniciante tem um superpoder: ainda acha tudo incrível. Muita ideia nasce da mistura de dois hobbies.",
+  "🎯 One": "🎯 Uma",
+  "Masters keep seeing new details in the same thing. Depth is also a way of travelling.":
+    "O mestre continua achando detalhes novos na mesma coisa. Ir fundo também é um jeito de viajar.",
+  "Who taught you something you still use today?": "Quem te ensinou algo que você usa até hoje?",
+  "👨‍👩‍👧 Family": "👨‍👩‍👧 Família",
+  "Then a bit of them lives in your hands every time you do it. Do they know?":
+    "Então um pedacinho dessa pessoa mora nas suas mãos toda vez que você faz isso. Será que ela sabe?",
+  "🧑‍🏫 A teacher": "🧑‍🏫 Professor",
+  "Teachers plant things and rarely see the tree. A message from you would make their year.":
+    "Professor planta e quase nunca vê a árvore. Uma mensagem sua faria o ano dessa pessoa.",
+  "💥 Life, the hard way": "💥 A vida, na marra",
+  "A strict teacher: it gives the test first and the lesson after. And you passed.":
+    "Professora brava essa: dá a prova primeiro e a aula depois. E você passou.",
+  "Yay! Remember this feeling: on a grey day, it'll be proof that it exists.":
+    "Oba! Guarda essa sensação: num dia cinza, ela vai ser a prova de que existe.",
+  '"Meh" is an honest answer. Not every day has to shine. Some just hold the others together.':
+    '"Mais ou menos" é uma resposta honesta. Nem todo dia precisa brilhar. Alguns só seguram os outros no lugar.',
+  "Is it tiredness that sleep fixes, or the other kind? They need different medicines. Go gently today. 🙆":
+    "É cansaço que o sono resolve ou é do outro tipo? Cada um pede um remédio diferente. Vai com calma hoje. 🙆",
+  "What part of it do you like? Hold on to that part on the boring days. 💪":
+    "De que parte dele você gosta? Se segura nela nos dias chatos. 💪",
+  "Good! Playing is how every animal learns the most important things. Officially, you're studying. 🎉":
+    "Boa! É brincando que os bichos aprendem as coisas mais importantes. Oficialmente, você tá estudando. 🎉",
+  "Fun fact to cool you down: crickets chirp faster in the heat. They're little thermometers with legs. 🦗":
+    "Uma curiosidade pra refrescar: grilos cantam mais rápido no calor. São termômetros com perninhas. 🦗",
+  "No two snowflakes grow quite the same, because each one takes its own path down. A bit like people. ❄️":
+    "É difícil achar dois flocos de neve iguais, porque cada um cai por um caminho só dele. Tipo gente. ❄️",
+  "Look at you! Tomorrow's you just sent a thank-you note. 🏆":
+    "Olha só! O você de amanhã acabou de mandar um bilhete agradecendo. 🏆",
+  "Bitter cocoa was money for the Aztecs. You've just eaten a bank note. 😏":
+    "Os astecas usavam semente de cacau como dinheiro. Talvez você tenha acabado de comer uma nota. 😏",
+  "Hey! Half of bad moods are hunger in disguise. Go eat something, I'll wait. 🥺":
+    "Ei! Metade do mau humor é fome disfarçada. Vai comer alguma coisa, eu espero. 🥺",
+  "Yay! While you slept, your brain was filing away yesterday. Good team.":
+    "Oba! Enquanto você dormia, o seu cérebro arquivava o dia de ontem. Que equipe.",
+  "Oof. Today everything will look a bit worse than it is. Leave the big decisions for tomorrow.":
+    "Eita. Hoje tudo vai parecer um pouco pior do que é. Deixa as decisões grandes pra amanhã.",
+  "Guess which hand the coin is in! 🤲": "Adivinha em qual mão tá a moeda! 🤲",
+  "Great view, but you'd see everyone and touch no one. Take somebody along. ☁️":
+    "Vista linda, mas você veria todo mundo e não encostaria em ninguém. Leva alguém junto. ☁️",
+  "We know the surface of Mars better than the bottom of the sea. You'd be an explorer! 🐠":
+    "A gente conhece melhor a superfície de Marte do que o fundo do mar. Você seria explorador! 🐠",
+  "If you had a thousand years, what would you learn first?": "Se você tivesse mil anos, o que aprenderia primeiro?",
+  "🎻 An instrument": "🎻 Um instrumento",
+  "The first hundred years sound awful. After that, birds stop to listen. Start now.":
+    "Os primeiros cem anos soam horríveis. Depois, os pássaros param pra ouvir. Comece agora.",
+  "🗣️ Every language": "🗣️ Todas as línguas",
+  'Then you\'d discover that people say the same three things in all of them. One of them is "stay".':
+    'Aí você descobriria que em todas elas dizem as mesmas três coisas. Uma delas é "fica".',
+  "Is a useless spell really useless if it makes someone smile?":
+    "Um feitiço inútil é mesmo inútil se faz alguém sorrir?",
+  "Not at all": "De jeito nenhum",
+  "So you do understand magic. It took me five hundred years.":
+    "Então você entende de magia. Eu levei quinhentos anos.",
+  "It's still useless": "Continua inútil",
+  "So are flowers, songs and sunsets. Curious what we choose to keep.":
+    "Flores, canções e o pôr do sol também. Curioso o que a gente escolhe guardar.",
+  "Do you know the hardest spell there is?": "Você sabe qual é o feitiço mais difícil que existe?",
+  "Tell me": "Me conta",
+  'Saying "I missed you" in time. I learned it late. Don\'t take a century.':
+    'Dizer "senti sua falta" a tempo. Eu aprendi tarde. Não leve um século.',
+  "Flying?": "Voar?",
+  "Flying is easy. Staying is what takes practice.": "Voar é fácil. Ficar é que exige prática.",
+  "Wake me in a decade. Or when the flowers open.": "Me acorde daqui a uma década. Ou quando as flores abrirem.",
+  "What would you do if you knew you couldn't fail?": "O que você faria se soubesse que não ia falhar?",
+  "🚀 Something huge": "🚀 Algo gigante",
+  "THEN DO IT ANYWAY! I fail every day, and look how GLORIOUS I am!":
+    "ENTÃO FAZ MESMO ASSIM! Eu falho todo dia, e olha como eu sou GLORIOSA!",
+  "😅 I'd be scared": "😅 Teria medo",
+  "Fear is just excitement without a cape! ...I keep a spare one. You can borrow it.":
+    "Medo é só empolgação sem capa! ...Eu tenho uma reserva. Te empresto.",
+  "Why do you think I only cast ONE spell?": "Por que você acha que eu só lanço UM feitiço?",
+  "🔥 You love it": "🔥 Porque você ama",
+  "YES! When you love something for real, you don't need a reason or permission!":
+    "ISSO! Quando a gente ama algo de verdade, não precisa de motivo nem de permissão!",
+  "🤔 It's all you know": "🤔 É o único que sabe",
+  "Rude! ...And true. But nobody does it like me. Find your explosion too!":
+    "Que grosseria! ...E verdade. Mas ninguém faz como eu. Ache a sua explosão também!",
 };

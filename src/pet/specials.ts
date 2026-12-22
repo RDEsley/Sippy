@@ -1413,7 +1413,7 @@ function silkBungee(pet: PetHandle): Activity {
           pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 12, 40 * pet.scale);
           pet.effects.confetti(pet.headTop(), 16);
           pet.react({ eyes: "star", mouth: "smirk", brows: "focused" }, 1500);
-          pet.say(pick(["Landed on all eight. 🕷️", "And that's how you do it. Water break!"]), 1900);
+          pet.say(pick(["Landed on all eight. 🕷️", "And that's how you do it. Bow!"]), 1900);
         },
         tick: (t) => (pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 3) * Math.PI) * 0.25),
       },
@@ -1465,7 +1465,7 @@ export function happyDance(pet: PetHandle): Activity {
       ms: 3200,
       enter: () => {
         pet.react({ eyes: "happy", mouth: "laugh", brows: "none", blush: true }, 3200);
-        pet.say(pick(["Dance break! 💃", "♪ Hydrated and happy ♪", "Can't stop, won't stop!"]), 1800);
+        pet.say(pick(["Dance break! 💃", "♪ Nobody's watching ♪", "Can't stop, won't stop!"]), 1800);
       },
       tick: (t, deltaMs) => {
         const beat = t * 8 * Math.PI;

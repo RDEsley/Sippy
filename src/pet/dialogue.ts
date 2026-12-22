@@ -33,7 +33,7 @@ export const TALK_OPENERS: readonly string[] = [
 /** "How are you?", when there's nothing special to tell. */
 export const DOING_FINE: readonly string[] = [
   "I'm good! Better now that you asked. 😊",
-  "Hydrated and happy. And you, had your water?",
+  'Good! I was just thinking about why we say "good" before we even check. Checking... yes, good.',
   "Can't complain: nice desktop, nice company.",
   "A bit sleepy, a bit curious. The usual.",
   "Great! Today I watched your cursor go by 300 times.",
@@ -50,8 +50,8 @@ const rps = (yours: "🪨" | "📄" | "✂️") => (): string => {
   const beats = { "🪨": "✂️", "📄": "🪨", "✂️": "📄" } as const;
   if (mine === yours)
     return L(
-      `I picked ${mine} too! Tie. Rematch after a glass? 💧`,
-      `Eu também escolhi ${mine}! Empate. Revanche depois de um copo? 💧`,
+      `I picked ${mine} too! Tie. Great minds! Rematch? 🤝`,
+      `Eu também escolhi ${mine}! Empate. Pensamos igual! Revanche? 🤝`,
     );
   return beats[yours] === mine
     ? L(`I picked ${mine}. You win! 🏆`, `Escolhi ${mine}. Você ganhou! 🏆`)
@@ -61,44 +61,65 @@ const rps = (yours: "🪨" | "📄" | "✂️") => (): string => {
 const guessHand = (yours: "left" | "right") => (): string => {
   const drop = pick(["left", "right"] as const);
   return drop === yours
-    ? L("You found it! The drop is yours. Drink it. 💧", "Achou! A gota é sua. Agora bebe. 💧")
+    ? L("You found it! Were you peeking? 👀", "Achou! Você tava espiando? 👀")
     : L("Wrong hand! It was in the other one. Hehe. 😜", "Mão errada! Tava na outra. Hehe. 😜");
 };
 
-const coinFlip = (): string =>
-  Math.random() < 0.5
-    ? L("Heads! You drink a glass. 💧", "Cara! Você bebe um copo. 💧")
-    : L("Tails! You drink a glass. Funny how that works. 😏", "Coroa! Você bebe um copo. Engraçado, né? 😏");
+const coinFlip = (yours: "heads" | "tails") => (): string => {
+  const side = pick(["heads", "tails"] as const);
+  const shown = side === "heads" ? L("Heads", "Cara") : L("Tails", "Coroa");
+  return side === yours
+    ? L(
+        `${shown}! You win. Did you notice you already knew what you wanted? 🪙`,
+        `${shown}! Você ganhou. Reparou que já estava torcendo por um lado? 🪙`,
+      )
+    : L(
+        `${shown}! Not this time. The coin has no memory, so try again. 🪙`,
+        `${shown}! Não foi dessa vez. A moeda não tem memória, tenta de novo. 🪙`,
+      );
+};
 
 const STORIES: Record<"adventure" | "mystery" | "romance", readonly (readonly [string, string])[]> = {
   adventure: [
     [
-      "A brave human crossed the Desert of Desk. Their only weapon: a water bottle. They won. The end. 🏜️",
-      "Um humano corajoso atravessou o Deserto da Mesa. Sua única arma: uma garrafa d'água. Venceu. Fim. 🏜️",
+      'A mapmaker drew the whole world except one valley, where she wrote: "I didn\'t go." For years travellers went there just to see it. Her most famous map was the one that admitted a gap. 🗺️',
+      'Uma cartógrafa desenhou o mundo inteiro, menos um vale, onde escreveu: "aqui eu não fui". Durante anos, viajantes foram até lá só pra ver. O mapa mais famoso dela foi o que admitiu uma lacuna. 🗺️',
     ],
     [
-      "Once, a hero climbed Mount Keyboard to find the Legendary Glass. It was in the kitchen all along. 🏔️",
-      "Um herói escalou o Monte Teclado atrás do Copo Lendário. Ele estava na cozinha o tempo todo. 🏔️",
+      "A knight spent ten years looking for the dragon. When he found it, it was old and wanted company. They play cards on Thursdays. The village still thinks it's a terrible battle. 🐉",
+      "Um cavaleiro passou dez anos procurando o dragão. Quando achou, ele era velho e queria companhia. Jogam baralho às quintas. A vila ainda acha que é uma batalha terrível. 🐉",
+    ],
+    [
+      "A girl climbed a mountain to ask the wise man the meaning of life. He'd gone down to ask the people in the village. They met halfway and had lunch. Neither of them asked anything. ⛰️",
+      "Uma menina subiu a montanha pra perguntar ao sábio o sentido da vida. Ele tinha descido pra perguntar ao povo da vila. Se encontraram no meio e almoçaram. Ninguém perguntou nada. ⛰️",
     ],
   ],
   mystery: [
     [
-      "The case of the empty glass: who drank it? ...It was you. Case closed. 🕵️",
-      "O caso do copo vazio: quem bebeu? ...Foi você. Caso encerrado. 🕵️",
+      'Every night someone moved the clock in the square five minutes back. The detective caught the culprit: the baker, who wanted the station\'s couples to have a longer goodbye. The case was filed under "not a crime". 🕰️',
+      'Toda noite alguém atrasava o relógio da praça em cinco minutos. O detetive pegou o culpado: o padeiro, que queria dar aos casais da estação uma despedida mais longa. O caso foi arquivado como "não é crime". 🕰️',
     ],
     [
-      "Every night, a cookie went missing from the jar. The culprit left crumbs... and a puddle. 🍪",
-      "Toda noite sumia um biscoito do pote. O culpado deixou migalhas... e uma poça. 🍪",
+      "Letters with no sender kept arriving at the old man's house, all kind. He investigated for months. The handwriting was his: his wife had asked him to write them years before, for when he forgot. ✉️",
+      "Cartas sem remetente chegavam à casa do velhinho, todas gentis. Ele investigou por meses. A letra era dele: a esposa tinha pedido que ele as escrevesse anos antes, pra quando esquecesse. ✉️",
+    ],
+    [
+      'Every night, a cookie went missing from the jar. They installed a camera. The film showed the owner of the house, sleepwalking, leaving a note: "great cookies". 🍪',
+      'Toda noite sumia um biscoito do pote. Instalaram uma câmera. O vídeo mostrou o dono da casa, sonâmbulo, deixando um bilhete: "ótimos biscoitos". 🍪',
     ],
   ],
   romance: [
     [
-      "A lonely glass waited on the desk every day. One day, a hand finally reached for it. ♥",
-      "Um copo solitário esperava na mesa todo dia. Até que uma mão finalmente o pegou. ♥",
+      "Two neighbours heard each other's piano through the wall for a year. One day she stopped halfway through a tune, and he finished it on the other side. That was the first conversation. 🎹",
+      "Dois vizinhos ouviram o piano um do outro pela parede durante um ano. Um dia ela parou no meio de uma música, e ele terminou do outro lado. Foi a primeira conversa. 🎹",
     ],
     [
-      "Ice met Water. It melted. They were together forever after. 🧊💧",
-      "O Gelo conheceu a Água. Derreteu. Ficaram juntos para sempre. 🧊💧",
+      'He always burnt the toast, and she always said she liked it that way. Forty years later he found out she didn\'t. "I liked having breakfast with you," she explained. 🍞',
+      'Ele sempre queimava a torrada, e ela sempre dizia que gostava assim. Quarenta anos depois ele descobriu que não. "Eu gostava era de tomar café com você", ela explicou. 🍞',
+    ],
+    [
+      "The Moon fell in love with the sea and couldn't come down. So she pulls gently, twice a day, and he rises a little towards her. People call it the tide. 🌙",
+      "A Lua se apaixonou pelo mar e não podia descer. Então ela puxa de levinho, duas vezes por dia, e ele sobe um pouco na direção dela. O povo chama de maré. 🌙",
     ],
   ],
 };
@@ -110,24 +131,42 @@ const story = (genre: keyof typeof STORIES) => (): string => {
 
 export const QUESTIONS: readonly Question[] = [
   {
-    text: "Did you drink water recently? 💧",
+    text: "If today had a title, like a chapter in a book, which would it be?",
     choices: [
-      { label: "Yes! 💧", reply: "Yay! I'll write that down. 📝", expression: PROUD, action: "drink" },
-      { label: "Not yet", reply: "Then go get a glass! I'll wait right here. 👀", expression: SMUG },
+      {
+        label: "🌤️ A calm one",
+        reply: "Calm chapters are where the characters become friends. Nobody skips them the second time. 📖",
+        expression: HAPPY,
+      },
+      {
+        label: "🌪️ Chaos",
+        reply: "Then you're in the middle of the plot. That's where the reader can't put the book down. 📖",
+        expression: PROUD,
+      },
+      {
+        label: "🤷 No idea",
+        reply: "Good. Titles usually come at the end anyway.",
+        expression: { eyes: "half", mouth: "smile", brows: "raised" },
+      },
     ],
   },
   {
     text: "How are you feeling today?",
     choices: [
-      { label: "😊 Great", reply: "Yay! Hydrated and happy, just how I like you!", expression: HAPPY },
+      {
+        label: "😊 Great",
+        reply: "Yay! Remember this feeling: on a grey day, it'll be proof that it exists.",
+        expression: HAPPY,
+      },
       {
         label: "😐 Meh",
-        reply: "Water helps with meh. Trust me. 💧",
+        reply: '"Meh" is an honest answer. Not every day has to shine. Some just hold the others together.',
         expression: { eyes: "normal", mouth: "smile", brows: "worried" },
       },
       {
         label: "😫 Tired",
-        reply: "Tired? Could be thirst! Have a glass and a stretch. 🙆",
+        reply:
+          "Is it tiredness that sleep fixes, or the other kind? They need different medicines. Go gently today. 🙆",
         expression: { eyes: "teary", mouth: "pout", brows: "worried" },
       },
     ],
@@ -144,11 +183,19 @@ export const QUESTIONS: readonly Question[] = [
     ],
   },
   {
-    text: "Coffee, tea or water?",
+    text: "Would you rather know the future or change the past?",
     choices: [
-      { label: "☕ Coffee", reply: "Coffee's fine... but a glass of water after, deal? 🤝", expression: SMUG },
-      { label: "🍵 Tea", reply: "Tea is basically fancy water. Approved. 🍵", expression: HAPPY },
-      { label: "💧 Water", reply: "CORRECT ANSWER! 🏆", expression: PROUD },
+      {
+        label: "🔮 The future",
+        reply: "Careful: a film with spoilers loses half its charm. Which part would you want to know?",
+        expression: SMUG,
+      },
+      {
+        label: "⏪ The past",
+        reply: "The person who'd know how to fix it only exists because it went wrong. Funny knot, isn't it?",
+        expression: { eyes: "half", mouth: "smile", brows: "raised" },
+      },
+      { label: "🙅 Neither", reply: "At peace with both? Teach me. I'm serious.", expression: LOVE },
     ],
   },
   {
@@ -167,22 +214,33 @@ export const QUESTIONS: readonly Question[] = [
     ],
   },
   {
-    text: "Quiz! How much of your body is water?",
+    text: "Quiz! Which came first: sharks or trees?",
     choices: [
-      { label: "~30%", reply: "Nope! About 60%. You're mostly water, like me! 💧", expression: SMUG },
-      { label: "~60%", reply: "Correct! About 60%. Big brain! 🧠", expression: PROUD },
       {
-        label: "~90%",
-        reply: "That's a jellyfish! You're about 60%. 🪼",
-        expression: { eyes: "confused", mouth: "o", brows: "confused" },
+        label: "🦈 Sharks",
+        reply: "Yes! Sharks were swimming around long before there was a single tree. They're older than shade! 🦈",
+        expression: PROUD,
+      },
+      {
+        label: "🌳 Trees",
+        reply: "It was sharks! They're over 400 million years old, and trees came later. I was shocked too. 🦈",
+        expression: SMUG,
       },
     ],
   },
   {
     text: "What are you up to?",
     choices: [
-      { label: "💻 Work", reply: "Work hard, sip often. 💪", expression: HAPPY },
-      { label: "🎮 Fun", reply: "Fun is better hydrated! 🎉", expression: PROUD },
+      {
+        label: "💻 Work",
+        reply: "What part of it do you like? Hold on to that part on the boring days. 💪",
+        expression: HAPPY,
+      },
+      {
+        label: "🎮 Fun",
+        reply: "Good! Playing is how every animal learns the most important things. Officially, you're studying. 🎉",
+        expression: PROUD,
+      },
       {
         label: "🤫 Secret",
         reply: "Ooh, mysterious... 🕵️ I'll find out.",
@@ -195,10 +253,15 @@ export const QUESTIONS: readonly Question[] = [
     choices: [
       {
         label: "🔥 Hot",
-        reply: "Then double the water! 🥵💧",
+        reply:
+          "Fun fact to cool you down: crickets chirp faster in the heat. They're little thermometers with legs. 🦗",
         expression: { eyes: "squeeze", mouth: "blep", brows: "none", sweat: true },
       },
-      { label: "❄️ Cold", reply: "You still need water when it's cold! Warm tea counts. 🍵", expression: HAPPY },
+      {
+        label: "❄️ Cold",
+        reply: "No two snowflakes grow quite the same, because each one takes its own path down. A bit like people. ❄️",
+        expression: HAPPY,
+      },
     ],
   },
   {
@@ -206,29 +269,50 @@ export const QUESTIONS: readonly Question[] = [
     choices: [
       {
         label: "🍎 Something healthy",
-        reply: "Look at you! Add a glass of water and it's a perfect combo. 🏆",
+        reply: "Look at you! Tomorrow's you just sent a thank-you note. 🏆",
         expression: PROUD,
       },
-      { label: "🍫 Something sweet", reply: "Sweet tooth! Water helps with that too. 😏", expression: SMUG },
-      { label: "🤔 I forgot to eat", reply: "Hey! Food AND water, please. I'll wait. 🥺", expression: SAD },
+      {
+        label: "🍫 Something sweet",
+        reply: "Bitter cocoa was money for the Aztecs. You've just eaten a bank note. 😏",
+        expression: SMUG,
+      },
+      {
+        label: "🤔 I forgot to eat",
+        reply: "Hey! Half of bad moods are hunger in disguise. Go eat something, I'll wait. 🥺",
+        expression: SAD,
+      },
     ],
   },
   {
     text: "How did you sleep last night?",
     choices: [
-      { label: "😴 Great", reply: "Yay! Rested and hydrated is the dream combo.", expression: HAPPY },
+      {
+        label: "😴 Great",
+        reply: "Yay! While you slept, your brain was filing away yesterday. Good team.",
+        expression: HAPPY,
+      },
       {
         label: "🥱 Not much",
-        reply: "Oof. Water can help you feel less foggy. Go easy on yourself today.",
+        reply: "Oof. Today everything will look a bit worse than it is. Leave the big decisions for tomorrow.",
         expression: { eyes: "teary", mouth: "pout", brows: "worried" },
       },
     ],
   },
   {
-    text: "Would you rather fight one giant glass or a hundred tiny glasses?",
+    text: "Is it better to be a beginner at many things or a master of one?",
     choices: [
-      { label: "One giant", reply: "Brave! Very brave. Start with a normal one. 💪", expression: PROUD },
-      { label: "100 tiny", reply: "Smart. Sip by sip. That's the way. 🥤", expression: HAPPY },
+      {
+        label: "🌱 Many",
+        reply:
+          "Beginners have a superpower: they still find everything amazing. Many ideas are born from mixing two hobbies.",
+        expression: HAPPY,
+      },
+      {
+        label: "🎯 One",
+        reply: "Masters keep seeing new details in the same thing. Depth is also a way of travelling.",
+        expression: PROUD,
+      },
     ],
   },
   {
@@ -251,19 +335,27 @@ export const QUESTIONS: readonly Question[] = [
     ],
   },
   {
-    text: "Is your water bottle full right now?",
+    text: "What do you do when nobody is watching and you're happy?",
     choices: [
-      { label: "Yes", reply: "Then take a sip! It's not decoration. 😄", expression: SMUG },
       {
-        label: "Empty",
-        reply: "Refill mission! Go go go! 🚰",
-        expression: { eyes: "wide", mouth: "grin", brows: "raised" },
+        label: "💃 Dance",
+        reply: "I knew it! Dancing badly and happily is an ancient art. Humans did it before they wrote. 💃",
+        expression: PROUD,
       },
-      { label: "What bottle?", reply: "...We need to talk. Get a bottle. 😤", expression: SAD },
+      {
+        label: "🎤 Sing",
+        reply: "The shower has good acoustics and an audience that never boos. 🎤",
+        expression: HAPPY,
+      },
+      {
+        label: "😌 Nothing, I enjoy it",
+        reply: "Joy that doesn't need to be shown to anyone. That's the rarest kind.",
+        expression: LOVE,
+      },
     ],
   },
   {
-    text: "Guess which hand the water drop is in! 🤲",
+    text: "Guess which hand the coin is in! 🤲",
     choices: [
       { label: "👈 Left", reply: guessHand("left"), expression: SMUG },
       { label: "Right 👉", reply: guessHand("right"), expression: SMUG },
@@ -290,25 +382,42 @@ export const QUESTIONS: readonly Question[] = [
   {
     text: "Would you rather live on a cloud or under the sea?",
     choices: [
-      { label: "☁️ Cloud", reply: "Fluffy and rainy! Free water every day. ☁️", expression: HAPPY },
-      { label: "🌊 Sea", reply: "Surrounded by water and still can't drink it. Poetic. 🐠", expression: SMUG },
+      {
+        label: "☁️ Cloud",
+        reply: "Great view, but you'd see everyone and touch no one. Take somebody along. ☁️",
+        expression: HAPPY,
+      },
+      {
+        label: "🌊 Sea",
+        reply: "We know the surface of Mars better than the bottom of the sea. You'd be an explorer! 🐠",
+        expression: SMUG,
+      },
     ],
   },
   {
     text: "Coin flip! Heads or tails? 🪙",
     choices: [
-      { label: "Heads", reply: coinFlip, expression: SMUG },
-      { label: "Tails", reply: coinFlip, expression: SMUG },
+      { label: "Heads", reply: coinFlip("heads"), expression: SMUG },
+      { label: "Tails", reply: coinFlip("tails"), expression: SMUG },
     ],
   },
   {
-    text: "Let's sip together! On three. One... two...",
+    text: "Who taught you something you still use today?",
     choices: [
-      { label: "Three! 💧", reply: "Cheers! 🥂 Hydration buddies!", expression: LOVE },
       {
-        label: "No glass here",
-        reply: "Then go fill one! I'll count again later. 🚰",
-        expression: { eyes: "wide", mouth: "o", brows: "raised" },
+        label: "👨‍👩‍👧 Family",
+        reply: "Then a bit of them lives in your hands every time you do it. Do they know?",
+        expression: LOVE,
+      },
+      {
+        label: "🧑‍🏫 A teacher",
+        reply: "Teachers plant things and rarely see the tree. A message from you would make their year.",
+        expression: HAPPY,
+      },
+      {
+        label: "💥 Life, the hard way",
+        reply: "A strict teacher: it gives the test first and the lesson after. And you passed.",
+        expression: PROUD,
       },
     ],
   },
@@ -322,7 +431,8 @@ export const QUESTIONS: readonly Question[] = [
   },
 ];
 
-/** Asked when the user comes back after a while away. */ export const WELCOME_BACK: Question = {
+/** Asked when the user comes back after a while away. */
+export const WELCOME_BACK: Question = {
   text: "Welcome back! Did you drink water while you were away? 👀",
   choices: [
     { label: "Yes! 💧", reply: "Good human! Logged it. ✍️", expression: PROUD, action: "drink" },
@@ -332,8 +442,8 @@ export const QUESTIONS: readonly Question[] = [
 
 /** Things the pet says out of the blue when it's calm. */
 export const IDLE_LINES: readonly string[] = [
-  "Fun fact: your brain is about 75% water. 🧠",
-  "Thirst often feels like hunger. Just saying. 🍪💧",
+  "You can't tickle yourself: your brain predicts the touch and cancels the surprise. Go on, try. I'll pretend not to look. 🧠",
+  'If you say a word many times in a row, it stops making sense. Try "spoon". Spoon. Spoon. Now I\'m scared of spoons. 🥄',
   "I'm bored. Throw me? 🎈",
   "*hums a little song* ♪",
   "Have you stretched today? 🙆",
@@ -341,14 +451,14 @@ export const IDLE_LINES: readonly string[] = [
   "Psst... double-click me. I have questions.",
   "If you drag me fast and let go, I fly! Wanna try?",
   "Rub the cursor on me for pats. ♥",
-  "A glass of water a day keeps... me happy.",
-  "Your plants get water. Do you? 🪴",
-  "Breathe in... breathe out... now sip. 🧘",
-  "I believe in you. And in water. Mostly water.",
+  "I like it when you stop and look at nothing. That's usually where good ideas are hiding.",
+  "Plants lean slowly towards the light. You can't see it happening, but look again in a week. What have you been leaning towards? 🪴",
+  "Breathe out slower than you breathe in. It tells your body there's no lion around. I checked: no lion. 🧘",
+  "I believe in you. I don't have proof yet, but that's how believing works.",
   "Tiny reminder: you're doing great today. 💙",
-  "Ever notice you get thirsty right after a reminder? Coincidence? 👀",
-  "Fun fact: by the time you feel thirsty, you're already a bit dehydrated.",
-  "Fun fact: water helps you focus. You're welcome, brain.",
+  "You're wearing socks, or not, and you'd forgotten your feet until now. The brain hides whatever doesn't change. 👀",
+  "Yawning is contagious even when you only read about it. Yawn. Yaaawn. Got you, didn't I? 🥱",
+  "If you explain a problem out loud to someone, you often solve it halfway. I'm available. I nod very well.",
   "If you look away from the screen for 20 seconds, I'll do a little dance.",
   "Unclench your jaw. Yes, you. 😌",
 ];
@@ -359,22 +469,33 @@ export function timeLines(now: Date): string[] {
   const day = now.getDay();
   const lines: string[] = [];
   if (hour >= 5 && hour < 10)
-    lines.push("Good morning! Start the day with a glass of water. ☀️", "Morning! Water first, coffee second. Deal?");
-  else if (hour >= 11 && hour < 14) lines.push("Lunch time soon? Bring a glass of water with you. 🍽️");
+    lines.push(
+      "Good morning! Before the world tells you what to do today, choose one thing that matters to you. ☀️",
+      "Morning! Today has never happened before. Neither of us knows how it goes. I love that part.",
+    );
+  else if (hour >= 11 && hour < 14)
+    lines.push(
+      "Lunch soon? Try really tasting the first bite. The other ones usually pass without anyone noticing. 🍽️",
+    );
   else if (hour >= 14 && hour < 17)
     lines.push(
-      "Afternoon slump? Water and a stretch work wonders. 🙆",
-      "The 3 pm sleepies are here. Fight them with water!",
+      "Sleepy in the afternoon? It's not laziness: the body clock really dips at this time. In some countries they invented the siesta. Wise people. 🙆",
+      "Look out of the window at something far away for a bit. Your eyes have been doing push-ups up close all day.",
     );
   else if (hour >= 18 && hour < 22)
-    lines.push("Evening already? You did good today. 🌙", "Winding down? A last glass before bed is nice.");
+    lines.push(
+      "Evening already? You did good today. 🌙",
+      "The day is closing. What was the best minute of it? There's always at least one, even if it's small.",
+    );
   else if (hour >= 22 || hour < 5)
     lines.push(
       "It's late... are you sure you shouldn't sleep? 🌙",
-      "Night owl mode. At least keep your water close. 🦉",
+      "At night everything feels bigger: ideas and worries. Write down the first, and leave the second for the morning. 🦉",
     );
-  if (day === 1) lines.push("Monday! New week, new chance to drink water. 💪");
-  if (day === 5) lines.push("It's Friday! Hydrate for the weekend. 🎉");
+  if (day === 1)
+    lines.push("Monday! It's just a day with a bad reputation. Let's give it a chance to defend itself. 💪");
+  if (day === 5)
+    lines.push("It's Friday! Before you run off, look back: what did you manage this week that nobody saw? I saw. 🎉");
   if (day === 0 || day === 6) lines.push("Weekend at the computer? I'm not judging. I'm here too. 😄");
   return lines;
 }
@@ -425,11 +546,11 @@ export const CATEGORIES: readonly Category[] = [
       "So many semicolons... 😵",
       "Did you try turning it off and on again?",
       "I'd help, but I don't have fingers. 🙃",
-      "Commit, then sip. Deal?",
-      "Tests green? Glass full? Then we're good.",
+      'The first computer "bug" in the logbook was a real moth, taped to the page in 1947. Yours is probably less fluffy. 🦋',
+      "Tests green on the first try? Now I'm suspicious.",
       "Missing a bracket somewhere. I can feel it.",
       "Rubber duck debugging? I'm right here. Explain it to me.",
-      "Ship it! ...after a sip.",
+      "Ship it! Whatever stays in the drawer never teaches you anything.",
     ],
   },
   {
@@ -446,46 +567,95 @@ export const CATEGORIES: readonly Category[] = [
     ],
     lines: [
       "What are you looking at? 👀",
-      "Searching for 'how to drink water'?",
+      "Careful: you came to look for one thing, and there are twelve others trying to convince you.",
       "So many tabs... 😵",
       "Can I see? I can't see. 🥲",
-      "Researching something important? Hydrate the brain first.",
-      "Close a tab, drink a glass. Fair trade.",
+      "Good question beats quick answer. What do you really want to find out?",
+      "Each open tab is a promise to a future you. Forgive a few of them.",
     ],
     titles: [
-      { words: ["youtube"], lines: ["Watching videos? Can I watch too? 👀", "One more video, then water. Promise?"] },
+      {
+        words: ["youtube"],
+        lines: [
+          "Watching videos? Can I watch too? 👀",
+          '"Just one more" is the most popular lie on this website. I\'m in too. 🍿',
+        ],
+      },
       {
         words: ["netflix", "prime video", "disney", "crunchyroll"],
-        lines: ["Movie time? Grab some water first! 🍿💧", "Is it a good one? No spoilers!"],
+        lines: [
+          "A film is just still pictures going by very fast. Your brain invents the movement. You're a co-author! 🍿",
+          "Is it a good one? No spoilers!",
+        ],
       },
-      { words: ["github", "gitlab"], lines: ["Shipping code? 🚀", "Is the build green? Is YOUR water glass full?"] },
+      {
+        words: ["github", "gitlab"],
+        lines: [
+          "Shipping code? 🚀",
+          "Open source is thousands of strangers fixing something together for free. Humanity has its moments.",
+        ],
+      },
       {
         words: ["stack overflow"],
-        lines: ["Copying from Stack Overflow again? 😏", "Marked as duplicate. Of a glass of water. 💧"],
+        lines: [
+          "Copying from Stack Overflow again? 😏",
+          "Somebody had exactly your problem, years ago, and stopped to write the answer. Thank you, stranger.",
+        ],
       },
       { words: ["docs", "documentation", "mdn"], lines: ["Reading the docs? A true professional. 🧐"] },
-      { words: ["figma"], lines: ["Pixel pushing? Push a glass of water too."] },
-      { words: ["linkedin"], lines: ["Networking? Tell them about me. I'm very hydrated."] },
-      { words: ["wikipedia"], lines: ["Wiki rabbit hole? Bring water, it's a long way down. 🐇"] },
-      { words: ["maps", "booking", "airbnb"], lines: ["Planning a trip? Pack a water bottle! 🧳"] },
-      { words: ["recipe", "receita", "ifood", "ubereats", "rappi"], lines: ["Food! Can I have some? With water? 🍜"] },
-      { words: ["anime", "manga"], lines: ["Anime time? Hydrate between episodes! 📺"] },
+      { words: ["figma"], lines: ["Empty space is also part of the design. It's the silence between the notes."] },
+      {
+        words: ["linkedin"],
+        lines: ["Remember: nobody posts the day everything went wrong. This is a shop window, not a mirror."],
+      },
+      {
+        words: ["wikipedia"],
+        lines: [
+          "You start at \"bread\" and end up in the Byzantine Empire. That's not getting distracted, it's travelling. 🐇",
+        ],
+      },
+      {
+        words: ["maps", "booking", "airbnb"],
+        lines: ["A trip? Leave one afternoon with no plan. That's usually the one you'll be telling people about. 🧳"],
+      },
+      {
+        words: ["recipe", "receita", "ifood", "ubereats", "rappi"],
+        lines: ["Every recipe is a letter from someone who got it wrong many times so you wouldn't have to. 🍜"],
+      },
+      {
+        words: ["anime", "manga"],
+        lines: ["Anime? I hope the hero has a trauma, a dream and very improbable hair. 📺"],
+      },
       {
         words: ["reddit", "twitter", " x ", "instagram", "tiktok"],
-        lines: ["Just one more scroll, right? 😏", "Doomscrolling detected. Hydrate to escape!"],
+        lines: [
+          "Just one more scroll, right? 😏",
+          "This feed has no end on purpose. The one who decides where it ends is you. 🚪",
+        ],
       },
-      { words: ["twitch"], lines: ["Ooh, a stream! Is the streamer hydrated?"] },
+      {
+        words: ["twitch"],
+        lines: [
+          "Ooh, a stream! Someone talking to thousands, and each one feels it's just for them. Curious, isn't it?",
+        ],
+      },
       {
         words: ["gmail", "outlook", "inbox"],
-        lines: ["Emails... want me to eat them? 🤤", "Inbox zero, water one. 💧"],
+        lines: [
+          "Emails... want me to eat them? 🤤",
+          "Not every message needs an answer today. Your inbox is other people's to-do list. 📬",
+        ],
       },
       {
         words: ["chatgpt", "claude", "gemini", "copilot"],
-        lines: ["Talking to another AI? I'm jealous. 😤", "Ask it if YOU drank water today."],
+        lines: [
+          "Talking to another AI? I'm jealous. 😤",
+          "Ask it well: whoever knows how to ask gets half the answer for free. And check the other half.",
+        ],
       },
       {
         words: ["amazon", "mercado livre", "shopee", "aliexpress"],
-        lines: ["Shopping? Buy a bigger water bottle! 🛒"],
+        lines: ["Leave it in the cart until tomorrow. If you still want it, it was a wish. If not, it was boredom. 🛒"],
       },
     ],
   },
@@ -502,33 +672,48 @@ export const CATEGORIES: readonly Category[] = [
       "signal.exe",
     ],
     lines: [
-      "Who are you talking to? Tell them to drink water!",
+      "Is there someone you've been meaning to message? The window is already open...",
       "Say hi from me! 👋",
       "Gossip? 👀 Tell me everything.",
-      "Send a water reminder to your friends too. Spread the hydration.",
-      "Typing... typing... still typing. Sip while you wait for a reply.",
+      "Text has no tone of voice. If it sounded cold, maybe it was only hurry.",
+      "Typing... typing... still typing. The most suspenseful three dots in history.",
     ],
   },
   {
     kind: "music",
     processes: ["spotify.exe", "music.ui.exe", "applemusic.exe"],
-    lines: ["What are we listening to? 🎵", "Is this a bop? *wiggles* ♪", "Turn it up! ...and drink some water. 🎶"],
+    lines: [
+      "What are we listening to? 🎵",
+      "Is this a bop? *wiggles* ♪",
+      "A song can take you back to a whole year in three seconds. Which one does that to you? 🎶",
+    ],
   },
   {
     kind: "office",
     processes: ["excel.exe"],
-    lines: ["Spreadsheets... thrilling. 😴", "Add a column for glasses of water!"],
+    lines: [
+      "Spreadsheets... thrilling. 😴",
+      "A spreadsheet knows the price of everything. The value you have to fill in yourself.",
+    ],
   },
-  { kind: "office", processes: ["winword.exe"], lines: ["Writing something? Use the word 'water'! ✍️"] },
-  { kind: "office", processes: ["powerpnt.exe"], lines: ["Slides! Add one about hydration. 📊"] },
+  {
+    kind: "office",
+    processes: ["winword.exe"],
+    lines: ["Stuck on the first line? Write a terrible one. Nobody can fix a blank page. ✍️"],
+  },
+  {
+    kind: "office",
+    processes: ["powerpnt.exe"],
+    lines: ["One idea per slide. People can read or listen, and they'll choose reading. 📊"],
+  },
   {
     kind: "terminal",
     processes: ["windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "wt.exe", "conhost.exe"],
     lines: [
       "Hacker mode activated 💻",
       "Typing scary commands? 😨",
-      "sudo drink water",
-      'git commit -m "drank water"',
+      "sudo take a deep breath",
+      'git commit -m "final_final_now_really"',
       "Please don't rm -rf me. 🥺",
     ],
   },
@@ -543,12 +728,15 @@ export const CATEGORIES: readonly Category[] = [
       "aseprite.exe",
       "clipstudiopaint.exe",
     ],
-    lines: ["Ooh, pretty! Draw me next! 🎨", "Art takes time. Water takes 10 seconds."],
+    lines: [
+      "Ooh, pretty! Draw me next! 🎨",
+      "That ugly middle phase every drawing goes through? It's a phase. Keep going. 🖌️",
+    ],
   },
   {
     kind: "gamedev",
     processes: ["unity.exe", "unity hub.exe", "godot.exe", "unrealeditor.exe"],
-    lines: ["Making a game? Put me in it! 🎮", "Is there a water level? There should be."],
+    lines: ["Making a game? Put me in it! 🎮", "A good game teaches without a manual. So does a good teacher."],
   },
   {
     kind: "files",
@@ -559,36 +747,45 @@ export const CATEGORIES: readonly Category[] = [
     kind: "games",
     processes: ["steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "battle.net.exe", "riotclientservices.exe"],
     lines: [
-      "Gaming? Hydrate before the boss fight! 🎮",
+      "In a game, losing is just information: you learn the pattern and go back. Imagine if we did that in life. 🎮",
       "Which game? Can I be player 2?",
-      "Health potion = glass of water. Use it.",
-      "Remember to save. And to drink.",
+      "You've been saving that potion for the final boss since the first level. You're going to finish the game with 47 of them.",
+      "Remember to save. Life doesn't have that button, so tell people you like them.",
     ],
   },
   {
     kind: "stream",
     processes: ["obs64.exe"],
-    lines: ["Are we live?! 😳 *fixes hair*", "Say hi to chat for me! And tell them to drink water."],
+    lines: ["Are we live?! 😳 *fixes hair*", "Say hi to chat for me! Tell them I'm the one with the talent here."],
   },
   {
     kind: "meeting",
     processes: ["zoom.exe", "webex.exe", "skype.exe"],
-    lines: ["In a meeting? I'll be quiet. Mostly. 🤫", "Meetings are thirsty work. Keep a glass nearby."],
+    lines: [
+      "In a meeting? I'll be quiet. Mostly. 🤫",
+      'Tip: whoever asks "what are we deciding here?" is everybody\'s hero.',
+    ],
   },
   {
     kind: "notes",
     processes: ["notion.exe", "obsidian.exe", "onenote.exe", "evernote.exe"],
-    lines: ["Taking notes? Write down: drink water. ✍️", "Organizing your life? Start with hydration."],
+    lines: [
+      "Write it in your own words. Copying keeps it on the page, translating keeps it in your head. ✍️",
+      "Careful: organising the plan feels almost as good as doing it. Almost.",
+    ],
   },
   {
     kind: "games",
     processes: ["minecraft.exe", "robloxplayerbeta.exe", "league of legends.exe", "valorant.exe", "cs2.exe"],
-    lines: ["GG! Now drink some water. 🎮", "Don't rage, hydrate. 💧"],
+    lines: [
+      "GG! Win or lose, praise someone on the other side. It costs nothing and surprises everyone. 🎮",
+      "Lost three in a row? It's not the game anymore, it's tiredness playing for you.",
+    ],
   },
   {
     kind: "video",
     processes: ["vlc.exe", "mpc-hc64.exe", "potplayermini64.exe"],
-    lines: ["Movie night? Popcorn and water! 🍿"],
+    lines: ["Movie night? Watch the credits one day: hundreds of people so you could cry for two hours. 🍿"],
   },
 ];
 

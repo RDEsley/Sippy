@@ -379,7 +379,7 @@ function thunderstorm(pet: PetHandle): Activity {
         pet.effects.lightning(from, to);
         pet.effects.flash(140);
         pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 1200);
-        pet.say(pick(["ZAP! ⚡", "Bzzzt! Drink water! ⚡", "Thunder says: hydrate!"]), 1800);
+        pet.say(pick(["ZAP! ⚡", "Bzzzt! Hair-raising, isn't it? ⚡", "Thunder is only the applause. ⚡"]), 1800);
         if (cursor) pet.pushCursor(Math.sign(cursor.x - pet.x || 1) * randomBetween(40, 70), randomBetween(20, 50));
       },
     },
@@ -575,7 +575,7 @@ function teaTime(pet: PetHandle): Activity {
           cup.rotation = 0;
           pet.react({ eyes: "half", mouth: "smile", brows: "none" }, 1300);
           pet.say(
-            pick(["Best spell ever.", "A thousand years of study. Worth it.", "You should drink something too."]),
+            pick(["Best spell ever.", "A thousand years of study. Worth it.", "A little warmth fixes a lot."]),
             2000,
           );
         },
@@ -1185,7 +1185,7 @@ function zenStones(pet: PetHandle): Activity {
       {
         ms: 3400,
         enter: () =>
-          pet.say(pick(["Ommm...", "I have achieved inner peace. 🪨", "Breathe in. Sip. Breathe out."]), 2600),
+          pet.say(pick(["Ommm...", "I have achieved inner peace. 🪨", "Breathe in. Be a rock. Breathe out."]), 2600),
         tick: (t, deltaMs) => {
           turn += deltaMs * (0.0016 + Math.sin(t * Math.PI) * 0.0016);
           pet.pose.hover = (lift + Math.sin(t * Math.PI * 4) * 5) * pet.scale;
@@ -1813,7 +1813,7 @@ function dewCatcher(pet: PetHandle): Activity {
         enter: () => {
           pet.effects.sparkles(web.position, 10, 40 * pet.scale, [0xbfe9ff, 0xffffff]);
           pet.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1500);
-          pet.say(pick(["Fresh dew! Your turn: a glass of water. 💧", "Look, water! It grows on webs."]), 2200);
+          pet.say(pick(["Fresh dew! A necklace the morning made. 💧", "Look, water! It grows on webs."]), 2200);
         },
         tick: (t) => (pet.pose.lean = Math.sin(t * Math.PI * 2) * 0.08),
       },

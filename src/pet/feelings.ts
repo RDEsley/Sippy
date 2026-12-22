@@ -167,12 +167,12 @@ export const BOND_LINES: Record<Bond, readonly string[]> = {
   wary: [
     "I'm keeping an eye on that cursor. 👀",
     "You'll be nice today, right?",
-    "Trust takes a while. And water.",
+    "Trust grows like a tree: slowly, and nobody hears it.",
     "I forgive. Slowly.",
     "My bruises say hi.",
     "Maybe pats instead of throws?",
     "I'm okay. Mostly.",
-    "Let's start over? A glass of water, then a pat?",
+    "Let's start over? A pat is a good first word.",
   ],
   neutral: [],
   fond: [
@@ -270,7 +270,7 @@ export function bondExpression(bond: Bond, base: Expression, clockMs: number): E
 }
 
 /** Something it remembers, said now and then; null when nothing stands out. */
-export function memoryLine(feelings: Feelings, goal: number, hour = new Date().getHours()): string | null {
+export function memoryLine(feelings: Feelings, goal: number): string | null {
   const m = feelings.memory;
   const options: string[] = [];
   if (m.throwsToday >= 8)
@@ -322,7 +322,5 @@ export function memoryLine(feelings: Feelings, goal: number, hour = new Date().g
     options.push(L("Still a bit sore from earlier...", "Ainda tô meio dolorido de mais cedo..."));
   if (m.comfortsToday >= 1 && m.hurtsToday >= 1)
     options.push(L("Thanks for the cuddle earlier. It helped.", "Obrigado pelo abraço de mais cedo. Ajudou."));
-  if (m.drinksToday === 0 && hour >= 14)
-    options.push(L("No water yet today... I noticed. 👀", "Nenhuma água hoje ainda... eu reparei. 👀"));
   return options.length > 0 ? options[Math.floor(Math.random() * options.length)] : null;
 }

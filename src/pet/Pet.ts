@@ -170,7 +170,7 @@ const AIRBORNE: ReadonlySet<string> = new Set(["flying", "gliding", "dragging", 
 /** Petting: a line at most this often, and a big reaction every few pets in a row. */
 const PET_LINE_GAP_MS = 12_000;
 /** Long enough to read a line, lessons included. */
-const readingMs = (text: string): number => clamp(1800 + text.length * 55, 4500, 12_000);
+const readingMs = (text: string): number => clamp(1800 + tr(text).length * 65, 4500, 22_000);
 /** Said after the user hides a line for good. */
 export const MUTED_REPLIES = [
   "Oh, sorry! I won't say that again...",
@@ -1371,7 +1371,7 @@ export class Pet {
       if (nudge) return nudge;
     }
     if (subject === "feeling" && this.feelings) {
-      const remembered = Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal, now.getHours()) : null;
+      const remembered = Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal) : null;
       const felt = this.fresh(BOND_LINES[this.feelings.bond]);
       const line = remembered ?? (felt.length > 0 ? pick(felt) : null);
       if (line && !this.muted.has(line)) return line;
