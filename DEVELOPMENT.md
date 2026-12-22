@@ -75,7 +75,7 @@ The script checks you're on a clean, up-to-date `main`, runs the same checks as 
 │   ├── overlay/           Boots the pet, hitbox, monitors, custom reminders
 │   ├── pet/
 │   │   ├── Pet.ts         Behaviour: physics, moods, chat, curiosity
-│   │   ├── characters.ts  The ten characters and their traits
+│   │   ├── characters.ts  The eleven characters and their traits
 │   │   ├── personas.ts    Lumi and Kaboo's own voice and effects
 │   │   ├── hobbies.ts     Each pet's hobby, and the typing buddy
 │   │   ├── transitions.ts How each pet leaves and comes back
