@@ -23,6 +23,8 @@ const MUTE_RADIUS = 8;
 const DOUBLE_CLICK_MS = 400;
 /** Lines waiting their turn; past this many, the oldest is dropped. */
 const MAX_QUEUED = 3;
+/** Once let go, a line stays at least this long: no vanishing the moment the cursor slips off. */
+const AFTER_HOLD_MS = 1200;
 /** A waiting line about something that just happened goes stale after this long. */
 const STALE_MS = 10_000;
 
@@ -46,8 +48,9 @@ interface Queued {
  * ask a question, with answers to click.
  *
  * Whatever it says stays up for its whole time, so it can be read to the
- * end: anything said meanwhile waits its turn. Only a double click on the
- * bubble (or the pet going away) cuts a line short.
+ * end: anything said meanwhile waits its turn, and it lingers for as long as
+ * it's `held`. Only a double click on the bubble (or the pet's menu opening,
+ * or the pet going away) cuts a line short.
  */
 export class SpeechBubble extends Container {
   private readonly background = new Graphics();
@@ -74,20 +77,21 @@ export class SpeechBubble extends Container {
     style: { fontFamily: FONT, fontSize: 11, fontWeight: "700", fill: 0xffffff },
   });
   private onMute: (() => void) | null = null;
-  private hovered = false;
+  /** Being read (the cursor is on it): time stands still for it. */
+  held = false;
   private readonly queue: Queued[] = [];
   private lastTapAt = -Infinity;
   /** Told whenever a line or question actually shows up, with how long it stays. */
   onShow: ((text: string, durationMs: number) => void) | null = null;
 
+  /** Told when the user double-clicks it away. */
+  onDismiss: (() => void) | null = null;
+
   constructor() {
     super();
     this.addChild(this.background, this.text, this.buttons, this.mute);
     this.visible = false;
-    // Lingers while the cursor is on it, so there's time to read and click.
     this.eventMode = "static";
-    this.on("pointerover", () => (this.hovered = true));
-    this.on("pointerout", () => (this.hovered = false));
     this.on("pointertap", () => {
       const now = performance.now();
       if (now - this.lastTapAt < DOUBLE_CLICK_MS) {
@@ -158,6 +162,8 @@ export class SpeechBubble extends Container {
   /** Puts it in line if something is still showing. Questions go before plain lines. */
   private enqueue(item: Queued): boolean {
     if (!this.visible) return false;
+    // A reminder asks again until it's answered: once in line is enough.
+    if (item.tag !== null && this.queue.some((queued) => queued.tag === item.tag)) return true;
     if (item.choices) {
       const firstLine = this.queue.findIndex((queued) => !queued.choices);
       this.queue.splice(firstLine < 0 ? this.queue.length : firstLine, 0, item);
@@ -275,9 +281,10 @@ export class SpeechBubble extends Container {
     if (this.hasChoices) this.close();
   }
 
-  /** The user double-clicked: this line goes, and the next one (if any) comes up. */
+  /** The user double-clicked: it goes, and so does whatever was waiting, so nothing pops up in its place. */
   dismiss(): void {
-    this.close();
+    this.clear();
+    this.onDismiss?.();
   }
 
   /** Wipes everything, shown and waiting: the pet left, or speech bubbles were turned off. */
@@ -289,7 +296,7 @@ export class SpeechBubble extends Container {
   private close(thenNext = true): void {
     this.remainingMs = 0;
     this.visible = false;
-    this.hovered = false;
+    this.held = false;
     this.onMute = null;
     this.clearButtons();
     if (thenNext) this.next();
@@ -297,8 +304,9 @@ export class SpeechBubble extends Container {
 
   update(deltaMs: number): void {
     if (!this.visible) return;
-    // Held open while the cursor is on something clickable.
-    if (!(this.hovered && this.clickable && this.remainingMs > FADE_MS)) this.remainingMs -= deltaMs;
+    // Even one already fading comes back when the cursor reaches it.
+    if (this.held) this.remainingMs = Math.max(this.remainingMs, AFTER_HOLD_MS);
+    else this.remainingMs -= deltaMs;
     this.alpha = Math.min(1, Math.max(0, this.remainingMs / FADE_MS));
     // A little pop when it appears.
     this.pop = Math.min(1, this.pop + deltaMs / 160);

@@ -26,7 +26,7 @@ describe("SpeechBubble", () => {
     expect(shown).toEqual(["first", "second"]);
   });
 
-  it("dismisses a line on a double click, and shows the next", () => {
+  it("goes away on a double click, along with whatever was waiting", () => {
     const bubble = new SpeechBubble();
     const shown: string[] = [];
     bubble.onShow = (text) => shown.push(text);
@@ -34,8 +34,37 @@ describe("SpeechBubble", () => {
     bubble.say("second", 5000);
     bubble.emit("pointertap", undefined as never);
     expect(shown).toEqual(["first"]);
+    expect(bubble.visible).toBe(true);
     bubble.emit("pointertap", undefined as never);
-    expect(shown).toEqual(["first", "second"]);
+    expect(shown).toEqual(["first"]);
+    expect(bubble.busy).toBe(false);
+  });
+
+  it("stays up while it's being read, and a moment longer", () => {
+    const bubble = new SpeechBubble();
+    bubble.say("long story", 1000);
+    tick(bubble, 900); // Already fading.
+    bubble.held = true;
+    tick(bubble, 20_000);
+    expect(bubble.visible).toBe(true);
+    expect(bubble.alpha).toBe(1);
+    bubble.held = false;
+    tick(bubble, 800);
+    expect(bubble.visible).toBe(true);
+    tick(bubble, 600);
+    expect(bubble.visible).toBe(false);
+  });
+
+  it("keeps a reminder in line only once, however often it asks", () => {
+    const bubble = new SpeechBubble();
+    const shown: string[] = [];
+    bubble.onShow = (text) => shown.push(text);
+    bubble.say("line", 500);
+    for (let i = 0; i < 5; i++) bubble.ask("Drink?", [{ label: "Yes", onPick: () => {} }], 5000, "water");
+    tick(bubble, 600);
+    bubble.hide();
+    expect(shown).toEqual(["line", "Drink?"]);
+    expect(bubble.busy).toBe(false);
   });
 
   it("puts a waiting question before waiting lines, and clear() forgets them all", () => {
