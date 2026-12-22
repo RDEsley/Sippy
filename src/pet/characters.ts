@@ -1092,9 +1092,9 @@ const ghost: Character = {
   id: "ghost",
   name: "Wisp",
   tagline:
-    "A little schoolboy ghost with two wisp flames for friends. Leave it up in the air and it stays there, haunting nicely.",
+    "A mischievous little night watchman with a ghost flame in a lantern. Leave it up in the air and it stays there, haunting nicely.",
   height: 118,
-  crown: 124,
+  crown: 137,
   mouth: { x: 0, y: -61 },
   belly: { x: 0, y: -39 },
   face: {
@@ -1110,7 +1110,7 @@ const ghost: Character = {
   color: 0xd9d2ff,
   head: { x: -2, y: -114 },
   hatScale: 0.9,
-  neck: { x: 0, y: -46 },
+  neck: { x: 0, y: -51 },
   traits: traits({ hover: 20, gravity: 0.25, bounce: 0.2, floats: true }),
   inhale: "spectral",
   hobby: { name: "Haunting", description: "Vanishes, then pops up next to your cursor. BOO!" },
@@ -1134,21 +1134,20 @@ const ghost: Character = {
     ],
   },
   drawBody() {
-    const blazer = 0x2f6f7a;
-    const blazerLight = 0x4b97a0;
-    const blazerLine = 0x173f48;
-    const shirt = 0xf7f5ff;
-    const tie = 0xffb3c8;
-    const tieLine = 0xb85a7a;
-    const cap = 0x2b5963;
-    const capLight = 0x41808a;
-    const mist = 0xcfc8f6;
+    const cloak = 0x3f5fb0;
+    const cloakLight = 0x6485d6;
+    const cloakShade = 0x2b4288;
+    const cloakLine = 0x1b2a5e;
+    const gold = 0xffd98a;
+    const goldLine = 0xa8742c;
+    const mist = 0xd6d6fb;
     const mistLine = 0x6c61b4;
-    const hair = 0xc9c6f5;
+    const hair = 0xd3d0fa;
     const hairShade = 0xa29ce4;
     const hairLine = 0x4b4596;
-    const silver = 0xe6ecf5;
-    const silverLine = 0x7d8aa3;
+    const mint = 0x7cecdc;
+    const mintLine = 0x2a8f88;
+    const paper = 0xfff3d2;
     const skin = this.face.skin;
     const tail = new Graphics();
     const g = new Graphics();
@@ -1156,101 +1155,131 @@ const ghost: Character = {
     // It floats on its tail, so everything else sits higher.
     g.y = h.y = -12;
 
+    const flame = (on: Graphics, x: number, y: number, k: number): Graphics =>
+      on
+        .moveTo(x + k, y - 13 * k)
+        .bezierCurveTo(x + 2 * k, y - 7 * k, x + 8 * k, y - 4 * k, x + 7 * k, y + 2 * k)
+        .bezierCurveTo(x + 6 * k, y + 8 * k, x - 6 * k, y + 8 * k, x - 7 * k, y + 2 * k)
+        .bezierCurveTo(x - 8 * k, y - 4 * k, x - k, y - 6 * k, x + k, y - 13 * k)
+        .closePath();
+
     // No legs: a tail of mist that sweeps to one side and curls up at the end.
     tail
-      .moveTo(-17, -34)
-      .bezierCurveTo(-19, -14, -10, -1, 8, 0)
+      .moveTo(-19, -34)
+      .bezierCurveTo(-21, -14, -10, -1, 8, 0)
       .bezierCurveTo(25, 1, 36, -7, 33, -17)
       .bezierCurveTo(31, -23, 22, -22, 22, -15)
       .bezierCurveTo(27, -16, 25, -9, 18, -10)
-      .bezierCurveTo(11, -12, 14, -22, 17, -34)
+      .bezierCurveTo(11, -12, 16, -22, 19, -34)
       .closePath()
       .fill({ color: mist, alpha: 0.95 })
       .stroke({ width: 2.4, color: mistLine, join: "round" })
-      .moveTo(-8, -15)
-      .quadraticCurveTo(-4, -7, 5, -5)
-      .stroke({ width: 2, color: shirt, alpha: 0.9, cap: "round" });
+      .moveTo(-10, -16)
+      .quadraticCurveTo(-5, -7, 5, -5)
+      .stroke({ width: 2.2, color: 0xffffff, alpha: 0.9, cap: "round" });
 
-    // Its two friends: little wisp flames, one minty, one lilac.
-    const wisp = (x: number, y: number, k: number, color: number, core: number): void => {
-      g.circle(x, y, 12 * k)
-        .fill({ color, alpha: 0.18 })
-        .moveTo(x, y - 13 * k)
-        .bezierCurveTo(x + 3 * k, y - 7 * k, x + 9 * k, y - 4 * k, x + 8 * k, y + 2 * k)
-        .bezierCurveTo(x + 7 * k, y + 8 * k, x - 7 * k, y + 8 * k, x - 8 * k, y + 2 * k)
-        .bezierCurveTo(x - 9 * k, y - 4 * k, x - 2 * k, y - 6 * k, x, y - 13 * k)
-        .closePath()
-        .fill(color)
-        .stroke({ width: 1.6, color: mistLine, join: "round" })
-        .ellipse(x, y + 2 * k, 3.6 * k, 4 * k)
-        .fill(core)
-        .circle(x - 2.4 * k, y + 1 * k, 1.1 * k)
-        .circle(x + 2.4 * k, y + 1 * k, 1.1 * k)
-        .fill(mistLine);
-    };
-    wisp(-55, -72, 1, 0x8df0e4, 0xe9fffb);
-    wisp(52, -46, 0.95, 0xc9b6ff, 0xf6f0ff);
-
-    // A school blazer, open over a shirt and a ribbon tie.
-    g.moveTo(-16, -45)
-      .lineTo(16, -45)
-      .quadraticCurveTo(22, -32, 21, -18)
-      .quadraticCurveTo(0, -12, -21, -18)
-      .quadraticCurveTo(-22, -32, -16, -45)
+    // The hood, thrown back behind its head.
+    g.moveTo(-27, -44)
+      .bezierCurveTo(-38, -46, -38, -34, -24, -33)
+      .lineTo(24, -33)
+      .bezierCurveTo(38, -34, 38, -46, 27, -44)
       .closePath()
-      .fill(blazer)
-      .stroke({ width: 2.2, color: blazerLine, join: "round" })
-      .poly([-7, -44, 7, -44, 2, -19, -2, -19])
-      .fill(shirt)
-      .poly([-7, -44, -13, -33, -8, -31, -2, -19])
-      .poly([7, -44, 13, -33, 8, -31, 2, -19])
-      .fill(blazerLight)
-      .stroke({ width: 1.2, color: blazerLine, join: "round" })
-      // Ribbon tie.
-      .poly([0, -41, -6, -44, -6, -38])
-      .poly([0, -41, 6, -44, 6, -38])
-      .poly([0, -41, -2.5, -31, 0, -28, 2.5, -31])
-      .fill(tie)
-      .stroke({ width: 1, color: tieLine, join: "round" })
-      .circle(0, -41, 1.8)
-      .fill(tieLine)
-      // A pocket with a pencil, and a little badge.
-      .moveTo(10, -27)
-      .lineTo(17, -27)
-      .stroke({ width: 1.4, color: blazerLine, cap: "round" })
-      .moveTo(14, -27)
-      .lineTo(15.5, -33)
-      .stroke({ width: 2, color: 0xffd36b, cap: "round" })
-      .star(-13, -37, 5, 2.3, 1.1)
-      .fill(silver)
-      .stroke({ width: 0.8, color: silverLine });
-    for (const y of [-25, -20]) g.circle(-10, y, 1.4).fill(silver).stroke({ width: 0.8, color: silverLine });
+      .fill(cloakShade)
+      .stroke({ width: 2.2, color: cloakLine, join: "round" });
 
-    // Sleeves: one hand in a pocket, the other waving hello.
-    for (const [width, color] of [
-      [10, blazerLine],
-      [6.4, blazer],
-    ]) {
-      g.moveTo(16, -40)
-        .quadraticCurveTo(21, -30, 17, -24)
-        .moveTo(-16, -40)
-        .quadraticCurveTo(-25, -38, -31, -41)
-        .stroke({ width, color, cap: "round" });
+    // Its lantern, hanging from a crook: the flame inside is its best friend.
+    g.moveTo(31, -22)
+      .lineTo(41, -72)
+      .quadraticCurveTo(44, -83, 53, -80)
+      .quadraticCurveTo(58, -78, 57, -71)
+      .stroke({ width: 5, color: cloakLine, cap: "round", join: "round" })
+      .moveTo(31, -22)
+      .lineTo(41, -72)
+      .quadraticCurveTo(44, -83, 53, -80)
+      .quadraticCurveTo(58, -78, 57, -71)
+      .stroke({ width: 2.2, color: 0xb98a5a, cap: "round", join: "round" })
+      .circle(57, -52, 21)
+      .fill({ color: mint, alpha: 0.2 })
+      .moveTo(57, -71)
+      .lineTo(57, -66)
+      .stroke({ width: 1.6, color: cloakLine })
+      .ellipse(57, -52, 13, 13.5)
+      .fill(paper)
+      .stroke({ width: 2, color: goldLine });
+    flame(g, 57, -51, 0.75)
+      .fill(mint)
+      .stroke({ width: 1.3, color: mintLine, join: "round" })
+      .ellipse(57, -48.5, 2.4, 2.8)
+      .fill(0xf2fffc);
+    for (const y of [-65.5, -38.5]) {
+      g.roundRect(50, y - 2, 14, 4, 1.8)
+        .fill(gold)
+        .stroke({ width: 1.4, color: goldLine });
     }
-    g.circle(-34, -43, 4).fill(skin).stroke({ width: 1.8, color: hairLine });
+    g.moveTo(57, -36.5).lineTo(57, -30).stroke({ width: 2.4, color: 0xff9fc0, cap: "round" });
 
-    // The back of its hair, tousled as if it were always underwater.
-    h.moveTo(-32, -50)
-      .quadraticCurveTo(-40, -51, -43, -58)
-      .quadraticCurveTo(-38, -58, -37, -62)
-      .quadraticCurveTo(-44, -65, -45, -74)
-      .quadraticCurveTo(-40, -73, -37, -77)
-      .bezierCurveTo(-34, -96, -18, -104, 0, -104)
-      .bezierCurveTo(20, -104, 34, -95, 37, -77)
-      .quadraticCurveTo(41, -74, 45, -76)
-      .quadraticCurveTo(44, -66, 37, -62)
-      .quadraticCurveTo(39, -58, 43, -58)
-      .quadraticCurveTo(40, -51, 32, -50)
+    // Far sleeve, waving hello.
+    g.circle(-37, -39, 4.4)
+      .fill(skin)
+      .stroke({ width: 1.8, color: hairLine })
+      .moveTo(-17, -41)
+      .quadraticCurveTo(-26, -42, -33, -46)
+      .lineTo(-38, -34)
+      .quadraticCurveTo(-29, -24, -17, -25)
+      .closePath()
+      .fill(cloak)
+      .stroke({ width: 2.2, color: cloakLine, join: "round" });
+
+    // A night-blue cloak that ends in soft scallops, like a little ghost sheet.
+    g.moveTo(-15, -45)
+      .lineTo(15, -45)
+      .bezierCurveTo(23, -36, 27, -25, 28, -13)
+      .quadraticCurveTo(22, -7, 16, -13)
+      .quadraticCurveTo(8, -5, 0, -12)
+      .quadraticCurveTo(-8, -5, -16, -13)
+      .quadraticCurveTo(-22, -7, -28, -13)
+      .bezierCurveTo(-27, -25, -23, -36, -15, -45)
+      .closePath()
+      .fill(cloak)
+      .stroke({ width: 2.4, color: cloakLine, join: "round" })
+      .moveTo(-24, -18)
+      .bezierCurveTo(-22, -27, -19, -34, -14, -39)
+      .stroke({ width: 2.6, color: cloakLight, cap: "round" })
+      .moveTo(0, -26)
+      .quadraticCurveTo(2, -20, 0, -13)
+      .stroke({ width: 1.5, color: cloakLine, alpha: 0.7, cap: "round" });
+    // Stars sewn on it.
+    for (const [x, y, r] of [
+      [-12, -21, 2.8],
+      [11, -18, 2.2],
+      [-5, -29, 1.5],
+    ]) {
+      g.star(x, y, 4, r, r * 0.42).fill(gold);
+    }
+    // Near sleeve, holding the crook.
+    g.moveTo(14, -40)
+      .quadraticCurveTo(24, -42, 31, -38)
+      .lineTo(32, -26)
+      .quadraticCurveTo(23, -22, 15, -26)
+      .closePath()
+      .fill(cloak)
+      .stroke({ width: 2.2, color: cloakLine, join: "round" })
+      .circle(34, -33, 4.4)
+      .fill(skin)
+      .stroke({ width: 1.8, color: hairLine });
+
+    // The back of its hair, drifting as if it were always underwater.
+    h.moveTo(-31, -48)
+      .quadraticCurveTo(-41, -47, -45, -54)
+      .quadraticCurveTo(-39, -55, -38, -60)
+      .quadraticCurveTo(-46, -63, -48, -73)
+      .quadraticCurveTo(-41, -72, -38, -77)
+      .bezierCurveTo(-36, -96, -19, -105, 0, -105)
+      .bezierCurveTo(20, -105, 36, -96, 38, -77)
+      .quadraticCurveTo(42, -73, 47, -75)
+      .quadraticCurveTo(46, -64, 38, -60)
+      .quadraticCurveTo(40, -55, 45, -55)
+      .quadraticCurveTo(41, -47, 31, -48)
       .closePath()
       .fill(hairShade)
       .stroke({ width: 2.6, color: hairLine, join: "round" });
@@ -1258,52 +1287,58 @@ const ghost: Character = {
     // Face.
     h.ellipse(0, -62, 30, 24.5).fill(skin).stroke({ width: 2, color: hairLine });
 
-    // Fringe, swept to one side.
-    h.moveTo(-32, -56)
-      .bezierCurveTo(-39, -86, -22, -102, 1, -102)
-      .bezierCurveTo(24, -102, 38, -86, 32, -56)
-      .quadraticCurveTo(30, -67, 25, -73)
-      .quadraticCurveTo(23, -78, 19, -81)
-      .quadraticCurveTo(12, -74, 1, -73)
-      .quadraticCurveTo(5, -77, 6, -81)
-      .quadraticCurveTo(-4, -73, -17, -72)
-      .quadraticCurveTo(-14, -75, -13, -78)
-      .quadraticCurveTo(-25, -72, -32, -56)
+    // A cowlick that burns like a ghost flame.
+    h.moveTo(-9, -101)
+      .bezierCurveTo(-15, -109, -8, -112, -9, -118)
+      .bezierCurveTo(-5, -117, -3, -115, -2, -112)
+      .bezierCurveTo(0, -116, 4, -119, 3, -125)
+      .bezierCurveTo(11, -119, 15, -110, 9, -101)
+      .closePath()
+      .fill(mint)
+      .stroke({ width: 2.2, color: mintLine, join: "round" })
+      .moveTo(0, -103)
+      .quadraticCurveTo(0, -108, 4, -112)
+      .stroke({ width: 2.4, color: 0xe9fffb, cap: "round" });
+
+    // Soft, parted fringe.
+    h.moveTo(-32, -54)
+      .bezierCurveTo(-41, -86, -24, -104, 0, -104)
+      .bezierCurveTo(24, -104, 41, -86, 32, -54)
+      .quadraticCurveTo(31, -64, 27, -70)
+      .quadraticCurveTo(25, -75, 21, -80)
+      .quadraticCurveTo(19, -74, 13, -71)
+      .quadraticCurveTo(13, -77, 9, -83)
+      .quadraticCurveTo(5, -74, -3, -70)
+      .quadraticCurveTo(-3, -77, -6, -82)
+      .quadraticCurveTo(-10, -74, -18, -71)
+      .quadraticCurveTo(-18, -76, -20, -80)
+      .quadraticCurveTo(-28, -70, -32, -54)
       .closePath()
       .fill(hair)
-      .stroke({ width: 2, color: hairLine, join: "round" });
+      .stroke({ width: 2, color: hairLine, join: "round" })
+      .moveTo(-25, -86)
+      .bezierCurveTo(-18, -95, -8, -97, 2, -96)
+      .stroke({ width: 3.4, color: 0xffffff, alpha: 0.8, cap: "round" })
+      // Strands.
+      .moveTo(9, -84)
+      .quadraticCurveTo(7, -92, 2, -97)
+      .moveTo(21, -81)
+      .quadraticCurveTo(20, -90, 13, -97)
+      .stroke({ width: 1.4, color: hairLine, alpha: 0.5, cap: "round" });
 
-    // A soft newsboy cap, tipped back, with a little star pin.
-    h.moveTo(-36, -84)
-      .bezierCurveTo(-42, -102, -20, -112, 4, -111)
-      .bezierCurveTo(28, -110, 44, -100, 37, -84)
-      .quadraticCurveTo(0, -90, -36, -84)
+    // A crescent moon holds the cloak together.
+    g.circle(0, -32, 5.2)
+      .fill(cloakShade)
+      .stroke({ width: 1.4, color: goldLine })
+      .moveTo(1.5, -36.1)
+      .bezierCurveTo(-5.5, -36.5, -5.5, -27.5, 1.5, -27.9)
+      .bezierCurveTo(-1.6, -30, -1.6, -34, 1.5, -36.1)
       .closePath()
-      .fill(cap)
-      .stroke({ width: 2.4, color: blazerLine, join: "round" })
-      .moveTo(4, -111)
-      .quadraticCurveTo(-2, -98, -10, -87)
-      .moveTo(4, -111)
-      .quadraticCurveTo(14, -98, 18, -87)
-      .stroke({ width: 1.3, color: blazerLine, alpha: 0.6, cap: "round" })
-      .moveTo(-22, -103)
-      .quadraticCurveTo(-12, -108, 0, -108)
-      .stroke({ width: 2.4, color: capLight, cap: "round" })
-      .circle(4, -111, 2.6)
-      .fill(capLight)
-      .stroke({ width: 1.2, color: blazerLine })
-      // The brim.
-      .moveTo(-27, -86.5)
-      .quadraticCurveTo(0, -91, 27, -86.5)
-      .quadraticCurveTo(0, -78, -27, -86.5)
-      .closePath()
-      .fill(blazerLine)
-      .star(26, -94, 5, 3.4, 1.6)
-      .fill(silver)
-      .stroke({ width: 1, color: silverLine, join: "round" });
+      .fill(gold);
     return wrap(tail, g, h);
   },
 };
+
 const rock: Character = {
   id: "rock",
   name: "Pebble",
