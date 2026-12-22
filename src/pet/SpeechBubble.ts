@@ -15,15 +15,35 @@ const FONT = "Segoe UI, Segoe UI Emoji, sans-serif";
 /** Answers always sit side by side; past this width they get more compact. */
 const ROW_WIDTH = 300;
 const MUTE_RADIUS = 8;
+/** Two clicks this close together dismiss a line early. */
+const DOUBLE_CLICK_MS = 400;
+/** Lines waiting their turn; past this many, the oldest is dropped. */
+const MAX_QUEUED = 3;
+/** A waiting line about something that just happened goes stale after this long. */
+const STALE_MS = 10_000;
 
 export interface BubbleChoice {
   label: string;
   onPick: () => void;
 }
 
+/** A line or question waiting for the one on screen to finish. */
+interface Queued {
+  text: string;
+  durationMs: number;
+  onMute?: () => void;
+  choices?: readonly BubbleChoice[];
+  tag: string | null;
+  queuedAt: number;
+}
+
 /**
  * A comic-style speech bubble whose tail points down at (0, 0). It can also
  * ask a question, with answers to click.
+ *
+ * Whatever it says stays up for its whole time, so it can be read to the
+ * end: anything said meanwhile waits its turn. Only a double click on the
+ * bubble (or the pet going away) cuts a line short.
  */
 export class SpeechBubble extends Container {
   private readonly background = new Graphics();
@@ -51,6 +71,10 @@ export class SpeechBubble extends Container {
   });
   private onMute: (() => void) | null = null;
   private hovered = false;
+  private readonly queue: Queued[] = [];
+  private lastTapAt = -Infinity;
+  /** Told whenever a line or question actually shows up, with how long it stays. */
+  onShow: ((text: string, durationMs: number) => void) | null = null;
 
   constructor() {
     super();
@@ -60,12 +84,24 @@ export class SpeechBubble extends Container {
     this.eventMode = "static";
     this.on("pointerover", () => (this.hovered = true));
     this.on("pointerout", () => (this.hovered = false));
+    this.on("pointertap", () => {
+      const now = performance.now();
+      if (now - this.lastTapAt < DOUBLE_CLICK_MS) {
+        this.lastTapAt = -Infinity;
+        this.dismiss();
+      } else this.lastTapAt = now;
+    });
     this.buildMute();
   }
 
-  /** Whether it has something to click: answers, or the × of a line that can be muted. */
+  /** Whether it catches clicks: always while showing, since a double click dismisses it. */
   get clickable(): boolean {
-    return this.hasChoices || (this.visible && this.onMute !== null);
+    return this.visible;
+  }
+
+  /** Whether something is on screen or waiting to be. */
+  get busy(): boolean {
+    return this.visible || this.queue.length > 0;
   }
 
   /** Whether it is waiting for an answer (and so must stay clickable). */
@@ -83,15 +119,25 @@ export class SpeechBubble extends Container {
    * for that line never to come back.
    */
   say(text: string, durationMs = 2500, onMute?: () => void): void {
+    if (this.enqueue({ text, durationMs, onMute, tag: null, queuedAt: performance.now() })) return;
+    this.showLine(text, durationMs, onMute);
+  }
+
+  private showLine(text: string, durationMs: number, onMute?: () => void): void {
     this.asking = null;
     this.clearButtons();
     this.onMute = onMute ?? null;
     this.layout(text);
-    this.show(durationMs);
+    this.show(text, durationMs);
   }
 
   /** Asks a question; the bubble closes once an answer is picked. */
   ask(text: string, choices: readonly BubbleChoice[], durationMs = 15_000, tag: string | null = null): void {
+    if (this.enqueue({ text, durationMs, choices, tag, queuedAt: performance.now() })) return;
+    this.showQuestion(text, choices, durationMs, tag);
+  }
+
+  private showQuestion(text: string, choices: readonly BubbleChoice[], durationMs: number, tag: string | null): void {
     this.asking = tag;
     this.onMute = null;
     this.clearButtons();
@@ -102,7 +148,36 @@ export class SpeechBubble extends Container {
       this.addButtons(choices, true);
     }
     this.layout(text);
-    this.show(durationMs);
+    this.show(text, durationMs);
+  }
+
+  /** Puts it in line if something is still showing. Questions go before plain lines. */
+  private enqueue(item: Queued): boolean {
+    if (!this.visible) return false;
+    if (item.choices) {
+      const firstLine = this.queue.findIndex((queued) => !queued.choices);
+      this.queue.splice(firstLine < 0 ? this.queue.length : firstLine, 0, item);
+    } else this.queue.push(item);
+    while (this.queue.length > MAX_QUEUED) {
+      const oldestLine = this.queue.findIndex((queued) => !queued.choices);
+      this.queue.splice(oldestLine < 0 ? 0 : oldestLine, 1);
+    }
+    return true;
+  }
+
+  /** Shows whatever is next in line, skipping lines about things long past. */
+  private next(): void {
+    const now = performance.now();
+    while (this.queue.length > 0) {
+      const item = this.queue.shift()!;
+      if (item.choices) return this.showQuestion(item.text, item.choices, item.durationMs, item.tag);
+      if (now - item.queuedAt <= STALE_MS) return this.showLine(item.text, item.durationMs, item.onMute);
+    }
+  }
+
+  /** Forgets a waiting question, e.g. a reminder that was deleted meanwhile. */
+  drop(tag: string): void {
+    for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i].tag === tag) this.queue.splice(i, 1);
   }
 
   private addButtons(choices: readonly BubbleChoice[], compact: boolean): void {
@@ -134,7 +209,7 @@ export class SpeechBubble extends Container {
       button.on("pointertap", (event) => {
         event.stopPropagation();
         this.clearButtons();
-        this.hide();
+        this.close();
         choice.onPick();
       });
       button.x = x;
@@ -183,17 +258,37 @@ export class SpeechBubble extends Container {
     this.mute.on("pointertap", (event) => {
       event.stopPropagation();
       const onMute = this.onMute;
-      this.hide();
+      this.close();
       onMute?.();
     });
   }
 
+  /**
+   * Closes an open question. A plain line is left alone: it stays up for its
+   * whole time, so it can be read to the end.
+   */
   hide(): void {
+    if (this.hasChoices) this.close();
+  }
+
+  /** The user double-clicked: this line goes, and the next one (if any) comes up. */
+  dismiss(): void {
+    this.close();
+  }
+
+  /** Wipes everything, shown and waiting: the pet left, or speech bubbles were turned off. */
+  clear(): void {
+    this.queue.length = 0;
+    this.close(false);
+  }
+
+  private close(thenNext = true): void {
     this.remainingMs = 0;
     this.visible = false;
     this.hovered = false;
     this.onMute = null;
     this.clearButtons();
+    if (thenNext) this.next();
   }
 
   update(deltaMs: number): void {
@@ -205,10 +300,11 @@ export class SpeechBubble extends Container {
     this.pop = Math.min(1, this.pop + deltaMs / 160);
     const overshoot = 1 + Math.sin(this.pop * Math.PI) * 0.08;
     this.scale.set(this.pop < 1 ? (0.6 + this.pop * 0.4) * overshoot : 1);
-    if (this.remainingMs <= 0) this.hide();
+    if (this.remainingMs <= 0) this.close();
   }
 
-  private show(durationMs: number): void {
+  private show(text: string, durationMs: number): void {
+    this.onShow?.(text, durationMs);
     this.remainingMs = durationMs;
     this.alpha = 1;
     this.pop = this.visible ? 1 : 0;

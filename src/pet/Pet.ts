@@ -457,6 +457,8 @@ export class Pet {
     this.crashLayer.eventMode = "none";
     this.figure.addChild(this.crashLayer, this.glass);
     this.view.addChild(this.figure, this.menu, this.bubble);
+    // The mouth moves when a line really shows up, not when it was queued.
+    this.bubble.onShow = (text, ms) => (this.talkMs = Math.min(ms, 400 + text.length * 45));
     this.front.eventMode = "none";
     this.effects.front.addChild(this.inhaleFx);
     this.setCharacter(character);
@@ -617,7 +619,7 @@ export class Pet {
 
   setSpeechBubbles(enabled: boolean): void {
     this.speech = enabled;
-    if (!enabled) this.bubble.hide();
+    if (!enabled) this.bubble.clear();
   }
 
   setCurious(enabled: boolean): void {
@@ -695,6 +697,7 @@ export class Pet {
   /** Drops the reminder it holds (deleted or turned off meanwhile). */
   dropReminder(): void {
     if (this.bubble.tag === "task") this.bubble.hide();
+    this.bubble.drop("task");
     this.task = null;
     this.setTaskMood("calm");
   }
@@ -827,7 +830,7 @@ export class Pet {
 
   private leave(quietly: boolean): void {
     this.press = null;
-    this.bubble.hide();
+    this.bubble.clear();
     this.menu.close();
     this.cancelActivity();
     this.digest();
@@ -2363,7 +2366,7 @@ export class Pet {
       case "leaving":
         if (trip ? this.travels(() => trip.leave(this.handle), deltaMs) : this.stepTowards(outside, 0.3, deltaMs)) {
           fetch.phase = "away";
-          this.bubble.hide(); // Nobody left there to say it.
+          this.bubble.clear(); // Nobody left there to say it.
           fetch.ms =
             fetch.kind === "wander"
               ? randomBetween(20_000, 60_000)
@@ -2386,7 +2389,7 @@ export class Pet {
           this.glassGone = false;
         }
         if (trip) {
-          this.bubble.hide();
+          this.bubble.clear();
           this.updateFetch(0); // Into its first pose before it's seen again.
           break;
         }
@@ -2709,6 +2712,8 @@ export class Pet {
     this.updateFidget(deltaMs);
 
     this.hobbyInMs -= deltaMs;
+    // Never in the middle of a sentence: it waits until you've read it.
+    if (this.hobbyInMs <= 0 && this.bubble.busy) this.hobbyInMs = 4000;
     if (this.hobbyInMs <= 0) {
       this.scheduleHobby();
       // Now and then the special move instead, rarer than the hobby.
@@ -2762,7 +2767,7 @@ export class Pet {
     if (this.presence === "leaving") {
       this.presence = "gone";
       this.view.visible = false;
-      this.bubble.hide();
+      this.bubble.clear();
     } else if (this.presence === "arriving") {
       this.presence = "here";
     }
@@ -3089,7 +3094,6 @@ export class Pet {
     // messages (a level up, a warning) never get cut shorter than their own.
     const ms = this.messageMs === null ? durationMs : Math.max(this.messageMs, durationMs > 3000 ? durationMs : 0);
     this.bubble.say(text, ms, mutable && this.options.onMute ? () => this.muteLine(text) : undefined);
-    this.talkMs = Math.min(ms, 400 + text.length * 45);
   }
 
   /** The user clicked the × on a line: it never comes back. */
