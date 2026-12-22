@@ -1,7 +1,9 @@
 import { Container, Graphics, FillGradient } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
+import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
+import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { PALETTE } from "./palette";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
@@ -79,6 +81,15 @@ export interface Character {
   /** Its own things to say when poked or bored. */
   lines: { poke: readonly string[]; idle: readonly string[] };
   drawBody(): Container;
+  /** How it changes as its own level goes up, for pets that do (the user can turn it off). */
+  growth?: {
+    /** Shows the body as it is at `level` (0: as it started). */
+    apply(body: Container, level: number, instantly: boolean): void;
+    /** How far it reaches to each side at `level`, so a preview can fit it. */
+    reach(level: number): number;
+    /** What it says when going from one level to another changes it. */
+    line(before: number, after: number): string | null;
+  };
   /** The hat it came with, worn until the user picks another. */
   ownHat?(): Graphics;
   /** Moves parts of the body on their own (legs), once per frame, for pets that have them. */
@@ -1550,6 +1561,74 @@ const spider: Character = {
   },
 };
 
+/** An albino fox: white fur, pink ears, garnet eyes, and a tail with a mind of its own (see foxBody.ts). */
+const fox: Character = {
+  id: "fox",
+  name: "Nix",
+  tagline: "A little albino fox, white as fresh snow. Hears a glass being filled from three rooms away.",
+  height: 88,
+  crown: 104,
+  mouth: { x: 0, y: -34 },
+  belly: { x: 0, y: -16 },
+  face: {
+    eyesY: -53,
+    eyeSpacing: 16,
+    mouthY: -33,
+    cheekX: 26,
+    cheekY: -42,
+    skin: 0xfffbfa,
+    bead: { rx: 5.6, ry: 7.2, color: 0xa3224f },
+    mouthScale: 0.8,
+  },
+  color: 0xffe3ea,
+  head: { x: 0, y: -75 },
+  hatScale: 0.85,
+  neck: { x: 0, y: -20 },
+  traits: traits({ base: 30, gravity: 0.95, bounce: 0.35 }),
+  inhale: "breath",
+  hobby: {
+    name: "Snow burrow",
+    description: "Digs a burrow in the snow, hides inside and watches you from the dark.",
+  },
+  lines: {
+    poke: [
+      "I heard that finger coming a mile away.",
+      "Careful, the tail is freshly brushed!",
+      "Yip!",
+      "Shh. I'm being invisible. White on white.",
+      "Was that a poke or a snowflake?",
+      "Ears are for listening, not for flicking!",
+    ],
+    idle: [
+      "*one ear turns towards your glass*",
+      "Foxes hear a mouse under a meter of snow. I hear your empty glass.",
+      "When it snows, I'm just two eyes and a nose.",
+      "My tail is a scarf, a blanket and a pillow. I travel light.",
+      "Being different makes me easy to spot. Good. It means my friends always find me. 🤍",
+      "*curls up and covers its nose with its tail*",
+      "Before a big jump, I stay very still. Stopping to listen is part of the jump.",
+    ],
+  },
+  growth: {
+    apply: (body, level, instantly) => {
+      if (body instanceof FoxBody) body.setTails(tailsAt(level), instantly);
+    },
+    reach: (level) => (tailsAt(level) > 1 ? 100 : 80),
+    line: (before, after) => {
+      const tails = tailsAt(after);
+      if (tails <= tailsAt(before)) return null;
+      if (tails === MAX_TAILS)
+        return L("NINE tails! Now I'm a legend. 🦊✨", "NOVE caudas! Agora eu sou uma lenda. 🦊✨");
+      return L(`A new tail! That makes ${tails}! 🦊`, `Uma cauda nova! Agora são ${tails}! 🦊`);
+    },
+  },
+  drawBody: () => new FoxBody(),
+  // Wearing one of the user's pictures, it has no tail to wag.
+  animate: (body, motion) => {
+    if (body instanceof FoxBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1562,6 +1641,7 @@ export const CHARACTERS: readonly Character[] = [
   ghost,
   rock,
   spider,
+  fox,
 ];
 
 export function characterById(id: string): Character {

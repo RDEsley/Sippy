@@ -4,6 +4,7 @@
  * pet hides itself once its exit is over.
  */
 import { pick } from "../shared/math";
+import { burrowWay } from "./burrow";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle, type Step } from "./hobbies";
 import { PALETTE } from "./palette";
 import { hangThread, type Thread } from "./silk";
@@ -234,6 +235,23 @@ export function vanish(pet: PetHandle): Activity {
         },
         ...climb(pet, true),
       ]);
+    case "fox": {
+      const way = burrowWay(pet, true);
+      return new Sequence(
+        [
+          {
+            ...wave,
+            enter: () => (
+              goodbye("Back to my burrow. Knock if you need me! 🦊"),
+              pet.react({ eyes: "happy", mouth: "cat", brows: "none" }, 900)
+            ),
+          },
+          { ms: 100, enter: () => (p.lean = 0) },
+          ...way.steps,
+        ],
+        way.cleanup,
+      );
+    }
     case "rock":
       return new Sequence([
         {
@@ -415,6 +433,22 @@ export function appear(pet: PetHandle): Activity {
           ),
         },
       ]);
+    case "fox": {
+      const way = burrowWay(pet, false);
+      return new Sequence(
+        [
+          ...way.steps,
+          {
+            ...happy,
+            enter: () => (
+              hello("The snow told me you were here! 🦊"),
+              pet.react({ eyes: "sparkle", mouth: "cat", brows: "none" }, 1200)
+            ),
+          },
+        ],
+        way.cleanup,
+      );
+    }
     case "rock":
       return new Sequence([
         fallFromSky(true),

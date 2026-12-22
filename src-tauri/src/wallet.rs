@@ -22,12 +22,13 @@ pub const STARTER_PETS: [&str; 3] = ["droplet", "mochi", "cloud"];
 pub const DROPS_PER_GLASS: u64 = 5;
 
 /// What each locked pet costs in the shop. Lumi and Kaboo are the stars.
-const PRICES: [(&str, u64); 8] = [
+const PRICES: [(&str, u64); 9] = [
     ("rock", 300),
     ("frog", 400),
     ("penguin", 500),
     ("slime", 500),
     ("ghost", 650),
+    ("fox", 700),
     ("spider", 800),
     ("elf", 1800),
     ("mage", 2000),

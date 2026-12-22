@@ -8,6 +8,7 @@ import { Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { randomBetween } from "../shared/math";
+import { burrowWay } from "./burrow";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { hangThread, type Thread } from "./silk";
@@ -430,6 +431,18 @@ const thread = (pet: PetHandle, x: number | null): Activity => {
 };
 const silkLift: Trip = { leave: (pet) => thread(pet, null), arrive: (pet, home) => thread(pet, home) };
 
+/** Nix goes underground, and digs its way back up with the glass. */
+const tunnel: Trip = {
+  leave: (pet) => {
+    const way = burrowWay(pet, true);
+    return new Sequence(way.steps, way.cleanup);
+  },
+  arrive: (pet, home) => {
+    const way = burrowWay(pet, false, home);
+    return new Sequence(way.steps, way.cleanup);
+  },
+};
+
 /** The pets with a way of their own; the rest walk. */
 export const TRIPS: Record<string, Trip> = {
   rock: meteor,
@@ -441,4 +454,5 @@ export const TRIPS: Record<string, Trip> = {
   slime: melt,
   ghost: fading,
   spider: silkLift,
+  fox: tunnel,
 };

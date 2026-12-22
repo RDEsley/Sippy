@@ -98,6 +98,16 @@ export const GAITS: Record<string, Gait> = {
       pace: 1 + Math.sin(t * TAU * 2) * 0.12,
     }),
   },
+  // A light trot; the paws do the walking (foxBody.ts).
+  fox: {
+    cycleMs: 460,
+    at: (t, direction) => ({
+      ...STILL,
+      lift: 1 + Math.sin(t * TAU * 2),
+      lean: direction * 0.02,
+      pace: 1 + Math.sin(t * TAU * 2) * 0.1,
+    }),
+  },
   // Stretches out, then pulls its back end in.
   slime: {
     cycleMs: 900,
