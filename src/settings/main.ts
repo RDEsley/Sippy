@@ -42,7 +42,7 @@ import { goalFromWeight, litres } from "../shared/plan";
 import { setUpAccount } from "./account";
 import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
-import { renderPetLevel } from "./petCard";
+import { renderGrowth, renderPetLevel } from "./petCard";
 import { renderGame, type GameState } from "./game";
 import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
@@ -121,6 +121,7 @@ async function main(): Promise<void> {
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
       renderPetLevel(history, settings);
+      preview?.setLevel(renderGrowth(history, settings));
       renderBond(history);
       await shop?.sync(history);
       renderAccessories();
@@ -461,6 +462,7 @@ async function main(): Promise<void> {
       "showInFullScreen",
       "curious",
       "wanders",
+      "petGrowth",
       "adaptiveInterval",
       "autoSpecials",
     ] as const) {
@@ -547,6 +549,7 @@ async function main(): Promise<void> {
       case "showInFullScreen":
       case "curious":
       case "wanders":
+      case "petGrowth":
       case "adaptiveInterval":
       case "autoSpecials":
         update({ [input.name]: (input as HTMLInputElement).checked });

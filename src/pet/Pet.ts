@@ -409,6 +409,8 @@ export class Pet {
   /** Time until the next little adventure off the screen. */
   private wanderInMs = randomBetween(4, 9) * 60_000;
   private wanders = true;
+  /** Whether a pet that changes with its level (Nix's tails) shows it. */
+  private grows = true;
   /** The user's choice for how long chatter stays up; null for each line's own. */
   private messageMs: number | null = null;
   private postponeMinutes = 10;
@@ -627,6 +629,7 @@ export class Pet {
     // A rock left mid-walk just stops.
     if (!character.traits.walks && this.mode === "walking") this.enterIdle();
     if (this.fetch && (this.travel || !character.traits.walks)) this.finishFetch(false);
+    if (redraw) this.applyGrowth(true); // A new pet's level comes with setLevel.
     this.wake(); // The last pet's nap isn't this one's.
     this.layout();
   }
@@ -822,23 +825,40 @@ export class Pet {
   setLevel(level: number, quietly = false): void {
     const previous = this.level;
     this.level = level;
-    if (quietly) return;
-    if (level <= previous || this.presence !== "here") return;
+    const celebrates = !quietly && level > previous && this.presence === "here";
+    this.applyGrowth(!celebrates);
+    if (!celebrates) return;
     this.wake();
     this.hop();
     levelUpBurst(this.handle, level);
     this.persona?.flair.levelUp?.(this.effects, this.headTop());
     sounds.play("levelUp");
     this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
+    const grown = (this.grows && this.character.growth?.line(previous, level)) || null;
+    if (grown)
+      this.effects.sparkles(
+        this.handle.toGlobal({ x: 0, y: -60 }),
+        24,
+        80 * this.handle.scale,
+        [0xffb6c6, 0xeaf5ff, 0xffffff],
+      );
     const unlocked = PET_UNLOCKS.find((unlock) => unlock.level > previous && unlock.level <= level);
     if (level >= MAX_PET_LEVEL) {
       this.say(L("I'm a master now! 👑", "Agora eu sou mestre! 👑"), 3000);
       this.pendingFinaleMs = 2500;
     } else if (unlocked) {
-      this.say(L(`New move: ${unlocked.name}! ✨`, `Golpe novo: ${tr(unlocked.name)}! ✨`), 3500);
+      const move = L(`New move: ${unlocked.name}! ✨`, `Golpe novo: ${tr(unlocked.name)}! ✨`);
+      this.say(grown ? `${grown} ${move}` : move, grown ? 5000 : 3500);
+    } else if (grown) {
+      this.say(grown, 3500);
     } else {
       this.say(this.persona ? pick(this.persona.levelUp(level)) : L(`Level ${level}! ✨`, `Nível ${level}! ✨`), 2600);
     }
+  }
+
+  /** Shows the body as it is at the pet's level, or as it started if the user prefers it that way. */
+  private applyGrowth(instantly: boolean): void {
+    this.character.growth?.apply(this.body, this.grows ? this.level : 0, instantly);
   }
 
   /** Tester mode: plays a move on demand, in any mood, without counting it in the stats. */
@@ -1019,10 +1039,15 @@ export class Pet {
   }
 
   /** Settings that shape how the pet talks and roams. */
-  setPrefs(prefs: { messageSeconds?: number; postponeMinutes?: number; wanders?: boolean }): void {
+  setPrefs(prefs: { messageSeconds?: number; postponeMinutes?: number; wanders?: boolean; grows?: boolean }): void {
     this.messageMs = prefs.messageSeconds ? prefs.messageSeconds * 1000 : null;
     this.postponeMinutes = prefs.postponeMinutes || 10;
     this.wanders = prefs.wanders ?? true;
+    const grows = prefs.grows ?? true;
+    if (grows !== this.grows) {
+      this.grows = grows;
+      this.applyGrowth(false);
+    }
     if (!this.wanders && this.fetch && this.fetch.kind !== "glass") this.cancelFetch();
   }
 

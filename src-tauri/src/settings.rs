@@ -108,6 +108,8 @@ pub struct Settings {
     /// Little adventures: now and then the pet leaves the screen for a
     /// while, and once in a blue moon it walks on the ceiling.
     pub wanders: bool,
+    /// Pets that change as they level up do: Nix grows up to nine tails.
+    pub pet_growth: bool,
     /// Game mode: hold reminders during full-screen games and apps.
     pub hide_in_full_screen: bool,
     /// Keep the pet on screen over full-screen games and apps. Off by
@@ -245,6 +247,7 @@ impl Default for Settings {
             postpone_minutes: 10,
             adaptive_interval: false,
             wanders: true,
+            pet_growth: true,
             hide_in_full_screen: false,
             show_in_full_screen: false,
             quiet_hours: false,
@@ -705,6 +708,7 @@ mod tests {
         assert_eq!(data.settings.message_seconds, 5);
         assert_eq!(data.settings.postpone_minutes, 10);
         assert!(data.settings.wanders);
+        assert!(data.settings.pet_growth);
         assert!(!data.settings.adaptive_interval);
         assert!(!data.settings.auto_specials);
         assert!(!data.settings.show_in_full_screen);

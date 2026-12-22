@@ -260,6 +260,7 @@ async function main(): Promise<void> {
       messageSeconds: next.messageSeconds,
       postponeMinutes: next.postponeMinutes,
       wanders: next.wanders,
+      grows: next.petGrowth,
     });
     sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);

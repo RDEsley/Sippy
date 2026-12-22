@@ -29,6 +29,8 @@ export class Preview {
   private face: Face | null = null;
   private character: Character | null = null;
   private accessories: Accessories = NO_ACCESSORIES;
+  /** The pet's level, for the ones that change with it. */
+  private level = 0;
   private mood: Mood = "calm";
   private pointer = { x: 0, y: 0 };
   private clockMs = 0;
@@ -76,6 +78,19 @@ export class Preview {
     this.face = faceOf(character);
     this.body.addChild(this.face, dressUp(character, accessories));
     this.figure.addChildAt(this.body, 0);
+    character.growth?.apply(this.body, this.level, true);
+    this.measure();
+  }
+
+  /** Shows the pet as it is at this level (0: as it started). */
+  setLevel(level: number): void {
+    if (level === this.level) return;
+    this.level = level;
+    this.character?.growth?.apply(this.body, level, false);
+    this.measure();
+  }
+
+  private measure(): void {
     const bounds = this.body.getLocalBounds();
     this.glass.x = bounds.maxX + 18;
     this.reach = -bounds.minY;
@@ -124,7 +139,14 @@ export class Preview {
     // Tall pets (and tall hats) shrink a little so nothing touches the top.
     const floor = height - 34 - traits.hover;
     const room = floor - 18;
-    this.figure.scale.set(this.reach > 0 ? Math.min(PREVIEW_SCALE, room / this.reach) : PREVIEW_SCALE);
+    const side = this.character.growth?.reach(this.level) ?? 0;
+    this.figure.scale.set(
+      Math.min(
+        PREVIEW_SCALE,
+        this.reach > 0 ? room / this.reach : Infinity,
+        side > 0 ? (width / 2 - 14) / side : Infinity,
+      ),
+    );
     this.figure.position.set(width / 2 - 12, floor);
     this.glass.visible = style.showGlass;
 
