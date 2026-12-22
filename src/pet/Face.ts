@@ -87,6 +87,10 @@ export interface FaceLayout {
   plainEyes?: boolean;
   /** Anime eyes without the flick at the outer corner of the lashes (Wisp). */
   plainLashes?: boolean;
+  /** Scales the eyes and the brows above them (1: normal). */
+  eyeScale?: number;
+  /** Scales the rosy cheeks, for narrow faces (1: normal). */
+  cheekScale?: number;
   /** Glossy bead eyes, for every other pet. */
   bead?: BeadEyes;
   /** Scales the mouth, for small faces (1: normal). */
@@ -161,6 +165,8 @@ export class Face extends Container {
     this.eyes.position.set(0, layout.eyesY);
     this.leftEye.x = -layout.eyeSpacing;
     this.rightEye.x = layout.eyeSpacing;
+    this.leftEye.scale.set(layout.eyeScale ?? 1);
+    this.rightEye.scale.set(layout.eyeScale ?? 1);
     this.eyes.addChild(this.leftEye, this.rightEye);
     this.mouth.position.set(0, layout.mouthY);
     this.mouth.scale.set(layout.mouthScale ?? 1);
@@ -291,7 +297,7 @@ export class Face extends Container {
     const g = this.brows;
     const bead = this.layout.bead;
     // Brows sit just above the eyes and are as wide as them: smaller eyes, smaller brows.
-    const y = bead ? this.layout.eyesY - bead.ry - 4 : this.layout.eyesY - 12;
+    const y = bead ? this.layout.eyesY - bead.ry - 4 : this.layout.eyesY - 12 * (this.layout.eyeScale ?? 1);
     const k = bead ? Math.max(0.7, Math.min(1, (bead.rx + 1.5) / 6)) : 1;
     const line = style ?? browStyle(bead ? 2.2 : 2.5);
     const s = this.layout.eyeSpacing;
@@ -345,23 +351,28 @@ export class Face extends Container {
   private drawCheeks(puffed: boolean, blush: boolean): void {
     const { cheekX, cheekY } = this.layout;
     const g = this.cheeks.clear();
+    const k = this.layout.cheekScale ?? 1;
     if (blush && !puffed) {
-      g.ellipse(-cheekX, cheekY, 8, 4.5).ellipse(cheekX, cheekY, 8, 4.5).fill({ color: PALETTE.blush, alpha: 0.9 });
+      g.ellipse(-cheekX, cheekY, 8 * k, 4.5 * k)
+        .ellipse(cheekX, cheekY, 8 * k, 4.5 * k)
+        .fill({ color: PALETTE.blush, alpha: 0.9 });
       for (const x of [-cheekX, cheekX]) {
-        g.moveTo(x - 4, cheekY + 1)
-          .lineTo(x - 2, cheekY - 2)
+        g.moveTo(x - 4 * k, cheekY + 1)
+          .lineTo(x - 2 * k, cheekY - 2 * k)
           .moveTo(x, cheekY + 1)
-          .lineTo(x + 2, cheekY - 2)
-          .moveTo(x + 4, cheekY + 1)
-          .lineTo(x + 6, cheekY - 2)
+          .lineTo(x + 2 * k, cheekY - 2 * k)
+          .moveTo(x + 4 * k, cheekY + 1)
+          .lineTo(x + 6 * k, cheekY - 2 * k)
           .stroke({ width: 1.2, color: 0xe0607f, cap: "round" });
       }
     } else if (puffed) {
-      g.ellipse(-cheekX - 2, cheekY + 1, 9, 6)
-        .ellipse(cheekX + 2, cheekY + 1, 9, 6)
+      g.ellipse(-cheekX - 2, cheekY + 1, 9 * k, 6 * k)
+        .ellipse(cheekX + 2, cheekY + 1, 9 * k, 6 * k)
         .fill({ color: PALETTE.blush, alpha: 0.75 });
     } else {
-      g.ellipse(-cheekX, cheekY, 6, 3.5).ellipse(cheekX, cheekY, 6, 3.5).fill({ color: PALETTE.blush, alpha: 0.6 });
+      g.ellipse(-cheekX, cheekY, 6 * k, 3.5 * k)
+        .ellipse(cheekX, cheekY, 6 * k, 3.5 * k)
+        .fill({ color: PALETTE.blush, alpha: 0.6 });
     }
   }
 }
