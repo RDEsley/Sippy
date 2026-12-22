@@ -942,6 +942,7 @@ const slime: Character = {
   name: "Gloop",
   tagline: "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.",
   height: 64,
+  crown: 77,
   mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -14 },
   face: {
@@ -952,6 +953,7 @@ const slime: Character = {
     cheekY: -22,
     skin: 0x6fdfe6,
     bead: { rx: 5, ry: 6.4, color: 0x231a4d },
+    dozy: true,
   },
   color: 0x6fdfe6,
   head: { x: 0, y: -62 },
@@ -996,28 +998,36 @@ const slime: Character = {
       ],
       textureSpace: "local",
     });
-    // A fat drop of jelly, heavier at the bottom.
+    // A sleepy dollop of jelly: a curled tip on top, and a hem that melts onto the floor.
     const silhouette = (g: Graphics): Graphics =>
       g
-        .moveTo(-50, -10)
-        .bezierCurveTo(-51, -42, -30, -62, 0, -62)
-        .bezierCurveTo(30, -62, 51, -42, 50, -10)
-        .bezierCurveTo(50, -1, 44, 1, 36, 1)
-        .quadraticCurveTo(0, 4, -36, 1)
-        .bezierCurveTo(-44, 1, -50, -1, -50, -10)
+        .moveTo(-46, -13)
+        .bezierCurveTo(-47, -40, -31, -57, -11, -61)
+        .bezierCurveTo(-3, -63, -2, -75, 9, -76)
+        .bezierCurveTo(20, -77, 23, -66, 15, -64)
+        .bezierCurveTo(12, -63.5, 10, -66, 12, -68)
+        .bezierCurveTo(6, -68, 7, -62, 13, -60)
+        .bezierCurveTo(33, -55, 47, -38, 46, -13)
+        .bezierCurveTo(48, -9, 57, -8, 56, -2)
+        .bezierCurveTo(55, 3, 43, 2, 36, 0)
+        .bezierCurveTo(28, -2, 24, 3, 14, 3)
+        .bezierCurveTo(5, 3, 1, -1, -8, 0)
+        .bezierCurveTo(-17, 1, -21, 4, -31, 2)
+        .bezierCurveTo(-40, 0, -53, 4, -55, -2)
+        .bezierCurveTo(-56, -8, -47, -9, -46, -13)
         .closePath();
 
     const g = silhouette(new Graphics())
       .fill({ fill: depths, alpha: 0.92 })
       // The thick jelly settles at the bottom and up the right side, where less light gets through.
-      .moveTo(-46, -9)
-      .bezierCurveTo(-38, -17, -24, -9, -10, -11)
+      .moveTo(-43, -9)
+      .bezierCurveTo(-36, -17, -24, -9, -10, -11)
       .bezierCurveTo(8, -14, 24, -8, 33, -22)
-      .bezierCurveTo(38, -31, 38, -40, 35, -47)
-      .bezierCurveTo(44, -37, 47.5, -24, 46.5, -10)
-      .bezierCurveTo(46.5, -3, 42, -2, 36, -2)
-      .quadraticCurveTo(0, 1, -36, -2)
-      .bezierCurveTo(-42, -2, -46, -4, -46, -9)
+      .bezierCurveTo(37, -30, 36, -38, 32, -45)
+      .bezierCurveTo(41, -35, 44, -23, 43, -10)
+      .bezierCurveTo(43, -4, 40, -3, 35, -3)
+      .quadraticCurveTo(0, 0, -35, -3)
+      .bezierCurveTo(-40, -3, -43, -5, -43, -9)
       .closePath()
       .fill({ color: deep, alpha: 0.4 })
       // Light bouncing back up from the floor.
@@ -1037,8 +1047,8 @@ const slime: Character = {
 
     // Bubbles floating inside.
     for (const [x, y, r] of [
-      [40, -17, 3.4],
-      [36, -30, 2.2],
+      [38, -17, 2.8],
+      [35, -30, 2],
       [24, -50, 1.8],
     ]) {
       g.circle(x, y, r).fill({ color: glass, alpha: 0.35 }).stroke({ width: 1, color: glass, alpha: 0.8 });
@@ -1050,7 +1060,7 @@ const slime: Character = {
       [-14, -13, 1.2, 0xa8fff0],
       [12, -8, 1.6, 0xa8fff0],
       [25, -13, 2.1, 0xfff3a8],
-      [-43, -14, 1.3, 0xffc4ee],
+      [-41, -11, 1.3, 0xffc4ee],
       [20, -45, 1.3, 0xfff3a8],
       [-19, -44, 1.2, 0xffc4ee],
     ]) {
@@ -1062,17 +1072,17 @@ const slime: Character = {
 
     silhouette(g).stroke(outline(line));
     // Wet shine: a wide window of light, a dot trailing it, and a glint on the far side.
-    g.moveTo(-40, -32)
-      .bezierCurveTo(-37, -45, -25, -54, -10, -56.5)
-      .bezierCurveTo(-4, -57, -4, -51.5, -10, -50.5)
-      .bezierCurveTo(-21, -48, -30, -42, -34, -32)
-      .bezierCurveTo(-36, -28, -41, -28, -40, -32)
+    g.moveTo(-38, -33)
+      .bezierCurveTo(-34, -44, -25, -52, -13, -55.5)
+      .bezierCurveTo(-7, -56.5, -7, -51.5, -12, -50)
+      .bezierCurveTo(-21, -47, -28, -42, -32, -33)
+      .bezierCurveTo(-34, -29, -39, -29, -38, -33)
       .closePath()
       .fill({ color: glass, alpha: 0.88 })
-      .circle(3, -53, 2.6)
+      .circle(1, -54, 2.3)
       .fill({ color: glass, alpha: 0.88 })
-      .moveTo(39, -40)
-      .quadraticCurveTo(43, -34, 44.5, -27)
+      .moveTo(36, -38)
+      .quadraticCurveTo(39.5, -32, 41, -25)
       .stroke({ width: 2.4, color: glass, alpha: 0.7, cap: "round" });
     return wrap(g);
   },
@@ -1081,8 +1091,10 @@ const slime: Character = {
 const ghost: Character = {
   id: "ghost",
   name: "Wisp",
-  tagline: "A little ghost in a bedsheet cloak. Leave it up in the air and it stays there, haunting nicely.",
+  tagline:
+    "A little schoolboy ghost with two wisp flames for friends. Leave it up in the air and it stays there, haunting nicely.",
   height: 118,
+  crown: 124,
   mouth: { x: 0, y: -61 },
   belly: { x: 0, y: -39 },
   face: {
@@ -1091,7 +1103,7 @@ const ghost: Character = {
     mouthY: -61.5,
     cheekX: 19,
     cheekY: -65,
-    skin: 0xf4eeff,
+    skin: 0xf1edff,
     iris: 0x1fae9f,
     mouthScale: 0.85,
   },
@@ -1122,16 +1134,21 @@ const ghost: Character = {
     ],
   },
   drawBody() {
-    const sheet = 0xf7f5ff;
-    const fold = 0xd6cff6;
-    const line = 0x6c61b4;
-    const lining = 0x453d8c;
-    const night = 0x342e6e;
-    const hair = 0x7a76e6;
-    const hairLine = 0x3f3a92;
-    const glow = 0x8df0e4;
-    const gold = 0xffd36b;
-    const goldLine = 0xb07c22;
+    const blazer = 0x2f6f7a;
+    const blazerLight = 0x4b97a0;
+    const blazerLine = 0x173f48;
+    const shirt = 0xf7f5ff;
+    const tie = 0xffb3c8;
+    const tieLine = 0xb85a7a;
+    const cap = 0x2b5963;
+    const capLight = 0x41808a;
+    const mist = 0xcfc8f6;
+    const mistLine = 0x6c61b4;
+    const hair = 0xc9c6f5;
+    const hairShade = 0xa29ce4;
+    const hairLine = 0x4b4596;
+    const silver = 0xe6ecf5;
+    const silverLine = 0x7d8aa3;
     const skin = this.face.skin;
     const tail = new Graphics();
     const g = new Graphics();
@@ -1141,133 +1158,149 @@ const ghost: Character = {
 
     // No legs: a tail of mist that sweeps to one side and curls up at the end.
     tail
-      .moveTo(-19, -36)
-      .bezierCurveTo(-21, -14, -10, -1, 8, 0)
+      .moveTo(-17, -34)
+      .bezierCurveTo(-19, -14, -10, -1, 8, 0)
       .bezierCurveTo(25, 1, 36, -7, 33, -17)
       .bezierCurveTo(31, -23, 22, -22, 22, -15)
       .bezierCurveTo(27, -16, 25, -9, 18, -10)
-      .bezierCurveTo(11, -12, 15, -24, 19, -36)
+      .bezierCurveTo(11, -12, 14, -22, 17, -34)
       .closePath()
-      .fill({ color: fold, alpha: 0.95 })
-      .stroke({ width: 2.4, color: line, join: "round" })
-      .moveTo(-9, -18)
-      .quadraticCurveTo(-5, -8, 5, -5.5)
-      .stroke({ width: 2, color: sheet, alpha: 0.9, cap: "round" });
+      .fill({ color: mist, alpha: 0.95 })
+      .stroke({ width: 2.4, color: mistLine, join: "round" })
+      .moveTo(-8, -15)
+      .quadraticCurveTo(-4, -7, 5, -5)
+      .stroke({ width: 2, color: shirt, alpha: 0.9, cap: "round" });
 
-    // The lantern it carries, with a ghost light inside.
-    g.circle(41, -21, 15)
-      .fill({ color: glow, alpha: 0.2 })
-      .moveTo(37, -35)
-      .quadraticCurveTo(41, -39, 45, -35)
-      .stroke({ width: 1.8, color: night, cap: "round" })
-      .roundRect(34, -29, 14, 16, 4.5)
-      .fill(0x24505f)
-      .stroke({ width: 2, color: night })
-      .moveTo(41, -27)
-      .bezierCurveTo(46.5, -21, 45.5, -15.5, 41, -15.5)
-      .bezierCurveTo(36.5, -15.5, 35.5, -21, 41, -27)
-      .closePath()
-      .fill(glow)
-      .ellipse(41, -18.5, 1.9, 2.6)
-      .fill(0xffffff)
-      .roundRect(35, -33.5, 12, 5, 2)
-      .roundRect(35, -14.5, 12, 4, 2)
-      .fill(gold)
-      .stroke({ width: 1.5, color: goldLine });
-
-    // A dark tunic with star buttons, showing where the cloak opens.
-    g.moveTo(-9, -44)
-      .lineTo(9, -44)
-      .lineTo(14, -17)
-      .quadraticCurveTo(0, -11, -14, -17)
-      .closePath()
-      .fill(night)
-      .star(0, -25, 4, 2.4, 1)
-      .star(0, -18.5, 4, 2.4, 1)
-      .fill(gold);
-
-    // The bedsheet cloak: two halves with a ragged, wavy hem.
-    for (const s of [-1, 1]) {
-      g.moveTo(s * 2, -45)
-        .bezierCurveTo(s * 20, -45, s * 31, -32, s * 35, -16)
-        .quadraticCurveTo(s * 30, -9, s * 25, -15)
-        .quadraticCurveTo(s * 20, -7, s * 14, -14)
-        .quadraticCurveTo(s * 11, -11, s * 8, -15)
-        .quadraticCurveTo(s * 8, -31, s * 2, -45)
+    // Its two friends: little wisp flames, one minty, one lilac.
+    const wisp = (x: number, y: number, k: number, color: number, core: number): void => {
+      g.circle(x, y, 12 * k)
+        .fill({ color, alpha: 0.18 })
+        .moveTo(x, y - 13 * k)
+        .bezierCurveTo(x + 3 * k, y - 7 * k, x + 9 * k, y - 4 * k, x + 8 * k, y + 2 * k)
+        .bezierCurveTo(x + 7 * k, y + 8 * k, x - 7 * k, y + 8 * k, x - 8 * k, y + 2 * k)
+        .bezierCurveTo(x - 9 * k, y - 4 * k, x - 2 * k, y - 6 * k, x, y - 13 * k)
         .closePath()
-        .fill(sheet)
-        .stroke({ width: 2.4, color: line, join: "round" })
-        .moveTo(s * 18, -34)
-        .quadraticCurveTo(s * 22, -26, s * 22, -19)
-        .stroke({ width: 1.5, color: fold, cap: "round" });
-    }
-    // A patch somebody sewed on with care.
-    g.poly([-26, -26, -18, -27.5, -16.5, -19.5, -24.5, -18])
-      .fill(0x9fe6dc)
-      .stroke({ width: 1.4, color: 0x3d9c93, join: "round" });
-    // Hands peeking out: one on the lantern, one waving hello.
-    g.circle(39, -37, 4)
-      .circle(-34, -33, 4)
-      .fill(skin)
-      .stroke({ width: 1.8, color: line })
-      .moveTo(24, -36)
-      .quadraticCurveTo(31, -41, 36, -39)
-      .moveTo(-24, -34)
-      .quadraticCurveTo(-28, -36, -31, -35)
-      .stroke({ width: 7, color: line, cap: "round" })
-      .moveTo(24, -36)
-      .quadraticCurveTo(31, -41, 36, -39)
-      .moveTo(-23, -33.5)
-      .quadraticCurveTo(-28, -36, -31, -35)
-      .stroke({ width: 3.6, color: sheet, cap: "round" });
+        .fill(color)
+        .stroke({ width: 1.6, color: mistLine, join: "round" })
+        .ellipse(x, y + 2 * k, 3.6 * k, 4 * k)
+        .fill(core)
+        .circle(x - 2.4 * k, y + 1 * k, 1.1 * k)
+        .circle(x + 2.4 * k, y + 1 * k, 1.1 * k)
+        .fill(mistLine);
+    };
+    wisp(-55, -72, 1, 0x8df0e4, 0xe9fffb);
+    wisp(52, -46, 0.95, 0xc9b6ff, 0xf6f0ff);
 
-    // The hood, with a pointy tip that flops to one side.
-    h.moveTo(-39, -56)
-      .bezierCurveTo(-45, -90, -24, -106, -2, -106)
-      .bezierCurveTo(16, -114, 36, -116, 49, -100)
-      .bezierCurveTo(41, -102, 36, -98, 34, -90)
-      .bezierCurveTo(41, -80, 42, -68, 39, -56)
-      .bezierCurveTo(33, -34, -33, -34, -39, -56)
+    // A school blazer, open over a shirt and a ribbon tie.
+    g.moveTo(-16, -45)
+      .lineTo(16, -45)
+      .quadraticCurveTo(22, -32, 21, -18)
+      .quadraticCurveTo(0, -12, -21, -18)
+      .quadraticCurveTo(-22, -32, -16, -45)
       .closePath()
-      .fill(sheet)
-      .stroke({ width: 2.8, color: line, join: "round" })
-      .moveTo(8, -106)
-      .quadraticCurveTo(23, -106, 33, -92)
-      .stroke({ width: 1.6, color: fold, cap: "round" })
-      .ellipse(0, -65, 33, 29)
-      .fill(lining)
-      // Its face, glowing a little in the shade of the hood.
-      .ellipse(0, -62, 29.5, 25)
-      .fill(skin)
-      .stroke({ width: 1.8, color: 0xb9a9e8 });
+      .fill(blazer)
+      .stroke({ width: 2.2, color: blazerLine, join: "round" })
+      .poly([-7, -44, 7, -44, 2, -19, -2, -19])
+      .fill(shirt)
+      .poly([-7, -44, -13, -33, -8, -31, -2, -19])
+      .poly([7, -44, 13, -33, 8, -31, 2, -19])
+      .fill(blazerLight)
+      .stroke({ width: 1.2, color: blazerLine, join: "round" })
+      // Ribbon tie.
+      .poly([0, -41, -6, -44, -6, -38])
+      .poly([0, -41, 6, -44, 6, -38])
+      .poly([0, -41, -2.5, -31, 0, -28, 2.5, -31])
+      .fill(tie)
+      .stroke({ width: 1, color: tieLine, join: "round" })
+      .circle(0, -41, 1.8)
+      .fill(tieLine)
+      // A pocket with a pencil, and a little badge.
+      .moveTo(10, -27)
+      .lineTo(17, -27)
+      .stroke({ width: 1.4, color: blazerLine, cap: "round" })
+      .moveTo(14, -27)
+      .lineTo(15.5, -33)
+      .stroke({ width: 2, color: 0xffd36b, cap: "round" })
+      .star(-13, -37, 5, 2.3, 1.1)
+      .fill(silver)
+      .stroke({ width: 0.8, color: silverLine });
+    for (const y of [-25, -20]) g.circle(-10, y, 1.4).fill(silver).stroke({ width: 0.8, color: silverLine });
 
-    // Periwinkle hair falling over the forehead.
-    h.moveTo(-31, -57)
-      .bezierCurveTo(-37, -96, 37, -96, 31, -57)
-      .quadraticCurveTo(28, -68, 23, -72)
-      .quadraticCurveTo(20, -79, 14, -73)
-      .quadraticCurveTo(9, -81, 3, -72)
-      .quadraticCurveTo(-3, -82, -9, -73)
-      .quadraticCurveTo(-15, -80, -21, -71)
-      .quadraticCurveTo(-28, -69, -31, -57)
+    // Sleeves: one hand in a pocket, the other waving hello.
+    for (const [width, color] of [
+      [10, blazerLine],
+      [6.4, blazer],
+    ]) {
+      g.moveTo(16, -40)
+        .quadraticCurveTo(21, -30, 17, -24)
+        .moveTo(-16, -40)
+        .quadraticCurveTo(-25, -38, -31, -41)
+        .stroke({ width, color, cap: "round" });
+    }
+    g.circle(-34, -43, 4).fill(skin).stroke({ width: 1.8, color: hairLine });
+
+    // The back of its hair, tousled as if it were always underwater.
+    h.moveTo(-32, -50)
+      .quadraticCurveTo(-40, -51, -43, -58)
+      .quadraticCurveTo(-38, -58, -37, -62)
+      .quadraticCurveTo(-44, -65, -45, -74)
+      .quadraticCurveTo(-40, -73, -37, -77)
+      .bezierCurveTo(-34, -96, -18, -104, 0, -104)
+      .bezierCurveTo(20, -104, 34, -95, 37, -77)
+      .quadraticCurveTo(41, -74, 45, -76)
+      .quadraticCurveTo(44, -66, 37, -62)
+      .quadraticCurveTo(39, -58, 43, -58)
+      .quadraticCurveTo(40, -51, 32, -50)
+      .closePath()
+      .fill(hairShade)
+      .stroke({ width: 2.6, color: hairLine, join: "round" });
+
+    // Face.
+    h.ellipse(0, -62, 30, 24.5).fill(skin).stroke({ width: 2, color: hairLine });
+
+    // Fringe, swept to one side.
+    h.moveTo(-32, -56)
+      .bezierCurveTo(-39, -86, -22, -102, 1, -102)
+      .bezierCurveTo(24, -102, 38, -86, 32, -56)
+      .quadraticCurveTo(30, -67, 25, -73)
+      .quadraticCurveTo(23, -78, 19, -81)
+      .quadraticCurveTo(12, -74, 1, -73)
+      .quadraticCurveTo(5, -77, 6, -81)
+      .quadraticCurveTo(-4, -73, -17, -72)
+      .quadraticCurveTo(-14, -75, -13, -78)
+      .quadraticCurveTo(-25, -72, -32, -56)
       .closePath()
       .fill(hair)
-      .stroke({ width: 2, color: hairLine, join: "round" })
-      .moveTo(-19, -78)
-      .quadraticCurveTo(-13, -84, -4, -84.5)
-      .stroke({ width: 3, color: 0xb4b2ff, alpha: 0.9, cap: "round" })
-      .ellipse(0, -65, 33, 29)
-      .stroke({ width: 2.4, color: line });
+      .stroke({ width: 2, color: hairLine, join: "round" });
 
-    // A crescent moon holds the cloak together under its chin.
-    h.circle(0, -35.5, 5.4)
-      .fill(night)
-      .stroke({ width: 1.6, color: goldLine })
-      .moveTo(1.8, -39)
-      .bezierCurveTo(-5, -38.5, -5, -32.5, 1.8, -32)
-      .bezierCurveTo(-1.4, -33.8, -1.4, -37.2, 1.8, -39)
+    // A soft newsboy cap, tipped back, with a little star pin.
+    h.moveTo(-36, -84)
+      .bezierCurveTo(-42, -102, -20, -112, 4, -111)
+      .bezierCurveTo(28, -110, 44, -100, 37, -84)
+      .quadraticCurveTo(0, -90, -36, -84)
       .closePath()
-      .fill(gold);
+      .fill(cap)
+      .stroke({ width: 2.4, color: blazerLine, join: "round" })
+      .moveTo(4, -111)
+      .quadraticCurveTo(-2, -98, -10, -87)
+      .moveTo(4, -111)
+      .quadraticCurveTo(14, -98, 18, -87)
+      .stroke({ width: 1.3, color: blazerLine, alpha: 0.6, cap: "round" })
+      .moveTo(-22, -103)
+      .quadraticCurveTo(-12, -108, 0, -108)
+      .stroke({ width: 2.4, color: capLight, cap: "round" })
+      .circle(4, -111, 2.6)
+      .fill(capLight)
+      .stroke({ width: 1.2, color: blazerLine })
+      // The brim.
+      .moveTo(-27, -86.5)
+      .quadraticCurveTo(0, -91, 27, -86.5)
+      .quadraticCurveTo(0, -78, -27, -86.5)
+      .closePath()
+      .fill(blazerLine)
+      .star(26, -94, 5, 3.4, 1.6)
+      .fill(silver)
+      .stroke({ width: 1, color: silverLine, join: "round" });
     return wrap(tail, g, h);
   },
 };
