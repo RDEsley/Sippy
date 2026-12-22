@@ -404,7 +404,7 @@ export const PT: Record<string, string> = {
   Normal: "Normal",
   "Chats, shows off now and then, gets curious.": "Conversa, se exibe de vez em quando, fica curioso.",
   Chaotic: "Caótico",
-  "Comments on everything, shows off all the time.": "Comenta tudo e se exibe o tempo todo.",
+  "Comments on everything, shoves your cursor harder.": "Comenta tudo e empurra o cursor com mais força.",
   Curious: "Curioso",
   "Comments on the app you're using and asks how you are. Nothing leaves your computer.":
     "Comenta o app que você está usando e pergunta como você está. Nada sai do seu computador.",

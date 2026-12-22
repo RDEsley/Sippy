@@ -190,13 +190,14 @@ const PET_REACTIONS: readonly { expression: Expression; effect: "hearts" | "note
   ];
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
-const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [300_000, 600_000], 2: [120_000, 240_000] };
+/** Between hobbies, in minutes, whatever the temper: 1 is "Sometimes", 2 is "Often". */
+const HOBBY_MINUTES: Record<number, [number, number]> = { 1: [15, 25], 2: [5, 10] };
 /** With special moves on their own, the share of hobby turns that become one. */
 const AUTO_SPECIAL_CHANCE = 0.25;
 
 /**
  * One switch for how much the pet bothers you between reminders. `pace`
- * stretches every timer (hobbies, chatter, comments), `comment` is the
+ * stretches the talking timers (chatter, comments), `comment` is the
  * chance it remarks on an app you switch to, `push` scales how hard
  * hobbies shove the cursor. Reminders themselves are untouched.
  */
@@ -660,7 +661,6 @@ export class Pet {
     const temper = TEMPERS[personality] ?? TEMPERS.normal;
     if (temper === this.temper) return;
     this.temper = temper;
-    this.scheduleHobby();
     this.chatterInMs = Math.min(this.chatterInMs, randomBetween(...CHATTER_MINUTES) * 60_000 * temper.pace);
   }
 
@@ -2710,8 +2710,8 @@ export class Pet {
   // --- Hobbies, chat and curiosity ------------------------------------
 
   private scheduleHobby(): void {
-    const range = HOBBY_DELAY_MS[this.hobbyLevel];
-    this.hobbyInMs = range ? randomBetween(range[0], range[1]) * this.temper.pace : Infinity;
+    const range = HOBBY_MINUTES[this.hobbyLevel];
+    this.hobbyInMs = range ? randomBetween(...range) * 60_000 : Infinity;
   }
 
   private updateSchedule(deltaMs: number): void {
