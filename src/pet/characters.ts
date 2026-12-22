@@ -9,8 +9,6 @@ import { GRANITE } from "./stones";
 export interface Traits {
   /** Whether it wanders around (a rock doesn't). */
   walks: boolean;
-  /** Whether it can be picked up and thrown (a ghost can't). */
-  grabbable: boolean;
   /** Height it floats at above the floor, in px (0: stands on it). */
   hover: number;
   /** Multiplier for gravity: <1 drifts down, >1 drops like a stone. */
@@ -27,6 +25,8 @@ export interface Traits {
   goo?: number;
   /** Stops itself in mid-air before hitting a wall or the floor (with magic). */
   levitates?: boolean;
+  /** Weightless: let go of it in mid-air and it hangs around there for a while before drifting down. */
+  floats?: boolean;
 }
 
 /**
@@ -82,7 +82,6 @@ export interface Character {
 
 const DEFAULT_TRAITS: Traits = {
   walks: true,
-  grabbable: true,
   hover: 0,
   gravity: 1,
   bounce: 0.45,
@@ -939,8 +938,8 @@ const slime: Character = {
   id: "slime",
   name: "Gloop",
   tagline: "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.",
-  crown: 74,
   height: 64,
+  crown: 74,
   mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -14 },
   face: {
@@ -1057,24 +1056,25 @@ const slime: Character = {
 const ghost: Character = {
   id: "ghost",
   name: "Wisp",
-  tagline: "A friendly ghost. Floats around, can't be grabbed, loves a good BOO.",
-  height: 94,
-  mouth: { x: 0, y: -44 },
-  belly: { x: 10, y: -26 },
+  tagline: "A little ghost in a bedsheet cloak. Leave it up in the air and it stays there, haunting nicely.",
+  height: 118,
+  mouth: { x: 0, y: -61 },
+  belly: { x: 0, y: -39 },
   face: {
-    eyesY: -61,
-    eyeSpacing: 13,
-    mouthY: -46,
-    cheekX: 23,
-    cheekY: -50,
-    skin: 0xf6f3ff,
-    bead: { rx: 4.4, ry: 6.4, color: 0x2d2452 },
+    eyesY: -73,
+    eyeSpacing: 12.5,
+    mouthY: -61.5,
+    cheekX: 19,
+    cheekY: -65,
+    skin: 0xf4eeff,
+    iris: 0x1fae9f,
+    mouthScale: 0.85,
   },
-  color: 0xeee9ff,
-  head: { x: 0, y: -90 },
+  color: 0xd9d2ff,
+  head: { x: -2, y: -114 },
   hatScale: 0.9,
-  neck: { x: 0, y: -32 },
-  traits: traits({ grabbable: false, hover: 26, gravity: 0.25, bounce: 0.2 }),
+  neck: { x: 0, y: -46 },
+  traits: traits({ hover: 20, gravity: 0.25, bounce: 0.2, floats: true }),
   inhale: "spectral",
   hobby: { name: "Haunting", description: "Vanishes, then pops up next to your cursor. BOO!" },
   lines: {
@@ -1082,7 +1082,7 @@ const ghost: Character = {
       "Your finger went right through me! 👻",
       "Ooooh~",
       "Boo? Boo.",
-      "You can't touch me. I'm very spooky.",
+      "You can hold me, but only if I let you. I'm very spooky.",
       "Ooh, that tickled my ectoplasm.",
       "Was that a high five? I'll allow it.",
     ],
@@ -1097,49 +1097,153 @@ const ghost: Character = {
     ],
   },
   drawBody() {
-    const line = 0x9d8fe0;
-    const fill = 0xf6f3ff;
-    const g = new Graphics()
-      // A soft glow around it.
-      .ellipse(0, -50, 52, 54)
-      .fill({ color: 0xcfc4ff, alpha: 0.22 })
-      // Little arms, raised like it's about to say boo.
-      .moveTo(-28, -50)
-      .quadraticCurveTo(-48, -60, -47, -46)
-      .quadraticCurveTo(-44, -36, -29, -38)
+    const sheet = 0xf7f5ff;
+    const fold = 0xd6cff6;
+    const line = 0x6c61b4;
+    const lining = 0x453d8c;
+    const night = 0x342e6e;
+    const hair = 0x7a76e6;
+    const hairLine = 0x3f3a92;
+    const glow = 0x8df0e4;
+    const gold = 0xffd36b;
+    const goldLine = 0xb07c22;
+    const skin = this.face.skin;
+    const tail = new Graphics();
+    const g = new Graphics();
+    const h = new Graphics();
+    // It floats on its tail, so everything else sits higher.
+    g.y = h.y = -12;
+
+    // No legs: a tail of mist that sweeps to one side and curls up at the end.
+    tail
+      .moveTo(-19, -36)
+      .bezierCurveTo(-21, -14, -10, -1, 8, 0)
+      .bezierCurveTo(25, 1, 36, -7, 33, -17)
+      .bezierCurveTo(31, -23, 22, -22, 22, -15)
+      .bezierCurveTo(27, -16, 25, -9, 18, -10)
+      .bezierCurveTo(11, -12, 15, -24, 19, -36)
       .closePath()
-      .moveTo(28, -50)
-      .quadraticCurveTo(48, -62, 48, -48)
-      .quadraticCurveTo(46, -38, 29, -40)
+      .fill({ color: fold, alpha: 0.95 })
+      .stroke({ width: 2.4, color: line, join: "round" })
+      .moveTo(-9, -18)
+      .quadraticCurveTo(-5, -8, 5, -5.5)
+      .stroke({ width: 2, color: sheet, alpha: 0.9, cap: "round" });
+
+    // The lantern it carries, with a ghost light inside.
+    g.circle(41, -21, 15)
+      .fill({ color: glow, alpha: 0.2 })
+      .moveTo(37, -35)
+      .quadraticCurveTo(41, -39, 45, -35)
+      .stroke({ width: 1.8, color: night, cap: "round" })
+      .roundRect(34, -29, 14, 16, 4.5)
+      .fill(0x24505f)
+      .stroke({ width: 2, color: night })
+      .moveTo(41, -27)
+      .bezierCurveTo(46.5, -21, 45.5, -15.5, 41, -15.5)
+      .bezierCurveTo(36.5, -15.5, 35.5, -21, 41, -27)
       .closePath()
-      .fill({ color: fill, alpha: 0.92 })
-      .stroke({ width: 2.5, color: line, join: "round" })
-      // Round head flowing into a sheet that flares at the bottom, with a
-      // wavy hem and a little flick of a tail.
-      .moveTo(-33, -58)
-      .bezierCurveTo(-33, -102, 33, -102, 33, -58)
-      .bezierCurveTo(33, -36, 36, -18, 40, -6)
-      .quadraticCurveTo(32, 2, 26, -4)
-      .quadraticCurveTo(18, 6, 10, -3)
-      .quadraticCurveTo(2, 6, -6, -3)
-      .quadraticCurveTo(-14, 6, -22, -3)
-      .quadraticCurveTo(-30, 4, -38, -6)
-      .bezierCurveTo(-34, -18, -33, -36, -33, -58)
+      .fill(glow)
+      .ellipse(41, -18.5, 1.9, 2.6)
+      .fill(0xffffff)
+      .roundRect(35, -33.5, 12, 5, 2)
+      .roundRect(35, -14.5, 12, 4, 2)
+      .fill(gold)
+      .stroke({ width: 1.5, color: goldLine });
+
+    // A dark tunic with star buttons, showing where the cloak opens.
+    g.moveTo(-9, -44)
+      .lineTo(9, -44)
+      .lineTo(14, -17)
+      .quadraticCurveTo(0, -11, -14, -17)
       .closePath()
-      .fill(fill)
-      .stroke(outline(line))
-      // A lighter middle, so it looks a bit see-through.
-      .ellipse(0, -44, 19, 24)
-      .fill({ color: 0xffffff, alpha: 0.45 });
-    // Floating wisps.
-    for (const [x, y, r] of [
-      [44, -12, 3],
-      [50, -22, 2],
-      [-46, -14, 2.4],
-    ]) {
-      g.circle(x, y, r).fill({ color: fill, alpha: 0.8 }).stroke({ width: 1.2, color: line, alpha: 0.7 });
+      .fill(night)
+      .star(0, -25, 4, 2.4, 1)
+      .star(0, -18.5, 4, 2.4, 1)
+      .fill(gold);
+
+    // The bedsheet cloak: two halves with a ragged, wavy hem.
+    for (const s of [-1, 1]) {
+      g.moveTo(s * 2, -45)
+        .bezierCurveTo(s * 20, -45, s * 31, -32, s * 35, -16)
+        .quadraticCurveTo(s * 30, -9, s * 25, -15)
+        .quadraticCurveTo(s * 20, -7, s * 14, -14)
+        .quadraticCurveTo(s * 11, -11, s * 8, -15)
+        .quadraticCurveTo(s * 8, -31, s * 2, -45)
+        .closePath()
+        .fill(sheet)
+        .stroke({ width: 2.4, color: line, join: "round" })
+        .moveTo(s * 18, -34)
+        .quadraticCurveTo(s * 22, -26, s * 22, -19)
+        .stroke({ width: 1.5, color: fold, cap: "round" });
     }
-    return wrap(shine(g, -18, -72, 0.6));
+    // A patch somebody sewed on with care.
+    g.poly([-26, -26, -18, -27.5, -16.5, -19.5, -24.5, -18])
+      .fill(0x9fe6dc)
+      .stroke({ width: 1.4, color: 0x3d9c93, join: "round" });
+    // Hands peeking out: one on the lantern, one waving hello.
+    g.circle(39, -37, 4)
+      .circle(-34, -33, 4)
+      .fill(skin)
+      .stroke({ width: 1.8, color: line })
+      .moveTo(24, -36)
+      .quadraticCurveTo(31, -41, 36, -39)
+      .moveTo(-24, -34)
+      .quadraticCurveTo(-28, -36, -31, -35)
+      .stroke({ width: 7, color: line, cap: "round" })
+      .moveTo(24, -36)
+      .quadraticCurveTo(31, -41, 36, -39)
+      .moveTo(-23, -33.5)
+      .quadraticCurveTo(-28, -36, -31, -35)
+      .stroke({ width: 3.6, color: sheet, cap: "round" });
+
+    // The hood, with a pointy tip that flops to one side.
+    h.moveTo(-39, -56)
+      .bezierCurveTo(-45, -90, -24, -106, -2, -106)
+      .bezierCurveTo(16, -114, 36, -116, 49, -100)
+      .bezierCurveTo(41, -102, 36, -98, 34, -90)
+      .bezierCurveTo(41, -80, 42, -68, 39, -56)
+      .bezierCurveTo(33, -34, -33, -34, -39, -56)
+      .closePath()
+      .fill(sheet)
+      .stroke({ width: 2.8, color: line, join: "round" })
+      .moveTo(8, -106)
+      .quadraticCurveTo(23, -106, 33, -92)
+      .stroke({ width: 1.6, color: fold, cap: "round" })
+      .ellipse(0, -65, 33, 29)
+      .fill(lining)
+      // Its face, glowing a little in the shade of the hood.
+      .ellipse(0, -62, 29.5, 25)
+      .fill(skin)
+      .stroke({ width: 1.8, color: 0xb9a9e8 });
+
+    // Periwinkle hair falling over the forehead.
+    h.moveTo(-31, -57)
+      .bezierCurveTo(-37, -96, 37, -96, 31, -57)
+      .quadraticCurveTo(28, -68, 23, -72)
+      .quadraticCurveTo(20, -79, 14, -73)
+      .quadraticCurveTo(9, -81, 3, -72)
+      .quadraticCurveTo(-3, -82, -9, -73)
+      .quadraticCurveTo(-15, -80, -21, -71)
+      .quadraticCurveTo(-28, -69, -31, -57)
+      .closePath()
+      .fill(hair)
+      .stroke({ width: 2, color: hairLine, join: "round" })
+      .moveTo(-19, -78)
+      .quadraticCurveTo(-13, -84, -4, -84.5)
+      .stroke({ width: 3, color: 0xb4b2ff, alpha: 0.9, cap: "round" })
+      .ellipse(0, -65, 33, 29)
+      .stroke({ width: 2.4, color: line });
+
+    // A crescent moon holds the cloak together under its chin.
+    h.circle(0, -35.5, 5.4)
+      .fill(night)
+      .stroke({ width: 1.6, color: goldLine })
+      .moveTo(1.8, -39)
+      .bezierCurveTo(-5, -38.5, -5, -32.5, 1.8, -32)
+      .bezierCurveTo(-1.4, -33.8, -1.4, -37.2, 1.8, -39)
+      .closePath()
+      .fill(gold);
+    return wrap(tail, g, h);
   },
 };
 const rock: Character = {

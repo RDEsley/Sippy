@@ -41,8 +41,9 @@ import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./mo
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { VOICE_CHANCE, VOICES } from "./voices";
-import { sounds } from "./sounds";
 import { grandFinale } from "./finale";
+import { Float, HANG_MS } from "./Float";
+import { sounds } from "./sounds";
 import { happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
@@ -70,7 +71,8 @@ import { appear, vanish } from "./transitions";
 type Presence = "here" | "leaving" | "gone" | "arriving";
 
 /** What the pet is physically doing right now. */
-type Mode = "idle" | "walking" | "dragging" | "flying" | "carried" | "splat" | "crash" | "fetching" | "ceiling";
+type Mode =
+  "idle" | "walking" | "dragging" | "flying" | "gliding" | "carried" | "splat" | "crash" | "fetching" | "ceiling";
 
 /**
  * What the pet is doing to the cursor, as told by the core:
@@ -115,6 +117,9 @@ export interface RewardParty {
 const GROUND_MARGIN = 2; // px between the pet's feet and the taskbar
 const EDGE_MARGIN = 70; // px the pet keeps from the screen edges when walking
 const GRAVITY = 0.0025; // px per ms²
+const GLIDE_DRAG = 0.9955; // velocity kept per ms by a weightless pet
+const GLIDE_STOP = 0.03; // px per ms: slower than this it hangs in place
+const VEIL_MS = 220; // how fast a ghost turns see-through and back
 const AIR_DRAG = 0.99965; // velocity kept per ms in the air
 const GROUND_FRICTION = 0.993; // velocity kept per ms while sliding
 const MAX_THROW = 3.2; // px per ms
@@ -238,11 +243,13 @@ export const LINES = {
   sniff: ["Whatcha doing there? 🤔", "*sniff sniff*", "Is that... a cursor?"],
   nagApp: ["Switching apps won't save you. Drink! 😤", "I can see you! Water! 💧"],
   ghostPhase: [
-    "You can't touch me, I'm a ghost! 👻",
+    "Now you see me... now you see through me. 👻",
     "Whoooo~ right through me!",
-    "Hands off! ...literally can't. 👻",
+    "Pick me up! I weigh nothing. 👻",
     "Ooooh, spooky!",
   ],
+  ghostDrag: ["Wooo, ghost taxi! 👻", "Higher! I'm not scared of heights.", "Careful with the lantern!"],
+  ghostHang: ["I'll haunt this spot for a bit. 👻", "Nice view from up here.", "Gravity? Never met them."],
   rockDrag: ["...", "Wheee. (said the rock)", "I am being moved."],
 } as const;
 
@@ -340,7 +347,10 @@ export class Pet {
   private stone: StoneThrow | null = null;
   private wobbleMs = 0;
   private shakeMs = 0;
-  private phaseMs = 0;
+  /** How see-through a ghost is right now: 0 (normal) to 1. */
+  private veil = 0;
+  /** Keeps a weightless pet up where it was let go. */
+  private readonly float = new Float();
   private calmIdleMs = 0;
   private asleep = false;
   private nextLineMs = 0;
@@ -491,6 +501,7 @@ export class Pet {
     ) {
       return 60;
     }
+    if (this.float.isSinking) return 60;
     return this.asleep ? 15 : 30;
   }
 
@@ -542,6 +553,12 @@ export class Pet {
     // The menu lists the old pet's moves, and magic brakes belong to pets that levitate.
     this.menu.close();
     this.brake = null;
+    if (this.mode === "gliding") this.enterIdle();
+    // Only a weightless pet stays up there.
+    if (!character.traits.floats && this.float.isUp) {
+      this.float.reset();
+      if (this.mode === "idle") this.launch(0, 0);
+    }
 
     // The swallowed cursor is kept across characters: take it out first, or
     // destroying the old body would destroy it too and the new pet would
@@ -561,17 +578,11 @@ export class Pet {
     this.body.eventMode = "static";
     // A swallowed cursor stays hidden in the new pet, and a drag keeps its closed hand.
     this.body.cursor =
-      this.belly === "full" || this.belly === "heavy"
-        ? "none"
-        : this.mode === "dragging"
-          ? "grabbing"
-          : character.traits.grabbable
-            ? "grab"
-            : "pointer";
+      this.belly === "full" || this.belly === "heavy" ? "none" : this.mode === "dragging" ? "grabbing" : "grab";
     this.body.on("pointerdown", this.onPointerDown);
     this.body.on("pointermove", this.onStroke);
     this.body.on("pointerover", () => {
-      if (!this.character.traits.grabbable) this.phaseThrough();
+      if (this.character.id === "ghost" && !this.press) this.phaseThrough();
     });
     this.body.on("rightclick", () => this.options.onOpenSettings());
 
@@ -657,6 +668,7 @@ export class Pet {
     this.wake();
     this.cancelActivity();
     if (this.mode === "flying" || this.mode === "splat") this.landNow();
+    if (this.mode === "gliding") this.hangHere();
     this.hop();
     this.effects.emote(this.headTop(), reminder.emoji || "⏰");
     sounds.play("remind");
@@ -1124,6 +1136,7 @@ export class Pet {
         this.body.cursor = "none";
         sounds.play("chomp");
         this.squashNow("y", 1);
+        this.float.reset();
         this.mode = mischief.heavy ? "idle" : "carried";
         this.say(mischief.heavy ? this.line("heavy") : this.line("swallow"), 3000);
         break;
@@ -1597,7 +1610,7 @@ export class Pet {
     this.dizzyMs = Math.max(0, this.dizzyMs - deltaMs);
     this.wobbleMs = Math.max(0, this.wobbleMs - deltaMs);
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
-    this.phaseMs = Math.max(0, this.phaseMs - deltaMs);
+    this.updateFloat(deltaMs);
     this.jiggle *= Math.pow(0.996, deltaMs);
     this.typingMs = Math.max(0, this.typingMs - deltaMs);
     this.askAgainInMs = Math.max(0, this.askAgainInMs - deltaMs);
@@ -1617,6 +1630,9 @@ export class Pet {
         break;
       case "flying":
         this.updateFlying(deltaMs);
+        break;
+      case "gliding":
+        this.updateGliding(deltaMs);
         break;
       case "splat":
         this.updateSplat(deltaMs);
@@ -1662,6 +1678,7 @@ export class Pet {
     this.ceiling = null;
     this.brake = null;
     this.stone = null;
+    this.float.reset();
     this.fidgeting = false;
     this.focusing = false;
     Object.assign(this.pose, NEUTRAL_POSE);
@@ -1681,6 +1698,11 @@ export class Pet {
   }
 
   private get groundY(): number {
+    return this.floorY - this.float.altitude;
+  }
+
+  /** Where it stands (or hovers) when nothing holds it up any higher. */
+  private get floorY(): number {
     return this.screens.groundAt(this.view.x) - GROUND_MARGIN - this.traits.hover * this.figure.scale.y;
   }
 
@@ -1740,6 +1762,7 @@ export class Pet {
     // Stays put while its menu is open, so the buttons don't wander off.
     if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity || this.menu.isOpen) return;
     if (this.stone) return; // Taking aim.
+    if (this.float.isUp) return; // Hanging around where it was let go.
 
     if (this.typingMs > 0 && this.stepAside()) return;
     if (this.maybeWander(deltaMs)) return;
@@ -1903,6 +1926,57 @@ export class Pet {
     } else if (this.grounded) {
       this.grounded = false; // Slid off onto a lower floor.
     }
+  }
+
+  /** Let go in mid-air, a weightless pet drifts to a stop instead of falling. */
+  private glide(vx: number, vy: number): void {
+    this.mode = "gliding";
+    this.vx = vx;
+    this.vy = vy;
+    this.flightMs = 0;
+  }
+
+  private updateGliding(deltaMs: number): void {
+    this.flightMs += deltaMs;
+    const keep = Math.pow(GLIDE_DRAG, deltaMs);
+    this.vx *= keep;
+    this.vy *= keep;
+    this.view.x += this.vx * deltaMs;
+    this.view.y += this.vy * deltaMs;
+    this.body.rotation *= Math.pow(0.992, deltaMs);
+
+    // Soft bumps against the edges: there's nothing solid to hit.
+    const span = this.screens.span;
+    const half = this.halfWidth;
+    const x = clamp(this.view.x, span.left + half, span.right - half);
+    if (x !== this.view.x) this.vx *= -0.5;
+    this.view.x = x;
+    const top = this.screens.areaAt(x).y + this.height;
+    const y = clamp(this.view.y, top, this.floorY);
+    if (y !== this.view.y) this.vy *= -0.5;
+    this.view.y = y;
+
+    if (Math.random() < Math.hypot(this.vx, this.vy) * 0.5)
+      this.effects.sparkles({ x, y: y - this.height / 2 }, 1, half, [0x8df0e4, 0xd9d2ff, 0xffffff]);
+    if (Math.hypot(this.vx, this.vy) < GLIDE_STOP) this.hangHere(true);
+  }
+
+  /** Stays at this height for a while (see Float.ts); by the floor it just lands. */
+  private hangHere(chatty = false): void {
+    this.vx = 0;
+    this.vy = 0;
+    this.body.rotation = 0;
+    this.float.hang(this.floorY - this.view.y, randomBetween(...HANG_MS));
+    this.enterIdle();
+    if (chatty && this.float.altitude > 60 && !this.bubble.visible && Math.random() < 0.6)
+      this.say(pick(LINES.ghostHang), 2400);
+  }
+
+  private updateFloat(deltaMs: number): void {
+    // In someone's hand or in the middle of a trick, the way down can wait.
+    if (this.mode === "dragging" || this.mode === "gliding" || this.menu.isOpen) return;
+    if (this.activity && !this.fidgeting) return;
+    if (this.float.update(deltaMs)) this.squashNow("y", 0.3);
   }
 
   /** Flying fast towards a wall or the top of the screen, or dropping fast towards the floor. */
@@ -2377,6 +2451,7 @@ export class Pet {
     const inside = this.screens.randomX(side < 0 ? span.left + 200 : span.right - 200, EDGE_MARGIN);
     this.ceiling = { ms: randomBetween(8_000, 15_000), targetX: inside, exiting: false };
     this.mode = "ceiling";
+    this.float.reset();
     this.view.y = this.ceilingY;
   }
 
@@ -2482,7 +2557,7 @@ export class Pet {
   private digest(): void {
     this.belly = "empty";
     this.swallowed.visible = false;
-    this.body.cursor = this.traits.grabbable ? "grab" : "pointer";
+    this.body.cursor = "grab";
     if (this.mode === "carried" || (this.mode !== "flying" && this.view.y < this.groundY - 1)) {
       this.launch(0, 0);
     }
@@ -2769,6 +2844,7 @@ export class Pet {
       {
         left: this.view.x - area.x,
         right: area.x + area.width - this.view.x,
+        top: this.view.y - area.y,
       },
     );
   }
@@ -2862,18 +2938,22 @@ export class Pet {
     }
   }
 
+  /** Whether the cursor is on the pet. The overlay can't tell when it leaves, so this goes by where it is. */
+  private get touched(): boolean {
+    if (!this.cursor) return false;
+    const { x, y } = this.cursor;
+    return Math.abs(x - this.view.x) < this.halfWidth && y < this.view.y + 8 && y > this.view.y - this.height - 8;
+  }
+
   /** A ghost: the cursor passes right through it. */
   private phaseThrough(): void {
-    if (this.phaseMs > 0) return;
-    this.phaseMs = 900;
-    this.wobbleMs = 600;
-    this.effects.ring(this.body.toGlobal({ x: 0, y: -this.character.height / 2 }), 0xb9aaff, 50, 500, 2);
-    this.effects.sparkles(this.body.toGlobal({ x: 0, y: -this.character.height / 2 }), 6, 30, [0xb9aaff, 0xffffff]);
+    if (this.belly !== "empty" || this.clockMs - this.lastPhaseLineMs < 15_000) return;
+    this.lastPhaseLineMs = this.clockMs;
+    const middle = this.body.toGlobal({ x: 0, y: -this.character.height / 2 });
+    this.effects.ring(middle, 0xb9aaff, 50, 500, 2);
+    this.effects.sparkles(middle, 6, 30, [0x8df0e4, 0xd9d2ff, 0xffffff]);
     this.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 900);
-    if (this.clockMs - this.lastPhaseLineMs > 8000) {
-      this.lastPhaseLineMs = this.clockMs;
-      this.say(pick(LINES.ghostPhase), 2000);
-    }
+    if (!this.bubble.visible) this.say(pick(LINES.ghostPhase), 2000);
   }
 
   // --- Sleep ---------------------------------------------------------
@@ -3195,7 +3275,11 @@ export class Pet {
 
     // Spin around the middle in the air, lean from the feet on the ground.
     const spinning =
-      this.mode === "flying" || this.mode === "dragging" || this.mode === "carried" || this.mode === "splat";
+      this.mode === "flying" ||
+      this.mode === "gliding" ||
+      this.mode === "dragging" ||
+      this.mode === "carried" ||
+      this.mode === "splat";
     const turning = spinning || this.pose.spin !== 0;
     const pivot = turning ? this.character.height / 2 : 0;
     this.body.pivot.set(0, -pivot);
@@ -3220,10 +3304,13 @@ export class Pet {
       return;
     }
 
-    // A ghost turns see-through when touched.
+    // A ghost turns see-through while the cursor is on it.
     let alpha = this.pose.alpha;
-    if (this.character.id === "ghost")
-      alpha *= this.phaseMs > 0 ? 0.35 + Math.abs(Math.sin(this.clockMs / 60)) * 0.2 : 0.9;
+    if (this.character.id === "ghost") {
+      const veiled = this.mode === "dragging" || this.touched ? 1 : 0;
+      this.veil += clamp(veiled - this.veil, -deltaMs / VEIL_MS, deltaMs / VEIL_MS);
+      alpha *= 0.95 - 0.5 * this.veil;
+    }
     this.body.alpha = alpha;
     this.glass.alpha = alpha;
   }
@@ -3326,13 +3413,6 @@ export class Pet {
       return;
     }
     if (event.button !== 0 || this.belly !== "empty" || this.presence !== "here") return;
-    if (!this.traits.grabbable) {
-      // Nothing to hold on to: the hand goes right through.
-      this.phaseMs = 0;
-      this.phaseThrough();
-      this.registerTap();
-      return;
-    }
     if (this.mode === "fetching" && (this.fetch?.phase !== "returning" || this.trip)) return;
     this.press = { x: event.global.x, y: event.global.y };
     this.dragOffset = { x: this.view.x - event.global.x, y: this.view.y - event.global.y };
@@ -3368,6 +3448,7 @@ export class Pet {
       this.cancelActivity();
       this.menu.close();
       this.brake = null;
+      this.float.reset();
       this.mode = "dragging";
       this.hopMs = 0;
       this.dizzyMs = 0;
@@ -3379,9 +3460,11 @@ export class Pet {
       const line =
         this.character.id === "rock"
           ? pick(LINES.rockDrag)
-          : this.mood === "calm"
-            ? LINES.drag.calm
-            : LINES.drag.waiting;
+          : this.traits.floats && this.mood === "calm"
+            ? pick(LINES.ghostDrag)
+            : this.mood === "calm"
+              ? LINES.drag.calm
+              : LINES.drag.waiting;
       this.say(line, 1500);
     }
 
@@ -3449,7 +3532,8 @@ export class Pet {
     this.body.cursor = "grab";
     const { vx, vy } = this.dragSpeed(performance.now());
     const speed = Math.hypot(vx, vy);
-    this.launch(vx, vy);
+    if (this.traits.floats) this.glide(vx, vy);
+    else this.launch(vx, vy);
     if (this.shakes.said) this.dizzyMs = DIZZY_MS;
     if (speed > 0.8) {
       this.options.record("throw");
