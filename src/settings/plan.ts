@@ -5,7 +5,7 @@
  * change updates the plan live.
  */
 import type { Settings } from "../shared/bridge";
-import { L, tr } from "../shared/i18n";
+import { L, num, tr } from "../shared/i18n";
 import { duration, goalFromWeight, litres, makePlan, servingFor, sipsFor, windowMinutes } from "../shared/plan";
 
 const GOALS_L = [1.5, 2, 2.5, 3, 3.5];
@@ -163,7 +163,7 @@ export function setUpPlan(
     // 1. Goal.
     setValue("goalL", String(draft.goalMl / 1000));
     $("#goal-chips").replaceChildren(
-      ...GOALS_L.map((l) => chip(`${l} L`, draft.goalMl === l * 1000, () => change({ goalMl: l * 1000 }))),
+      ...GOALS_L.map((l) => chip(`${num(l, 1)} L`, draft.goalMl === l * 1000, () => change({ goalMl: l * 1000 }))),
     );
     const weight = current.profile.weightKg;
     $("#goal-hint").textContent = weight
@@ -199,7 +199,14 @@ export function setUpPlan(
       `Beba ${draft.servingMl} ml a cada ${duration(plan.interval)} entre ${toTime(draft.start)} e ${toTime(draft.end)} ` +
         `e você chega a ${litres(plan.totalMl)} no fim do seu dia.`,
     );
-    setValue("reminderMinutes", String(nearestOption(plan.interval)));
+    // A gap that isn't on the list gets an entry of its own, instead of showing one that isn't true.
+    const gaps = field<HTMLSelectElement>("reminderMinutes");
+    const own = $<HTMLOptionElement>("#plan-gap");
+    const listed = [...gaps.options].some((option) => option !== own && Number(option.value) === plan.interval);
+    own.hidden = listed;
+    own.value = listed ? "" : String(plan.interval);
+    own.textContent = listed ? "" : L(`Every ${duration(plan.interval)}`, `A cada ${duration(plan.interval)}`);
+    gaps.value = String(plan.interval);
 
     const warning = $("#plan-warning");
     warning.hidden = plan.pace === "ok";
@@ -222,11 +229,6 @@ export function setUpPlan(
       warning.append(fix);
     }
   }
-
-  const nearestOption = (minutes: number): number => {
-    const options = [...field<HTMLSelectElement>("reminderMinutes").options].map((o) => Number(o.value));
-    return options.reduce((best, value) => (Math.abs(value - minutes) < Math.abs(best - minutes) ? value : best));
-  };
 
   return { render, setGoal: (goalMl) => change({ goalMl }) };
 }

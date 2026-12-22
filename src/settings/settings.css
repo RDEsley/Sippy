@@ -184,10 +184,9 @@ select {
   text-overflow: ellipsis;
 }
 
-/* While the window is in the background, its little animations rest. */
-body.is-idle *,
-body.is-idle *::before,
-body.is-idle *::after {
+/* While the window is in the background, its endless animations rest. Only
+   those: a page or a dialog frozen halfway through appearing stays invisible. */
+body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-art img) {
   animation-play-state: paused !important;
 }
 
@@ -951,12 +950,12 @@ body.is-idle *::after {
 
 .chart {
   position: relative;
+  grid-template-rows: 100%;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 8px;
   height: 170px;
-  padding: 8px 0 24px;
 }
 
 .chart .goal-line {
@@ -988,16 +987,17 @@ body.is-idle *::after {
   justify-content: flex-end;
 }
 
-.day::after {
-  position: absolute;
-  bottom: -22px;
+.day > span {
+  height: 20px;
+  flex: none;
+  padding-top: 4px;
   color: var(--muted);
-  content: attr(data-label);
   font-size: 11px;
   font-weight: 800;
+  line-height: 16px;
 }
 
-.day.today::after {
+.day.today > span {
   color: var(--ink);
 }
 
@@ -1036,15 +1036,28 @@ body.is-idle *::after {
   z-index: 2;
 }
 
+/* Hours of the day as little bars, filling whatever height the card has. */
+.when {
+  display: flex;
+  flex-direction: column;
+}
+
 .hours {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(24, 1fr);
   gap: 3px;
+  align-items: end;
+  min-height: 110px;
 }
 
 .hours span {
-  aspect-ratio: 1 / 1.6;
+  min-height: 4px;
   border-radius: 4px;
+  background: var(--line);
+}
+
+.hours span.has {
   background: var(--water);
 }
 
@@ -1657,10 +1670,10 @@ kbd {
   flex: 1;
 }
 
-/* Character picker: equal tiles, six to a row. */
+/* Character picker: equal tiles, five to a row. */
 .characters {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -2003,24 +2016,6 @@ kbd {
   padding-top: 6px;
 }
 
-@media (max-width: 1000px) {
-  .pet-layout {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-
-  .characters {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 820px) {
-  .pet-layout {
-    grid-template-columns: 1fr;
-    grid-template-areas: "stage" "character" "level" "appearance" "accessories";
-    grid-template-rows: none;
-  }
-}
-
 /* --- Profile ------------------------------------------------------------- */
 
 .profile-hero {
@@ -2124,7 +2119,7 @@ kbd {
   font-weight: 800;
 }
 
-.bond {
+.bond-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -2133,7 +2128,7 @@ kbd {
   list-style: none;
 }
 
-.bond li {
+.bond-stats li {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -2143,18 +2138,18 @@ kbd {
   background: var(--field);
 }
 
-.bond li span:first-child {
+.bond-stats li span:first-child {
   font-size: 22px;
 }
 
-.bond strong {
+.bond-stats strong {
   display: block;
   font-family: var(--display);
   font-size: 19px;
   font-weight: 800;
 }
 
-.bond small {
+.bond-stats small {
   color: var(--muted);
   font-weight: 700;
 }
@@ -2723,8 +2718,13 @@ kbd {
     grid-template-columns: repeat(3, 1fr);
   }
 
+  .totals div:nth-child(3n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
   .pet-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "stage" "character" "level" "appearance" "accessories";
     grid-template-rows: none;
   }
@@ -2905,6 +2905,8 @@ kbd {
 
 .character.is-locked .char-level {
   color: var(--water-deep);
+  font-size: 10.5px;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
@@ -3301,6 +3303,7 @@ kbd {
 .topic {
   display: grid;
   grid-template-columns: auto 1fr;
+  align-content: center;
   gap: 2px 10px;
   align-items: center;
   padding: 10px 12px;
