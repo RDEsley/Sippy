@@ -60,6 +60,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 - **Talk to it**: double-click for a small menu: ask how it's doing, have it teach you something, answer its questions, play rock-paper-scissors, or ask for a cuddle (each pet hugs its own way). It's curious about the app you're in and tells you when you've been staring at it for an hour.
 - **Expressive face**: eyes that follow your cursor, brows, blush, tears, sweat and sparkles. Most pets have glossy bead eyes drawn for their own body; Waddle has a real beak that only opens and closes, so its feelings show in its eyes and brows. Moods show on the face, never through scary colors.
 - **Personality**: chill, normal or chaotic, for how much it bothers you between reminders.
+- **Your own drawing**: any pet can wear a transparent PNG of yours, or a whole set of poses named after what they show (`idle`, `happy`, `sleep`, `walk1`...). Pictures stay on your computer.
 - **Sound effects**: little pops, splashes, chimes and booming spells, all synthesized on the fly (no audio files). Turn them off or set the volume in General > Sound.
 
 ### 💧 Reminders that fit your day

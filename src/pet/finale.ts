@@ -10,8 +10,8 @@ import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { pick, randomBetween } from "../shared/math";
 import { ACCESSORIES } from "./accessories";
-import { Face } from "./Face";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
+import { bodyOf, faceOf } from "./petImages";
 import { sounds } from "./sounds";
 import { banner } from "./specials";
 
@@ -76,7 +76,7 @@ export const FINALES: Record<string, FinaleStyle> = {
       "Penguins cross all that ice to get back to the one they picked. I picked you. Level 99 and I'd waddle it again. 🐧",
   },
   slime: {
-    colors: [0x8ef0a8, 0x3fd18a, 0xeaffb0, 0x7ce7ff],
+    colors: [0x6fdfe6, 0x9a78ee, 0xfff3a8, 0xffc4ee],
     shape: "drop",
     opening: "I've been absorbing sparkles all week. Watch! 🟢",
     message:
@@ -353,9 +353,9 @@ export function grandFinale(pet: PetHandle): Activity {
         ms: 2000,
         enter: () => {
           sounds.play("fanfare");
-          const face = new Face(pet.character.face);
+          const face = faceOf(pet.character);
           face.show({ eyes: "happy", mouth: "smile", brows: "none", blush: true });
-          spirit.addChild(pet.character.drawBody(), face, crown);
+          spirit.addChild(bodyOf(pet.character), face, crown);
           crown.position.set(head.x, head.y - 300);
           crown.scale.set(pet.character.hatScale);
           crown.visible = false;

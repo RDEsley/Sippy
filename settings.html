@@ -533,6 +533,20 @@
                 <span><strong>Speech bubbles</strong><small>Let the pet talk to you</small></span>
                 <span class="toggle"><input type="checkbox" name="speechBubbles" /><i></i></span>
               </label>
+              <div class="row stacked">
+                <span
+                  ><strong>Your own picture</strong
+                  ><small
+                    >This pet can wear your own drawing: a transparent PNG, or several named after poses (idle, happy,
+                    sleep, walk1...). They never leave this computer.</small
+                  ></span
+                >
+                <span class="control">
+                  <button type="button" class="btn ghost" id="pet-image-pick">Choose pictures</button>
+                  <button type="button" class="btn ghost" id="pet-image-remove" hidden>Remove</button>
+                  <input type="file" id="pet-image-files" accept="image/png,image/webp" multiple hidden />
+                </span>
+              </div>
             </article>
             <article class="card character-card">
               <div class="card-header">

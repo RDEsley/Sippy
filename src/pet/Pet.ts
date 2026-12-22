@@ -42,6 +42,8 @@ import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { VOICE_CHANCE, VOICES } from "./voices";
 import { grandFinale } from "./finale";
+import { bodyOf, faceOf } from "./petImages";
+import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
 import { sounds } from "./sounds";
 import { happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
@@ -119,6 +121,7 @@ const EDGE_MARGIN = 70; // px the pet keeps from the screen edges when walking
 const GRAVITY = 0.0025; // px per ms²
 const GLIDE_DRAG = 0.9955; // velocity kept per ms by a weightless pet
 const GLIDE_STOP = 0.03; // px per ms: slower than this it hangs in place
+const SIP_MS = 2200;
 const VEIL_MS = 220; // how fast a ghost turns see-through and back
 const AIR_DRAG = 0.99965; // velocity kept per ms in the air
 const GROUND_FRICTION = 0.993; // velocity kept per ms while sliding
@@ -353,6 +356,8 @@ export class Pet {
   private readonly float = new Float();
   private calmIdleMs = 0;
   private asleep = false;
+  /** Drinking along with you, right after a glass. */
+  private sipMs = 0;
   private nextLineMs = 0;
   private nextSnoreMs = 0;
   private nextStarMs = 0;
@@ -544,8 +549,9 @@ export class Pet {
     return { x, y };
   }
 
-  setCharacter(character: Character): void {
-    if (character === this.character) return;
+  /** @param redraw Even if it's the same pet: its picture may have changed. */
+  setCharacter(character: Character, redraw = false): void {
+    if (character === this.character && !redraw) return;
     const previous = this.body;
     this.character = character;
     this.dropStone();
@@ -567,8 +573,8 @@ export class Pet {
       previous.removeChild(this.swallowed);
       previous.destroy({ children: true });
     }
-    this.body = character.drawBody();
-    this.face = new Face(character.face);
+    this.body = bodyOf(character);
+    this.face = faceOf(character);
     this.outfit = dressUp(character, this.accessories);
     this.body.addChild(this.face, this.outfit, this.swallowed);
     const held = character.inhale === "bind" && character.wand ? character.wand : character.belly;
@@ -1205,6 +1211,7 @@ export class Pet {
 
   /** Reaction to the user confirming they drank water. */
   celebrate(today: number, goal: number): void {
+    this.sipMs = SIP_MS;
     this.dropStone();
     this.wake();
     this.digest();
@@ -3145,11 +3152,31 @@ export class Pet {
     return { eyes: "wide", mouth: "o", brows: "worried" };
   }
 
+  /** What it's busy with, for pets drawn by the user with a pose for it. */
+  private action(): Action | null {
+    if (this.mode === "dragging") return "drag";
+    if (this.mode === "splat" || this.mode === "crash") return "land";
+    if (this.mode === "flying" && !this.grounded) return "fall";
+    if (this.asleep) return "sleep";
+    if (this.mode === "walking" || this.mode === "fetching") return "walk";
+    if (this.sipMs > 0) return "drink";
+    if (this.mood === "reminding" && !this.reaction) return "ask";
+    return this.mode === "gliding" || this.float.isUp ? "float" : null;
+  }
+
+  /** Which way it's going: -1 left, 1 right, 0 nowhere in particular. */
+  private heading(): number {
+    if (this.mode === "walking") return Math.sign(this.targetX - this.view.x);
+    return this.mode === "dragging" && Math.abs(this.body.rotation) > 0.08 ? -Math.sign(this.body.rotation) : 0;
+  }
+
   private updateFace(deltaMs: number): void {
+    this.sipMs = Math.max(0, this.sipMs - deltaMs);
     if (this.reaction) {
       this.reaction.remainingMs -= deltaMs;
       if (this.reaction.remainingMs <= 0) this.reaction = null;
     }
+    this.face.setAction(this.action(), this.heading());
     this.face.show(this.expression());
     this.talkMs = Math.max(0, this.talkMs - deltaMs);
     this.face.setTalking(this.talkMs > 0 && this.bubble.visible);

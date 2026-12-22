@@ -2,6 +2,7 @@ import { Container, Graphics } from "pixi.js";
 
 import { randomBetween } from "../shared/math";
 import { PALETTE } from "./palette";
+import type { Action } from "./poses";
 
 export type Eyes =
   | "normal"
@@ -203,6 +204,9 @@ export class Face extends Container {
     if (expression.tears && !previous?.tears) this.tears.forEach((tear, i) => this.resetTear(tear, i, 0));
     for (const tear of this.tears) tear.visible = expression.tears ?? false;
   }
+
+  /** Only pets drawn by the user have whole-body poses to change. */
+  setAction(_action: Action | null, _direction: number): void {}
 
   /** Points the eyes towards a direction; each axis is in [-1, 1]. */
   look(x: number, y: number): void {
