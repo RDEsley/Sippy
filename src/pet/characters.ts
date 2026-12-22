@@ -939,6 +939,7 @@ const slime: Character = {
   id: "slime",
   name: "Gloop",
   tagline: "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.",
+  crown: 74,
   height: 64,
   mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -14 },
@@ -978,30 +979,78 @@ const slime: Character = {
     ],
   },
   drawBody() {
-    const line = 0x3fae6a;
-    const g = new Graphics()
-      .moveTo(-48, -2)
-      .bezierCurveTo(-52, -42, -28, -64, 0, -64)
-      .bezierCurveTo(28, -64, 52, -42, 48, -2)
-      // A wobbly bottom with little drips.
-      .quadraticCurveTo(40, 3, 32, 0)
-      .quadraticCurveTo(26, 6, 20, 0)
-      .quadraticCurveTo(0, 3, -16, 0)
-      .quadraticCurveTo(-24, 7, -30, 0)
-      .quadraticCurveTo(-40, 3, -48, -2)
+    const line = 0x2f9a62;
+    const deep = 0x4fcf86;
+    const light = 0xd8ffe4;
+    const glass = 0xffffff;
+    // A fat drop of jelly, heavier at the bottom, with a little curl on top.
+    const silhouette = (g: Graphics): Graphics =>
+      g
+        .moveTo(-50, -10)
+        .bezierCurveTo(-51, -40, -32, -59, -7, -62)
+        .bezierCurveTo(-3, -71, 5, -76, 14, -72)
+        .bezierCurveTo(8, -70, 7, -66, 10, -61)
+        .bezierCurveTo(34, -57, 51, -39, 50, -10)
+        .bezierCurveTo(50, -1, 44, 1, 36, 1)
+        .quadraticCurveTo(0, 4, -36, 1)
+        .bezierCurveTo(-44, 1, -50, -1, -50, -10)
+        .closePath();
+
+    const g = silhouette(new Graphics())
+      .fill({ color: this.color, alpha: 0.86 })
+      // The thick jelly settles at the bottom and up the right side, where less light gets through.
+      .moveTo(-46, -9)
+      .bezierCurveTo(-38, -17, -24, -9, -10, -11)
+      .bezierCurveTo(8, -14, 24, -8, 33, -22)
+      .bezierCurveTo(38, -31, 38, -40, 35, -47)
+      .bezierCurveTo(44, -37, 47.5, -24, 46.5, -10)
+      .bezierCurveTo(46.5, -3, 42, -2, 36, -2)
+      .quadraticCurveTo(0, 1, -36, -2)
+      .bezierCurveTo(-42, -2, -46, -4, -46, -9)
       .closePath()
-      .fill({ color: this.color, alpha: 0.92 })
-      .stroke(outline(line));
+      .fill({ color: deep, alpha: 0.6 })
+      // Light bouncing back up from the floor.
+      .ellipse(0, -4.5, 27, 2.6)
+      .fill({ color: light, alpha: 0.75 });
+
+    // The paperclip it found inside itself.
+    g.moveTo(-39, -19)
+      .lineTo(-33.5, -28.5)
+      .quadraticCurveTo(-31.5, -31.5, -29.5, -30)
+      .quadraticCurveTo(-27.5, -28.5, -29.5, -25.5)
+      .lineTo(-35, -16)
+      .quadraticCurveTo(-36.5, -13.8, -38, -15)
+      .quadraticCurveTo(-39, -16, -37.8, -18)
+      .lineTo(-33, -26)
+      .stroke({ width: 1.5, color: 0x5d7f8c, alpha: 0.75, cap: "round", join: "round" });
+
     // Bubbles floating inside.
     for (const [x, y, r] of [
-      [-34, -10, 3],
-      [27, -47, 2.5],
-      [36, -11, 4],
-      [-14, -50, 2],
+      [40, -17, 3.4],
+      [36, -30, 2.2],
+      [24, -50, 1.8],
     ]) {
-      g.circle(x, y, r).fill({ color: 0xffffff, alpha: 0.35 }).stroke({ width: 1, color: line, alpha: 0.5 });
+      g.circle(x, y, r).fill({ color: glass, alpha: 0.35 }).stroke({ width: 1, color: glass, alpha: 0.8 });
     }
-    return wrap(shine(g, -26, -38, 0.8));
+
+    silhouette(g).stroke(outline(line));
+    // Wet shine: a wide window of light, a dot trailing it, and a glint on the far side.
+    g.moveTo(-40, -32)
+      .bezierCurveTo(-37, -45, -25, -54, -10, -56.5)
+      .bezierCurveTo(-4, -57, -4, -51.5, -10, -50.5)
+      .bezierCurveTo(-21, -48, -30, -42, -34, -32)
+      .bezierCurveTo(-36, -28, -41, -28, -40, -32)
+      .closePath()
+      .fill({ color: glass, alpha: 0.88 })
+      .circle(3, -53, 2.6)
+      .fill({ color: glass, alpha: 0.88 })
+      .moveTo(39, -40)
+      .quadraticCurveTo(43, -34, 44.5, -27)
+      .stroke({ width: 2.4, color: glass, alpha: 0.7, cap: "round" })
+      .moveTo(3, -69)
+      .quadraticCurveTo(0, -67, -1, -64)
+      .stroke({ width: 2, color: glass, alpha: 0.85, cap: "round" });
+    return wrap(g);
   },
 };
 
