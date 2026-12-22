@@ -51,7 +51,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 ### 🐾 A pet with personality
 
-- **Ten original characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the hooded little ghost (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down) and Pebble the rock (it doesn't walk; it's a rock). Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
+- **Eleven original characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the slime, Wisp the hooded little ghost (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down), Pebble the rock (it doesn't walk; it's a rock) and Aracnídeo, a fluffy little spider whose eight legs each take their own steps. Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
 - **Lumi and Kaboo, the stars**: they speak in their own voice. Lumi is a calm, ancient elf, fondly ironic, who loves useless spells; Kaboo is a proud, dramatic arch witch who lives for explosions. Each has her own lines for reminders and every mood, petting, throws, walls, the app you're in, the time of day, levelling up and double-click questions, plus her own little effects (flowers for Lumi, smoke puffs and fireworks for Kaboo).
 - **A hobby for each one**: Lumi charges an arcane blast that flashes the screen, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp says BOO next to your cursor, Lumi makes flowers bloom with her favourite useless spell, Kaboo practises spells that sometimes backfire.
 - **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi floats up, opens a ring of spell circles and fires them one by one; Kaboo chants while circles stack up into the sky before a grand explosion and a mushroom cloud, then collapses out of mana; Nimbus takes a joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale**: night falls, fireworks burst in the pet's own colors and shape, its giant spirit gets crowned, and it says something only that pet would say.
@@ -77,7 +77,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 - **XP** for time together (1 per active minute), glasses, goals, streaks and play. Petting your pet quietly gives 10 XP, at most once every two hours.
 - **Daily and weekly quests**, levels with titles and trophies.
-- **Accessories** to unlock: hats, glasses, scarves, bells and a crown.
+- **Accessories** to unlock: hats, glasses, scarves, bells and a crown. The hero's scarf is sold for drops.
 - **Profile** with your avatar, friendship level, trophy showcase and where your XP came from.
 - **Share your stats**: one button draws a card with your level, litres, streak, trophies and pet, and copies it to the clipboard, ready to paste anywhere.
 
@@ -97,15 +97,16 @@ Drops are the currency for new pets. The balance lives in the Rust core and ever
 
 Each locked pet can be unlocked for free with its own challenge, or bought with drops:
 
-| Pet    | Challenge                                      | Price |
-| ------ | ---------------------------------------------- | ----- |
-| Pebble | Drink within 5 minutes of a reminder, 10 times | 300   |
-| Ribbit | Get any pet to level 5                         | 400   |
-| Waddle | Reach your goal 3 days in a row                | 500   |
-| Gloop  | Throw your pet 25 times                        | 500   |
-| Wisp   | Answer 20 of your pet's questions              | 650   |
-| Lumi   | Get any pet to level 25                        | 1800  |
-| Kaboo  | Reach your goal 10 days in a row               | 2000  |
+| Pet       | Challenge                                      | Price |
+| --------- | ---------------------------------------------- | ----- |
+| Pebble    | Drink within 5 minutes of a reminder, 10 times | 300   |
+| Ribbit    | Get any pet to level 5                         | 400   |
+| Waddle    | Reach your goal 3 days in a row                | 500   |
+| Gloop     | Throw your pet 25 times                        | 500   |
+| Wisp      | Answer 20 of your pet's questions              | 650   |
+| Aracnídeo | Reach your goal 5 days in a row                | 800   |
+| Lumi      | Get any pet to level 25                        | 1800  |
+| Kaboo     | Reach your goal 10 days in a row               | 2000  |
 
 Locked pets show a padlock with their challenge and price in Pet, and buying asks first and ends in confetti; the desktop pet throws a welcome party for every new friend. Updating from an older version keeps the pet you use and every pet you've spent time with, and starts you with 5 drops for each glass you already drank, plus the rewards you had already earned. In tester mode every pet is unlocked and purchases are only simulated.
 
@@ -155,7 +156,7 @@ How it works under the hood, how to build and release, and the project structure
 ## Roadmap
 
 - [x] Transparent click-through overlay, physics and escalation with cursor mischief
-- [x] Ten characters, hobbies, accessories and conversations
+- [x] Eleven characters, hobbies, accessories and conversations
 - [x] Drops, challenges and a pet shop
 - [x] Water plan, custom reminders, XP, quests and trophies
 - [x] Installer, signed auto-updates and one-command releases
