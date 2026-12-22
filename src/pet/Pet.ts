@@ -140,6 +140,13 @@ const BLINK_CHANCE = 0.35;
 const SPILL_SPEED = 1.3; // throws and hits that spill a full glass
 const SLOSH_SPEED = 1.1; // drag speeds that slosh water over the rim
 const SCARED_FALL_SPEED = 0.35;
+/** A flight that never gets this high above the floor is just fun, in px. */
+const SCARED_HEIGHT = 300;
+
+/** Whether a flight is high enough, and falling fast enough, to be frightening. */
+export function isScaryFall(peak: number, height: number, vy: number): boolean {
+  return peak >= SCARED_HEIGHT && height > 50 && vy > SCARED_FALL_SPEED;
+}
 const GLASS_OFFSET_X = 18; // px between the body's edge and the glass
 const HOP_MS = 450;
 const SQUASH_MS = 260;
@@ -321,6 +328,8 @@ export class Pet {
   private spin = 0;
   private grounded = false;
   private scaredSaid = false;
+  /** The highest this flight has been above the floor, in px. */
+  private flightPeak = 0;
   private flightMs = 0;
   private clockMs = 0;
 
@@ -1872,6 +1881,7 @@ export class Pet {
     this.spin = vx * SPIN * (this.character.id === "ghost" ? 0.3 : 1);
     this.grounded = false;
     this.scaredSaid = false;
+    this.flightPeak = 0;
     this.flightMs = 0;
   }
 
@@ -2244,7 +2254,14 @@ export class Pet {
     if (speed > 1.1) this.effects.impact(contact, -normalX, -normalY);
     if (normalX !== 0 && speed > 1) this.persona?.flair.wall?.(this.effects, contact);
 
-    this.react({ eyes: "squeeze", mouth: speed > 1.2 ? "shout" : "wavy", brows: "worried" }, 500);
+    // Coming down from a little toss is part of the fun; only real hits hurt.
+    const playful = normalY > 0 && this.flightPeak < SCARED_HEIGHT && speed < SPILL_SPEED;
+    this.react(
+      playful
+        ? { eyes: "squeeze", mouth: "grin", brows: "none" }
+        : { eyes: "squeeze", mouth: speed > 1.2 ? "shout" : "wavy", brows: "worried" },
+      500,
+    );
     if (normalX !== 0 && speed > 1 && Math.random() < 0.6) {
       this.say(t.goo ? pick(["Splat! 💧", "*squelch*"]) : this.line("wall"), 1500);
     }
@@ -3149,19 +3166,23 @@ export class Pet {
     return this.style.expression;
   }
 
-  /** Thrown up: thrilled. Dropping from high up: terrified. */
+  /** A little toss: thrilled all the way. Dropping from high up: terrified. */
   private flyingExpression(): Expression {
     const id = this.character.id;
     if (id === "rock") return { eyes: "half", mouth: "flat", brows: "none" };
     if (id === "ghost") return { eyes: "happy", mouth: "o", brows: "none" };
     const height = this.groundY - this.view.y;
-    const scared = this.vy > SCARED_FALL_SPEED && height > 50;
-    if (scared) {
+    this.flightPeak = Math.max(this.flightPeak, height);
+    if (isScaryFall(this.flightPeak, height, this.vy)) {
       if (!this.scaredSaid && height > 150) {
         this.scaredSaid = true;
         if (Math.random() < 0.6) this.say(this.line("scared"), 1200);
       }
       return { eyes: "tiny", mouth: "scream", brows: "worried", sweat: true };
+    }
+    // Too low to worry about: it enjoys the ride, or keeps the mood it was in.
+    if (this.flightPeak < SCARED_HEIGHT) {
+      return this.mood === "calm" ? { eyes: "happy", mouth: "laugh", brows: "none" } : this.style.expression;
     }
     if (this.vy < -0.3) {
       return this.mood === "calm"
@@ -3175,7 +3196,7 @@ export class Pet {
   private action(): Action | null {
     if (this.mode === "dragging") return "drag";
     if (this.mode === "splat" || this.mode === "crash") return "land";
-    if (this.mode === "flying" && !this.grounded) return "fall";
+    if (this.mode === "flying" && !this.grounded && this.flightPeak >= SCARED_HEIGHT) return "fall";
     if (this.asleep) return "sleep";
     if (this.mode === "walking" || this.mode === "fetching") return "walk";
     if (this.sipMs > 0) return "drink";
