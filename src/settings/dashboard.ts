@@ -16,6 +16,10 @@ import {
 const GLASS_TOP = 14;
 const GLASS_BOTTOM = 133;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Height of the row of dates under the 14-day chart (see .day > span). */
+const DATES_PX = 20;
+/** How much of the room over the dates the tallest bar takes. */
+const BAR_ROOM = 0.86;
 
 const $ = (id: string): HTMLElement => {
   const element = document.getElementById(id);
@@ -230,7 +234,8 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   const chart = $("chart");
   const goalLine = document.createElement("div");
   goalLine.className = "goal-line";
-  goalLine.style.bottom = `${(goal / most) * 100 * 0.82 + 12}%`;
+  // Over the row of dates, on the same scale as the bars.
+  goalLine.style.bottom = `calc(${DATES_PX}px + (100% - ${DATES_PX}px) * ${(goal / most) * BAR_ROOM})`;
   goalLine.innerHTML = `<span>${L("goal", "meta")} ${goal}</span>`;
   chart.replaceChildren(
     goalLine,
@@ -239,7 +244,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
       column.className = index === days.length - 1 ? "day today" : "day";
       const bar = document.createElement("div");
       bar.className = day.count >= goal ? "bar met" : "bar";
-      bar.style.height = `${(day.count / most) * 82}%`;
+      bar.style.height = `calc((100% - ${DATES_PX}px) * ${(day.count / most) * BAR_ROOM})`;
       bar.dataset.count = `${day.count} ${plural(day.count, "glass", "glasses", "copo", "copos")}`;
       const label = document.createElement("span");
       label.textContent = String(day.date.getDate());
@@ -257,7 +262,8 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   $("hours").replaceChildren(
     ...hours.map((count, hour) => {
       const cell = document.createElement("span");
-      cell.style.opacity = String(0.08 + (count / peak) * 0.92);
+      cell.className = count > 0 ? "has" : "";
+      cell.style.height = `${count > 0 ? 14 + (count / peak) * 86 : 6}%`;
       cell.title = `${hour}:00 · ${count} ${plural(count, "glass", "glasses", "copo", "copos")}`;
       return cell;
     }),
