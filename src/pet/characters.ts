@@ -1063,7 +1063,7 @@ const ghost: Character = {
     mouthY: -57.5,
     cheekX: 15.5,
     cheekY: -61.5,
-    skin: 0xfbf4ff,
+    skin: 0xffe2c6,
     iris: 0x8a4fd0,
     mouthScale: 0.62,
     plainLashes: true,
@@ -1102,13 +1102,14 @@ const ghost: Character = {
     const happiLight = 0x4fc4c0;
     const happiShade = 0x14666f;
     const cream = 0xfff3dc;
-    const creamShade = 0xe3cfb4;
+    const shirt = 0xf6f8ff;
+    const shirtShade = 0xbcc6e6;
     const coral = 0xff7a66;
     const shorts = 0x3a3f73;
     const wood = 0xc08a58;
     const skin = this.face.skin;
-    const skinLine = 0x8a6f9c;
-    const skinShade = 0xd9c6e8;
+    const skinLine = 0x94604a;
+    const skinShade = 0xeebd9c;
     const thin = (color: number, width = 1.8) => ({ width, color, join: "round", cap: "round" }) as const;
     const fade = (...stops: [number, number][]): FillGradient =>
       new FillGradient({
@@ -1166,7 +1167,7 @@ const ghost: Character = {
       .fill(shorts)
       .stroke(thin(ink))
       .poly([-11, -50, 11, -50, 12, -26, -12, -26])
-      .fill(cream)
+      .fill(shirt)
       .stroke(thin(ink))
       .poly([-6, -50, 6, -50, 0, -42])
       .fill(skinShade)
@@ -1174,10 +1175,13 @@ const ghost: Character = {
       .lineTo(3, -37)
       .moveTo(7, -50)
       .lineTo(0, -41)
-      .stroke(thin(creamShade, 2))
+      .stroke(thin(shirtShade, 2))
       .roundRect(-12.5, -31, 25, 4.6, 2)
       .fill(coral)
       .stroke(thin(ink, 1.5));
+
+    // A plaster on its knee: it still climbs trees, out of habit.
+    g.roundRect(-10.4, -13.4, 6.8, 3.4, 1.5).fill(0xfff0a8).stroke(thin(0xb98a3a, 1));
 
     // The left arm is tucked behind its back; the right one holds the lantern out.
     g.poly([-11, -50, -20, -46, -29, -31, -18, -26, -12, -34])
@@ -1216,6 +1220,36 @@ const ghost: Character = {
         .quadraticCurveTo(side * 11, -34, side * 10, -19)
         .stroke(thin(cream, 2.4));
     }
+
+    // A shrine rope with paper streamers, and a lucky charm that rings when it's up to something.
+    g.moveTo(-9, -29)
+      .quadraticCurveTo(0, -23.5, 9, -29)
+      .stroke(thin(ink, 4.6))
+      .moveTo(-9, -29)
+      .quadraticCurveTo(0, -23.5, 9, -29)
+      .stroke(thin(0xf2cf86, 2.6));
+    for (const x of [-5, 5])
+      g.poly([
+        x - 1.8,
+        -26,
+        x + 1.8,
+        -26,
+        x + 0.8,
+        -22.5,
+        x + 3,
+        -22.5,
+        x + 1.6,
+        -17.5,
+        x - 1.4,
+        -17.5,
+        x - 0.4,
+        -21,
+        x - 2.6,
+        -21,
+      ])
+        .fill(0xffffff)
+        .stroke(thin(ink, 1));
+    g.circle(0, -23.4, 2.9).fill(0xffcf4a).stroke(thin(ink, 1.3)).moveTo(0, -23).lineTo(0, -21).stroke(thin(ink, 1));
 
     // Its paper lantern, with a ghost flame inside.
     g.moveTo(33, -34)
