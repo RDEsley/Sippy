@@ -41,6 +41,7 @@ import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./mo
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { VOICE_CHANCE, VOICES } from "./voices";
+import { wallSplat } from "./slosh";
 import { grandFinale } from "./finale";
 import { bodyOf, faceOf } from "./petImages";
 import type { Action } from "./poses";
@@ -142,6 +143,8 @@ const SCARED_FALL_SPEED = 0.35;
 const GLASS_OFFSET_X = 18; // px between the body's edge and the glass
 const HOP_MS = 450;
 const SQUASH_MS = 260;
+const SLIME_SPLAT_MS = 1800;
+const BUMP_SPLAT = { x: 0.55, y: 1.15 };
 const DIZZY_MS = 2200;
 const SLEEP_AFTER_MS = 75_000;
 const LINE_EVERY_MS = 14_000;
@@ -1625,7 +1628,8 @@ export class Pet {
     this.wobbleMs = Math.max(0, this.wobbleMs - deltaMs);
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
     this.updateFloat(deltaMs);
-    this.jiggle *= Math.pow(0.996, deltaMs);
+    // A slime sloshes for longer than anyone else.
+    this.jiggle *= Math.pow(this.traits.goo ? 0.9975 : 0.996, deltaMs);
     this.typingMs = Math.max(0, this.typingMs - deltaMs);
     this.askAgainInMs = Math.max(0, this.askAgainInMs - deltaMs);
 
@@ -2102,7 +2106,7 @@ export class Pet {
       this.impact(side, 0, speed);
       this.mode = "splat";
       sounds.play("thud");
-      this.splat = { side, ms: this.traits.goo ? 1800 : 900 };
+      this.splat = { side, ms: this.traits.goo ? SLIME_SPLAT_MS : 900 };
       this.body.rotation = 0;
       this.vx = 0;
       this.vy = 0;
@@ -2124,12 +2128,13 @@ export class Pet {
         this.view.y = Math.min(this.groundY, this.view.y + deltaMs * 0.02);
         if (Math.random() < 0.05) {
           const point = this.body.toGlobal({ x: this.splat.side * 20, y: -this.character.height / 2 });
-          this.effects.drip(point);
+          this.effects.drip(point, 0, this.traits.goo);
         }
       }
       return;
     }
     this.mode = "flying";
+    if (this.traits.goo) this.jiggle = 0.2; // Peels off as one big wobbling drop.
     this.launch(-this.splat.side * 0.12, 0);
   }
 
@@ -2225,8 +2230,13 @@ export class Pet {
     }
     if (t.goo) {
       this.effects.splash(contact, -normalX * speed, -normalY * speed - 0.2, t.goo, Math.round(10 + speed * 6));
-      if (normalY > 0)
-        this.effects.puddle({ x: contact.x, y: this.screens.groundAt(contact.x) - GROUND_MARGIN }, t.goo, 50);
+      if (normalX !== 0) {
+        this.effects.wallSplash(contact, normalX > 0 ? 1 : -1, t.goo, this.height * (0.45 + strength * 0.35));
+      } else if (normalY > 0) {
+        const floor = { x: contact.x, y: this.screens.groundAt(contact.x) - GROUND_MARGIN };
+        this.effects.puddle(floor, t.goo, 50);
+        this.effects.ripple(floor, t.goo, this.halfWidth * 1.3);
+      }
     } else {
       const spread = normalY !== 0 ? this.halfWidth * 0.9 : this.height * 0.45;
       this.effects.dust(contact, -normalX, -normalY, 6, spread);
@@ -2236,7 +2246,7 @@ export class Pet {
 
     this.react({ eyes: "squeeze", mouth: speed > 1.2 ? "shout" : "wavy", brows: "worried" }, 500);
     if (normalX !== 0 && speed > 1 && Math.random() < 0.6) {
-      this.say(t.goo ? pick(["Splat! 🟢", "*squelch*"]) : this.line("wall"), 1500);
+      this.say(t.goo ? pick(["Splat! 💧", "*squelch*"]) : this.line("wall"), 1500);
     }
 
     if (speed > SPILL_SPEED) this.spillGlass(-normalX * speed * 0.5, -Math.abs(speed) * 0.4);
@@ -2610,7 +2620,7 @@ export class Pet {
     switch (this.character.inhale) {
       case "tongue":
       case "goo": {
-        const color = this.character.inhale === "goo" ? (this.traits.goo ?? 0x8ef0a8) : PALETTE.tongue;
+        const color = this.character.inhale === "goo" ? (this.traits.goo ?? 0x5cbcf8) : PALETTE.tongue;
         const width = this.character.inhale === "goo" ? 9 : 6;
         g.moveTo(to.x, to.y);
         for (let i = 1; i <= 12; i++) {
@@ -3283,9 +3293,10 @@ export class Pet {
     }
 
     if (this.mode === "splat") {
-      // Flat against the wall.
-      scaleX *= 0.55;
-      scaleY *= 1.15;
+      // Flat against the wall; a slime bursts over it like water instead.
+      const flat = this.traits.goo ? wallSplat(SLIME_SPLAT_MS - this.splat.ms, SLIME_SPLAT_MS) : BUMP_SPLAT;
+      scaleX *= flat.x;
+      scaleY *= flat.y;
     }
 
     if (this.hopMs > 0) {
@@ -3321,7 +3332,7 @@ export class Pet {
     this.body.pivot.set(0, -pivot);
     this.body.scale.set(scaleX, scaleY);
     this.body.position.set(
-      this.mode === "splat" ? this.splat.side * this.halfWidth * 0.5 : 0,
+      this.mode === "splat" ? this.splat.side * this.halfWidth * (this.traits.goo ? 1 - scaleX : 0.5) : 0,
       offsetY - pivot * (spinning ? 1 : scaleY),
     );
     if (!spinning) this.body.rotation = lean + this.pose.spin;

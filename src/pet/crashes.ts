@@ -136,8 +136,8 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     ],
   },
   slime: {
-    floor: ["Splut! 🟢", "We are many now!", "Gloop-gloop-gloop!"],
-    back: ["Gloop reassembled! 🟢", "Back in one blob!", "Did you count us? All here!"],
+    floor: ["Splut! 💧", "We are many now!", "Gloop-gloop-gloop!"],
+    back: ["Gloop reassembled! 💧", "Back in one blob!", "Did you count us? All here!"],
   },
 };
 
@@ -887,7 +887,7 @@ class Kaboom extends Base {
 
 // --- Gloop: many little blobs ----------------------------------------------------------------------
 
-const GOO_LINE = 0x3fae67;
+const GOO_LINE = 0x1f5fae;
 
 /** Splits into little blobs that hop around and slide back together. */
 class Split extends Base {
@@ -898,7 +898,7 @@ class Split extends Base {
     super(host, 2300);
     sounds.play("splash");
     this.sayCrash("floor");
-    const color = host.character.traits.goo ?? 0x8ef0a8;
+    const color = host.character.traits.goo ?? 0x5cbcf8;
     host.effects.splash(host.toScreen({ x: 0, y: 0 }), 0, -0.6, color, 12);
     for (let i = 0; i < 5; i++) {
       const r = randomBetween(12, 17);

@@ -951,22 +951,21 @@ const slime: Character = {
     mouthY: -19,
     cheekX: 28,
     cheekY: -22,
-    skin: 0x6fdfe6,
-    bead: { rx: 5, ry: 6.4, color: 0x231a4d },
-    dozy: true,
+    skin: 0x62c4fb,
+    bead: { rx: 5.4, ry: 7, color: 0x12285c },
   },
-  color: 0x6fdfe6,
+  color: 0x5cbcf8,
   head: { x: 0, y: -62 },
   hatScale: 1,
   neck: { x: 0, y: -6 },
-  traits: traits({ base: 40, squish: 2, bounce: 0.55, goo: 0x6fdfe6 }),
+  traits: traits({ base: 42, squish: 2, bounce: 0.55, goo: 0x5cbcf8 }),
   inhale: "goo",
   hobby: { name: "Mitosis", description: "Splits into tiny slimes that bounce around, then merges back." },
   lines: {
     poke: [
       "*squelch*",
       "Hey, you'll get goo on your finger!",
-      "Bloop! 🟢",
+      "Bloop! 💧",
       "Now you have slime on your cursor. Sorry, not sorry.",
       "Jiggle level: maximum.",
       "Poke harder, I dare you. Splat.",
@@ -982,108 +981,75 @@ const slime: Character = {
     ],
   },
   drawBody() {
-    const line = 0x4a3fa8;
-    const deep = 0x6a4fd0;
-    const light = 0xd9c8ff;
+    const line = 0x1f5fae;
+    const deep = 0x1c62c9;
     const glass = 0xffffff;
-    // Turquoise near the surface, violet in the depths.
+    // Clear water at the top, deep blue where the jelly is thickest.
     const depths = new FillGradient({
       type: "linear",
       start: { x: 0, y: 0 },
       end: { x: 0, y: 1 },
       colorStops: [
-        { offset: 0, color: 0x7ff0e6 },
-        { offset: 0.45, color: 0x6fc4f0 },
-        { offset: 1, color: 0x9a78ee },
+        { offset: 0, color: 0xb4f0ff },
+        { offset: 0.45, color: 0x62c4fb },
+        { offset: 1, color: 0x2f86ea },
       ],
       textureSpace: "local",
     });
-    // A sleepy dollop of jelly: a curled tip on top, and a hem that melts onto the floor.
+    // A plump drop of jelly: a little wave curls on top, and the hem settles on the floor.
     const silhouette = (g: Graphics): Graphics =>
       g
-        .moveTo(-46, -13)
-        .bezierCurveTo(-47, -40, -31, -57, -11, -61)
-        .bezierCurveTo(-3, -63, -2, -75, 9, -76)
-        .bezierCurveTo(20, -77, 23, -66, 15, -64)
-        .bezierCurveTo(12, -63.5, 10, -66, 12, -68)
-        .bezierCurveTo(6, -68, 7, -62, 13, -60)
-        .bezierCurveTo(33, -55, 47, -38, 46, -13)
-        .bezierCurveTo(48, -9, 57, -8, 56, -2)
-        .bezierCurveTo(55, 3, 43, 2, 36, 0)
-        .bezierCurveTo(28, -2, 24, 3, 14, 3)
-        .bezierCurveTo(5, 3, 1, -1, -8, 0)
-        .bezierCurveTo(-17, 1, -21, 4, -31, 2)
-        .bezierCurveTo(-40, 0, -53, 4, -55, -2)
-        .bezierCurveTo(-56, -8, -47, -9, -46, -13)
+        .moveTo(-50, -15)
+        .bezierCurveTo(-50, -40, -34, -56, -13, -61)
+        .bezierCurveTo(-5, -63, -4, -75, 8, -76)
+        .bezierCurveTo(18, -77, 23, -69, 17, -65)
+        .bezierCurveTo(14, -67, 9, -66, 11, -61)
+        .bezierCurveTo(34, -56, 50, -40, 50, -15)
+        .bezierCurveTo(50, -3, 40, 1, 24, 1)
+        .bezierCurveTo(10, 1, -10, 1, -24, 1)
+        .bezierCurveTo(-40, 1, -50, -3, -50, -15)
         .closePath();
 
     const g = silhouette(new Graphics())
-      .fill({ fill: depths, alpha: 0.92 })
-      // The thick jelly settles at the bottom and up the right side, where less light gets through.
-      .moveTo(-43, -9)
-      .bezierCurveTo(-36, -17, -24, -9, -10, -11)
-      .bezierCurveTo(8, -14, 24, -8, 33, -22)
-      .bezierCurveTo(37, -30, 36, -38, 32, -45)
-      .bezierCurveTo(41, -35, 44, -23, 43, -10)
-      .bezierCurveTo(43, -4, 40, -3, 35, -3)
-      .quadraticCurveTo(0, 0, -35, -3)
-      .bezierCurveTo(-40, -3, -43, -5, -43, -9)
+      .fill({ fill: depths, alpha: 0.93 })
+      // Shade pooling along the bottom and up the right side.
+      .moveTo(-47, -13)
+      .bezierCurveTo(-34, -3, 22, -2, 35, -20)
+      .bezierCurveTo(41, -29, 40, -38, 36, -45)
+      .bezierCurveTo(45, -36, 48, -25, 47, -14)
+      .bezierCurveTo(46, -4, 38, -1, 24, -1)
+      .lineTo(-24, -1)
+      .bezierCurveTo(-38, -1, -46, -4, -47, -13)
       .closePath()
-      .fill({ color: deep, alpha: 0.4 })
-      // Light bouncing back up from the floor.
-      .ellipse(0, -4.5, 27, 2.6)
-      .fill({ color: light, alpha: 0.75 });
+      .fill({ color: deep, alpha: 0.36 })
+      // Light coming back up from the floor.
+      .ellipse(-2, -4.2, 26, 2)
+      .fill({ color: 0xbdf3ff, alpha: 0.7 });
 
-    // The paperclip it found inside itself.
-    g.moveTo(-39, -19)
-      .lineTo(-33.5, -28.5)
-      .quadraticCurveTo(-31.5, -31.5, -29.5, -30)
-      .quadraticCurveTo(-27.5, -28.5, -29.5, -25.5)
-      .lineTo(-35, -16)
-      .quadraticCurveTo(-36.5, -13.8, -38, -15)
-      .quadraticCurveTo(-39, -16, -37.8, -18)
-      .lineTo(-33, -26)
-      .stroke({ width: 1.5, color: 0x5d7f8c, alpha: 0.75, cap: "round", join: "round" });
-
-    // Bubbles floating inside.
+    // A few bubbles, away from the face.
     for (const [x, y, r] of [
-      [38, -17, 2.8],
-      [35, -30, 2],
-      [24, -50, 1.8],
+      [39, -19, 3.2],
+      [34, -11, 1.8],
+      [-40, -14, 2.2],
     ]) {
-      g.circle(x, y, r).fill({ color: glass, alpha: 0.35 }).stroke({ width: 1, color: glass, alpha: 0.8 });
-    }
-
-    // Little lights drifting in the deep, like a jellyfish at night.
-    for (const [x, y, r, color] of [
-      [-26, -8, 1.9, 0xfff3a8],
-      [-14, -13, 1.2, 0xa8fff0],
-      [12, -8, 1.6, 0xa8fff0],
-      [25, -13, 2.1, 0xfff3a8],
-      [-41, -11, 1.3, 0xffc4ee],
-      [20, -45, 1.3, 0xfff3a8],
-      [-19, -44, 1.2, 0xffc4ee],
-    ]) {
-      g.circle(x, y, r * 2.3)
-        .fill({ color, alpha: 0.3 })
-        .circle(x, y, r)
-        .fill(color);
+      g.circle(x, y, r).fill({ color: glass, alpha: 0.3 }).stroke({ width: 1, color: glass, alpha: 0.85 });
     }
 
     silhouette(g).stroke(outline(line));
-    // Wet shine: a wide window of light, a dot trailing it, and a glint on the far side.
-    g.moveTo(-38, -33)
-      .bezierCurveTo(-34, -44, -25, -52, -13, -55.5)
-      .bezierCurveTo(-7, -56.5, -7, -51.5, -12, -50)
-      .bezierCurveTo(-21, -47, -28, -42, -32, -33)
-      .bezierCurveTo(-34, -29, -39, -29, -38, -33)
+    // Wet shine: a wide window of light, a dot after it, and a glint on the far side.
+    g.moveTo(-41, -34)
+      .bezierCurveTo(-37, -45, -28, -52, -16, -55.5)
+      .bezierCurveTo(-10, -56.5, -10, -51.5, -15, -50)
+      .bezierCurveTo(-24, -47, -31, -42, -35, -34)
+      .bezierCurveTo(-37, -30, -42, -30, -41, -34)
       .closePath()
-      .fill({ color: glass, alpha: 0.88 })
-      .circle(1, -54, 2.3)
-      .fill({ color: glass, alpha: 0.88 })
-      .moveTo(36, -38)
-      .quadraticCurveTo(39.5, -32, 41, -25)
-      .stroke({ width: 2.4, color: glass, alpha: 0.7, cap: "round" });
+      .circle(-3, -55.5, 2.2)
+      .fill({ color: glass, alpha: 0.92 })
+      .moveTo(4, -70)
+      .quadraticCurveTo(6, -73, 10, -73)
+      .moveTo(40, -39)
+      .quadraticCurveTo(43.5, -33, 45, -26)
+      .stroke({ width: 2.2, color: glass, alpha: 0.75, cap: "round" });
     return wrap(g);
   },
 };
