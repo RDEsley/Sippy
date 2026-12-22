@@ -180,7 +180,7 @@ const PET_REACTIONS: readonly { expression: Expression; effect: "hearts" | "note
   ];
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
-const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [150_000, 320_000], 2: [45_000, 100_000] };
+const HOBBY_DELAY_MS: Record<number, [number, number]> = { 1: [300_000, 600_000], 2: [120_000, 240_000] };
 /** With special moves on their own, the share of hobby turns that become one. */
 const AUTO_SPECIAL_CHANCE = 0.25;
 
