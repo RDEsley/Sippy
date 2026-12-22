@@ -85,6 +85,8 @@ export interface FaceLayout {
   iris?: number;
   /** Plain ink eyes, for pets whose body already draws the whites (Ribbit's bulging eyes). */
   plainEyes?: boolean;
+  /** Anime eyes without the flick at the outer corner of the lashes (Wisp). */
+  plainLashes?: boolean;
   /** Glossy bead eyes, for every other pet. */
   bead?: BeadEyes;
   /** Scales the mouth, for small faces (1: normal). */
@@ -391,6 +393,7 @@ class Eye extends Container {
   private readonly lids = new Graphics();
   private readonly skin: number;
   private readonly iris?: number;
+  private readonly plainLashes: boolean;
   private readonly bead?: BeadEyes;
   private style: Eyes = "normal";
   /** Whether only an inner part (iris or bead) follows the cursor. */
@@ -406,6 +409,7 @@ class Eye extends Container {
     super();
     this.skin = layout.skin;
     this.iris = layout.iris;
+    this.plainLashes = layout.plainLashes ?? false;
     this.bead = layout.bead;
     this.addChild(this.shape);
     if (kind === "anime") {
@@ -491,14 +495,17 @@ class Eye extends Container {
         .lineTo((rx + 2 * size) * s, -ry * 0.3)
         .stroke({ width: 1.6 * size, color: PALETTE.ink, cap: "round" });
     } else {
-      // Upper lash: thick, with a little flick at the outer corner.
+      // Upper lash: thick, usually with a little flick at the outer corner.
       lids
         .moveTo(-rx - 0.6, -ry * 0.05)
         .bezierCurveTo(-rx * 0.9, -ry * 1.05, rx * 0.9, -ry * 1.05, rx + 0.6, -ry * 0.05)
-        .stroke({ width: 2.6 * size, color: PALETTE.ink, cap: "round" })
-        .moveTo((rx - 0.4) * s, -ry * 0.3)
-        .lineTo((rx + 2.2 * size) * s, -ry * 0.62)
-        .stroke({ width: 1.8 * size, color: PALETTE.ink, cap: "round" });
+        .stroke({ width: 2.6 * size, color: PALETTE.ink, cap: "round" });
+      if (!this.plainLashes) {
+        lids
+          .moveTo((rx - 0.4) * s, -ry * 0.3)
+          .lineTo((rx + 2.2 * size) * s, -ry * 0.62)
+          .stroke({ width: 1.8 * size, color: PALETTE.ink, cap: "round" });
+      }
     }
     // Lower lash: a short, soft line.
     lids
