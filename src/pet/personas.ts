@@ -103,22 +103,22 @@ const POUT: Expression = { eyes: "half", mouth: "pout", brows: "worried", puffed
 const LUMI_TIMES: Record<DayPart, readonly string[]> = {
   morning: [
     "Morning already? I only closed my eyes for a moment.",
-    "Good morning. Water first, spells second.",
+    "Good morning. I found a flower that only opens at dawn. It never once complained about the hour.",
     "Mornings were invented by humans. I don't approve.",
   ],
   lunch: [
-    "Lunch time. Elves like sweets. And water, I suppose. 🍰💧",
+    "Lunch time. I've forgotten the names of kings, but never who I ate with. 🍰",
     "Eat something. Then drink something. In that order.",
   ],
   afternoon: [
-    "Afternoon. The perfect time for a nap. And a glass.",
+    "Afternoon. The perfect time for a nap. Many good ideas were born from doing nothing.",
     "The afternoon light is nice. Reminds me of an old journey.",
   ],
   evening: ["Evening. Another day, gone in a blink.", "The sun is setting. It does that every day. Still pretty."],
   night: [
     "It's late. Even mages sleep. Sometimes. 🌙",
     "The stars are out. They're old friends of mine. ✨",
-    "Night owls should keep water close. Elves too.",
+    "The light of some stars left before you were born. It travelled all this way to be seen. Look up. ✨",
   ],
 };
 
@@ -227,7 +227,10 @@ const LUMI: Persona = {
     art: ["Painting? Paint me napping. It's my best pose."],
     gamedev: ["Building a world? Hide a grimoire somewhere in it."],
     files: ["Searching the archives? I lost a spellbook in there once."],
-    games: ["Adventuring? Bring potions. Water counts.", "A party needs a mage. Just saying."],
+    games: [
+      "Adventuring? Take the longest road. That's where the good stories are.",
+      "A party needs a mage. Just saying.",
+    ],
     stream: ["Are we performing? I'll do the flower spell."],
     meeting: ["A council meeting. I'll be quiet. Mostly."],
     notes: ["Writing things down. Wise. I forget everything."],
@@ -235,11 +238,11 @@ const LUMI: Persona = {
   },
   idle: [
     "I once spent forty years on a spell that cleans teacups. Worth it.",
-    "Humans grow up so fast. Drink water while you can.",
+    "A friend of mine lived only eighty years. I still learn from him. Time together isn't measured in years.",
     "Don't tell anyone, but treasure chests make me nervous. 📦",
     "My staff is older than most countries.",
     "A spell to fold laundry. Useless. I love it.",
-    "If I nap, wake me after your next glass.",
+    "If I nap, don't wake me for something important. Wake me for something beautiful.",
     "That witch with the big hat keeps asking me to rate her explosions.",
   ],
   times: (now) => [...LUMI_TIMES[dayPart(now)]],
@@ -274,17 +277,29 @@ const LUMI: Persona = {
       ],
     },
     {
-      text: "Did you drink water, or should I wait another century?",
+      text: "If you had a thousand years, what would you learn first?",
       choices: [
-        { label: "I drank! 💧", reply: "Good. I'll write it in my diary. 📖", expression: SOFT, action: "drink" },
-        { label: "Not yet", reply: "I'll wait. I'm very good at waiting.", expression: SLEEPY },
+        {
+          label: "🎻 An instrument",
+          reply: "The first hundred years sound awful. After that, birds stop to listen. Start now.",
+          expression: SOFT,
+        },
+        {
+          label: "🗣️ Every language",
+          reply: 'Then you\'d discover that people say the same three things in all of them. One of them is "stay".',
+          expression: SOFT,
+        },
       ],
     },
     {
-      text: "Tea or water?",
+      text: "Is a useless spell really useless if it makes someone smile?",
       choices: [
-        { label: "🍵 Tea", reply: "Tea is water with a good story. Approved.", expression: HAPPY },
-        { label: "💧 Water", reply: "Simple and timeless. Like me.", expression: SMUG },
+        { label: "Not at all", reply: "So you do understand magic. It took me five hundred years.", expression: HAPPY },
+        {
+          label: "It's still useless",
+          reply: "So are flowers, songs and sunsets. Curious what we choose to keep.",
+          expression: SMUG,
+        },
       ],
     },
     {
@@ -297,15 +312,19 @@ const LUMI: Persona = {
     {
       text: "Should I take a nap?",
       choices: [
-        { label: "Yes, rest", reply: "Wake me in a decade. Or when you drink.", expression: SLEEPY },
+        { label: "Yes, rest", reply: "Wake me in a decade. Or when the flowers open.", expression: SLEEPY },
         { label: "Stay with me", reply: "...Fine. I'll stay. For you.", expression: SOFT },
       ],
     },
     {
-      text: "Do you know the spell for drinking water?",
+      text: "Do you know the hardest spell there is?",
       choices: [
-        { label: "Drink it?", reply: "Correct. Ancient and powerful.", expression: PROUD },
-        { label: "No", reply: "Pick up glass. Tilt. Swallow. You're a mage now.", expression: SMUG },
+        {
+          label: "Tell me",
+          reply: 'Saying "I missed you" in time. I learned it late. Don\'t take a century.',
+          expression: SOFT,
+        },
+        { label: "Flying?", reply: "Flying is easy. Staying is what takes practice.", expression: SMUG },
       ],
     },
   ],
@@ -371,8 +390,11 @@ const LUMI: Persona = {
 // --- Kaboo: a dramatic arch witch, proud and obsessed with explosions --------
 
 const KABOO_TIMES: Record<DayPart, readonly string[]> = {
-  morning: ["Morning! I'm fully charged! Water first, then GLORY!", "Rise and shine! Hydrate for a day of greatness!"],
-  lunch: ["Lunch! Even arch witches need fuel. Water too!"],
+  morning: [
+    "Morning! The Sun is a giant explosion that has lasted billions of years! My ROLE MODEL! ☀️",
+    "Rise and shine! Greatness starts small! Even my explosions begin with a spark!",
+  ],
+  lunch: ["Lunch! Even arch witches need fuel. Nobody was ever glorious on an empty stomach!"],
   afternoon: ["Afternoon slump? I could wake you up. With a bang. 💥", "3 pm. Peak explosion hour."],
   evening: ["Evening! The sky is perfect for fireworks. 🎆", "A sunset is just the sky exploding very slowly."],
   night: ["It's late! Even I need sleep after a big spell.", "Night time. Dark. Perfect for a dramatic entrance."],
@@ -462,7 +484,7 @@ const KABOO: Persona = {
     code: [
       "Your code needs more explosions.",
       "An error? Blow it up and start again!",
-      "If it compiles, it's a victory. Celebrate with water!",
+      "If it compiles, it's a victory! Celebrate! Loudly!",
     ],
     browser: ["Searching for 'biggest explosion ever'? Me too.", "Close those tabs. With FIRE."],
     chat: ["Tell them the great Kaboo says hi!", "Gossip? Is it about explosions?"],
@@ -472,10 +494,10 @@ const KABOO: Persona = {
     art: ["Draw me! In my most heroic pose!", "Add an explosion to that painting!"],
     gamedev: ["Making a game? Give the mage the BIGGEST spell!", "Put me in as the final boss!"],
     files: ["Searching for treasure? I'll blow the door open!"],
-    games: ["Gaming? Pick the mage! Always pick the mage!", "Use your ultimate! Then drink water!"],
+    games: ["Gaming? Pick the mage! Always pick the mage!", "Use your ultimate! What are you saving it for?!"],
     stream: ["We're live?! Behold my magnificence! 🔥"],
     meeting: ["A meeting? I'll stay quiet... dramatically quiet.", "If it gets boring, I can end it. With fire."],
-    notes: ["Write this down: Kaboo is the greatest.", "Taking notes? Make one about drinking water!"],
+    notes: ["Write this down: Kaboo is the greatest.", "Write down your worst idea too! Mine became an explosion!"],
     video: ["Is there an explosion in this movie? There should be!"],
   },
   idle: [
@@ -484,7 +506,7 @@ const KABOO: Persona = {
     "Someday the whole world will know my name!",
     "After a big spell I need a nap. A BIG nap.",
     "I practised my entrance pose for three hours today.",
-    "Drink water! A dry witch can't cast!",
+    "They told me to learn something useful. I learned what made my eyes shine. Guess who's happier!",
     "That sleepy elf says small spells are 'charming'. Pfft.",
   ],
   times: (now) => [...KABOO_TIMES[dayPart(now)]],
@@ -517,10 +539,18 @@ const KABOO: Persona = {
       ],
     },
     {
-      text: "Did you drink water, or do I need to cast something?",
+      text: "What would you do if you knew you couldn't fail?",
       choices: [
-        { label: "I drank! 💧", reply: "Good! Your hydration pleases me!", expression: PROUD, action: "drink" },
-        { label: "Not yet", reply: "Then drink! Before I get creative. 😈", expression: SMUG },
+        {
+          label: "🚀 Something huge",
+          reply: "THEN DO IT ANYWAY! I fail every day, and look how GLORIOUS I am!",
+          expression: PROUD,
+        },
+        {
+          label: "😅 I'd be scared",
+          reply: "Fear is just excitement without a cape! ...I keep a spare one. You can borrow it.",
+          expression: SOFT,
+        },
       ],
     },
     {
@@ -538,10 +568,18 @@ const KABOO: Persona = {
       ],
     },
     {
-      text: "Fire or water?",
+      text: "Why do you think I only cast ONE spell?",
       choices: [
-        { label: "🔥 Fire", reply: "Yes! ...but drink water anyway. Fire mages get thirsty.", expression: HAPPY },
-        { label: "💧 Water", reply: "Fine. Water is fire's... respected rival.", expression: SMUG },
+        {
+          label: "🔥 You love it",
+          reply: "YES! When you love something for real, you don't need a reason or permission!",
+          expression: PROUD,
+        },
+        {
+          label: "🤔 It's all you know",
+          reply: "Rude! ...And true. But nobody does it like me. Find your explosion too!",
+          expression: POUT,
+        },
       ],
     },
   ],

@@ -24,8 +24,8 @@ export const VOICES: Record<string, Voice> = {
   droplet: {
     poke: ["Hey, that's my wet spot!", "Poke-a-drop! 💧", "I'm not a button. I'm a beverage."],
     idle: [
-      "Fun fact: you're about 60% me.",
-      "I'm the main character of every glass of water.",
+      "Raindrops aren't tear-shaped: falling, they look like a little hamburger bun. I'm this shape by choice. Style.",
+      "Drops falling on the same spot make a hole in stone. It isn't strength, it's coming back.",
       "I'd offer you a hug but you'd get damp.",
       "I just did a lap around the water cycle. Exhausting.",
     ],
@@ -57,7 +57,7 @@ export const VOICES: Record<string, Voice> = {
     idle: [
       "Is it snack o'clock? It's always snack o'clock.",
       "I'm 90% rice, 10% feelings.",
-      "Water goes great with snacks. So drink some. Then snacks.",
+      "The best snack in the world is the one somebody saved for you.",
       "I dreamt I was a dumpling. It was beautiful.",
     ],
     moments: {
@@ -86,9 +86,9 @@ export const VOICES: Record<string, Voice> = {
   cloud: {
     poke: ["You poked a weather system.", "Hey, I'm 90% fluff!", "Forecast: grumpy. ⛈️"],
     idle: [
-      "Forecast for today: drink water, 100% chance.",
+      "From up there you can't see any borders. Only rivers, lights and people heading home.",
       "I'm not lazy, I'm drifting.",
-      "Every glass you skip, a raincloud sheds a tear.",
+      "When I get too heavy, I rain. Then I feel light again. I recommend it to humans too.",
       "I used to be a puddle. I've been through a lot.",
     ],
     moments: {
@@ -118,7 +118,7 @@ export const VOICES: Record<string, Voice> = {
     poke: ["A curious hand. I've seen a few in a thousand years.", "That's a spell-casting arm you're poking."],
     idle: [
       "I once spent a decade learning a spell that warms tea. Worth it.",
-      "Drink water. Even elves dry out after a few centuries.",
+      "In a thousand years I've forgotten kings and battles. I remember a breakfast, and who laughed at it.",
     ],
     moments: {
       petted: [
@@ -135,7 +135,7 @@ export const VOICES: Record<string, Voice> = {
     poke: ["Ribbit! That's my jumping leg!", "Poke detected. Tongue loaded. 👅", "Hey! I'm slimy for a reason."],
     idle: [
       "Pond life is the best life. 🐸",
-      "Frogs drink through their skin. You need a glass. Sad.",
+      "My tongue is faster than your blink. My patience is even better: three hours for one fly.",
       "Have you seen any flies? Asking for me.",
       "I'm practicing my croak. RIBBIT. Nailed it.",
     ],
@@ -165,7 +165,7 @@ export const VOICES: Record<string, Voice> = {
   penguin: {
     poke: ["Noot noot! That's rude.", "Please, mind the tuxedo.", "I'm a very important bird. 🐧"],
     idle: [
-      "Your room is a sauna. Drink water before you melt.",
+      "I fall on my belly and slide. From a distance it looks like I meant it. That's elegance.",
       "I miss the ice. And the fish. Mostly the fish.",
       "I'm dressed for a gala and I'm sitting on your desk.",
       "Penguins can't fly, but we can slide. Better, honestly.",
@@ -195,7 +195,10 @@ export const VOICES: Record<string, Voice> = {
   },
   mage: {
     poke: ["Touching an arch witch? Bold.", "Careful. I'm charged.", "My mana is not a toy! 💥"],
-    idle: ["One spell, but what a spell.", "Water keeps the mana flowing. Science."],
+    idle: [
+      "One spell, but what a spell.",
+      "I fall down after every explosion. And I get up for the next one. THAT'S the real spell.",
+    ],
     moments: {
       petted: [
         "Pats recharge mana. That's a known fact.",
@@ -209,10 +212,10 @@ export const VOICES: Record<string, Voice> = {
   slime: {
     poke: ["Blorp! You're sticky now.", "*jiggles defensively*", "Squish me, I dare you. 💧"],
     idle: [
-      "I'm 99% water. The other 1% is attitude.",
-      "Slime tip: stay moist. Drink water.",
+      "They call me soft. I hit the wall and come back whole. The wall never manages that.",
+      "Slime philosophy: if it doesn't fit, change shape. If it still doesn't, it wasn't your place.",
       "I tried to be solid once. Didn't stick.",
-      "Every slime needs a hydrated human.",
+      "I split into five and argued with myself about who's the original. We all won.",
     ],
     moments: {
       petted: [
@@ -240,10 +243,10 @@ export const VOICES: Record<string, Voice> = {
   ghost: {
     poke: ["Your hand is cold. Or am I?", "Boo! Did I scare you? No? Ugh.", "*spooky giggle* 👻"],
     idle: [
-      "Ghosts don't need water. Humans do. Go on.",
+      "You're haunted by things you didn't say. I know, I run into them at night. Say one of them tomorrow.",
       "I haunt this desktop. Professionally.",
       "Being see-through has its perks. You can't see me judge you.",
-      "I was a very hydrated human once. Probably.",
+      "I don't remember my life, only that someone used to leave the light on for me. That was enough.",
     ],
     moments: {
       petted: [
@@ -270,7 +273,7 @@ export const VOICES: Record<string, Voice> = {
     idle: [
       "Small spider. Big plans.",
       "I tidied up the corners of your screen. You're welcome.",
-      "Silk is stronger than steel. And water is stronger than thirst.",
+      "Weight for weight, my silk is tougher than steel. Something so thin you barely see it. Never confuse thin with weak.",
       "A good scarf makes the hero.",
     ],
     moments: {
@@ -300,9 +303,9 @@ export const VOICES: Record<string, Voice> = {
     poke: ["Still a rock.", "Pebble acknowledges your poke.", "*minimal reaction*"],
     idle: [
       "Patience is a rock. I am a rock. Coincidence?",
-      "Water carved the Grand Canyon. Imagine what it does for you.",
+      "A river carved the Grand Canyon. Not by being strong. By not stopping.",
       "I'm not lazy. I'm sedimentary.",
-      "Hydrate. Then sit. Like me.",
+      "I was a mountain once. Then rain, wind, time. Now I fit in your hand. I'm still me.",
     ],
     moments: {
       petted: [
