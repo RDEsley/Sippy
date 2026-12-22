@@ -7,8 +7,8 @@ import { PALETTE } from "./palette";
 
 export type Slot = keyof Accessories;
 
-/** What it takes to unlock an accessory: a level, or a trophy. */
-export type Unlock = { level: number } | { trophy: string; label: string };
+/** What it takes to unlock an accessory: a level, a trophy, or drops (the core knows the price). */
+export type Unlock = { level: number } | { trophy: string; label: string } | { shop: true; description: string };
 
 export interface Accessory {
   id: string;
@@ -266,6 +266,40 @@ export const ACCESSORIES: readonly Accessory[] = [
         .fill({ color: 0xffffff, alpha: 0.8 }),
   },
   {
+    id: "heroscarf",
+    name: "Hero's scarf",
+    slot: "neck",
+    unlock: {
+      shop: true,
+      description: "Knitted with a lot of love and a very long thread. It flutters even indoors.",
+    },
+    draw: () => {
+      const line = ink(1.8, 0xb87418);
+      const g = new Graphics()
+        // The tail, blowing to one side.
+        .moveTo(17, -3)
+        .quadraticCurveTo(30, -13, 42, -6)
+        .quadraticCurveTo(38, -1, 43, 6)
+        .quadraticCurveTo(30, 0, 18, 5)
+        .closePath()
+        .fill(0xf2ad3f)
+        .stroke(line)
+        .moveTo(-24, -6)
+        .quadraticCurveTo(0, 3, 24, -6)
+        .quadraticCurveTo(26, 2, 21, 6)
+        .quadraticCurveTo(0, 13, -21, 6)
+        .quadraticCurveTo(-26, 2, -24, -6)
+        .closePath()
+        .fill(0xffc45c)
+        .stroke(line);
+      for (const x of [-14, -5, 5, 14])
+        g.moveTo(x, 1.5 - Math.abs(x) * 0.12)
+          .lineTo(x * 0.96, 7 - Math.abs(x) * 0.12)
+          .stroke({ width: 1.6, color: 0xe09a35, cap: "round" });
+      return g;
+    },
+  },
+  {
     id: "bell",
     name: "Bell collar",
     slot: "neck",
@@ -306,12 +340,19 @@ export function accessoryById(id: string): Accessory | undefined {
 
 export const NO_ACCESSORIES: Accessories = { hat: "", face: "", neck: "" };
 
-/** Whether an accessory is unlocked, given the player's level and trophies. */
-export function isUnlocked(accessory: Accessory, level: number, trophies: ReadonlySet<string>): boolean {
-  return "level" in accessory.unlock ? level >= accessory.unlock.level : trophies.has(accessory.unlock.trophy);
+/** Whether an accessory is unlocked, given the player's level, trophies and what they bought. */
+export function isUnlocked(
+  { id, unlock }: Accessory,
+  level: number,
+  trophies: ReadonlySet<string>,
+  bought: readonly string[],
+): boolean {
+  if ("shop" in unlock) return bought.includes(id);
+  return "level" in unlock ? level >= unlock.level : trophies.has(unlock.trophy);
 }
 
 export function unlockLabel(accessory: Accessory): string {
+  if ("shop" in accessory.unlock) return "Shop";
   return "level" in accessory.unlock ? `Level ${accessory.unlock.level}` : accessory.unlock.label;
 }
 

@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCESSORIES, dressUp, NO_ACCESSORIES } from "./accessories";
+import { accessoryById, ACCESSORIES, dressUp, isUnlocked, NO_ACCESSORIES } from "./accessories";
 import { CHARACTERS } from "./characters";
 
 const inSlot = (slot: string) => ACCESSORIES.filter((accessory) => accessory.slot === slot);
+
+describe("the hero's scarf", () => {
+  it("has to be bought, whatever the level", () => {
+    const scarf = accessoryById("heroscarf")!;
+    expect(isUnlocked(scarf, 999, new Set(), [])).toBe(false);
+    expect(isUnlocked(scarf, 1, new Set(), ["heroscarf"])).toBe(true);
+  });
+});
 
 describe("accessories on every pet", () => {
   it.each(CHARACTERS.map((character) => [character.name, character] as const))(

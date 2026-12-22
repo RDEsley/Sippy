@@ -5,6 +5,7 @@
  * has earned are claimed here too; the core pays each one only once.
  */
 import {
+  buyItem,
   buyPet,
   claimRewards,
   getWallet,
@@ -13,6 +14,7 @@ import {
   type Settings,
   type Wallet,
 } from "../shared/bridge";
+import type { Accessory } from "../pet/accessories";
 import { characterById } from "../pet/characters";
 import { L, num, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
@@ -23,6 +25,10 @@ export interface ShopContext {
   settings: () => Settings;
   /** Makes a pet the one on the desktop. */
   choose: (id: string) => void;
+  /** Puts an accessory on the pet. */
+  wear: (accessory: Accessory) => void;
+  /** An accessory was bought. */
+  onItemBought: () => void;
   toast: (message: string) => void;
 }
 
@@ -32,6 +38,24 @@ export interface Shop {
   /** A click on a pet tile: picks it if owned, otherwise opens the shop. */
   pick: (id: string) => void;
   render: () => void;
+  /** Accessories bought with drops. */
+  items: () => readonly string[];
+  itemPrice: (id: string) => number | undefined;
+  /** Opens the shop on an accessory. */
+  openItem: (accessory: Accessory, image: string) => void;
+}
+
+/** Something on the counter: a pet or an accessory. */
+interface Ware {
+  id: string;
+  name: string;
+  tagline: string;
+  image: string;
+  price: number | undefined;
+  buy: () => Promise<{ wallet: Wallet; simulated: boolean }>;
+  /** After buying it. */
+  bought: () => void;
+  use: () => void;
 }
 
 const CONFETTI_COLORS = ["#45b4f0", "#ffcc4d", "#ff7b5c", "#4fd39a", "#a98dff", "#ff8fb1"];
@@ -117,7 +141,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     if (!wallet) return;
     const fresh = wallet.pets.filter((id) => !known.has(id));
     for (const id of fresh) known.add(id);
-    if (fresh.length > 0) celebrate(fresh[0], "mission");
+    if (fresh.length > 0) celebrate(petWare(fresh[0]), "mission");
   };
 
   const sync = async (next: History): Promise<void> => {
@@ -164,23 +188,47 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     if (event.target === dialog) close(); // A click on the backdrop.
   });
 
-  /** The top of the dialog: the pet, big, with its name and tagline. */
-  const header = (id: string, eyebrow: string): HTMLElement => {
+  const petWare = (id: string): Ware => {
     const character = characterById(id);
+    return {
+      id,
+      name: character.name,
+      tagline: tr(character.tagline),
+      image: thumbnail(id),
+      price: priceOf(id, wallet),
+      buy: () => buyPet(id),
+      bought: () => known.add(id),
+      use: () => context.choose(id),
+    };
+  };
+  const itemPrice = (id: string): number | undefined => wallet?.itemPrices?.find((tag) => tag.id === id)?.price;
+  const itemWare = (accessory: Accessory, image: string): Ware => ({
+    id: accessory.id,
+    name: tr(accessory.name),
+    tagline: "shop" in accessory.unlock ? tr(accessory.unlock.description) : "",
+    image,
+    price: itemPrice(accessory.id),
+    buy: () => buyItem(accessory.id),
+    bought: context.onItemBought,
+    use: () => context.wear(accessory),
+  });
+
+  /** The top of the dialog: what's for sale, big, with its name and tagline. */
+  const header = (ware: Ware, eyebrow: string): HTMLElement => {
     const head = element("div", "shop-head");
     const art = element("div", "shop-art");
     const image = element("img", "");
-    image.src = thumbnail(id);
+    image.src = ware.image;
     image.alt = "";
     art.append(element("span", "shop-rays"), image);
-    const title = element("h2", "", character.name);
+    const title = element("h2", "", ware.name);
     title.id = "shop-title";
     head.append(
       element("button", "shop-close", "✕"),
       art,
       element("span", "eyebrow", eyebrow),
       title,
-      element("p", "shop-tagline", tr(character.tagline)),
+      element("p", "shop-tagline", ware.tagline),
     );
     head.querySelector<HTMLButtonElement>(".shop-close")!.type = "button";
     head.querySelector<HTMLButtonElement>(".shop-close")!.setAttribute("aria-label", tr("Close"));
@@ -188,14 +236,15 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     return head;
   };
 
-  const open = (id: string): void => {
-    const character = characterById(id);
-    const mission = missionFor(id);
-    const price = priceOf(id, wallet);
+  const open = (id: string): void => openWare(petWare(id));
+
+  const openWare = (ware: Ware): void => {
+    const { price } = ware;
+    const mission = missionFor(ware.id);
     const tester = !!context.settings().testerMode;
     const balance = wallet?.drops ?? 0;
     const body = element("div", "shop-body");
-    body.append(header(id, tester ? L("🧪 Tester mode", "🧪 Modo teste") : L("🔒 Locked", "🔒 Bloqueado")));
+    body.append(header(ware, tester ? L("🧪 Tester mode", "🧪 Modo teste") : L("🔒 Locked", "🔒 Bloqueado")));
 
     if (mission && history) {
       const { value, target } = mission.progress(history, goal());
@@ -221,7 +270,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     }
 
     if (price !== undefined) {
-      body.append(element("div", "shop-or", L("or", "ou")));
+      if (mission) body.append(element("div", "shop-or", L("or", "ou")));
       const actions = element("div", "shop-actions");
       const missing = Math.max(0, price - balance);
       const buy = element(
@@ -233,7 +282,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       );
       buy.type = "button";
       buy.disabled = missing > 0 && !tester;
-      buy.addEventListener("click", () => confirm(id, price, actions));
+      buy.addEventListener("click", () => confirm(ware, price, actions));
       actions.append(
         buy,
         element(
@@ -248,13 +297,13 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     }
     dialog.replaceChildren(body);
     dialog.classList.remove("celebrating");
-    dialog.setAttribute("aria-label", character.name);
+    dialog.setAttribute("aria-label", ware.name);
     if (!dialog.open) dialog.showModal();
   };
 
   /** Buying asks once more, in place, before spending anything. */
-  const confirm = (id: string, price: number, actions: HTMLElement): void => {
-    const name = characterById(id).name;
+  const confirm = (ware: Ware, price: number, actions: HTMLElement): void => {
+    const { name } = ware;
     const question = element(
       "p",
       "shop-confirm",
@@ -264,20 +313,20 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const no = element("button", "btn ghost", L("Cancel", "Cancelar"));
     yes.type = "button";
     no.type = "button";
-    no.addEventListener("click", () => open(id));
+    no.addEventListener("click", () => openWare(ware));
     yes.addEventListener("click", async () => {
       yes.disabled = true;
       no.disabled = true;
       try {
-        const purchase = await buyPet(id);
+        const purchase = await ware.buy();
         wallet = purchase.wallet;
-        known.add(id);
+        ware.bought();
         render();
-        celebrate(id, purchase.simulated ? "test" : "bought");
+        celebrate(ware, purchase.simulated ? "test" : "bought");
       } catch (error) {
-        console.error("Could not buy the pet:", error);
+        console.error("Could not buy it:", error);
         toast(L("Could not unlock it. Try again?", "Não deu pra desbloquear. Tentar de novo?"));
-        open(id);
+        openWare(ware);
       }
     });
     const row = element("div", "shop-confirm-row");
@@ -286,9 +335,8 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     yes.focus();
   };
 
-  /** A pet joined: rays, confetti and a button to use it right away. */
-  const celebrate = (id: string, how: "bought" | "mission" | "test"): void => {
-    const character = characterById(id);
+  /** Something new: rays, confetti and a button to use it right away. */
+  const celebrate = (ware: Ware, how: "bought" | "mission" | "test"): void => {
     const body = element("div", "shop-body");
     const eyebrow =
       how === "mission"
@@ -296,15 +344,15 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         : how === "test"
           ? L("🧪 Test purchase", "🧪 Compra de teste")
           : L("🔓 Unlocked!", "🔓 Desbloqueado!");
-    body.append(header(id, eyebrow));
-    body.querySelector("h2")!.textContent = L(`${character.name} is yours! 🎉`, `${character.name} é seu! 🎉`);
+    body.append(header(ware, eyebrow));
+    body.querySelector("h2")!.textContent = L(`${ware.name} is yours! 🎉`, `${ware.name} é seu! 🎉`);
     const actions = element("div", "shop-confirm-row");
-    const use = element("button", "btn primary", L(`Use ${character.name} now`, `Usar ${character.name} agora`));
+    const use = element("button", "btn primary", L(`Use ${ware.name} now`, `Usar ${ware.name} agora`));
     const later = element("button", "btn ghost", L("Later", "Depois"));
     use.type = "button";
     later.type = "button";
     use.addEventListener("click", () => {
-      context.choose(id);
+      ware.use();
       close();
     });
     later.addEventListener("click", close);
@@ -333,5 +381,12 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
   };
 
   render();
-  return { sync, pick, render };
+  return {
+    sync,
+    pick,
+    render,
+    items: () => wallet?.items ?? [],
+    itemPrice,
+    openItem: (accessory, image) => openWare(itemWare(accessory, image)),
+  };
 }

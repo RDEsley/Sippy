@@ -8,7 +8,7 @@
 //! * every history list is the union of both, without duplicates;
 //! * play sessions that overlap are joined;
 //! * time with each pet keeps the larger of the two;
-//! * pets and paid rewards are the union of both; the drops balance keeps
+//! * pets, bought accessories and paid rewards are the union of both; the drops balance keeps
 //!   the most ever earned minus the most ever spent.
 
 use std::collections::HashMap;
@@ -110,6 +110,11 @@ fn merge_wallet(local: &mut Wallet, cloud: &Wallet) {
             local.pets.push(pet.clone());
         }
     }
+    for item in &cloud.items {
+        if !local.items.contains(item) {
+            local.items.push(item.clone());
+        }
+    }
     for id in &cloud.claimed {
         if !local.claimed.contains(id) {
             local.claimed.push(id.clone());
@@ -142,13 +147,15 @@ mod tests {
             pets: pets.iter().map(|pet| pet.to_string()).collect(),
             claimed: vec!["goal-day".into()],
             started: true,
+            ..Wallet::default()
         }
     }
 
     #[test]
     fn merging_keeps_everything_from_both_computers() {
         let mut here = save(&[1, 5, 9], &[[0, 10], [50, 60]], wallet(40, 100, &["rock"]));
-        let cloud = save(&[5, 7], &[[8, 20], [100, 110]], wallet(10, 150, &["frog"]));
+        let mut cloud = save(&[5, 7], &[[8, 20], [100, 110]], wallet(10, 150, &["frog"]));
+        cloud.wallet.items.push("heroscarf".into());
         merge(&mut here, cloud, false);
 
         assert_eq!(here.history.drinks, vec![1, 5, 7, 9]);
@@ -157,6 +164,7 @@ mod tests {
         // Most earned (150) minus most spent (140 in the cloud).
         assert_eq!((here.wallet.earned, here.wallet.drops), (150, 10));
         assert_eq!(here.wallet.pets, vec!["rock", "frog"]);
+        assert_eq!(here.wallet.items, vec!["heroscarf"]);
         assert_eq!(here.wallet.claimed, vec!["goal-day"]);
     }
 

@@ -146,6 +146,7 @@ describe("Portuguese translations", () => {
 
   it("cover accessory names", () => {
     expect(missing(ACCESSORIES.map((a) => a.name))).toEqual([]);
+    expect(missing(ACCESSORIES.flatMap((a) => ("shop" in a.unlock ? [a.unlock.description] : [])))).toEqual([]);
   });
 
   it("cover what pets say during hobbies, special moves, arrivals and goodbyes", () => {

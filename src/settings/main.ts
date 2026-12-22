@@ -255,6 +255,8 @@ async function main(): Promise<void> {
     picker,
     settings: () => settings,
     choose: (id) => update({ character: id }),
+    wear: ({ slot, id }) => update({ accessories: { ...settings.accessories, [slot]: id } }),
+    onItemBought: () => renderAccessories(),
     toast,
   });
 
@@ -303,7 +305,7 @@ async function main(): Promise<void> {
   let accessoryTab: Slot = "hat";
   // Tester mode wears anything; otherwise it's earned.
   const owns = (accessory: (typeof ACCESSORIES)[number]): boolean =>
-    !!settings.testerMode || isUnlocked(accessory, game.level, game.trophies);
+    !!settings.testerMode || isUnlocked(accessory, game.level, game.trophies, shop?.items() ?? []);
   const renderAccessories = (): void => {
     const slots = ["hat", "face", "neck"] as const;
     const tabs = document.createElement("div");
@@ -357,10 +359,14 @@ async function main(): Promise<void> {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "accessory";
-      button.disabled = !unlocked;
+      // Something for sale can always be looked at; the rest waits for its level or trophy.
+      const forSale = !unlocked && "shop" in accessory.unlock;
+      button.disabled = !unlocked && !forSale;
       button.title = unlocked
         ? tr(accessory.name)
-        : `${tr(accessory.name)}: ${L("unlocks at", "libera no")} ${unlockText(accessory)}`;
+        : forSale
+          ? `${tr(accessory.name)}: ${L("buy it with drops", "compre com gotas")}`
+          : `${tr(accessory.name)}: ${L("unlocks at", "libera no")} ${unlockText(accessory)}`;
       button.setAttribute("aria-pressed", String(settings.accessories[slot] === accessory.id));
       const image = document.createElement("img");
       image.alt = "";
@@ -374,12 +380,17 @@ async function main(): Promise<void> {
         const lock = document.createElement("span");
         lock.className = "lock";
         lock.textContent =
-          "level" in accessory.unlock ? `🔒 ${L("Lv", "Nv")} ${accessory.unlock.level}` : `🔒 ${L("Trophy", "Troféu")}`;
+          "shop" in accessory.unlock
+            ? `💧 ${shop?.itemPrice(accessory.id) ?? "?"}`
+            : "level" in accessory.unlock
+              ? `🔒 ${L("Lv", "Nv")} ${accessory.unlock.level}`
+              : `🔒 ${L("Trophy", "Troféu")}`;
         button.append(lock);
       }
-      button.addEventListener("click", () =>
-        update({ accessories: { ...settings.accessories, [slot]: accessory.id } }),
-      );
+      button.addEventListener("click", () => {
+        if (forSale) shop?.openItem(accessory, thumbnails.get(accessory.id) ?? "");
+        else update({ accessories: { ...settings.accessories, [slot]: accessory.id } });
+      });
       items.append(button);
     }
     $("#accessories").replaceChildren(tabs, items);
