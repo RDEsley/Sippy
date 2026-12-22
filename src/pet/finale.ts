@@ -94,6 +94,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     opening: "...Something is about to happen. I may even blink.",
     message: "I'm a rock. Nothing moves me. ...You did. 🪨",
   },
+  fox: {
+    colors: [0xffffff, 0xffb6c6, 0xbfe3ff, 0xd94f7c],
+    shape: "snowflake",
+    opening: "Shh... listen. Do you hear it? The sky is about to snow light. ❄️",
+    message:
+      "I can hear a mouse under the snow, but my favorite sound is you coming back every day. Level 99, and I'm all ears. 🤍",
+  },
   spider: {
     colors: [0xa58be8, 0x46d3c3, 0xffc45c, 0xffffff],
     shape: "star",

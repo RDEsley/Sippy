@@ -9,3 +9,8 @@ export function randomBetween(min: number, max: number): number {
 export function pick<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
+
+/** From `from` (t = 0) to `to` (t = 1). */
+export function lerp(from: number, to: number, t: number): number {
+  return from + (to - from) * t;
+}

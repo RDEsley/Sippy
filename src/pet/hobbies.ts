@@ -13,6 +13,7 @@ import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
+import { drawBurrow, drawPeek, HOLE, raiseBurrow, snowBurst, throughTheHole } from "./burrow";
 import { drawWeb, hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
@@ -1847,6 +1848,94 @@ function dewCatcher(pet: PetHandle): Activity {
   );
 }
 
+/** Nix digs a burrow in the snow and hides in it: only two eyes in the dark give it away. */
+function snowBurrow(pet: PetHandle): Activity {
+  const area = pet.screens.areaAt(pet.x);
+  const home = pet.x;
+  const side = home < area.x + area.width / 2 ? 1 : -1;
+  const door = home + side * 125 * pet.scale;
+  const burrow = drawBurrow();
+  const eyes = new Graphics();
+  const height = (k: number): void => {
+    if (!burrow.destroyed) burrow.scale.y = Math.max(0.001, k) * pet.scale;
+  };
+  const digging = every(190, () => {
+    snowBurst(pet, door, 3);
+    sounds.play("rubble");
+  });
+  /** Where it looks and how open its eyes are over the time it hides. */
+  const watch = (t: number): void => {
+    if (eyes.destroyed) return;
+    const looks = [0, -1, -1, 1, 1, 0, 0];
+    const at = Math.min(looks.length - 1, Math.floor(t * looks.length));
+    const into = t * looks.length - at;
+    const from = looks[Math.max(0, at - 1)];
+    const look = from + (looks[at] - from) * ease(Math.min(1, into * 4));
+    const blink = into > 0.8 ? Math.abs(into - 0.9) * 10 : 1;
+    drawPeek(eyes, Math.min(1, t * 12) * blink, { x: look, y: 0 });
+  };
+  return new Sequence(
+    [
+      {
+        ms: 1500,
+        enter: () => {
+          raiseBurrow(pet, burrow, door);
+          pet.say(pick(["This spot. Perfect snow.", "Digging time! ❄️"]), 1500);
+          pet.react({ eyes: "squeeze", mouth: "grin", brows: "focused" }, 1500);
+        },
+        tick: (t, deltaMs) => {
+          digging(t, deltaMs);
+          height(ease(t));
+          pet.pose.lean = side * (0.16 + Math.sin(t * Math.PI * 16) * 0.05);
+          pet.pose.hover = Math.abs(Math.sin(t * Math.PI * 8)) * 4 * pet.scale;
+        },
+      },
+      { ms: 200, enter: () => ((pet.pose.lean = 0), (pet.pose.hover = 0)) },
+      throughTheHole(pet, home, door, true),
+      {
+        ms: 5200,
+        enter: () => {
+          pet.pose.alpha = 0;
+          pet.pose.hover = 0;
+          snowBurst(pet, door, 5);
+          eyes.scale.set(pet.scale);
+          const at = { x: door + HOLE.x * pet.scale, y: pet.ground + (HOLE.y + 2) * pet.scale };
+          pet.effects.thing(eyes, at, { lifeMs: 20_000, fade: "none" });
+          pet.say(pick(["Nobody here. Just snow.", "You can't see me. I'm a snowdrift."]), 2600);
+        },
+        tick: watch,
+      },
+      {
+        ...throughTheHole(pet, door, home, false),
+        enter: () => {
+          pet.effects.remove(eyes);
+          sounds.play("pop");
+          snowBurst(pet, door, 10);
+          pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 1500);
+          pet.say(pick(["Surprise! It was me all along! 🦊", "Boo! Did you miss me?"]), 2200);
+        },
+      },
+      {
+        ms: 900,
+        enter: () => {
+          pet.pose.alpha = 1;
+          pet.pose.hover = 0;
+          pet.pose.scaleX = 1;
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 5, 26 * pet.scale);
+        },
+        tick: (t) => {
+          pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 3) * Math.PI) * 0.16;
+          height(1 - ease(t));
+        },
+      },
+    ],
+    () => {
+      pet.effects.remove(burrow);
+      pet.effects.remove(eyes);
+    },
+  );
+}
+
 const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   mage: practiceSpell,
   droplet: (pet) => pick([bubbles, bubbleRide])(pet),
@@ -1859,6 +1948,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   ghost: haunt,
   rock: zenGarden,
   spider: dewCatcher,
+  fox: snowBurrow,
 };
 
 export function startHobby(pet: PetHandle): Activity {

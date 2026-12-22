@@ -131,6 +131,14 @@ const CUDDLES: Record<string, Cuddle> = {
       "Hold still, I'm still wrapping my legs around you. ♥",
     ],
   },
+  fox: {
+    hug: (pet, t, side) => {
+      squeeze(pet, t, 0.1);
+      pet.pose.lean = side * (0.16 + Math.sin(t * Math.PI * 6) * 0.03) * hold(t);
+    },
+    after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xffb6c6, 0xeaf5ff, 0xffffff]),
+    lines: ["Wrapped you in my tail. You're not getting cold today. ♥", "*nuzzles you with a very cold nose* ♥"],
+  },
   // Stone doesn't squeeze. It tips over, slowly, until it rests against you.
   rock: {
     hug: (pet, t, side) => (pet.pose.lean = side * 0.2 * hold(t)),

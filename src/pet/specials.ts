@@ -8,6 +8,7 @@ import { Container, Graphics, Text } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
+import { drawDrift, snowBurst } from "./burrow";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
@@ -1422,6 +1423,159 @@ function silkBungee(pet: PetHandle): Activity {
   );
 }
 
+/** An ice cube with a glint: the treasure under the snow. */
+function iceCube(): Graphics {
+  return new Graphics()
+    .roundRect(-13, -13, 26, 26, 6)
+    .fill(0xc9ecff)
+    .stroke({ width: 2.6, color: 0x5fa9d6 })
+    .roundRect(-8, -8, 16, 16, 4)
+    .fill({ color: 0xffffff, alpha: 0.45 })
+    .moveTo(-7, 3)
+    .lineTo(3, -7)
+    .stroke({ width: 2.6, color: 0xffffff, cap: "round" });
+}
+
+/**
+ * Nix: the pounce foxes use to hunt under the snow. It listens, springs
+ * straight up, turns over at the top and dives in nose first.
+ */
+function snowPounce(pet: PetHandle): Activity {
+  const s = pet.scale;
+  const area = pet.screens.areaAt(pet.x);
+  const top = Math.min(300 * s, Math.max(90, pet.ground - area.y - pet.character.height * s - 60));
+  const drift = drawDrift(160, 84);
+  /** Upside down, its ears reach lower than the floor: this keeps their tips inside the snow. */
+  const buried = 18 * s;
+  const cube = iceCube();
+  const height = (k: number): void => {
+    if (!drift.destroyed) drift.scale.y = Math.max(0.001, k) * s;
+  };
+  return new Sequence(
+    [
+      {
+        // Something moved down there. One side... the other...
+        ms: 2000,
+        enter: () => {
+          drift.scale.set(s, 0);
+          pet.effects.thing(drift, { x: pet.x, y: pet.ground + 1 }, { lifeMs: 30_000, fade: "none", front: true });
+          pet.say(pick(["Shh... I hear something under the snow.", "Don't move. It's right below us."]), 1900);
+          pet.react({ eyes: "wide", mouth: "flat", brows: "raised" }, 2000);
+        },
+        tick: (t) => {
+          height(ease(Math.min(1, t * 2)) * 0.28);
+          pet.pose.lean = Math.sin(t * Math.PI * 3) * 0.16 * (1 - t * t);
+        },
+      },
+      {
+        // Crouches, and the tail end wiggles.
+        ms: 750,
+        enter: () => pet.react({ eyes: "normal", mouth: "smirk", brows: "focused" }, 750),
+        tick: (t) => {
+          pet.pose.lean = Math.sin(t * Math.PI * 10) * 0.035;
+          pet.pose.scaleY = 1 - ease(Math.min(1, t * 1.5)) * 0.26;
+          pet.pose.scaleX = 1 + ease(Math.min(1, t * 1.5)) * 0.14;
+        },
+      },
+      {
+        ms: 620,
+        enter: () => {
+          sounds.play("boing");
+          pet.pose.lean = 0;
+          snowBurst(pet, pet.x, 6);
+          pet.react({ eyes: "wide", mouth: "grin", brows: "focused" }, 620);
+        },
+        tick: (t) => {
+          pet.pose.hover = easeOut(t) * top;
+          pet.pose.scaleY = 1 + (1 - t) * 0.16;
+          pet.pose.scaleX = 1 - (1 - t) * 0.1;
+        },
+      },
+      {
+        // Hangs in the air while it turns over, nose down.
+        ms: 340,
+        tick: (t) => {
+          pet.pose.hover = top + Math.sin(t * Math.PI) * 12 * s;
+          pet.pose.spin = ease(t) * Math.PI;
+        },
+      },
+      {
+        ms: 380,
+        enter: () => {
+          sounds.play("whoosh");
+          pet.react({ eyes: "squeeze", mouth: "flat", brows: "focused" }, 380);
+        },
+        tick: (t) => {
+          pet.pose.hover = buried + (top - buried) * (1 - easeIn(t));
+          pet.pose.scaleY = 1 + Math.sin(t * Math.PI) * 0.12;
+          height(0.28 + easeIn(t) * 0.72);
+        },
+      },
+      {
+        // Head in the snow, paws in the air.
+        ms: 2100,
+        enter: () => {
+          sounds.play("thud");
+          pet.pose.hover = buried;
+          pet.pose.headroom = 90 * s; // Its tails are up there.
+          pet.pose.scaleX = 1;
+          snowBurst(pet, pet.x, 16);
+          pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xd6e8f7, 110 * s, 450, 4, 0.22);
+          pet.say(pick(["Mmmf! Mmf mmf!", "*muffled fox noises*"]), 1700);
+        },
+        tick: (t) => {
+          pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 6) * Math.PI) * 0.16;
+          // Kicks, rests, and kicks again.
+          const effort = Math.max(0, Math.sin(t * Math.PI * 4));
+          pet.pose.spin = Math.PI + Math.sin(t * Math.PI * 26) * 0.1 * effort;
+        },
+      },
+      {
+        ms: 620,
+        enter: () => {
+          sounds.play("pop");
+          snowBurst(pet, pet.x, 12);
+          pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 620);
+        },
+        tick: (t) => {
+          pet.pose.scaleY = 1;
+          pet.pose.spin = (1 + ease(t)) * Math.PI;
+          pet.pose.hover = buried * (1 - t) + Math.sin(t * Math.PI) * 90 * s;
+          height(1 - ease(t));
+        },
+      },
+      {
+        ms: 2000,
+        enter: () => {
+          pet.pose.spin = 0;
+          pet.pose.hover = 0;
+          pet.pose.headroom = 44 * s;
+          pet.effects.remove(drift);
+          cube.scale.set(0);
+          pet.effects.thing(cube, pet.headTop(), { lifeMs: 10_000, fade: "none", front: true });
+          sounds.play("chime");
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8, 30 * s);
+          pet.effects.sparkles(pet.headTop(), 14, 40 * s, [0xbfe9ff, 0xffb6c6, 0xffffff]);
+          pet.react({ eyes: "star", mouth: "cat", brows: "none" }, 2000);
+          pet.say(pick(["Got it! An ice cube. It's for your glass. 🧊", "Caught one! Wild ice, very rare. 🧊"]), 2400);
+        },
+        tick: (t) => {
+          pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 5) * Math.PI) * 0.2;
+          if (cube.destroyed) return;
+          const at = pet.headTop();
+          cube.position.set(at.x, at.y - (24 + Math.sin(t * Math.PI * 4) * 4) * s);
+          cube.rotation = Math.sin(t * Math.PI * 3) * 0.2;
+          cube.scale.set(ease(Math.min(1, t * 6)) * (1 - ease(Math.max(0, t * 8 - 7))) * s);
+        },
+      },
+    ],
+    () => {
+      pet.effects.remove(drift);
+      pet.effects.remove(cube);
+    },
+  );
+}
+
 const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   droplet: geyser,
   mochi: megaBounce,
@@ -1434,6 +1588,7 @@ const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   ghost: poltergeist,
   rock: familyReunion,
   spider: silkBungee,
+  fox: snowPounce,
 };
 
 export function startSpecial(pet: PetHandle): Activity {
@@ -1453,6 +1608,7 @@ export const SPECIAL_NAMES: Record<string, string> = {
   ghost: "Poltergeist",
   rock: "Family reunion",
   spider: "Silk bungee",
+  fox: "Snow pounce",
 };
 
 // --- Happy dance (level 25) ------------------------------------------------------
