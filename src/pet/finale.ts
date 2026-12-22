@@ -76,9 +76,9 @@ export const FINALES: Record<string, FinaleStyle> = {
       "Penguins cross all that ice to get back to the one they picked. I picked you. Level 99 and I'd waddle it again. 🐧",
   },
   slime: {
-    colors: [0x6fdfe6, 0x9a78ee, 0xfff3a8, 0xffc4ee],
+    colors: [0x5cbcf8, 0x2f86ea, 0xb4f0ff, 0xffffff],
     shape: "drop",
-    opening: "I've been absorbing sparkles all week. Watch! 🟢",
+    opening: "I've been absorbing sparkles all week. Watch! 💧",
     message:
       "I absorb everything I touch, and the best thing I ever absorbed was time with you. I'm never giving it back. 💚",
   },

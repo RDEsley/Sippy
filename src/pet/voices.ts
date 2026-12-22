@@ -207,7 +207,7 @@ export const VOICES: Record<string, Voice> = {
     },
   },
   slime: {
-    poke: ["Blorp! You're sticky now.", "*jiggles defensively*", "Squish me, I dare you. 🟢"],
+    poke: ["Blorp! You're sticky now.", "*jiggles defensively*", "Squish me, I dare you. 💧"],
     idle: [
       "I'm 99% water. The other 1% is attitude.",
       "Slime tip: stay moist. Drink water.",
@@ -227,14 +227,14 @@ export const VOICES: Record<string, Voice> = {
         "Don't worry, I only stick to people I like ♥",
         "*happy bubbling*",
       ],
-      thrown: ["Splat incoming! 🟢", "Wobble launch!", "I'm a goo rocket!"],
+      thrown: ["Splat incoming! 💧", "Wobble launch!", "I'm a goo rocket!"],
       dizzy: ["I'm a smoothie now...", "Everything's jiggly 😵‍💫", "Which side is up? I'm all sides."],
       scared: ["I'll splat! I'll splat!! 😱", "Goo can't fly!", "Too high for jelly!"],
       wakeUp: ["Bloop? I was melting peacefully.", "*sleepy squelch*", "Huh? I'm up. Mostly."],
       spill: ["My water! I'm drying out! 😭", "Slime needs moisture!", "Now I'm crusty. Thanks."],
       shaken: ["I'm turning into foam!", "Stop, I'll fall apart!", "Jiggle overload!"],
-      carried: ["Goo on the move! 🟢", "Wheee, slimy ride!", "Don't drop me, I'll splat!"],
-      refilled: ["Fresh water! Back to full jiggle. 🟢", "Got water! Only absorbed a little."],
+      carried: ["Goo on the move! 💧", "Wheee, slimy ride!", "Don't drop me, I'll splat!"],
+      refilled: ["Fresh water! Back to full jiggle. 💧", "Got water! Only absorbed a little."],
     },
   },
   ghost: {

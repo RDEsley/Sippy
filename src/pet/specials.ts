@@ -198,7 +198,7 @@ function megaBounce(pet: PetHandle): Activity {
       ms: 400,
       enter: () =>
         pet.say(
-          goo ? pick(["Bounce house! 🟢", "Boing, boing, BLORP!"]) : pick(["Boing! Boing! BOING!", "Mochi bounce! 🍡"]),
+          goo ? pick(["Bounce house! 💧", "Boing, boing, BLORP!"]) : pick(["Boing! Boing! BOING!", "Mochi bounce! 🍡"]),
           1800,
         ),
     },

@@ -107,7 +107,7 @@ const spell = (core: number, glow: number, line: number, sounds: readonly string
 const AMMO: Record<string, () => Ammo> = {
   rock: stone,
   droplet: () => liquid(PALETTE.water, PALETTE.outline, ["SPLASH!"]),
-  slime: () => liquid(0x6fdfe6, 0x4a3fa8, ["SPLAT!"]),
+  slime: () => liquid(0x5cbcf8, 0x1f5fae, ["SPLAT!"]),
   // A tiny mochi. It's fine, it has plenty.
   mochi: () => ({
     draw: (radius) =>

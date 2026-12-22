@@ -192,9 +192,78 @@ export class Effects extends Container {
     }
   }
 
-  /** Water drops dripping from a sloshing glass. */
-  drip(at: Point, vx = 0): void {
-    const drop = new Graphics().circle(0, 0, randomBetween(1.8, 3)).fill(PALETTE.water);
+  /**
+   * Water bursting against a wall: a film spreads over it, two waves run along
+   * it, and little streams trickle down, each led by a fat drop.
+   * @param side Where the wall is: -1 on the left, 1 on the right.
+   * @param size Half the height of the film, in px.
+   */
+  wallSplash(at: Point, side: -1 | 1, color: number, size: number): void {
+    const LIFE = 1900;
+    const room = Math.max(0, this.floorAt(at.x) - at.y);
+    const streams = Array.from({ length: 4 }, (_, i) => ({
+      x: 2.5 + i * 3.5 + randomBetween(-1, 1),
+      delay: randomBetween(120, 420),
+      length: size * randomBetween(0.7, 1.6),
+      width: randomBetween(2.4, 4),
+    }));
+    this.spawn(new Graphics(), at, {
+      lifeMs: LIFE,
+      front: true,
+      tick: (p) => {
+        const age = LIFE - p.lifeMs;
+        const spread = 1 - Math.pow(1 - Math.min(1, age / 220), 3);
+        const thin = 1 - Math.min(1, age / LIFE) * 0.65; // It drains away as it runs down.
+        const h = size * spread;
+        const depth = size * 0.3 * spread * thin;
+        const wave = Math.sin(age / 60) * depth * 0.35 * Math.exp(-age / 350);
+        const low = Math.min(h, room);
+        const g = p.view as Graphics;
+        g.clear();
+        for (const { x, delay, length, width } of streams) {
+          const run = 1 - Math.pow(1 - Math.min(1, Math.max(0, age - delay) / 1300), 2);
+          if (run === 0) continue;
+          const end = Math.min(room, low * 0.4 + length * run);
+          g.moveTo(-side * x, 0)
+            .lineTo(-side * x, end)
+            .stroke({ width: width * thin, color, alpha: 0.75, cap: "round" })
+            .circle(-side * x, end, width * 0.9)
+            .fill(color)
+            .circle(-side * x - 0.8, end - 1, width * 0.3)
+            .fill({ color: PALETTE.shine, alpha: 0.8 });
+        }
+        g.moveTo(0, -h)
+          .bezierCurveTo(-side * depth * 0.3, -h * 0.7, -side * (depth + wave), -h * 0.5, -side * depth, 0)
+          .bezierCurveTo(-side * (depth - wave), low * 0.5, -side * depth * 0.4, low * 0.8, 0, low)
+          .closePath()
+          .fill({ color, alpha: 0.7 })
+          .moveTo(-side * depth * 0.35, -h * 0.55)
+          .quadraticCurveTo(-side * depth * 0.75, -h * 0.35, -side * depth * 0.7, -h * 0.05)
+          .stroke({ width: 2, color: PALETTE.shine, alpha: 0.7 * thin, cap: "round" });
+        // Waves racing along the wall, flat against it.
+        for (const lag of [0, 110]) {
+          const t = (age - lag) / 480;
+          if (t <= 0 || t >= 1) continue;
+          const reach = size * (0.5 + t * 1.2);
+          const out = size * (0.2 + t * 0.35);
+          g.moveTo(0, -reach)
+            .bezierCurveTo(
+              -side * out,
+              -reach * 0.7,
+              -side * out,
+              Math.min(room, reach * 0.7),
+              0,
+              Math.min(room, reach),
+            )
+            .stroke({ width: 3 * (1 - t) + 0.5, color: PALETTE.shine, alpha: 0.85 * (1 - t) });
+        }
+      },
+    });
+  }
+
+  /** Water drops dripping from a sloshing glass, or from a slime. */
+  drip(at: Point, vx = 0, color: number = PALETTE.water): void {
+    const drop = new Graphics().circle(0, 0, randomBetween(1.8, 3)).fill(color);
     this.spawn(drop, at, {
       vx: vx * 0.3 + randomBetween(-0.03, 0.03),
       vy: 0,

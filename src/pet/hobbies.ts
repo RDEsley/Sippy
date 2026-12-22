@@ -964,7 +964,7 @@ function bellySlide(pet: PetHandle): Activity {
 }
 
 function mitosis(pet: PetHandle): Activity {
-  const color = pet.character.traits.goo ?? 0x8ef0a8;
+  const color = pet.character.traits.goo ?? 0x5cbcf8;
   const minis: Container[] = [];
   const makeMini = (): Graphics =>
     new Graphics()
@@ -981,7 +981,7 @@ function mitosis(pet: PetHandle): Activity {
     [
       {
         ms: 600,
-        enter: () => pet.say(pick(["Mitosis! 🟢", "Divide and conquer!", "There's more of me!"]), 1500),
+        enter: () => pet.say(pick(["Mitosis! 💧", "Divide and conquer!", "There's more of me!"]), 1500),
         tick: (t) => {
           pet.pose.scaleX = 1 + Math.sin(t * Math.PI * 3) * 0.2;
           pet.pose.scaleY = 1 - Math.sin(t * Math.PI * 3) * 0.15;
@@ -1027,7 +1027,7 @@ function mitosis(pet: PetHandle): Activity {
         ms: 900,
         enter: () => {
           for (const mini of minis) pet.effects.remove(mini);
-          pet.say(pick(["...and we're back.", "One slime again! 🟢"]), 1500);
+          pet.say(pick(["...and we're back.", "One slime again! 💧"]), 1500);
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 900);
         },
         tick: (t) => {

@@ -109,7 +109,7 @@ const CUDDLES: Record<string, Cuddle> = {
       pet.pose.lean = side * 0.1 * hold(t);
     },
     after: (pet) => pet.effects.splash(middle(pet), 0, -0.4, pet.character.traits.goo ?? pet.character.color, 8),
-    lines: ["Hugged you on every side at once! 🟢", "You're a bit sticky now. Worth it. ♥"],
+    lines: ["Hugged you on every side at once! 💧", "You're a bit sticky now. Worth it. ♥"],
   },
   ghost: {
     hug: (pet, t, side) => {
