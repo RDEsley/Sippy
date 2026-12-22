@@ -22,6 +22,7 @@ import { LINES, MUTED_REPLIES, STONE_HITS } from "./Pet";
 import { BOND_LINES, MOMENT_LINES } from "./feelings";
 import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
+import { FINALES } from "./finale";
 import { SPECIAL_NAMES } from "./specials";
 import specialsSource from "./specials.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
@@ -77,6 +78,13 @@ describe("Portuguese translations", () => {
     ];
     const unlocks = PET_UNLOCKS.flatMap((unlock) => [unlock.name, unlock.description]);
     expect(missing([...pet, ...moods, ...menu, ...Object.values(SPECIAL_NAMES), ...unlocks])).toEqual([]);
+  });
+
+  it("cover every pet's grand finale, each with a message of its own", () => {
+    for (const { id } of CHARACTERS) expect(FINALES[id], id).toBeDefined();
+    const finales = Object.values(FINALES);
+    expect(missing(finales.flatMap((finale) => [finale.opening, finale.message]))).toEqual([]);
+    expect(new Set(finales.map((finale) => finale.message)).size).toBe(finales.length);
   });
 
   it("cover questions, chatter and app comments", () => {
