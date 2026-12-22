@@ -1,8 +1,9 @@
 /** The "Pet level" card on the Pet page: the chosen pet's level and what it unlocks. */
 import type { History, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
-import { PET_UNLOCKS, petLevel, timeTogether } from "../shared/petLevel";
+import { MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
+import { LEVELS_PER_TAIL, MAX_TAILS, tailsAt } from "../pet/foxBody";
 
 const $ = (id: string): HTMLElement => {
   const element = document.getElementById(id);
@@ -54,4 +55,23 @@ export function renderPetLevel(history: History, settings: Settings): void {
         `Próximo: ${tr(next.name)} no nível ${next.level}. ${tr(next.description)}`,
       )
     : "";
+}
+
+/** The "Nine tails" switch, only there for a pet that grows. Returns the level its preview shows. */
+export function renderGrowth(history: History, settings: Settings): number {
+  const pet = characterById(settings.character);
+  $("growth-row").hidden = !pet.growth;
+  if (!pet.growth) return 0;
+  // Tester mode: a master pet, as on the desktop.
+  const level = settings.testerMode ? MAX_PET_LEVEL : petLevel(history.petTime?.[pet.id]).level;
+  const tails = tailsAt(level);
+  const next = tails * LEVELS_PER_TAIL;
+  $("growth-status").textContent =
+    tails >= MAX_TAILS
+      ? L("All nine tails! Turn it off to see it with just one", "As nove caudas! Desligue pra ver com uma só")
+      : L(
+          `A new tail every ${LEVELS_PER_TAIL} levels: ${tails} of ${MAX_TAILS}, next at level ${next}. Turn it off to keep just one`,
+          `Uma cauda nova a cada ${LEVELS_PER_TAIL} níveis: ${tails} de ${MAX_TAILS}, a próxima no nível ${next}. Desligue pra ficar com uma só`,
+        );
+  return settings.petGrowth === false ? 0 : level;
 }

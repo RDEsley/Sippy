@@ -60,6 +60,8 @@ export interface Settings {
   adaptiveInterval?: boolean;
   /** Now and then the pet leaves the screen, or walks on the ceiling. */
   wanders?: boolean;
+  /** Pets that change as they level up do: Nix grows up to nine tails. */
+  petGrowth?: boolean;
   speechBubbles: boolean;
   /** Sound effects volume, 0 (off) to 100. */
   soundVolume: number;
