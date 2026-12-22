@@ -1,4 +1,4 @@
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, FillGradient } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import type { FaceLayout } from "./Face";
@@ -939,7 +939,6 @@ const slime: Character = {
   name: "Gloop",
   tagline: "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.",
   height: 64,
-  crown: 74,
   mouth: { x: 0, y: -18 },
   belly: { x: 12, y: -14 },
   face: {
@@ -948,14 +947,14 @@ const slime: Character = {
     mouthY: -19,
     cheekX: 28,
     cheekY: -22,
-    skin: 0x8ef0a8,
-    bead: { rx: 5, ry: 6.4, color: 0x1c3a2c },
+    skin: 0x6fdfe6,
+    bead: { rx: 5, ry: 6.4, color: 0x231a4d },
   },
-  color: 0x8ef0a8,
+  color: 0x6fdfe6,
   head: { x: 0, y: -62 },
   hatScale: 1,
   neck: { x: 0, y: -6 },
-  traits: traits({ base: 40, squish: 2, bounce: 0.55, goo: 0x8ef0a8 }),
+  traits: traits({ base: 40, squish: 2, bounce: 0.55, goo: 0x6fdfe6 }),
   inhale: "goo",
   hobby: { name: "Mitosis", description: "Splits into tiny slimes that bounce around, then merges back." },
   lines: {
@@ -978,25 +977,35 @@ const slime: Character = {
     ],
   },
   drawBody() {
-    const line = 0x2f9a62;
-    const deep = 0x4fcf86;
-    const light = 0xd8ffe4;
+    const line = 0x4a3fa8;
+    const deep = 0x6a4fd0;
+    const light = 0xd9c8ff;
     const glass = 0xffffff;
-    // A fat drop of jelly, heavier at the bottom, with a little curl on top.
+    // Turquoise near the surface, violet in the depths.
+    const depths = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+      colorStops: [
+        { offset: 0, color: 0x7ff0e6 },
+        { offset: 0.45, color: 0x6fc4f0 },
+        { offset: 1, color: 0x9a78ee },
+      ],
+      textureSpace: "local",
+    });
+    // A fat drop of jelly, heavier at the bottom.
     const silhouette = (g: Graphics): Graphics =>
       g
         .moveTo(-50, -10)
-        .bezierCurveTo(-51, -40, -32, -59, -7, -62)
-        .bezierCurveTo(-3, -71, 5, -76, 14, -72)
-        .bezierCurveTo(8, -70, 7, -66, 10, -61)
-        .bezierCurveTo(34, -57, 51, -39, 50, -10)
+        .bezierCurveTo(-51, -42, -30, -62, 0, -62)
+        .bezierCurveTo(30, -62, 51, -42, 50, -10)
         .bezierCurveTo(50, -1, 44, 1, 36, 1)
         .quadraticCurveTo(0, 4, -36, 1)
         .bezierCurveTo(-44, 1, -50, -1, -50, -10)
         .closePath();
 
     const g = silhouette(new Graphics())
-      .fill({ color: this.color, alpha: 0.86 })
+      .fill({ fill: depths, alpha: 0.92 })
       // The thick jelly settles at the bottom and up the right side, where less light gets through.
       .moveTo(-46, -9)
       .bezierCurveTo(-38, -17, -24, -9, -10, -11)
@@ -1007,7 +1016,7 @@ const slime: Character = {
       .quadraticCurveTo(0, 1, -36, -2)
       .bezierCurveTo(-42, -2, -46, -4, -46, -9)
       .closePath()
-      .fill({ color: deep, alpha: 0.6 })
+      .fill({ color: deep, alpha: 0.4 })
       // Light bouncing back up from the floor.
       .ellipse(0, -4.5, 27, 2.6)
       .fill({ color: light, alpha: 0.75 });
@@ -1032,6 +1041,22 @@ const slime: Character = {
       g.circle(x, y, r).fill({ color: glass, alpha: 0.35 }).stroke({ width: 1, color: glass, alpha: 0.8 });
     }
 
+    // Little lights drifting in the deep, like a jellyfish at night.
+    for (const [x, y, r, color] of [
+      [-26, -8, 1.9, 0xfff3a8],
+      [-14, -13, 1.2, 0xa8fff0],
+      [12, -8, 1.6, 0xa8fff0],
+      [25, -13, 2.1, 0xfff3a8],
+      [-43, -14, 1.3, 0xffc4ee],
+      [20, -45, 1.3, 0xfff3a8],
+      [-19, -44, 1.2, 0xffc4ee],
+    ]) {
+      g.circle(x, y, r * 2.3)
+        .fill({ color, alpha: 0.3 })
+        .circle(x, y, r)
+        .fill(color);
+    }
+
     silhouette(g).stroke(outline(line));
     // Wet shine: a wide window of light, a dot trailing it, and a glint on the far side.
     g.moveTo(-40, -32)
@@ -1045,10 +1070,7 @@ const slime: Character = {
       .fill({ color: glass, alpha: 0.88 })
       .moveTo(39, -40)
       .quadraticCurveTo(43, -34, 44.5, -27)
-      .stroke({ width: 2.4, color: glass, alpha: 0.7, cap: "round" })
-      .moveTo(3, -69)
-      .quadraticCurveTo(0, -67, -1, -64)
-      .stroke({ width: 2, color: glass, alpha: 0.85, cap: "round" });
+      .stroke({ width: 2.4, color: glass, alpha: 0.7, cap: "round" });
     return wrap(g);
   },
 };

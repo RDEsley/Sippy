@@ -208,7 +208,7 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
         ms: 1000,
         enter: () => {
           pet.react({ eyes: "wide", mouth: "o", brows: "raised", blush: true }, 900);
-          pet.effects.ball(pet.mouth(), pick([-1, 1]) * 0.1, -0.42, 0x8ef0a8, 6 * pet.scale, 1800);
+          pet.effects.ball(pet.mouth(), pick([-1, 1]) * 0.1, -0.42, 0x6fdfe6, 6 * pet.scale, 1800);
         },
         tick: (t) => (pet.pose.scaleX = 1 + wave(t, 2) * 0.1 * (1 - t)),
       },
