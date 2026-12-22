@@ -25,7 +25,9 @@ export type Sound =
   | "click"
   | "chomp"
   | "spit"
-  | "remind";
+  | "remind"
+  | "rocket"
+  | "firework";
 
 /** The quietest gap between two plays of the same sound, so a burst doesn't turn into a buzz. */
 const MIN_GAP_MS: Partial<Record<Sound, number>> = {
@@ -35,7 +37,12 @@ const MIN_GAP_MS: Partial<Record<Sound, number>> = {
   zap: 90,
   pop: 60,
   whoosh: 250,
+  rocket: 120,
+  firework: 90,
 };
+
+/** A sound that had to wait for the audio to wake up is skipped after this long. */
+const WAKE_MS = 300;
 
 class Sounds {
   private context: AudioContext | null = null;
@@ -63,10 +70,22 @@ class Sounds {
     if (now - (this.lastPlayed.get(sound) ?? -Infinity) < gap) return;
     this.lastPlayed.set(sound, now);
     const ctx = this.ensure();
-    if (!ctx || ctx.state !== "running") {
-      void ctx?.resume();
+    if (!ctx) return;
+    if (ctx.state === "running") {
+      this.make(sound, ctx);
       return;
     }
+    // The very first sound (and the first after a break) finds the audio
+    // asleep: play it as soon as it wakes up, unless the moment has passed.
+    ctx.resume().then(
+      () => {
+        if (performance.now() - now < WAKE_MS) this.make(sound, ctx);
+      },
+      () => {},
+    );
+  }
+
+  private make(sound: Sound, ctx: AudioContext): void {
     try {
       RECIPES[sound](this, ctx.currentTime);
     } catch (error) {
@@ -228,6 +247,20 @@ const RECIPES: Record<Sound, Recipe> = {
     s.tone(t, { from: 400, to: 900, ms: 90, gain: 0.2 });
   },
   remind: (s, t) => notes(s, t, [988, 784], 140, "sine", 0.3),
+  /** A rocket whistling up. */
+  rocket: (s, t) => {
+    s.tone(t, { from: 500 + Math.random() * 200, to: 1900, ms: 520, gain: 0.07 });
+    s.hiss(t, { ms: 420, from: 1200, to: 4200, q: 1.5, gain: 0.07 });
+  },
+  /** A distant burst, then its crackle. */
+  firework: (s, t) => {
+    s.tone(t, { from: 130 + Math.random() * 40, to: 42, ms: 320, gain: 0.4 });
+    s.hiss(t, { ms: 380, from: 1400, to: 160, type: "lowpass", gain: 0.3 });
+    for (let i = 0; i < 7; i++) {
+      const at = t + 0.18 + Math.random() * 0.5;
+      s.hiss(at, { ms: 30, from: 5200, to: 3000, q: 2, gain: 0.08 });
+    }
+  },
 };
 
 /** The one set of sounds, shared by the pet and its effects. */

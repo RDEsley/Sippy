@@ -31,6 +31,7 @@ import {
   type Personality,
   type Settings,
 } from "../shared/bridge";
+import { sounds } from "../pet/sounds";
 import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
 import { L, setLang, tr, translatePage } from "../shared/i18n";
@@ -50,6 +51,7 @@ import { setUpUpdates } from "./updates";
 
 const SAVE_DELAY_MS = 250;
 const REFRESH_MS = 30_000;
+const DEFAULT_VOLUME = 40;
 const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck" };
 
 /** "KeyD" -> "D", "ctrl" -> "Ctrl", "Digit1" -> "1". */
@@ -396,6 +398,9 @@ async function main(): Promise<void> {
 
   const field = <T extends HTMLInputElement | HTMLSelectElement>(name: string): T => $<T>(`[name="${name}"]`);
 
+  /** The volume to go back to when the sound is turned on again. */
+  let lastVolume = DEFAULT_VOLUME;
+
   const render = (): void => {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
@@ -406,8 +411,14 @@ async function main(): Promise<void> {
 
     field("scale").value = String(settings.scale);
     $("#scale-value").textContent = `${Math.round(settings.scale * 100)}%`;
-    field("soundVolume").value = String(settings.soundVolume ?? 40);
-    $("#sound-value").textContent = settings.soundVolume ? `${settings.soundVolume}%` : tr("Off");
+    const volume = settings.soundVolume ?? DEFAULT_VOLUME;
+    if (volume > 0) lastVolume = volume;
+    sounds.setVolume(volume);
+    field<HTMLInputElement>("soundOn").checked = volume > 0;
+    field("soundVolume").value = String(volume);
+    $("#sound-value").textContent = volume > 0 ? `${volume}%` : tr("Off");
+    $("#volume-row").classList.toggle("is-off", volume === 0);
+    $<HTMLButtonElement>("#sound-test").disabled = volume === 0;
     field("escalationMinutes").value = String(settings.escalationMinutes);
     field("hobbies").value = String(settings.hobbies);
     field("frameRate").value = String(settings.frameRate === 30 ? 30 : 60);
@@ -513,6 +524,10 @@ async function main(): Promise<void> {
       case "autoSpecials":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
+      case "soundOn":
+        update({ soundVolume: (input as HTMLInputElement).checked ? lastVolume : 0 });
+        if ((input as HTMLInputElement).checked) sounds.play("remind");
+        break;
       case "language":
         setLang(input.value);
         update({ language: input.value === "en" ? "en" : "pt" });
@@ -537,6 +552,10 @@ async function main(): Promise<void> {
       }
     }
   });
+
+  // Hear the new volume right away: once the slider is let go, or on demand.
+  field("soundVolume").addEventListener("change", () => sounds.play("remind"));
+  $("#sound-test").addEventListener("click", () => sounds.play("fanfare"));
 
   // --- Tester mode -------------------------------------------------------
   // A hidden switch for the beta: click the version line 7 times. It lives
