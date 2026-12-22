@@ -227,7 +227,7 @@
               <div class="chart" id="chart" aria-label="Glasses per day"></div>
             </article>
 
-            <article class="card">
+            <article class="card when">
               <div class="card-header">
                 <h2>When you drink</h2>
                 <span class="muted">last 30 days</span>
@@ -399,7 +399,7 @@
                 <h2>🤝 You and your pet</h2>
                 <span class="pill" id="friendship">Acquaintances</span>
               </div>
-              <ul class="bond" id="bond"></ul>
+              <ul class="bond-stats" id="bond"></ul>
             </article>
 
             <article class="card half">
@@ -510,13 +510,6 @@
                 <span class="control">
                   <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
                   <output id="scale-value"></output>
-                </span>
-              </label>
-              <label class="row stacked">
-                <span><strong>Sounds</strong><small>Little pops, splashes and spells</small></span>
-                <span class="control">
-                  <input type="range" name="soundVolume" min="0" max="100" step="10" />
-                  <output id="sound-value"></output>
                 </span>
               </label>
               <label class="row">
@@ -656,6 +649,7 @@
                     ><strong>Prefer a fixed gap?</strong><small>Pick one and the amount per drink adjusts</small></span
                   >
                   <select name="reminderMinutes">
+                    <option value="" id="plan-gap" hidden></option>
                     <option value="15">Every 15 min</option>
                     <option value="20">Every 20 min</option>
                     <option value="30">Every 30 min</option>
@@ -901,6 +895,21 @@
                 <option value="en">English</option>
               </select>
             </label>
+          </article>
+          <article class="card">
+            <h2>Sound</h2>
+            <label class="row">
+              <span><strong>Sound effects</strong><small>Reminders, little pops, splashes and spells</small></span>
+              <span class="toggle"><input type="checkbox" name="soundOn" /><i></i></span>
+            </label>
+            <div class="row" id="volume-row">
+              <span><strong>Volume</strong><small>Let go of the slider to hear how loud it is</small></span>
+              <span class="control">
+                <input type="range" name="soundVolume" min="0" max="100" step="5" aria-label="Volume" />
+                <output id="sound-value"></output>
+                <button type="button" class="btn ghost" id="sound-test">Test</button>
+              </span>
+            </div>
           </article>
           <article class="card">
             <h2>Startup</h2>
