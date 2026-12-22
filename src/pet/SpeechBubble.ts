@@ -14,6 +14,10 @@ const BUBBLE_STROKE = { width: 2.5, color: INK, join: "round" } as const;
 const FONT = "Segoe UI, Segoe UI Emoji, sans-serif";
 /** Answers always sit side by side; past this width they get more compact. */
 const ROW_WIDTH = 300;
+/** Short lines wrap here; little stories get a wider bubble, so it isn't a tall column. */
+const LINE_WIDTH = 190;
+const STORY_WIDTH = 290;
+const STORY_LENGTH = 110;
 const MUTE_RADIUS = 8;
 /** Two clicks this close together dismiss a line early. */
 const DOUBLE_CLICK_MS = 400;
@@ -56,7 +60,7 @@ export class SpeechBubble extends Container {
       fill: INK,
       align: "center",
       wordWrap: true,
-      wordWrapWidth: 190,
+      wordWrapWidth: LINE_WIDTH,
     },
   });
   private readonly buttons = new Container();
@@ -324,7 +328,8 @@ export class SpeechBubble extends Container {
     const rowWidth = hasButtons ? this.buttons.width : 0;
     const buttonsHeight = hasButtons ? BUTTON_HEIGHT + BUTTON_GAP + 4 : 0;
     // Wider text when there are answers, so the bubble isn't tall and thin over a wide row.
-    this.text.style.wordWrapWidth = hasButtons ? Math.max(190, Math.min(rowWidth, 280)) : 190;
+    const wrap = this.text.text.length > STORY_LENGTH ? STORY_WIDTH : LINE_WIDTH;
+    this.text.style.wordWrapWidth = hasButtons ? Math.max(wrap, Math.min(rowWidth, 280)) : wrap;
 
     const width = Math.max(this.text.width, rowWidth) + PADDING_X * 2;
     const height = this.text.height + buttonsHeight + PADDING_Y * 2;
