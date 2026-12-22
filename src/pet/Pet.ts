@@ -123,6 +123,12 @@ const GRAVITY = 0.0025; // px per ms²
 const GLIDE_DRAG = 0.9955; // velocity kept per ms by a weightless pet
 const GLIDE_STOP = 0.03; // px per ms: slower than this it hangs in place
 const SIP_MS = 2200;
+/** Double-clicked away, a reminder leaves the screen clear for this long before asking again. */
+const DISMISSED_MS = 30_000;
+/** A cursor parked on the bubble this long isn't reading anymore. */
+const READING_MS = 60_000;
+/** How far around the bubble the cursor still counts as on it. */
+const READING_SLACK = 6;
 const VEIL_MS = 220; // how fast a ghost turns see-through and back
 const AIR_DRAG = 0.99965; // velocity kept per ms in the air
 const GROUND_FRICTION = 0.993; // velocity kept per ms while sliding
@@ -441,6 +447,9 @@ export class Pet {
   private cursorTrail: { x: number; time: number }[] = [];
   private lastCursorShakeMs = -Infinity;
   private cursorStillMs = 0;
+  private lastCursorMoveMs = 0;
+  /** Where the bubble's tail points while the user reads it: it stays right there. */
+  private reading: Point | null = null;
   private lastSniffMs = -Infinity;
   private lastPhaseLineMs = -Infinity;
 
@@ -472,6 +481,10 @@ export class Pet {
     this.view.addChild(this.figure, this.menu, this.bubble);
     // The mouth moves when a line really shows up, not when it was queued.
     this.bubble.onShow = (text, ms) => (this.talkMs = Math.min(ms, 400 + text.length * 45));
+    this.bubble.onDismiss = () => {
+      this.askAgainInMs = DISMISSED_MS;
+      this.nextLineMs = Math.max(this.nextLineMs, DISMISSED_MS);
+    };
     this.front.eventMode = "none";
     this.effects.front.addChild(this.inhaleFx);
     this.setCharacter(character);
@@ -893,6 +906,7 @@ export class Pet {
     if (mood === "reminding") sounds.play("remind");
     if (mood === "calm") {
       this.bubble.hide();
+      this.bubble.drop("water");
       this.digest();
       this.callOffFetch();
     } else {
@@ -1000,6 +1014,7 @@ export class Pet {
         },
       ],
       Infinity,
+      "water",
     );
   }
 
@@ -1045,6 +1060,7 @@ export class Pet {
   lookAt(cursor: Point): void {
     const previous = this.cursor;
     this.cursor = cursor;
+    if (!previous || Math.hypot(cursor.x - previous.x, cursor.y - previous.y) > 2) this.lastCursorMoveMs = this.clockMs;
     this.watchCursor(previous, cursor);
   }
 
@@ -1636,7 +1652,8 @@ export class Pet {
     this.dizzyMs = Math.max(0, this.dizzyMs - deltaMs);
     this.wobbleMs = Math.max(0, this.wobbleMs - deltaMs);
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
-    this.updateFloat(deltaMs);
+    this.updateReading();
+    if (!this.reading) this.updateFloat(deltaMs);
     // A slime sloshes for longer than anyone else.
     this.jiggle *= Math.pow(this.traits.goo ? 0.9975 : 0.996, deltaMs);
     this.typingMs = Math.max(0, this.typingMs - deltaMs);
@@ -1650,16 +1667,16 @@ export class Pet {
 
     switch (this.mode) {
       case "idle":
-        this.updateIdle(deltaMs);
+        if (!this.reading) this.updateIdle(deltaMs);
         break;
       case "walking":
-        this.updateWalking(deltaMs);
+        if (!this.reading) this.updateWalking(deltaMs);
         break;
       case "flying":
         this.updateFlying(deltaMs);
         break;
       case "gliding":
-        this.updateGliding(deltaMs);
+        if (!this.reading) this.updateGliding(deltaMs);
         break;
       case "splat":
         this.updateSplat(deltaMs);
@@ -1668,7 +1685,7 @@ export class Pet {
         this.updateCrash(deltaMs);
         break;
       case "fetching":
-        this.updateFetch(deltaMs);
+        if (!this.reading) this.updateFetch(deltaMs);
         break;
       case "ceiling":
         this.updateCeiling(deltaMs);
@@ -1678,7 +1695,7 @@ export class Pet {
         break; // Position is driven by the pointer or the core.
     }
 
-    this.updateSchedule(deltaMs);
+    if (!this.reading) this.updateSchedule(deltaMs);
     this.updateSleep(deltaMs);
     this.updatePose(deltaMs);
     this.animateBody(deltaMs);
@@ -1829,6 +1846,30 @@ export class Pet {
       return;
     }
     if (this.stepTowards(this.targetX, this.style.walkSpeed, deltaMs)) this.enterIdle();
+  }
+
+  /**
+   * The cursor is on the bubble: the user is reading, so the pet stands still
+   * and the bubble stays put. This goes by where the cursor is, since the
+   * overlay can't tell when it leaves.
+   */
+  private updateReading(): void {
+    const on =
+      this.bubble.visible &&
+      this.cursor !== null &&
+      this.presence === "here" &&
+      !this.press &&
+      (this.mode === "idle" || this.mode === "walking" || this.mode === "gliding" || this.mode === "fetching") &&
+      this.clockMs - this.lastCursorMoveMs < READING_MS &&
+      this.overBubble(this.cursor);
+    this.bubble.held = on;
+    if (!on) this.reading = null;
+    else this.reading ??= { x: this.view.x + this.bubble.x, y: this.view.y + this.bubble.y };
+  }
+
+  private overBubble({ x, y }: Point): boolean {
+    const { minX, minY, maxX, maxY } = this.bubble.getBounds();
+    return x > minX - READING_SLACK && x < maxX + READING_SLACK && y > minY - READING_SLACK && y < maxY + READING_SLACK;
   }
 
   /** Whether the cursor is right by the pet and its glass, as if to click it. */
@@ -2840,7 +2881,7 @@ export class Pet {
     }
     this.wake();
     this.hop();
-    this.bubble.hide();
+    this.bubble.clear(); // Out of the way of the buttons.
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1500);
     // Hobbies and dances happen on their own: the menu only keeps what you'd
     // actually ask a pet for.
@@ -3462,6 +3503,11 @@ export class Pet {
 
     this.bubble.update(deltaMs);
     if (!this.bubble.visible) return;
+    if (this.reading) {
+      // Whatever trick it's in the middle of, the words don't move.
+      this.bubble.position.set(this.reading.x - this.view.x, this.reading.y - this.view.y);
+      return;
+    }
     // Keep the bubble on the monitor the pet is on, and below the top edge.
     const area = this.screens.areaAt(this.view.x);
     const half = this.bubble.width / 2 + 4;
