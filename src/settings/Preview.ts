@@ -101,7 +101,7 @@ export class Preview {
     const view = bodyOf(character);
     const face = faceOf(character);
     face.show(MOOD_STYLES.calm.expression);
-    view.addChild(face);
+    view.addChild(face, dressUp(character, NO_ACCESSORIES));
     const image = await this.app.renderer.extract.base64({ target: view, resolution: 2 });
     view.destroy({ children: true });
     return image;

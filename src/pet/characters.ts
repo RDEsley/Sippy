@@ -79,6 +79,8 @@ export interface Character {
   /** Its own things to say when poked or bored. */
   lines: { poke: readonly string[]; idle: readonly string[] };
   drawBody(): Container;
+  /** The hat it came with, worn until the user picks another. */
+  ownHat?(): Graphics;
   /** Moves parts of the body on their own (legs), once per frame, for pets that have them. */
   animate?(body: Container, motion: BodyMotion): void;
 }
@@ -1052,9 +1054,9 @@ const ghost: Character = {
   id: "ghost",
   name: "Wisp",
   tagline:
-    "A mischievous ghost boy who never went home from the summer festival. Leave it up in the air and it stays there, haunting nicely.",
+    "A mischievous ghost boy still in his old school uniform. Leave it up in the air and it stays there, haunting nicely.",
   height: 118,
-  crown: 120,
+  crown: 126,
   mouth: { x: 0, y: -58 },
   belly: { x: 0, y: -34 },
   face: {
@@ -1097,16 +1099,15 @@ const ghost: Character = {
     ],
   },
   drawBody() {
-    const ink = 0x1d2145;
-    const happi = 0x1f8f95;
-    const happiLight = 0x4fc4c0;
-    const happiShade = 0x14666f;
-    const cream = 0xfff3dc;
-    const shirt = 0xf6f8ff;
-    const shirtShade = 0xbcc6e6;
-    const coral = 0xff7a66;
-    const shorts = 0x3a3f73;
-    const wood = 0xc08a58;
+    const ink = 0x17161f;
+    const cloth = 0x32333f;
+    const clothLight = 0x4a4c5c;
+    const clothShade = 0x23232d;
+    const fold = 0x5d6074;
+    const red = 0xc4283c;
+    const gold = 0xf2c14e;
+    const white = 0xf6f8ff;
+    const hairInk = 0x35201a;
     const skin = this.face.skin;
     const skinLine = 0x94604a;
     const skinShade = 0xeebd9c;
@@ -1119,7 +1120,7 @@ const ghost: Character = {
         colorStops: stops.map(([offset, color]) => ({ offset, color })),
         textureSpace: "local",
       });
-    const hair = fade([0, 0x4a5296], [0.6, 0x353b78], [1, 0x3f8f9f]);
+    const hair = fade([0, 0x91603f], [0.6, 0x74472d], [1, 0xa8754c]);
     const back = new Graphics();
     const g = new Graphics();
     const h = new Graphics();
@@ -1132,8 +1133,8 @@ const ghost: Character = {
         -4, -112, -13, -107, -24, -108, -25, -101, -35, -97, -31, -90, -39, -82, -32, -78, -37, -67, -29, -66, -30, -56,
         -18, -58, 18, -58, 29, -55, 29, -65, 38, -68, 32, -77, 39, -84, 32, -90, 34, -99, 25, -101, 21, -109, 11, -107,
       ])
-      .fill(fade([0, 0x343a75], [1, 0x2a2f62]))
-      .stroke(thin(ink, 2.2));
+      .fill(fade([0, 0x5f3925], [1, 0x4d2c1d]))
+      .stroke(thin(hairInk, 2.2));
 
     // Ghosts never quite reach the ground: soft mist drifts behind its ankles.
     for (const [x, y, rx, ry] of [
@@ -1143,113 +1144,79 @@ const ghost: Character = {
     ])
       back.ellipse(x, y, rx, ry).fill({ color: 0x8fe9df, alpha: 0.35 });
 
-    // Legs that fade into mist, in wooden sandals.
+    // Dark trousers and polished shoes, one foot off the ground.
     for (const side of [-1, 1]) {
-      const x = side * 7;
+      const x = side * 6.8;
       const y = side < 0 ? 0 : -3;
-      g.roundRect(x - 3.6, -22, 7.2, 19 + y, 3)
-        .fill(fade([0, skin], [1, 0xb9ece6]))
-        .stroke(thin(skinLine, 1.5))
-        .roundRect(x - 6.5, y - 5, 13, 3, 1.4)
-        .fill(wood)
-        .stroke(thin(0x6b4426, 1.4))
-        .rect(x - 4.5, y - 2, 2.6, 2.4)
-        .rect(x + 2, y - 2, 2.6, 2.4)
-        .fill(0x6b4426)
-        .moveTo(x - 3.5, y - 5)
-        .lineTo(x, y - 8)
-        .lineTo(x + 3.5, y - 5)
-        .stroke(thin(coral, 1.6));
+      g.ellipse(x + side * 1.2, y - 3, 6.8, 3.6)
+        .fill(0x3b2620)
+        .stroke(thin(ink, 1.6))
+        .poly([x - 5.6, -26, x + 5.6, -26, x + 5, y - 4.5, x - 5, y - 4.5])
+        .fill(fade([0, clothShade], [1, cloth]))
+        .stroke(thin(ink))
+        .moveTo(x + side * 0.8, -15)
+        .lineTo(x + side * 0.8, y - 7)
+        .stroke(thin(fold, 1));
     }
 
-    // Shorts and a plain shirt, tied with a cord.
-    g.poly([-13, -28, 13, -28, 14, -14, 1.5, -14, 0, -19, -1.5, -14, -14, -14])
-      .fill(shorts)
+    // The left arm is tucked behind its back; the right one holds the lantern out, white cuff showing.
+    g.poly([-11, -49, -20, -45, -28, -31, -18, -26, -12, -34])
+      .fill(clothShade)
       .stroke(thin(ink))
-      .poly([-11, -50, 11, -50, 12, -26, -12, -26])
-      .fill(shirt)
-      .stroke(thin(ink))
-      .poly([-6, -50, 6, -50, 0, -42])
-      .fill(skinShade)
-      .moveTo(-7, -50)
-      .lineTo(3, -37)
-      .moveTo(7, -50)
-      .lineTo(0, -41)
-      .stroke(thin(shirtShade, 2))
-      .roundRect(-12.5, -31, 25, 4.6, 2)
-      .fill(coral)
-      .stroke(thin(ink, 1.5));
-
-    // A plaster on its knee: it still climbs trees, out of habit.
-    g.roundRect(-10.4, -13.4, 6.8, 3.4, 1.5).fill(0xfff0a8).stroke(thin(0xb98a3a, 1));
-
-    // The left arm is tucked behind its back; the right one holds the lantern out.
-    g.poly([-11, -50, -20, -46, -29, -31, -18, -26, -12, -34])
-      .fill(happiShade)
-      .stroke(thin(ink))
-      .circle(33, -35, 4)
+      .circle(34, -34.5, 4)
       .fill(skin)
       .stroke(thin(skinLine, 1.5))
-      .poly([11, -50, 21, -47, 32, -39, 28, -27, 18, -31, 12, -36])
-      .fill(happi)
-      .stroke(thin(ink))
-      .moveTo(30.2, -37.5)
-      .lineTo(27, -29.5)
-      .stroke(thin(cream, 2));
+      .poly([27.5, -42.5, 33.5, -39, 30, -28.5, 23.5, -31])
+      .fill(white)
+      .stroke(thin(ink, 1.6))
+      .poly([11, -49, 21, -46, 30.5, -40.5, 26.5, -28.5, 18, -31, 12, -36])
+      .fill(fade([0, clothLight], [1, cloth]))
+      .stroke(thin(ink));
 
-    // The happi coat, open at the front, its hem lifted by a breeze.
-    for (const side of [-1, 1]) {
-      g.moveTo(side * 6, -51)
-        .quadraticCurveTo(side * 16, -50, side * 17, -40)
-        .quadraticCurveTo(side * 18, -28, side * 24, -18)
-        .quadraticCurveTo(side * 17, -15, side * 9, -18)
-        .quadraticCurveTo(side * 10, -34, side * 6, -51)
-        .closePath()
-        .fill(fade([0, happiLight], [0.4, happi], [1, happiShade]))
-        .stroke(thin(ink))
-        // Little waves above the hem.
-        .moveTo(side * 11.5, -21.5)
-        .quadraticCurveTo(side * 13.5, -25, side * 15.5, -21.5)
-        .quadraticCurveTo(side * 17.5, -25, side * 20, -21.5)
-        .stroke(thin(cream, 1.3))
-        // The collar band.
-        .moveTo(side * 6.5, -50)
-        .quadraticCurveTo(side * 11, -34, side * 10, -19)
-        .stroke(thin(ink, 5))
-        .moveTo(side * 6.5, -50)
-        .quadraticCurveTo(side * 11, -34, side * 10, -19)
-        .stroke(thin(cream, 2.4));
-    }
-
-    // A shrine rope with paper streamers, and a lucky charm that rings when it's up to something.
-    g.moveTo(-9, -29)
-      .quadraticCurveTo(0, -23.5, 9, -29)
-      .stroke(thin(ink, 4.6))
-      .moveTo(-9, -29)
-      .quadraticCurveTo(0, -23.5, 9, -29)
-      .stroke(thin(0xf2cf86, 2.6));
-    for (const x of [-5, 5])
-      g.poly([
-        x - 1.8,
-        -26,
-        x + 1.8,
-        -26,
-        x + 0.8,
-        -22.5,
-        x + 3,
-        -22.5,
-        x + 1.6,
-        -17.5,
-        x - 1.4,
-        -17.5,
-        x - 0.4,
-        -21,
-        x - 2.6,
-        -21,
-      ])
-        .fill(0xffffff)
-        .stroke(thin(ink, 1));
-    g.circle(0, -23.4, 2.9).fill(0xffcf4a).stroke(thin(ink, 1.3)).moveTo(0, -23).lineTo(0, -21).stroke(thin(ink, 1));
+    // The uniform jacket: buttoned up to a stand collar, flaring a little at the hem.
+    const jacket = (): Graphics =>
+      g
+        .moveTo(-10, -51)
+        .quadraticCurveTo(-16, -49, -16, -40)
+        .quadraticCurveTo(-16, -28, -20, -16)
+        .quadraticCurveTo(-10, -13, 0, -13)
+        .quadraticCurveTo(10, -13, 20, -16)
+        .quadraticCurveTo(16, -28, 16, -40)
+        .quadraticCurveTo(16, -49, 10, -51)
+        .closePath();
+    jacket().fill(fade([0, clothLight], [0.45, cloth], [1, clothShade]));
+    // Red trim along the hem, going up around the front opening.
+    g.moveTo(-18, -17.8)
+      .quadraticCurveTo(-11, -15.4, -5, -15.2)
+      .lineTo(-5, -25)
+      .lineTo(5, -25)
+      .lineTo(5, -15.2)
+      .quadraticCurveTo(11, -15.4, 18, -17.8)
+      .stroke({ width: 2.8, color: red, join: "miter", cap: "butt" })
+      .poly([-3.4, -23.4, 3.4, -23.4, 3.4, -12.6, -3.4, -12.6])
+      .fill(clothShade)
+      // Folds at the waist and the front seam.
+      .moveTo(-13, -37)
+      .quadraticCurveTo(-11, -32, -12.5, -27)
+      .moveTo(13, -37)
+      .quadraticCurveTo(11, -32, 12.5, -27)
+      .moveTo(2.8, -40)
+      .lineTo(2.8, -26.5)
+      .stroke(thin(fold, 1.1));
+    jacket().stroke(thin(ink));
+    for (const y of [-37.6, -32.8, -28])
+      g.circle(0, y, 1.9)
+        .fill(gold)
+        .stroke(thin(0x7a5418, 1))
+        .circle(-0.5, y - 0.6, 0.6)
+        .fill(0xfff3c4);
+    // White lining peeking over the stand collar.
+    g.poly([-10, -52, 10, -52, 10, -47, 0, -43.6, -10, -47])
+      .fill(white)
+      .stroke(thin(ink, 1.4))
+      .poly([-11.5, -48.6, 0, -45.4, 11.5, -48.6, 10.5, -44, 0, -40.6, -10.5, -44])
+      .fill(cloth)
+      .stroke(thin(ink, 1.5));
 
     // Its paper lantern, with a ghost flame inside.
     g.moveTo(33, -34)
@@ -1271,7 +1238,7 @@ const ghost: Character = {
       .fill(0xffffff)
       .roundRect(34, -28, 10, 3, 1.4)
       .roundRect(34, -7.5, 10, 3, 1.4)
-      .fill(coral)
+      .fill(red)
       .stroke(thin(ink, 1.3));
 
     // Ears and face, with a boyish chin.
@@ -1319,40 +1286,59 @@ const ghost: Character = {
       .lineTo(-13, -91.5)
       .lineTo(-16, -94)
       .closePath()
-      .fill({ color: 0x9aa8ee, alpha: 0.75 });
-    fringe().stroke(thin(ink, 2.1));
+      .fill({ color: 0xe0b083, alpha: 0.75 });
+    fringe().stroke(thin(hairInk, 2.1));
     // Two locks that never stay down.
     h.moveTo(-3, -108)
       .quadraticCurveTo(-3, -116, 7, -119)
       .quadraticCurveTo(4, -114, 6, -111)
       .quadraticCurveTo(10, -115, 16, -114)
       .quadraticCurveTo(11, -111, 10, -107)
-      .fill(0x4a5296)
-      .stroke(thin(ink, 2));
+      .fill(0x91603f)
+      .stroke(thin(hairInk, 2));
 
-    // A fox mask from the festival, worn on the side of its head.
-    const mask = new Graphics()
-      .poly([-9, -5, -10, -15, -3, -9, 3, -9, 10, -15, 9, -5, 7, 4, 0, 10, -7, 4])
-      .fill(0xffffff)
-      .stroke(thin(ink, 1.8))
-      .poly([-8, -8, -8.3, -12, -5, -9])
-      .poly([8, -8, 8.3, -12, 5, -9])
-      .fill(coral)
-      .moveTo(-6, -2)
-      .quadraticCurveTo(-4, 0.5, -1.8, 0)
-      .moveTo(6, -2)
-      .quadraticCurveTo(4, 0.5, 1.8, 0)
-      .stroke(thin(ink, 1.5))
-      .moveTo(-6, 3)
-      .lineTo(-3, 3.6)
-      .moveTo(6, 3)
-      .lineTo(3, 3.6)
-      .stroke(thin(coral, 1.4))
-      .circle(0, 7, 1.3)
-      .fill(ink);
-    mask.position.set(-28, -95);
-    mask.rotation = -0.5;
-    return wrap(back, g, h, mask);
+    return wrap(back, g, h);
+  },
+  ownHat() {
+    const ink = 0x17161f;
+    const thin = (color: number, width = 1.8) => ({ width, color, join: "round", cap: "round" }) as const;
+    const g = new Graphics();
+    // The school cap: a soft crown over a band with red piping, and a shiny peak.
+    g.moveTo(-27, -98)
+      .bezierCurveTo(-41, -103, -38, -116, -25, -119)
+      .quadraticCurveTo(0, -126, 25, -119)
+      .bezierCurveTo(38, -116, 41, -103, 27, -98)
+      .quadraticCurveTo(0, -106, -27, -98)
+      .closePath()
+      .fill(0x32333f)
+      .stroke(thin(ink, 2.1))
+      .moveTo(-29, -112)
+      .quadraticCurveTo(-16, -119, 0, -119.5)
+      .stroke(thin(0x5d6074, 1.6))
+      .poly([-28, -99, -14, -103, 0, -104.2, 14, -103, 28, -99, 28, -91, 14, -95, 0, -96.2, -14, -95, -28, -91])
+      .fill(0x23232d)
+      .stroke(thin(ink, 2))
+      .moveTo(-27, -99.4)
+      .quadraticCurveTo(0, -108.4, 27, -99.4)
+      .stroke(thin(0xc4283c, 2.4))
+      .moveTo(-25, -92.5)
+      .quadraticCurveTo(0, -99.5, 25, -92.5)
+      .quadraticCurveTo(17, -86, 0, -86)
+      .quadraticCurveTo(-17, -86, -25, -92.5)
+      .closePath()
+      .fill(0x1d1d27)
+      .stroke(thin(ink, 1.9))
+      .moveTo(-15, -92)
+      .quadraticCurveTo(-7, -93.8, 2, -93.8)
+      .stroke(thin(0x8286a0, 1.6));
+    // The gold flower badge.
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      g.circle(Math.cos(a) * 3.4, -106.5 + Math.sin(a) * 3.4, 2.3);
+    }
+    g.fill(0xf2c14e).stroke(thin(0x7a5418, 1)).circle(0, -106.5, 2.8).fill(0xffe08a).stroke(thin(0x7a5418, 1));
+    g.y = -2.5; // High enough to leave the brows in sight.
+    return g;
   },
 };
 
