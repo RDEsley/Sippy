@@ -2,7 +2,7 @@
   --ink: #23304d;
   --muted: #5b6785;
   --water: #45b4f0;
-  --water-deep: #2a8fcf;
+  --link: #1a6499;
   --water-soft: #d9f0fc;
   --paper: #fbf7ee;
   --card: #fffdf7;
@@ -26,7 +26,7 @@ body {
 }
 
 a {
-  color: var(--water-deep);
+  color: var(--link);
 }
 
 header,
@@ -59,8 +59,13 @@ header {
   height: 38px;
 }
 
+nav {
+  display: flex;
+  gap: 18px;
+}
+
 nav a {
-  margin-left: 18px;
+  padding: 6px 0;
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;
@@ -178,6 +183,8 @@ ul li {
 }
 
 code {
+  /* Long paths wrap instead of pushing the page sideways. */
+  overflow-wrap: anywhere;
   background: var(--water-soft);
   padding: 1px 6px;
   border-radius: 6px;
@@ -203,6 +210,8 @@ footer {
 }
 
 footer a {
+  display: inline-block;
+  padding: 4px 0;
   color: var(--muted);
   margin: 0 8px;
 }
@@ -211,6 +220,39 @@ footer a {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (max-width: 480px) {
+  header,
+  main,
+  footer {
+    padding-inline: 16px;
+  }
+
+  nav {
+    gap: 14px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .doc {
+    margin-inline: 12px;
+    padding: 4px 18px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
 }
 
 @media (max-width: 700px) {
