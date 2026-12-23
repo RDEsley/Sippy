@@ -1279,6 +1279,10 @@ output {
   border-top: 2px dotted var(--line);
 }
 
+.row[hidden] {
+  display: none;
+}
+
 .row.is-off {
   opacity: 0.5;
 }
