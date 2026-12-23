@@ -18,11 +18,13 @@ pub const MAIN_WINDOW: &str = "main";
 pub const SCREENS_CHANGED: &str = "screens:changed";
 
 const WATCH_INTERVAL: Duration = Duration::from_secs(3);
+/// How many times to put the overlay back in place for the same monitors.
+const MAX_REFITS: u32 = 5;
 
-/// Stretches the overlay over the bounding box of all work areas.
-pub fn fit_to_desktop(window: &WebviewWindow) -> tauri::Result<()> {
-    let monitors = window.available_monitors()?;
-    let Some((left, top, right, bottom)) = monitors
+/// The bounding box of all work areas (left, top, right, bottom), if there's any monitor.
+fn desktop(window: &WebviewWindow) -> tauri::Result<Option<(i32, i32, i32, i32)>> {
+    Ok(window
+        .available_monitors()?
         .iter()
         .map(|monitor| {
             let area = monitor.work_area();
@@ -33,8 +35,26 @@ pub fn fit_to_desktop(window: &WebviewWindow) -> tauri::Result<()> {
                 area.position.y + area.size.height as i32,
             )
         })
-        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
-    else {
+        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))))
+}
+
+/// Whether the overlay covers the desktop. While Windows is still starting
+/// up, a move or resize can get lost and leave the pet off the screen.
+fn fits_desktop(window: &WebviewWindow) -> bool {
+    let (Ok(Some((left, top, right, bottom))), Ok(at), Ok(size)) = (
+        desktop(window),
+        window.inner_position(),
+        window.inner_size(),
+    ) else {
+        return true; // Can't tell: leave it alone.
+    };
+    (at.x, at.y) == (left, top)
+        && (size.width as i32, size.height as i32) == (right - left, bottom - top)
+}
+
+/// Stretches the overlay over the bounding box of all work areas.
+pub fn fit_to_desktop(window: &WebviewWindow) -> tauri::Result<()> {
+    let Some((left, top, right, bottom)) = desktop(window)? else {
         return Ok(());
     };
 
@@ -71,16 +91,23 @@ fn work_areas(window: &WebviewWindow) -> tauri::Result<Vec<Rect>> {
         .collect())
 }
 
-/// Re-fits the overlay whenever the monitor setup changes.
+/// Re-fits the overlay whenever the monitor setup changes, or it lost its place.
 pub fn watch_monitors(window: WebviewWindow) {
     thread::spawn(move || {
         let mut last = signature(&window);
+        let mut retries = 0;
         loop {
             thread::sleep(WATCH_INTERVAL);
             let current = signature(&window);
             if current != last {
-                last = current;
+                retries = 0;
+            }
+            // Some setups never match exactly: a few tries, not one every time.
+            let lost = retries < MAX_REFITS && !fits_desktop(&window);
+            if current != last || lost {
+                retries += u32::from(lost);
                 if fit_to_desktop(&window).is_ok() {
+                    last = current;
                     let _ = window.emit(SCREENS_CHANGED, ());
                 }
             }

@@ -68,6 +68,22 @@ const ACTIVITY_POLL_MS = 5000;
 const KEY_POLL_MS = 50;
 const KEY_IDLE_POLL_MS = 1000;
 
+/** How long to wait before starting the overlay over, when something went wrong. */
+const RETRY_MS = 3000;
+
+/**
+ * Windows can take the graphics card away (at login, after sleep, when a
+ * driver restarts). If it doesn't come back, the pet lives on but invisible:
+ * starting the page over brings it back.
+ */
+function reloadIfGraphicsAreLost(canvas: HTMLCanvasElement): void {
+  canvas.addEventListener("webglcontextlost", () => {
+    // It usually comes back by itself within moments, and Pixi carries on.
+    const retry = window.setTimeout(() => window.location.reload(), RETRY_MS);
+    canvas.addEventListener("webglcontextrestored", () => window.clearTimeout(retry), { once: true });
+  });
+}
+
 async function main(): Promise<void> {
   const app = new Application();
   await app.init({
@@ -78,6 +94,7 @@ async function main(): Promise<void> {
     autoDensity: true,
   });
   document.body.appendChild(app.canvas);
+  reloadIfGraphicsAreLost(app.canvas);
 
   // Receive pointer moves anywhere on the overlay, so drags keep tracking
   // the cursor even when it briefly outruns the pet.
@@ -88,6 +105,8 @@ async function main(): Promise<void> {
   const screens = new ScreenLayout([wholeScreen()]);
   screens.update(await screenLayout().catch(() => []));
   await onScreensChanged(async () => screens.update(await screenLayout()));
+  // Again, in case the monitors changed before it was listening (Windows is still settling at login).
+  screens.update(await screenLayout().catch(() => []));
 
   let settings: Settings = await getSettings();
   const effects = new Effects();
@@ -405,4 +424,8 @@ async function main(): Promise<void> {
   window.addEventListener("contextmenu", (event) => event.preventDefault());
 }
 
-main().catch((error) => console.error("Failed to start the pet:", error));
+main().catch((error) => {
+  // Too early after login, most likely: try again until it works.
+  console.error("Failed to start the pet:", error);
+  window.setTimeout(() => window.location.reload(), RETRY_MS);
+});
