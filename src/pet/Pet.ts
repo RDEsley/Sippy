@@ -35,7 +35,7 @@ import {
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { startFidget } from "./fidgets";
-import { landsBetween, strideAt } from "./gaits";
+import { landsBetween, strideAt, strideStep } from "./gaits";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
@@ -49,11 +49,11 @@ import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
 import { sounds } from "./sounds";
 import { happyDance, levelUpBurst } from "./specials";
-import { movesOf, nextHobby } from "./moves";
+import { formHobbies, movesOf, nextHobby } from "./moves";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
-import { becomePerson, becomeSlime, clearUp, PERSON_MS, SHIFT_LINES, SLIME_MS } from "./shapeshift";
+import { becomePerson, becomeSlime, PERSON_MS, pourInto, SHIFT_LINES, SLIME_MS } from "./shapeshift";
 import { SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
 import { StoneThrow } from "./stoneThrow";
@@ -142,7 +142,7 @@ const DRAG_THRESHOLD = 4; // px the pointer must move before a press becomes a d
 const THROW_SAMPLE_MS = 90; // how far back the release velocity is measured
 const DIZZY_LANDING_SPEED = 1.6;
 const SPLAT_SPEED = 2.1; // wall hits faster than this stick for a moment
-const SHIFT_SPEED = 0.45; // wall hits faster than this change the shape of a pet that has two
+const SHIFT_SPEED = 0.25; // wall hits faster than this change the shape of a pet that has two
 const CRASH_SPEED = 1.7; // wall hits faster than this play the pet's own crash
 const FLOOR_CRASH_SPEED = 1.75; // and floor hits faster than this
 /** Lumi blinks away instead of braking this often. */
@@ -225,7 +225,14 @@ export const STONE_HITS = ["Bonk! 🪨", "Bullseye. 🎯", "That was a hint. Dri
 
 export const LINES = {
   back: ["I'm back! 👋", "Did you miss me? 😄", "Back from a little walk!"],
-  poke: ["Hi there! 💧", "Have you had water today?", "Hehe, that tickles!", "Stay hydrated!", "Glub glub!"],
+  poke: [
+    "Hehe, that tickles!",
+    "Glub glub!",
+    "You rang? 🔔",
+    "Careful, I'm holding this whole screen up.",
+    "That button does nothing. Keep trying.",
+    "One more and I start charging.",
+  ],
   pokeWhileWaiting: ["Don't poke me, click the glass! 🥤", "Poking won't hydrate you.", "Glass. Click. Please?"],
   petted: [
     "Hehe ♥",
@@ -234,11 +241,13 @@ export const LINES = {
     "That's the spot ♥",
     "*leans into your hand*",
     "Pats received. Mood: excellent ♥",
+    "My schedule just cleared up ♥",
+    "*forgets what it was mad about* ♥",
   ],
   /** After a long petting session. */
   pettedLots: ["Okay okay, I'm melting ♥", "Pat overload! ♥♥♥", "I could get used to this ♥"],
   wakeUp: ["Huh?! I'm up! I'm up!", "Five more minutes... 😪", "I wasn't sleeping!"],
-  nudge: ["Boop!", "Oops! 😏", "Shove!", "Hehe, slippery mouse!"],
+  nudge: ["Boop!", "Oops! 😏", "Shove!", "Hehe, slippery mouse!", "Coming through! 😏", "Was that yours? 😏"],
   inhale: ["Hhhhhhhhhh!! 😮", "Come here, little cursor...", "Aaaaah-"],
   swallow: [
     "GULP! 😠 NOW will you look at me?\nClick me if you want it back.",
@@ -265,15 +274,27 @@ export const LINES = {
   dizzy: ["Whoa... the room is spinning 😵‍💫", "Again! ...no wait, don't."],
   drag: { calm: "Wheee! 🎈", waiting: "Carry me to the water! 💧" },
   scared: ["AAAAAH! 😱", "Too high! Too high!", "I can't fly!! 😨", "Mommy! 😭"],
-  thrown: ["Wheeeee! 🚀", "To infinity! ✨", "Yahoo!"],
-  wall: ["Bonk! 😵", "Ouch, my face!", "Who put a wall there?!", "*SPLAT*"],
-  splat: ["...I live here now.", "Stuck. Help. 🥲", "Ow."],
+  thrown: ["Wheeeee! 🚀", "To infinity! ✨", "Yahoo!", "Tell my glass I love it!"],
+  wall: [
+    "Bonk! 😵",
+    "Ouch, my face!",
+    "Who put a wall there?!",
+    "*SPLAT*",
+    "The wall started it.",
+    "I meant to do that.",
+  ],
+  splat: ["...I live here now.", "Stuck. Help. 🥲", "Ow.", "Tell my story."],
   shaken: ["Stop shaking me! 😵", "I'm gonna be sick...", "Earthquake!!"],
   spill: ["Noooo, my water! 😭", "I SPILLED IT! You did this!", "My glass! 😱"],
   fetching: ["Wait here, I'll get more water!", "BRB, refilling! 🏃", "Don't move. I'll be right back."],
   refilled: ["Got more water! Now DRINK it. 💧", "Refilled! No throwing this time. 😤", "I'm back! With water!"],
-  cursorShake: ["Lost your cursor? It's right here! 👉", "Why is the mouse dancing? 💃", "Calm down, little cursor!"],
-  sniff: ["Whatcha doing there? 🤔", "*sniff sniff*", "Is that... a cursor?"],
+  cursorShake: [
+    "Lost your cursor? It's right here! 👉",
+    "Why is the mouse dancing? 💃",
+    "Calm down, little cursor!",
+    "If you're fanning me, thank you.",
+  ],
+  sniff: ["Whatcha doing there? 🤔", "*sniff sniff*", "Is that... a cursor?", "Don't mind me. Quality control. 🧐"],
   nagApp: ["Switching apps won't save you. Drink! 😤", "I can see you! Water! 💧"],
   ghostPhase: [
     "Now you see me... now you see through me. 👻",
@@ -325,8 +346,6 @@ export class Pet {
   private shiftInMs = SLIME_MS;
   /** Thrown, and hasn't hit a side wall yet: the first one changes its shape. */
   private wallShift = false;
-  /** A slime that splashed on a wall gets up from it as a person. */
-  private becomesPerson = false;
   /** Jelly clearing up over a body that changed in mid-air. */
   private clearing: Activity | null = null;
   private accessories: Accessories = NO_ACCESSORIES;
@@ -682,18 +701,33 @@ export class Pet {
     this.layout();
   }
 
-  /** After splashing on a wall: a slime went in, a person comes out. */
-  private leaveWall(): void {
-    if (!this.becomesPerson) return;
-    this.becomesPerson = false;
-    if (this.shifted || !this.chosen.form) return;
-    this.shift(true);
-    this.clearing = clearUp(this.body);
-    const middle = { x: this.view.x, y: this.view.y - this.height / 2 };
-    this.effects.splash(middle, 0, -0.6, this.chosen.color, 14, 1.4);
-    sounds.play("sparkle");
-    this.react({ eyes: "sparkle", mouth: "laugh", brows: "raised" }, 1500);
-    this.say(pick(SHIFT_LINES.thrown), 2600);
+  /** Hits a wall in one shape and bounces off it already turning into the other. */
+  private shiftOnWall(side: -1 | 1, speed: number): void {
+    const goo = this.chosen.traits.goo ?? this.chosen.color;
+    const person = !this.shifted;
+    this.impact(side, 0, speed);
+    // A slime makes its own splash.
+    if (!person) this.effects.wallSplash(this.contactPoint(side, 0), side, goo, this.height * 0.6);
+    this.shift(person);
+    this.clearing = pourInto(this.body, person);
+    this.effects.splash({ x: this.view.x, y: this.view.y - this.height / 2 }, -side * 0.3, -0.6, goo, 14, 1.4);
+
+    // A soft arc back into the room, upright.
+    const span = this.screens.span;
+    this.view.x = clamp(this.view.x, span.left + this.halfWidth, span.right - this.halfWidth);
+    this.vx = -side * clamp(speed * 0.25, 0.16, 0.42);
+    this.vy = Math.min(0, this.vy * 0.3) - 0.3;
+    this.spin = 0;
+    this.body.rotation = 0;
+    this.squash.ms = 0;
+    this.jiggle = 0.14;
+
+    sounds.play(person ? "sparkle" : "splash");
+    if (person) this.react({ eyes: "sparkle", mouth: "laugh", brows: "raised" }, 1500);
+    else this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 1200);
+    // Instead of what it says about any other wall.
+    if (!this.bubble.hasChoices) this.bubble.clear();
+    this.say(pick(person ? SHIFT_LINES.thrown : SHIFT_LINES.splashed), 2600);
   }
 
   /** Back to its own shape at once: a person can't splat, split or bounce like a slime. */
@@ -1456,7 +1490,7 @@ export class Pet {
 
   /** This pet's own extra lines (see voices.ts). */
   private get voice() {
-    return VOICES[this.character.id] ?? { moments: {} };
+    return VOICES[this.character.act ?? this.character.id] ?? { moments: {} };
   }
 
   /** What the pet keeps saying in its current mood. */
@@ -2270,8 +2304,8 @@ export class Pet {
     const speed = Math.abs(this.vx);
     if (this.wallShift && speed > SHIFT_SPEED && this.chosen.form && !hasPetImage(this.chosen.id)) {
       this.wallShift = false;
-      if (this.shifted) this.collapse();
-      else this.becomesPerson = true;
+      this.shiftOnWall(side, speed);
+      return;
     }
     if (speed > CRASH_SPEED && this.startCrash("wall", side, speed)) return;
     const splatSpeed = this.traits.goo ? SPLAT_SPEED * 0.6 : SPLAT_SPEED;
@@ -2295,7 +2329,6 @@ export class Pet {
     this.vx = -this.vx * Math.min(0.9, this.traits.bounce + 0.2);
     this.spin = -this.spin * 0.7;
     this.impact(side, 0, speed);
-    this.leaveWall();
   }
 
   /** Stuck flat against a wall, then sliding down it. */
@@ -2315,7 +2348,6 @@ export class Pet {
     this.mode = "flying";
     if (this.traits.goo) this.jiggle = 0.2; // Peels off as one big wobbling drop.
     this.launch(-this.splat.side * 0.12, 0);
-    this.leaveWall();
   }
 
   /** Starts this pet's own crash, if it has one for this surface. */
@@ -2387,7 +2419,6 @@ export class Pet {
     } else {
       this.land();
     }
-    this.leaveWall();
   }
 
   /** Takes away whatever the crash drew. */
@@ -2955,13 +2986,14 @@ export class Pet {
     this.wake();
     this.cancelActivity();
     this.enterIdle();
-    if (asked !== undefined) this.collapse();
-    // Splitting in five is for slimes: as a person, it dances.
-    if (this.shifted) this.activity = happyDance(this.handle);
-    else {
-      this.lastHobby = asked ?? nextHobby(this.lastHobby);
-      this.activity = movesOf(this.character.id).hobbies[this.lastHobby].play(this.handle);
+    // Each shape has its own hobbies: a tester asking for one gets the shape it needs.
+    if (asked !== undefined) {
+      const other = asked >= 3 && !!this.chosen.form;
+      if (other !== this.shifted) this.shift(other);
     }
+    this.lastHobby = asked === undefined ? nextHobby(this.lastHobby) : asked % 3;
+    const hobbies = (this.shifted && formHobbies(this.character.id)) || movesOf(this.character.id).hobbies;
+    this.activity = hobbies[this.lastHobby].play(this.handle);
     this.focusing = false;
     if (record) this.options.record("trick");
   }
@@ -3413,14 +3445,17 @@ export class Pet {
 
     // A face that sits to one side goes with the way it's heading.
     const moving =
-      this.mode === "flying" ? (Math.abs(this.vx) > 0.15 ? this.vx : 0) : this.striding ? this.strideDir : 0;
+      this.mode === "flying" ? (Math.abs(this.vx) > 0.15 ? this.vx : 0) : this.gait > 0 ? this.strideDir : 0;
     if (moving) this.faceSide = Math.sign(moving) * (this.mode === "ceiling" ? -1 : 1);
-    this.face.turn(this.faceSide, deltaMs);
+    // It leads the way on the move, so it never seems to walk backwards.
+    this.face.turn(this.faceSide, deltaMs, this.gait);
     const glasses = this.outfit.getChildByLabel("glasses");
     if (glasses) glasses.x = this.face.x;
 
-    // Keep an eye on the cursor, unless sleeping.
-    if (this.cursor && !this.asleep) {
+    // Keep an eye on the cursor, unless sleeping. Gloop looks where it's going.
+    if (this.chosen.form && this.gait > 0.3 && !this.asleep) {
+      this.face.look(this.faceSide * 0.9, 0);
+    } else if (this.cursor && !this.asleep) {
       const eyes = this.body.toGlobal({ x: 0, y: this.character.face.eyesY });
       this.face.look(clamp((this.cursor.x - eyes.x) / 150, -1, 1), clamp((this.cursor.y - eyes.y) / 150, -1, 1));
     } else {
@@ -3597,6 +3632,8 @@ export class Pet {
       lift: this.lift,
       airborne: AIRBORNE.has(this.mode) || this.float.isUp || this.pose.hover > 2 || this.hopMs > 0,
       asleep: this.asleep,
+      step: strideStep(this.character.gait ?? this.character.id, this.strideMs),
+      feeling: this.mood !== "calm" || !!this.reaction || AIRBORNE.has(this.mode),
       casting: this.face.expression?.brows === "focused",
     });
   }
@@ -3826,7 +3863,6 @@ export class Pet {
     if (this.traits.floats) this.glide(vx, vy);
     else this.launch(vx, vy);
     this.wallShift = true;
-    this.becomesPerson = false;
     if (this.shakes.said) this.dizzyMs = DIZZY_MS;
     if (speed > 0.8) {
       this.options.record("throw");
