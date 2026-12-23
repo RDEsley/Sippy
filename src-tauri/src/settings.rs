@@ -6,7 +6,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -24,6 +24,8 @@ pub const STATS_CHANGED: &str = "stats:changed";
 /// and lifetime totals are worked out from it, so trimming it too early would
 /// take progress away.
 const HISTORY_LIMIT: usize = 20_000;
+/// How often a second copy of the save is made, for the day the main one is damaged.
+const BACK_UP_EVERY: Duration = Duration::from_secs(60 * 60);
 /// A glass can be taken back this long after it was logged.
 pub const UNDO_WITHIN_MS: u64 = 10 * 60 * 1000;
 /// The last minute of a day, counted from midnight.
@@ -382,7 +384,8 @@ pub struct Store {
     path: Option<PathBuf>,
     data: Mutex<SavedData>,
     /// Held while writing: saves come from several threads and share a file.
-    writing: Mutex<()>,
+    /// Remembers when the backup copy was last refreshed.
+    writing: Mutex<Option<Instant>>,
     /// True when there was no saved data yet: this is the first launch.
     pub first_run: bool,
 }
@@ -411,10 +414,9 @@ impl Store {
         let store = Self {
             first_run,
             data: Mutex::new(data),
-            writing: Mutex::new(()),
+            writing: Mutex::new(None),
             path,
         };
-        store.back_up();
         if opening {
             store.save();
         }
@@ -577,26 +579,18 @@ impl Store {
     /// Writes everything to disk. One save at a time, each with the newest data.
     fn save(&self) {
         let Some(path) = &self.path else { return };
-        let _writing = self.writing.lock().unwrap();
+        let mut backed_up = self.writing.lock().unwrap();
         let json = serde_json::to_string(&*self.data.lock().unwrap());
-        let written = json
-            .map_err(std::io::Error::from)
-            .and_then(|json| write_whole(path, &json));
+        let written = json.map_err(std::io::Error::from).and_then(|json| {
+            write_whole(path, &json)?;
+            if backed_up.is_none_or(|at| at.elapsed() >= BACK_UP_EVERY) {
+                write_whole(&path.with_extension("json.bak"), &json)?;
+                *backed_up = Some(Instant::now());
+            }
+            Ok(())
+        });
         if let Err(error) = written {
             eprintln!("Could not save: {error}");
-        }
-    }
-
-    /// Keeps a second copy of the save that just loaded fine, for the day the
-    /// main one is damaged.
-    fn back_up(&self) {
-        let Some(path) = &self.path else { return };
-        let _writing = self.writing.lock().unwrap();
-        if let Some(json) = fs::read_to_string(path)
-            .ok()
-            .filter(|json| parse(json).is_some())
-        {
-            let _ = write_whole(&path.with_extension("json.bak"), &json);
         }
     }
 }
@@ -799,7 +793,7 @@ mod tests {
         let store = Store {
             path: Some(path.clone()),
             data: Mutex::new(SavedData::default()),
-            writing: Mutex::new(()),
+            writing: Mutex::new(None),
             first_run: false,
         };
         store.record(Event::Drink);
@@ -818,7 +812,7 @@ mod tests {
         Store {
             path: Some(path),
             data: Mutex::new(SavedData::default()),
-            writing: Mutex::new(()),
+            writing: Mutex::new(None),
             first_run: false,
         }
     }
@@ -848,7 +842,6 @@ mod tests {
         let path = dir.join("data.json");
         let store = store_at(path.clone());
         store.record(Event::Drink);
-        store.back_up();
         // What a power cut can leave behind: not even text.
         fs::write(&path, [0u8, 255, 0, 255]).unwrap();
 
@@ -856,9 +849,6 @@ mod tests {
         assert!(damaged);
         assert_eq!(saved.unwrap().history.drinks.len(), 1);
         assert!(path.with_extension("json.unreadable").exists());
-        // A damaged save never replaces the good backup.
-        store.back_up();
-        assert!(read_save(&path).0.is_some());
         let _ = fs::remove_dir_all(dir);
     }
 
@@ -960,7 +950,7 @@ mod tests {
         let store = Store {
             path: None,
             data: Mutex::new(data),
-            writing: Mutex::new(()),
+            writing: Mutex::new(None),
             first_run: false,
         };
         assert_eq!(store.last_drink_or_snooze(), Some(9));
