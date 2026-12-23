@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd978" />
+      <stop offset="1" stop-color="#ffbd3d" />
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a5e7ff" />
+      <stop offset="0.5" stop-color="#5fc3fa" />
+      <stop offset="1" stop-color="#2f8deb" />
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="476" height="476" rx="116" fill="url(#tile)" stroke="#23304d" stroke-width="20" />
+  <!-- The bendy straw, dipped in the drop's tip. -->
+  <g fill="none" stroke-linejoin="round">
+    <path d="M262 190 302 76H372" stroke="#23304d" stroke-width="54" stroke-linecap="square" />
+    <path d="M262 190 302 76H372" stroke="#fffdf6" stroke-width="26" stroke-linecap="square" />
+    <path d="M262 190 302 76H372" stroke="#f2545b" stroke-width="26" stroke-dasharray="24 22" stroke-dashoffset="-10" />
+  </g>
+  <path
+    d="M244 104C208 184 116 228 116 322a140 136 0 0 0 280 0C396 228 280 184 244 104z"
+    fill="url(#water)"
+    stroke="#23304d"
+    stroke-width="22"
+    stroke-linejoin="round"
+  />
+  <path d="M176 262c10-20 24-34 38-50" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity="0.9" />
+  <g fill="#1d2b4f">
+    <ellipse cx="202" cy="318" rx="21" ry="28" />
+    <ellipse cx="310" cy="318" rx="21" ry="28" />
+  </g>
+  <g fill="#fff">
+    <circle cx="210" cy="306" r="9" />
+    <circle cx="318" cy="306" r="9" />
+  </g>
+  <g fill="#ff8fb0" opacity="0.8">
+    <ellipse cx="164" cy="358" rx="21" ry="13" />
+    <ellipse cx="348" cy="358" rx="21" ry="13" />
+  </g>
+  <path d="M230 350q26 34 52 0" fill="none" stroke="#1d2b4f" stroke-width="14" stroke-linecap="round" />
+</svg>
