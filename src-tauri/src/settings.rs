@@ -128,7 +128,9 @@ pub struct Settings {
     /// How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often.
     pub hobbies: u32,
     /// Let the pet use its special move on its own now and then (less often
-    /// than its hobby), once it has learned one.
+    /// than its hobby), once it has learned one. On for new installs; saves
+    /// from before the switch existed keep it off.
+    #[serde(default)]
     pub auto_specials: bool,
     /// How much the pet bothers you between reminders: chill, normal or chaotic.
     pub personality: String,
@@ -258,7 +260,7 @@ impl Default for Settings {
             glass_ml: 250,
             curious: true,
             hobbies: 1,
-            auto_specials: false,
+            auto_specials: true,
             personality: "normal".into(),
             water_reminders: true,
             planned: false,
@@ -707,6 +709,19 @@ mod tests {
         assert!(!pays_drops(8, 8));
         assert!(!pays_drops(20, 8));
         assert!(pays_drops(0, 0));
+    }
+
+    #[test]
+    fn only_new_installs_start_with_the_ultimate_on_its_own() {
+        assert!(Settings::default().auto_specials);
+        let auto = |json: &str| {
+            serde_json::from_str::<Settings>(json)
+                .unwrap()
+                .auto_specials
+        };
+        assert!(!auto(r#"{"hobbies":1}"#));
+        assert!(!auto(r#"{"autoSpecials":false}"#));
+        assert!(auto(r#"{"autoSpecials":true}"#));
     }
 
     #[test]
