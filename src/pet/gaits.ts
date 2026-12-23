@@ -127,6 +127,8 @@ export const GAITS: Record<string, Gait> = {
       lean: direction * 0.03 + Math.sin(t * TAU) * 0.055,
     }),
   },
+  // Seen from the side, heel to toe: the legs do it all (knightBody.ts).
+  knight: { cycleMs: 640, at: () => ({ ...STILL }) },
   // Stretches out, then pulls its back end in.
   slime: {
     cycleMs: 900,

@@ -108,6 +108,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     message:
       "I've listened to a lot of hearts, and yours is still my favorite. Level 99, and I'm prescribing you one more day together. Every day. 💙",
   },
+  knight: {
+    colors: [0xc9283a, 0xf1f5fb, 0xff8a7c, 0xffd166],
+    shape: "star",
+    opening: "Look up. Tonight the sky is taking the oath with me. ⚔️",
+    message:
+      "I've knelt before kings and none of them drank enough water. You, I'd follow anywhere. Level 99, and my sword is still yours. ❤️",
+  },
   spider: {
     colors: [0xa58be8, 0x46d3c3, 0xffc45c, 0xffffff],
     shape: "star",

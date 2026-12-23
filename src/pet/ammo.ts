@@ -234,6 +234,35 @@ const AMMO: Record<string, () => Ammo> = {
     sounds: ["SQUEAK!"],
     burst: (effects, at) => effects.sparkles(at, 10, 24, [0x4fc0c4, 0xffd76a, 0xffffff]),
   }),
+  // The gauntlet. This means a duel.
+  knight: () => ({
+    draw: (radius) => {
+      const r = radius;
+      const edge = { width: Math.max(1.6, r * 0.13), color: 0x1d1f2b, join: "round", cap: "round" } as const;
+      return new Graphics()
+        .poly([-r * 0.95, -r * 0.62, -r * 0.2, -r * 0.42, -r * 0.2, r * 0.42, -r * 0.95, r * 0.62])
+        .fill(0x2b2d3b)
+        .stroke(edge)
+        .roundRect(-r * 0.3, -r * 0.66, r * 1.25, r * 1.32, r * 0.5)
+        .fill(0xc2cad8)
+        .stroke(edge)
+        .moveTo(r * 0.35, -r * 0.22)
+        .lineTo(r * 0.9, -r * 0.22)
+        .moveTo(r * 0.35, r * 0.2)
+        .lineTo(r * 0.9, r * 0.2)
+        .stroke({ ...edge, width: edge.width * 0.7 })
+        .moveTo(-r * 0.62, -r * 0.44)
+        .lineTo(-r * 0.62, r * 0.44)
+        .stroke({ ...edge, color: 0xc9283a });
+    },
+    light: 0xf1f5fb,
+    line: 0x5d6579,
+    solid: true,
+    halfHeight: (radius) => radius * 0.66,
+    noise: ["clack", "thud"],
+    sounds: ["CLANK!"],
+    burst: (effects, at, nx, ny) => effects.chips(at, nx, ny, 6, [0xf1f5fb, 0xffe28a, 0xc2cad8]),
+  }),
   // A puff of cotton candy. The sweetest way to get hit.
   reindeer: () => ({
     draw: (radius) => {

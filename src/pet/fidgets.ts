@@ -7,6 +7,8 @@ import { Graphics } from "pixi.js";
 
 import { pick } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
+import { ADMIRE, atEase, SALUTE } from "./knightPlay";
+import { KnightBody } from "./knightBody";
 import { PersonBody } from "./personBody";
 import { castCircle } from "./spellCircle";
 
@@ -521,6 +523,43 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       },
     ],
   ],
+  knight: [
+    // Fist to the chest.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => {
+          if (pet.body instanceof KnightBody) pet.body.hold(SALUTE);
+          pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1400);
+        },
+        tick: (t) => (pet.pose.lean = arch(t) * 0.03),
+      },
+    ],
+    // Looks at itself in the blade. Not bad.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => {
+          if (pet.body instanceof KnightBody) pet.body.hold(ADMIRE);
+          pet.react({ eyes: "normal", mouth: "flat", brows: "focused" }, 1000);
+        },
+      },
+      { ms: 900, enter: () => pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 900) },
+    ],
+    // Nods off on its feet, and wakes up at once. Nobody saw that.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 1500),
+        tick: (t) => (pet.pose.lean = ease(t) * 0.13),
+      },
+      {
+        ms: 700,
+        enter: () => pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 700),
+        tick: (t) => (pet.pose.lean = 0.13 * (1 - Math.min(1, t * 6))),
+      },
+    ],
+  ],
   spider: [
     // Counts its legs. All there.
     (pet) => [
@@ -580,5 +619,5 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
 /** Starts one of the pet's fidgets, or null if it has none. */
 export function startFidget(pet: PetHandle): Activity | null {
   const own = FIDGETS[pet.character.act ?? pet.character.id];
-  return own ? new Sequence(pick(own)(pet)) : null;
+  return own ? new Sequence(pick(own)(pet), () => atEase(pet)) : null;
 }

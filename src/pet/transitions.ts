@@ -6,6 +6,7 @@
 import { pick } from "../shared/math";
 import { burrowWay } from "./burrow";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle, type Step } from "./hobbies";
+import { atEase, dropIn, walkOff } from "./knightPlay";
 import { PALETTE } from "./palette";
 import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
@@ -282,6 +283,11 @@ export function vanish(pet: PetHandle): Activity {
         },
         skyRun(pet, true),
       ]);
+    case "knight":
+      return new Sequence(
+        walkOff(pet, () => goodbye("My watch is over. Drink your water! ⚔️")),
+        () => atEase(pet),
+      );
     case "rock":
       return new Sequence([
         {
@@ -490,6 +496,11 @@ export function appear(pet: PetHandle): Activity {
           ),
         },
       ]);
+    case "knight":
+      return new Sequence(
+        dropIn(pet, skyHeight(pet), () => hello(pick(["Your knight has landed! ⚔️", "I took the direct route. ⚔️"]))),
+        () => atEase(pet),
+      );
     case "rock":
       return new Sequence([
         fallFromSky(true),
