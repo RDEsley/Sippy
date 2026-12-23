@@ -4,7 +4,7 @@
  * Pet page → "How your pet feels": the bond and a few things it remembers.
  */
 import type { History, Settings } from "../shared/bridge";
-import { L, tr } from "../shared/i18n";
+import { L, plural, tr } from "../shared/i18n";
 import { feel, type Bond } from "../pet/feelings";
 import { DEFAULT_TOPICS, TOPICS } from "../pet/lessons";
 
@@ -66,19 +66,34 @@ export function renderBond(history: History): void {
   const look = BOND_LOOK[feelings.bond];
   $("bond-face").textContent = look.face;
   $("bond-name").textContent = tr(look.name);
-  $("bond-hint").textContent = tr(look.hint);
+  $("bond-face").title = tr(look.hint);
   $("bond-meter").style.left = `${(feelings.score + 100) / 2}%`;
   const m = feelings.memory;
-  const facts = [
-    L(`📅 ${m.daysTogether} days together`, `📅 ${m.daysTogether} dias juntos`),
-    L(`🤚 ${m.petsWeek} pats this week`, `🤚 ${m.petsWeek} carinhos na semana`),
-    L(`💬 ${m.chatsWeek} chats this week`, `💬 ${m.chatsWeek} conversas na semana`),
+  // Short on the chip; hovering tells the whole thing.
+  const facts: [string, string][] = [
+    [
+      `📅 ${m.daysTogether} ${plural(m.daysTogether, "day", "days", "dia", "dias")}`,
+      L("Days together", "Dias que passaram juntos"),
+    ],
+    [
+      `🤚 ${m.petsWeek} ${plural(m.petsWeek, "pat", "pats", "carinho", "carinhos")}`,
+      L("Pats this week", "Carinhos nesta semana"),
+    ],
+    [
+      `💬 ${m.chatsWeek} ${plural(m.chatsWeek, "chat", "chats", "conversa", "conversas")}`,
+      L("Chats this week", "Conversas nesta semana"),
+    ],
   ];
-  if (m.hurtsWeek > 0) facts.push(L(`🩹 ${m.hurtsWeek} bumps this week`, `🩹 ${m.hurtsWeek} batidas na semana`));
+  if (m.hurtsWeek > 0)
+    facts.push([
+      `🩹 ${m.hurtsWeek} ${plural(m.hurtsWeek, "bump", "bumps", "batida", "batidas")}`,
+      L("Bumps into walls this week", "Batidas na parede nesta semana"),
+    ]);
   $("bond-memory").replaceChildren(
-    ...facts.map((fact) => {
+    ...facts.map(([fact, meaning]) => {
       const item = document.createElement("li");
       item.textContent = fact;
+      item.title = meaning;
       return item;
     }),
   );

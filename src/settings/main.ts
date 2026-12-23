@@ -42,7 +42,8 @@ import { goalFromWeight, litres } from "../shared/plan";
 import { setUpAccount } from "./account";
 import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
-import { renderGrowth, renderPetLevel } from "./petCard";
+import { clampPage, pageOf, pagesFor, setUpPager } from "./pager";
+import { renderGrowth, renderLab, renderMood, renderMoves, renderPetLevel } from "./petCard";
 import { renderGame, type GameState } from "./game";
 import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
@@ -99,7 +100,35 @@ async function main(): Promise<void> {
   };
   for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "dashboard"));
   $("#player-card").addEventListener("click", () => showTab("profile"));
-  $("#drops-chip").addEventListener("click", () => showTab("pet"));
+
+  // The buttons under the pet choose what the space next to it shows.
+  const panelButtons = document.querySelectorAll<HTMLButtonElement>(".panel-buttons button");
+  const showPanel = (name: string): void => {
+    for (const button of panelButtons) button.setAttribute("aria-selected", String(button.dataset.panel === name));
+    for (const panel of document.querySelectorAll<HTMLElement>(".pet-panel"))
+      panel.hidden = panel.id !== `panel-${name}`;
+  };
+  for (const button of panelButtons) button.addEventListener("click", () => showPanel(button.dataset.panel ?? "bond"));
+
+  // The pets panel has two sides: the pets you have, and the shop with the locked ones.
+  let shopOpen = false;
+  const showShop = (open: boolean): void => {
+    shopOpen = open;
+    $("#characters").hidden = open;
+    $("#pets-pager").hidden = open;
+    $("#pet-sort").hidden = open;
+    $("#pet-shop").hidden = !open;
+    $("#shop-wallet").hidden = !open;
+    $("#pets-title").textContent = tr(open ? "Pet shop" : "Your pets");
+    $("#shop-toggle").textContent = open ? L("← Your pets", "← Seus pets") : L("🛍️ Shop", "🛍️ Loja");
+    $("#shop-toggle").title = open ? "" : L("See the pets you can still unlock", "Ver os pets que faltam desbloquear");
+  };
+  $("#shop-toggle").addEventListener("click", () => showShop(!shopOpen));
+  $("#drops-chip").addEventListener("click", () => {
+    showTab("pet");
+    showPanel("pets");
+    showShop(true);
+  });
 
   // --- Toast -----------------------------------------------------------
 
@@ -113,6 +142,14 @@ async function main(): Promise<void> {
   };
   setUpAccount(toast);
 
+  // --- Moves on demand (tester mode) -----------------------------------------------
+
+  /** Asks the pet on the desktop for a move, unless it's away on a break. */
+  const askForMove = async (event: string, payload?: unknown): Promise<void> => {
+    if ((await reminderStatus()).paused) return toast("Your pet is taking a break ⏸");
+    await emit(event, payload);
+    toast("Look at your desktop! ✨");
+  };
   // --- Dashboard and profile ---------------------------------------------
 
   const refresh = async (): Promise<void> => {
@@ -122,8 +159,12 @@ async function main(): Promise<void> {
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
       renderPetLevel(history, settings);
+      renderMoves(history, settings);
+      renderLab(settings, (hobby) => void askForMove("pet:test", { hobby }));
       preview?.setLevel(renderGrowth(history, settings));
       renderBond(history);
+      renderMood(status.mood);
+      preview?.setMood(status.mood);
       await shop?.sync(history);
       renderAccessories();
       translatePage(document.body);
@@ -231,10 +272,8 @@ async function main(): Promise<void> {
 
   preview = await Preview.create($("#preview"));
   preview.setActive(document.querySelector<HTMLElement>('.tab[aria-selected="true"]')?.dataset.tab === "pet");
-  const picker = $("#characters");
+  const picker = $("#panel-pets");
   await loadPetImages(await getPetImages().catch(() => ({})));
-  const specialSection = $("#special-pets");
-  const special = $("#special-characters");
   for (const character of CHARACTERS) {
     const button = document.createElement("button");
     button.type = "button";
@@ -252,14 +291,18 @@ async function main(): Promise<void> {
     level.className = "char-level";
     button.append(image, name, level);
     button.addEventListener("click", () => shop?.pick(character.id));
-    (SPECIAL_PETS.includes(character.id) ? special : picker).append(button);
+    button.classList.toggle("is-special", SPECIAL_PETS.includes(character.id));
+    $("#characters").append(button); // The shop moves the locked ones to its shelves.
   }
-  picker.append(specialSection);
   // Locked pets open the shop; owned ones are picked right away.
   let shop: Shop | undefined = await setUpShop({
     picker,
     settings: () => settings,
-    choose: (id) => update({ character: id }),
+    choose: (id) => {
+      update({ character: id });
+      // Just unlocked: back to your pets, where it is now.
+      if (document.querySelector(`#characters .character[data-id="${id}"]`)) showShop(false);
+    },
     wear: ({ slot, id }) => update({ accessories: { ...settings.accessories, [slot]: id } }),
     onItemBought: () => renderAccessories(),
     toast,
@@ -291,23 +334,27 @@ async function main(): Promise<void> {
     }
   });
 
-  const moodButtons = document.querySelectorAll<HTMLButtonElement>(".moods button");
-  for (const button of moodButtons) {
-    button.addEventListener("click", () => {
-      const mood = button.dataset.mood as Mood;
-      if (!MOODS.includes(mood)) return;
-      preview.setMood(mood);
-      for (const other of moodButtons) other.classList.toggle("is-active", other === button);
-      $("#mood-name").textContent = tr(button.title);
-    });
-  }
-
   // Accessories: thumbnails are drawn once, then the grid is rebuilt as
   // the level and trophies change.
   const thumbnails = new Map<string, string>();
   for (const accessory of ACCESSORIES) thumbnails.set(accessory.id, await preview.render(accessory.draw()));
   // One tab per slot (head, face, neck), so the card stays compact.
   let accessoryTab: Slot = "hat";
+  // And pages, once a slot has more than its card can hold.
+  let accessoryPage = 0;
+  let narrowPanel = false;
+  const showAccessoryPager = setUpPager($("#accessories-pager"), (page) => {
+    accessoryPage = page;
+    renderAccessories();
+  });
+  /** How many fit: two rows of five, or in a narrow window three rows of three (two, next to the arrows). */
+  const accessoriesPerPage = (count: number): number => (!narrowPanel ? 10 : count <= 9 ? 9 : 6);
+  /** Opens the page with what the pet is wearing. */
+  const findWorn = (): void => {
+    const inSlot = ACCESSORIES.filter((a) => a.slot === accessoryTab);
+    const worn = inSlot.findIndex((a) => a.id === settings.accessories[accessoryTab]);
+    accessoryPage = pageOf(worn + 1, accessoriesPerPage(inSlot.length + 1)); // "None" comes first.
+  };
   // Tester mode wears anything; otherwise it's earned.
   const owns = (accessory: (typeof ACCESSORIES)[number]): boolean =>
     !!settings.testerMode || isUnlocked(accessory, game.level, game.trophies, shop?.items() ?? []);
@@ -341,6 +388,7 @@ async function main(): Promise<void> {
       tab.append(icon, name, count);
       tab.addEventListener("click", () => {
         accessoryTab = slot;
+        findWorn();
         renderAccessories();
       });
       tabs.append(tab);
@@ -357,7 +405,7 @@ async function main(): Promise<void> {
     none.innerHTML = `<span class="none">✕</span><span class="accessory-name">${tr("None")}</span>`;
     none.setAttribute("aria-pressed", String(!settings.accessories[slot]));
     none.addEventListener("click", () => update({ accessories: { ...settings.accessories, [slot]: "" } }));
-    items.append(none);
+    const all: HTMLElement[] = [none];
 
     for (const accessory of ACCESSORIES.filter((a) => a.slot === slot)) {
       const unlocked = owns(accessory);
@@ -396,10 +444,24 @@ async function main(): Promise<void> {
         if (forSale) shop?.openItem(accessory, thumbnails.get(accessory.id) ?? "");
         else update({ accessories: { ...settings.accessories, [slot]: accessory.id } });
       });
-      items.append(button);
+      all.push(button);
     }
+    const perPage = accessoriesPerPage(all.length);
+    const pages = pagesFor(all.length, perPage);
+    accessoryPage = clampPage(accessoryPage, pages);
+    items.append(...all.slice(accessoryPage * perPage, (accessoryPage + 1) * perPage));
     $("#accessories").replaceChildren(tabs, items);
+    showAccessoryPager(accessoryPage, pages);
   };
+  findWorn();
+  new ResizeObserver(([entry]) => {
+    const { width } = entry.contentRect;
+    // Same limit as the @container rules; zero means the page isn't showing.
+    if (width === 0 || width <= 480 === narrowPanel) return;
+    narrowPanel = !narrowPanel;
+    findWorn();
+    renderAccessories();
+  }).observe($(".pet-panels"));
 
   // --- Profile ---------------------------------------------------------
 
@@ -495,8 +557,12 @@ async function main(): Promise<void> {
     for (const button of avatars.querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.textContent === settings.profile.avatar));
     }
-    $("#test-lab").hidden = !settings.testerMode;
+    // The test lab has a tab of its own, which only testers ever see.
+    const labTab = $<HTMLButtonElement>("#lab-tab");
+    labTab.hidden = !settings.testerMode;
+    if (labTab.hidden && labTab.getAttribute("aria-selected") === "true") showTab("general");
     shop?.render();
+    showShop(shopOpen); // Its texts follow the language.
     renderReminders();
     renderTopics();
     plan.render();
@@ -606,6 +672,7 @@ async function main(): Promise<void> {
   let secretTimer: number | undefined;
   const setTesterMode = (on: boolean): void => {
     update({ testerMode: on }, true);
+    if (on) showTab("lab");
     toast(on ? "🧪 Tester mode on: everything unlocked" : "Tester mode off");
   };
   $("#about-version").addEventListener("click", () => {
@@ -625,10 +692,7 @@ async function main(): Promise<void> {
     });
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>("#lab-moves button")) {
-    button.addEventListener("click", async () => {
-      await emit("pet:test", button.dataset.move);
-      toast("Look at your desktop! ✨");
-    });
+    button.addEventListener("click", () => void askForMove("pet:test", button.dataset.move));
   }
 
   // --- Live updates ----------------------------------------------------

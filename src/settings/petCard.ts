@@ -1,8 +1,9 @@
-/** The "Pet level" card on the Pet page: the chosen pet's level and what it unlocks. */
-import type { History, Settings } from "../shared/bridge";
+/** The Pet page's cards about the chosen pet: its mood, its level and what it unlocks, its hobbies and its ultimate. */
+import type { History, Mood, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
-import { MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether } from "../shared/petLevel";
+import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
+import { movesOf, type Move } from "../pet/moves";
 import { LEVELS_PER_TAIL, MAX_TAILS, tailsAt } from "../pet/foxBody";
 
 const $ = (id: string): HTMLElement => {
@@ -14,14 +15,10 @@ const $ = (id: string): HTMLElement => {
 export function renderPetLevel(history: History, settings: Settings): void {
   const pet = characterById(settings.character);
   const level = petLevel(history.petTime?.[pet.id]);
-  const short = level.mastered ? L("Master 👑", "Mestre 👑") : `${L("Lv", "Nv")} ${level.level}`;
 
   const badge = $("pet-level-badge");
   badge.textContent = level.mastered ? "👑" : String(level.level);
   badge.classList.toggle("master", level.mastered);
-  const pill = $("stage-level");
-  pill.textContent = short;
-  pill.classList.toggle("master", level.mastered);
 
   $("pet-level-name").textContent = level.mastered
     ? L(`${pet.name} · Master`, `${pet.name} · Mestre`)
@@ -55,6 +52,134 @@ export function renderPetLevel(history: History, settings: Settings): void {
         `Próximo: ${tr(next.name)} no nível ${next.level}. ${tr(next.description)}`,
       )
     : "";
+}
+
+const MOOD_LOOK: Record<Mood, { face: string; name: string; meaning: string }> = {
+  calm: { face: "😌", name: "Calm", meaning: "All good, no water needed right now." },
+  reminding: { face: "🥤", name: "Reminding", meaning: "It's time to drink some water." },
+  pouting: { face: "😗", name: "Pouting", meaning: "It's been waiting a while for you to drink." },
+  mischievous: { face: "😏", name: "Cheeky", meaning: "Tired of waiting: it's up to mischief until you drink." },
+  hungry: { face: "😠", name: "Furious", meaning: "Drink now, or it eats your cursor." },
+};
+
+/** The badge over the preview: the mood the pet is in on the desktop. Hovering says what it means. */
+export function renderMood(mood: Mood): void {
+  const look = MOOD_LOOK[mood];
+  $("mood-face").textContent = look.face;
+  $("mood-badge").setAttribute("aria-label", `${tr("Mood")}: ${tr(look.name)}`);
+  $("mood-name").textContent = tr(look.name);
+  $("mood-line").textContent = tr(look.meaning);
+}
+
+function describe(move: Move, className: string): HTMLElement {
+  const text = document.createElement("div");
+  text.className = className;
+  text.innerHTML = "<strong></strong><small></small>";
+  text.querySelector("strong")!.textContent = tr(move.name);
+  text.querySelector("small")!.textContent = tr(move.description);
+  return text;
+}
+
+function icon(move: Move): HTMLElement {
+  const element = document.createElement("span");
+  element.className = "move-icon";
+  element.textContent = move.icon;
+  element.setAttribute("aria-hidden", "true");
+  return element;
+}
+
+function button(label: string, className: string, onClick: () => void): HTMLButtonElement {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = className;
+  element.textContent = label;
+  element.addEventListener("click", onClick);
+  return element;
+}
+
+const HOBBY_PACE = [
+  "Hobbies are off. Turn them on in Behavior.",
+  "It happens on its own, now and then.",
+  "It happens on its own, quite often.",
+];
+
+/** One tile per hobby of the pet. */
+function hobbyTiles(settings: Settings): HTMLElement[] {
+  return movesOf(settings.character).hobbies.map((hobby) => {
+    const item = document.createElement("li");
+    item.append(icon(hobby), describe(hobby, "move-text"));
+    return item;
+  });
+}
+
+/** Which move is showing its description: 0 to 2 for the hobbies, 3 for the ultimate. */
+let openMove: number | null = null;
+let openMovePet = "";
+
+/** The three hobbies and the ultimate, which all happen on their own. A click tells what each one is. */
+export function renderMoves(history: History, settings: Settings): void {
+  if (openMovePet !== settings.character) openMove = null;
+  openMovePet = settings.character;
+  const { hobbies, ultimate } = movesOf(settings.character);
+  const level = settings.testerMode ? MAX_PET_LEVEL : petLevel(history.petTime?.[settings.character]).level;
+  const learned = hasUnlocked(level, "special");
+  const needed = PET_UNLOCKS.find(({ id }) => id === "special")!.level;
+  const hobbyPace = tr(HOBBY_PACE[settings.hobbies] ?? HOBBY_PACE[1]);
+  const ultimatePace = !learned
+    ? L(`Your pet learns it at level ${needed}.`, `Seu pet aprende no nível ${needed}.`)
+    : settings.autoSpecials && settings.hobbies > 0
+      ? tr("It happens on its own, once in a while.")
+      : tr('To see it, turn on hobbies and "Ultimate on its own" in Behavior.');
+
+  const about = $("move-about");
+  const buttons = [...hobbies, ultimate].map((move, index) => {
+    const isUltimate = index === hobbies.length;
+    const tile = button("", "move", () => {
+      openMove = openMove === index ? null : index;
+      show();
+    });
+    tile.setAttribute("aria-controls", "move-about");
+    const name = document.createElement("strong");
+    name.textContent = tr(move.name);
+    tile.append(icon(move), name);
+    if (isUltimate) {
+      tile.classList.add("is-ultimate");
+      tile.classList.toggle("locked", !learned);
+      const tag = document.createElement("small");
+      tag.textContent = learned ? "Ultimate" : `🔒 ${L("Lv", "Nv")} ${needed}`;
+      tile.append(tag);
+    } else tile.classList.toggle("is-off", settings.hobbies === 0);
+    return tile;
+  });
+  const show = (): void => {
+    buttons.forEach((tile, index) => tile.setAttribute("aria-expanded", String(index === openMove)));
+    if (openMove === null) {
+      about.textContent = tr("Click one to see what it is.");
+      return;
+    }
+    const move = [...hobbies, ultimate][openMove];
+    about.textContent = `${tr(move.description)} ${openMove === hobbies.length ? ultimatePace : hobbyPace}`;
+  };
+  // The page refreshes by itself: whoever is on one of these with the keyboard stays there.
+  const box = $("pet-moves");
+  const focused = [...box.children].indexOf(document.activeElement as Element);
+  box.replaceChildren(...buttons);
+  buttons[focused]?.focus({ preventScroll: true });
+  show();
+}
+
+/** The test lab's hobbies: the same three, each with a button that plays it now. */
+export function renderLab(settings: Settings, play: (index: number) => void): void {
+  if (!settings.testerMode) return $("lab-hobbies").replaceChildren();
+  const { hobbies } = movesOf(settings.character);
+  $("lab-pet").textContent = characterById(settings.character).name;
+  const tiles = hobbyTiles(settings);
+  tiles.forEach((tile, index) => {
+    const start = button(L("▶ Play", "▶ Ver"), "btn ghost small", () => play(index));
+    start.setAttribute("aria-label", `${L("Play", "Ver")}: ${tr(hobbies[index].name)}`);
+    tile.append(start);
+  });
+  $("lab-hobbies").replaceChildren(...tiles);
 }
 
 /** The "Nine tails" switch, only there for a pet that grows. Returns the level its preview shows. */

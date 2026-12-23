@@ -85,6 +85,14 @@
             ></span>
             General
           </button>
+          <button role="tab" class="tab" data-tab="lab" id="lab-tab" aria-selected="false" hidden>
+            <span class="icon"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9.5 3v6L4.6 18a2 2 0 0 0 1.8 3h11.2a2 2 0 0 0 1.8-3L14.5 9V3z" />
+                <path d="M8 3h8M7.5 15h9" fill="none" /></svg
+            ></span>
+            Test lab
+          </button>
         </div>
         <button type="button" class="player" id="player-card" title="Open your profile">
           <div class="player-top">
@@ -469,131 +477,175 @@
           <div class="pet-layout">
             <article class="card stage">
               <div id="preview" class="preview" aria-label="Preview of your pet"></div>
-              <div class="stage-head">
-                <div class="stage-title">
-                  <span class="eyebrow">Your companion</span>
-                  <h2 id="preview-name"></h2>
+              <div class="mood-badge" id="mood-badge" tabindex="0" aria-describedby="mood-tip">
+                <span id="mood-face" aria-hidden="true">😌</span>
+                <div class="mood-tip" id="mood-tip" role="tooltip">
+                  <strong id="mood-name"></strong>
+                  <span id="mood-line"></span>
                 </div>
-                <span class="stage-level" id="stage-level"></span>
               </div>
-              <div class="moods" role="group" aria-label="Preview a mood">
-                <button type="button" data-mood="calm" class="is-active" title="Calm" aria-label="Calm">😌</button>
-                <button type="button" data-mood="reminding" title="Reminding" aria-label="Reminding">🥤</button>
-                <button type="button" data-mood="pouting" title="Pouting" aria-label="Pouting">😗</button>
-                <button type="button" data-mood="mischievous" title="Cheeky" aria-label="Cheeky">😏</button>
-                <button type="button" data-mood="hungry" title="Furious" aria-label="Furious">😠</button>
+              <div class="stage-title">
+                <span class="eyebrow">Your companion</span>
+                <h2 id="preview-name"></h2>
               </div>
-              <p class="mood-caption"><span>Mood</span> <strong id="mood-name">Calm</strong></p>
-              <section class="stage-bond" aria-labelledby="bond-title">
-                <h3 id="bond-title">How your pet feels</h3>
-                <p class="muted small-text">
-                  Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.
-                </p>
-                <div class="bond">
-                  <div class="bond-face" id="bond-face">🙂</div>
-                  <div class="bond-text">
-                    <strong id="bond-name"></strong>
-                    <div class="bond-meter"><span id="bond-meter"></span></div>
-                    <span class="muted small-text" id="bond-hint"></span>
+              <div class="panel-buttons" role="tablist" aria-label="What to see about your pet">
+                <button type="button" role="tab" data-panel="bond" aria-selected="true" aria-controls="panel-bond">
+                  <span aria-hidden="true">💗</span><small>Bond</small>
+                </button>
+                <button type="button" role="tab" data-panel="wear" aria-selected="false" aria-controls="panel-wear">
+                  <span aria-hidden="true">🎩</span><small>Accessories</small>
+                </button>
+                <button type="button" role="tab" data-panel="pets" aria-selected="false" aria-controls="panel-pets">
+                  <span aria-hidden="true">🐾</span><small>Pets</small>
+                </button>
+                <button type="button" role="tab" data-panel="looks" aria-selected="false" aria-controls="panel-looks">
+                  <span aria-hidden="true">⚙️</span><small>Adjust</small>
+                </button>
+              </div>
+            </article>
+
+            <div class="pet-panels">
+              <div class="pet-panel" id="panel-bond" role="tabpanel" aria-label="Bond">
+                <article class="card compact bond-card">
+                  <h2 title="Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.">
+                    How your pet feels
+                  </h2>
+                  <div class="bond">
+                    <div class="bond-face" id="bond-face">🙂</div>
+                    <div class="bond-text">
+                      <strong id="bond-name"></strong>
+                      <div class="bond-meter"><span id="bond-meter"></span></div>
+                    </div>
+                  </div>
+                  <ul class="bond-memory" id="bond-memory"></ul>
+                </article>
+                <article class="card compact">
+                  <h2>Hobbies and ultimate</h2>
+                  <div class="moves" id="pet-moves"></div>
+                  <p class="move-about" id="move-about" aria-live="polite"></p>
+                </article>
+              </div>
+
+              <div class="pet-panel" id="panel-wear" role="tabpanel" aria-label="Accessories" hidden>
+                <article class="card">
+                  <div class="card-header">
+                    <h2>Accessories</h2>
+                    <span class="muted">Unlock more by levelling up and winning trophies, or with drops</span>
+                  </div>
+                  <div class="slots" id="accessories"></div>
+                  <nav class="pager" id="accessories-pager" aria-label="Pages of accessories"></nav>
+                </article>
+              </div>
+
+              <div class="pet-panel" id="panel-pets" role="tabpanel" aria-label="Pets" hidden>
+                <article class="card character-card">
+                  <div class="card-header">
+                    <h2 id="pets-title">Your pets</h2>
+                    <span class="wallet-pill" id="shop-wallet" title="Drops to spend on new pets" hidden
+                      >💧 <strong id="wallet-drops">0</strong> <span>drops</span></span
+                    >
+                    <div class="pet-sort" id="pet-sort" role="group" aria-label="Sort your pets">
+                      <button type="button" data-sort="level"></button>
+                      <button type="button" data-sort="rarity"></button>
+                    </div>
+                    <button type="button" class="btn ghost small" id="shop-toggle"></button>
+                  </div>
+                  <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
+                  <nav class="pager" id="pets-pager" aria-label="Pages of pets" hidden></nav>
+                  <div class="pet-shop" id="pet-shop" hidden>
+                    <div class="shop-empty" id="shop-empty" hidden>
+                      <span aria-hidden="true">🍲</span>
+                      <strong>More soon</strong>
+                      <small>There's nothing left to unlock for now.</small>
+                    </div>
+                    <div class="characters" id="locked-characters"></div>
+                    <section class="special-pets" id="special-pets" aria-labelledby="special-title">
+                      <header>
+                        <h3 id="special-title">Event pets</h3>
+                        <span class="rarity">✦ Special</span>
+                        <span class="event-left" id="event-left"></span>
+                      </header>
+                      <div class="characters" id="special-characters"></div>
+                      <p class="special-note" id="event-note"></p>
+                    </section>
+                  </div>
+                </article>
+              </div>
+
+              <div class="pet-panel" id="panel-looks" role="tabpanel" aria-label="Adjust" hidden>
+                <article class="card appearance">
+                  <h2>Appearance</h2>
+                  <div class="appearance-rows">
+                    <label class="row">
+                      <span><strong>Size</strong><small>How big the pet is on the desktop</small></span>
+                      <span class="control">
+                        <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
+                        <output id="scale-value"></output>
+                      </span>
+                    </label>
+                    <label class="row">
+                      <span><strong>Animation</strong><small>Smoother, or lighter on older computers</small></span>
+                      <select name="frameRate">
+                        <option value="60">Smooth (60 fps)</option>
+                        <option value="30">Light (30 fps)</option>
+                      </select>
+                    </label>
+                    <label class="row">
+                      <span><strong>Messages</strong><small>How long the pet's chatter stays on screen</small></span>
+                      <select name="messageSeconds">
+                        <option value="3">3 seconds</option>
+                        <option value="5">5 seconds</option>
+                        <option value="8">8 seconds</option>
+                        <option value="12">12 seconds</option>
+                        <option value="20">20 seconds</option>
+                      </select>
+                    </label>
+                    <label class="row" id="growth-row" hidden>
+                      <span><strong>Nine tails</strong><small id="growth-status"></small></span>
+                      <span class="toggle"><input type="checkbox" name="petGrowth" /><i></i></span>
+                    </label>
+                    <label class="row" id="cape-row" hidden>
+                      <span><strong>Cape</strong><small>Wear it, or show just the outfit</small></span>
+                      <span class="toggle"><input type="checkbox" name="cape" /><i></i></span>
+                    </label>
+                    <label class="row">
+                      <span><strong>Speech bubbles</strong><small>Let the pet talk to you</small></span>
+                      <span class="toggle"><input type="checkbox" name="speechBubbles" /><i></i></span>
+                    </label>
+                    <div class="row">
+                      <span
+                        ><strong>Your own picture</strong
+                        ><small
+                          >Use your own drawing: one PNG, or one per pose (idle, happy, sleep, walk1...)</small
+                        ></span
+                      >
+                      <span class="control">
+                        <button type="button" class="btn ghost" id="pet-image-pick">Choose pictures</button>
+                        <button type="button" class="btn ghost" id="pet-image-remove" hidden>Remove</button>
+                        <input type="file" id="pet-image-files" accept="image/png,image/webp" multiple hidden />
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <article class="card level-card" aria-labelledby="pet-level-title">
+              <div class="level-now">
+                <h2 id="pet-level-title" title="Pets level up with the time they spend with you">Pet level</h2>
+                <div class="pet-level">
+                  <div class="level-badge big" id="pet-level-badge">1</div>
+                  <div class="pet-level-text">
+                    <strong id="pet-level-name"></strong>
+                    <div class="xp-bar"><span id="pet-level-progress"></span></div>
+                    <span class="muted small-text" id="pet-level-time"></span>
                   </div>
                 </div>
-                <ul class="bond-memory" id="bond-memory"></ul>
-              </section>
-            </article>
-            <article class="card appearance">
-              <h2>Appearance</h2>
-              <label class="row stacked">
-                <span><strong>Size</strong><small>How big the pet is on the desktop</small></span>
-                <span class="control">
-                  <input type="range" name="scale" min="0.6" max="1.6" step="0.1" />
-                  <output id="scale-value"></output>
-                </span>
-              </label>
-              <label class="row">
-                <span><strong>Animation</strong><small>Smoother, or lighter on older computers</small></span>
-                <select name="frameRate">
-                  <option value="60">Smooth (60 fps)</option>
-                  <option value="30">Light (30 fps)</option>
-                </select>
-              </label>
-              <label class="row">
-                <span><strong>Messages</strong><small>How long the pet's chatter stays on screen</small></span>
-                <select name="messageSeconds">
-                  <option value="3">3 seconds</option>
-                  <option value="5">5 seconds</option>
-                  <option value="8">8 seconds</option>
-                  <option value="12">12 seconds</option>
-                  <option value="20">20 seconds</option>
-                </select>
-              </label>
-              <label class="row" id="growth-row" hidden>
-                <span><strong>Nine tails</strong><small id="growth-status"></small></span>
-                <span class="toggle"><input type="checkbox" name="petGrowth" /><i></i></span>
-              </label>
-              <label class="row" id="cape-row" hidden>
-                <span><strong>Cape</strong><small>Wear it, or show just the outfit</small></span>
-                <span class="toggle"><input type="checkbox" name="cape" /><i></i></span>
-              </label>
-              <label class="row">
-                <span><strong>Speech bubbles</strong><small>Let the pet talk to you</small></span>
-                <span class="toggle"><input type="checkbox" name="speechBubbles" /><i></i></span>
-              </label>
-              <div class="row stacked">
-                <span
-                  ><strong>Your own picture</strong
-                  ><small
-                    >This pet can wear your own drawing: a transparent PNG, or several named after poses (idle, happy,
-                    sleep, walk1...). They never leave this computer.</small
-                  ></span
-                >
-                <span class="control">
-                  <button type="button" class="btn ghost" id="pet-image-pick">Choose pictures</button>
-                  <button type="button" class="btn ghost" id="pet-image-remove" hidden>Remove</button>
-                  <input type="file" id="pet-image-files" accept="image/png,image/webp" multiple hidden />
-                </span>
               </div>
-            </article>
-            <article class="card character-card">
-              <div class="card-header">
-                <h2>Character</h2>
-                <span class="wallet-pill" title="Drops to spend on new pets"
-                  >💧 <strong id="wallet-drops">0</strong> <span>drops</span></span
-                >
+              <div class="level-next">
+                <ol class="unlock-track" id="pet-unlocks"></ol>
+                <p class="next-unlock" id="pet-next-unlock"></p>
               </div>
-              <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet">
-                <section class="special-pets" id="special-pets" aria-labelledby="special-title">
-                  <header>
-                    <h3 id="special-title">Event pets</h3>
-                    <span class="rarity">✦ Special</span>
-                    <span class="event-left" id="event-left"></span>
-                  </header>
-                  <div class="characters" id="special-characters"></div>
-                  <p class="special-note" id="event-note"></p>
-                </section>
-              </div>
-            </article>
-            <article class="card pet-level-card">
-              <div class="card-header">
-                <h2>Pet level</h2>
-                <span class="muted">Pets level up with the time they spend with you</span>
-              </div>
-              <div class="pet-level">
-                <div class="level-badge big" id="pet-level-badge">1</div>
-                <div class="pet-level-text">
-                  <strong id="pet-level-name"></strong>
-                  <div class="xp-bar"><span id="pet-level-progress"></span></div>
-                  <span class="muted small-text" id="pet-level-time"></span>
-                </div>
-              </div>
-              <ol class="unlock-track" id="pet-unlocks"></ol>
-              <p class="next-unlock" id="pet-next-unlock"></p>
-            </article>
-            <article class="card accessories-card">
-              <div class="card-header">
-                <h2>Accessories</h2>
-                <span class="muted">Unlock more by levelling up and winning trophies, or with drops</span>
-              </div>
-              <div class="slots" id="accessories"></div>
             </article>
           </div>
         </section>
@@ -698,6 +750,7 @@
           </article>
 
           <article class="card">
+            <h2>When it's time to drink</h2>
             <label class="row">
               <span
                 ><strong>Patience</strong><small>Time in each mood before the next one, if you don't drink</small></span
@@ -777,35 +830,39 @@
           <header class="page-header">
             <div>
               <h1>Behavior</h1>
-              <p class="muted">How far the pet may go when you ignore it.</p>
+              <p class="muted">How your pet acts, what it does for fun and what it talks about.</p>
             </div>
           </header>
-          <div class="levels" role="radiogroup" aria-label="Most disruptive mood">
-            <label class="level">
-              <input type="radio" name="maxMood" value="reminding" />
-              <span class="level-emoji">🥤</span>
-              <strong>Polite</strong>
-              <span class="muted">Only asks, with a glass in hand.</span>
-            </label>
-            <label class="level">
-              <input type="radio" name="maxMood" value="pouting" />
-              <span class="level-emoji">😗</span>
-              <strong>Clingy</strong>
-              <span class="muted">Pouts and follows your cursor around.</span>
-            </label>
-            <label class="level">
-              <input type="radio" name="maxMood" value="mischievous" />
-              <span class="level-emoji">😏</span>
-              <strong>Cheeky</strong>
-              <span class="muted">Shoves your cursor now and then.</span>
-            </label>
-            <label class="level">
-              <input type="radio" name="maxMood" value="hungry" />
-              <span class="level-emoji">😠</span>
-              <strong>Furious</strong>
-              <span class="muted">Swallows your cursor. Click the pet to get it back.</span>
-            </label>
-          </div>
+          <article class="card">
+            <h2>When you ignore a reminder</h2>
+            <p class="muted">It gets more insistent the longer you wait, and never goes past the one you pick.</p>
+            <div class="levels four" role="radiogroup" aria-label="Most disruptive mood">
+              <label class="level">
+                <input type="radio" name="maxMood" value="reminding" />
+                <span class="level-emoji">🥤</span>
+                <strong>Polite</strong>
+                <span class="muted">Only asks, with a glass in hand.</span>
+              </label>
+              <label class="level">
+                <input type="radio" name="maxMood" value="pouting" />
+                <span class="level-emoji">😗</span>
+                <strong>Clingy</strong>
+                <span class="muted">Pouts and follows your cursor around.</span>
+              </label>
+              <label class="level">
+                <input type="radio" name="maxMood" value="mischievous" />
+                <span class="level-emoji">😏</span>
+                <strong>Cheeky</strong>
+                <span class="muted">Shoves your cursor now and then.</span>
+              </label>
+              <label class="level">
+                <input type="radio" name="maxMood" value="hungry" />
+                <span class="level-emoji">😠</span>
+                <strong>Furious</strong>
+                <span class="muted">Swallows your cursor. Click the pet to get it back.</span>
+              </label>
+            </div>
+          </article>
           <article class="card">
             <h2>Personality</h2>
             <p class="muted">How much your pet bothers you between water reminders. Reminders stay the same.</p>
@@ -848,7 +905,7 @@
             <label class="row">
               <span
                 ><strong>Hobbies</strong
-                ><small>How often your pet shows off (lightning, spells, bubbles...)</small></span
+                ><small>How often your pet does one of its three hobbies, on its own</small></span
               >
               <select name="hobbies">
                 <option value="0">Never</option>
@@ -858,8 +915,8 @@
             </label>
             <label class="row">
               <span>
-                <strong>Special moves on their own</strong>
-                <small>Now and then your pet uses its special move by itself, less often than its hobby</small>
+                <strong>Ultimate on its own</strong>
+                <small>Now and then your pet uses its ultimate by itself, less often than its hobbies</small>
               </span>
               <span class="toggle"><input type="checkbox" name="autoSpecials" /><i></i></span>
             </label>
@@ -1013,34 +1070,48 @@
             </div>
             <button type="button" class="btn danger" id="quit">Quit pet</button>
           </article>
-          <article class="card test-lab" id="test-lab" hidden>
+        </section>
+
+        <!-- Test lab: its tab only exists in tester mode -------------------->
+        <section class="page" data-page="lab" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>🧪 Test lab</h1>
+              <p class="muted">Tester mode: everything unlocked. Nothing here counts in your stats.</p>
+            </div>
+            <button type="button" class="btn ghost" id="lab-off">Leave tester mode</button>
+          </header>
+          <article class="card">
             <div class="card-header">
-              <h2>🧪 Test lab</h2>
-              <span class="muted">Tester mode: everything unlocked. Nothing here counts in your stats.</span>
+              <h2>Mood</h2>
+              <span class="muted">Jump straight to a reminder stage</span>
             </div>
-            <div class="row">
-              <span><strong>Mood</strong><small>Jump straight to a reminder stage</small></span>
-              <span class="lab-buttons" id="lab-moods">
-                <button type="button" class="btn ghost" data-mood="calm">😌 Calm</button>
-                <button type="button" class="btn ghost" data-mood="reminding">💧 Reminding</button>
-                <button type="button" class="btn ghost" data-mood="pouting">😤 Pouting</button>
-                <button type="button" class="btn ghost" data-mood="mischievous">😈 Mischievous</button>
-                <button type="button" class="btn ghost" data-mood="hungry">😠 Furious</button>
-              </span>
+            <div class="lab-buttons" id="lab-moods">
+              <button type="button" class="btn ghost" data-mood="calm">😌 Calm</button>
+              <button type="button" class="btn ghost" data-mood="reminding">💧 Reminding</button>
+              <button type="button" class="btn ghost" data-mood="pouting">😤 Pouting</button>
+              <button type="button" class="btn ghost" data-mood="mischievous">😈 Mischievous</button>
+              <button type="button" class="btn ghost" data-mood="hungry">😠 Furious</button>
             </div>
-            <div class="row">
-              <span><strong>Moves</strong><small>Plays it now on the desktop</small></span>
-              <span class="lab-buttons" id="lab-moves">
-                <button type="button" class="btn ghost" data-move="trick">🎨 Hobby</button>
-                <button type="button" class="btn ghost" data-move="special">✨ Special</button>
-                <button type="button" class="btn ghost" data-move="dance">💃 Dance</button>
-                <button type="button" class="btn ghost" data-move="finale">👑 Grand finale</button>
-                <button type="button" class="btn ghost" data-move="levelUp">⭐ Level up</button>
-              </span>
+          </article>
+          <article class="card">
+            <div class="card-header">
+              <h2>Hobbies</h2>
+              <span class="muted" id="lab-pet"></span>
             </div>
-            <div class="row">
-              <span><strong>Leave tester mode</strong><small>Back to your real progress</small></span>
-              <button type="button" class="btn ghost" id="lab-off">Turn off</button>
+            <ul class="hobbies" id="lab-hobbies"></ul>
+          </article>
+          <article class="card">
+            <div class="card-header">
+              <h2>Moves</h2>
+              <span class="muted">Plays it now on the desktop</span>
+            </div>
+            <div class="lab-buttons" id="lab-moves">
+              <button type="button" class="btn ghost" data-move="trick">🎨 Any hobby</button>
+              <button type="button" class="btn ghost" data-move="special">✨ Ultimate</button>
+              <button type="button" class="btn ghost" data-move="dance">💃 Dance</button>
+              <button type="button" class="btn ghost" data-move="finale">👑 Grand finale</button>
+              <button type="button" class="btn ghost" data-move="levelUp">⭐ Level up</button>
             </div>
           </article>
         </section>

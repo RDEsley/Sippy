@@ -1421,6 +1421,10 @@ kbd {
   gap: 14px;
 }
 
+.levels.four {
+  margin: 14px 0 4px;
+}
+
 .levels.three {
   grid-template-columns: repeat(3, 1fr);
   margin: 12px 0 4px;
@@ -1497,44 +1501,369 @@ kbd {
 }
 
 /* --- Pet page -------------------------------------------------------------
- * Left: the stage (live preview, moods, hobby) and how the pet looks.
- * Right: who it is (character), how far along it is (level) and what it wears.
+ * Left: the pet and the four buttons. Below everything: its level.
+ * Right: the panel those buttons choose (bond and moves, accessories, pets, settings).
  */
 
 .pet-layout {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
-  grid-template-areas:
-    "stage character"
-    "stage level"
-    "appearance accessories";
-  grid-template-rows: auto 1fr auto;
   gap: 18px;
-  align-items: stretch;
+  align-items: start;
 }
 
-.pet-layout > .stage {
-  grid-area: stage;
-}
-
-.pet-layout > .appearance {
-  grid-area: appearance;
-}
-
-.pet-layout > .character-card {
-  grid-area: character;
-}
-
-.pet-layout > .pet-level-card {
-  grid-area: level;
-}
-
-.pet-layout > .accessories-card {
-  grid-area: accessories;
-}
-
-.pet-layout > .card {
+.pet-layout .card {
   margin: 0;
+}
+
+/* Every panel is exactly as tall as the pet's card, so the level below never
+   moves. They adapt to their own width, not the window's. */
+.pet-panels {
+  position: relative;
+  min-width: 0;
+  align-self: stretch;
+  container-type: inline-size;
+}
+
+.pet-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pet-panel > .card {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px 18px;
+}
+
+.pet-panel > .bond-card {
+  flex: none;
+}
+
+.pet-panel .card-header {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.pet-panel[hidden],
+.pet-panel [hidden],
+.tab[hidden] {
+  display: none;
+}
+
+/* What doesn't fit scrolls inside its card (the padding leaves room for outlines). */
+.pet-panel :is(#characters, .pet-shop, .slot-items, .appearance-rows, .moves-scroll) {
+  min-height: 0;
+  flex: 1;
+  margin: 0 -8px -8px;
+  padding: 6px 8px 10px;
+  overflow: hidden auto;
+}
+
+/* The four buttons under the pet. */
+.panel-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.panel-buttons button {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 2px 7px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 120ms;
+}
+
+.panel-buttons span {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.panel-buttons small {
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.panel-buttons button:hover {
+  background: var(--card-2);
+  transform: translateY(-1px);
+}
+
+/* Pressed in, like a real button. */
+.panel-buttons button[aria-selected="true"] {
+  background: var(--sun);
+  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(2px);
+}
+
+.panel-buttons button:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+/* The mood, in the corner of the preview. Hovering says what it means. */
+.stage {
+  position: relative;
+}
+
+.stage > .mood-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 23px;
+  line-height: 1;
+  cursor: help;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.mood-badge:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+.mood-tip {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  display: flex;
+  width: 210px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12.5px;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity 120ms,
+    transform 120ms;
+}
+
+.mood-badge:is(:hover, :focus-visible) .mood-tip {
+  opacity: 1;
+  transform: none;
+}
+
+/* Small cards: the bond, and the pet's moves. */
+.compact h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.compact .bond {
+  gap: 12px;
+  margin-top: 0;
+}
+
+.compact .bond-face {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  font-size: 24px;
+}
+
+.compact .bond-text {
+  gap: 4px;
+}
+
+.compact .bond-meter {
+  height: 12px;
+}
+
+.compact .bond-memory {
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* They share the row evenly. */
+.compact .bond-memory li {
+  flex: 1 0 auto;
+  padding: 3px 9px;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Moves: names only; a click tells what one is. */
+.moves {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.move {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+
+.move:hover {
+  background: var(--card-2);
+}
+
+.move:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+.move[aria-expanded="true"] {
+  background: var(--sun-soft);
+}
+
+.move.is-off {
+  opacity: 0.55;
+}
+
+.move .move-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.move.is-ultimate {
+  grid-column: 1 / -1;
+  background: var(--lilac-soft);
+}
+
+.move.is-ultimate .move-icon {
+  background: var(--sun);
+}
+
+.move.is-ultimate[aria-expanded="true"] {
+  background: var(--sun-soft);
+}
+
+.move.is-ultimate small {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.move.locked {
+  border-style: dashed;
+  background: var(--card-2);
+}
+
+.move.locked .move-icon {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.move-about {
+  display: grid;
+  min-height: 52px;
+  margin: 10px 0 0;
+  padding: 7px 12px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* The test lab's hobbies: three equal tiles, each with its button. */
+.hobbies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hobbies li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--field);
+}
+
+.hobbies .btn {
+  margin-top: auto;
+}
+
+.move-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--mint-soft);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.move-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.move-text strong {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.move-text small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.btn.small {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
 }
 
 /* The chosen pet, on a pedestal. */
@@ -1546,15 +1875,8 @@ kbd {
   overflow: hidden;
 }
 
-.stage > :not(.preview) {
+.stage > :not(.preview, .mood-badge) {
   margin-inline: 18px;
-}
-
-.stage-head {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
 }
 
 .stage-title {
@@ -1568,21 +1890,6 @@ kbd {
   margin: 0;
   font-size: 26px;
   line-height: 1.1;
-}
-
-.stage-level {
-  flex: none;
-  padding: 4px 12px;
-  border: 2px solid var(--ink);
-  border-radius: 99px;
-  background: var(--sun);
-  font-size: 13px;
-  font-weight: 900;
-  box-shadow: 0 2px 0 var(--ink);
-}
-
-.stage-level.master {
-  background: var(--lilac);
 }
 
 .preview {
@@ -1612,60 +1919,80 @@ kbd {
   display: block;
 }
 
-/* Five equal mood buttons: the preview's face changes, nothing else does. */
-.moods {
+/* The pet's level: the whole row under the pet and its panel. */
+.level-card {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-column: 1 / -1;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 18px 36px;
+  align-items: center;
 }
 
-.moods button {
-  display: grid;
-  height: 42px;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: var(--field);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 2px 0 var(--ink);
-  transition: transform 120ms;
+.level-card h2 {
+  margin: 0 0 12px;
 }
 
-.moods button:hover {
+.level-card .xp-bar {
+  height: 14px;
+  border-color: var(--ink);
   background: var(--card-2);
-  transform: translateY(-1px);
 }
 
-.moods button.is-active {
-  background: var(--sun);
-  box-shadow: 0 3px 0 var(--ink);
+.level-card .unlock-track {
+  margin-top: 0;
 }
 
-.mood-caption {
-  margin: -4px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
+.level-card .next-unlock {
+  margin-top: 12px;
+  padding: 7px 12px;
   text-align: center;
 }
 
-.mood-caption strong {
-  color: var(--ink);
+/* Adjust: the rows share the height of the panel. */
+.appearance h2 {
+  margin: 0 0 4px;
 }
 
-.stage-bond {
-  padding-top: 12px;
-  border-top: 2px dotted var(--line);
+.appearance-rows {
+  display: flex;
+  flex-direction: column;
 }
 
-.stage-bond h3 {
-  margin: 0 0 2px;
-  font-size: 15px;
+.appearance .row {
+  flex: 1 0 auto;
+  padding: 6px 0;
 }
 
-.stage-bond p {
-  margin: 0;
+.appearance .row:first-child {
+  border-top: 0;
+}
+
+.appearance .row small {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.appearance .control {
+  flex: none;
+}
+
+.appearance input[type="range"] {
+  width: 150px;
+}
+
+#accessories {
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+}
+
+#accessories .slot-items {
+  grid-auto-rows: minmax(84px, 116px);
+  align-content: start;
+}
+
+#accessories .accessory {
+  justify-content: center;
 }
 
 /* In the narrow column, sliders go under their label. */
@@ -1782,10 +2109,138 @@ kbd {
   content: "";
 }
 
+/* Your pets: the cards grow to fill the panel, up to a point. */
+#characters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(104px, 172px);
+  align-content: start;
+}
+
+#characters .character img {
+  min-height: 0;
+  flex: 1;
+}
+
+/* The shop: the pets still to unlock. */
+.pet-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pet-shop > * {
+  flex: none;
+}
+
+.pet-shop .character img {
+  height: 64px;
+}
+
+/* How your pets are sorted: a second click flips the arrow. */
+.pet-sort {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.pet-sort button {
+  padding: 5px 10px;
+  border: 2px solid var(--line);
+  border-radius: 99px;
+  background: var(--field);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pet-sort button:hover {
+  background: var(--card-2);
+}
+
+.pet-sort button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--sun-soft);
+  color: var(--ink);
+}
+
+.pet-sort button:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+/* The pages of your pets: arrows and numbers. */
+.pager {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.pager.is-single {
+  display: none;
+}
+
+.pager button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pager button:not(:disabled):hover {
+  background: var(--water-soft);
+}
+
+.pager button[aria-current="page"] {
+  background: var(--sun);
+}
+
+.pager button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pager button:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
+.shop-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  margin: auto;
+  padding: 12px;
+  text-align: center;
+}
+
+.shop-empty span {
+  font-size: 54px;
+  line-height: 1.2;
+}
+
+.shop-empty strong {
+  font-family: var(--display);
+  font-size: 22px;
+}
+
+.shop-empty small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* Event pets: their own shelf, under a banner with the time left. */
 .special-pets {
-  grid-column: 1 / -1;
-  margin-top: 8px;
   overflow: hidden;
   border: 2px solid var(--ink);
   border-radius: 16px;
@@ -1797,7 +2252,7 @@ kbd {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 12px 14px;
+  padding: 7px 12px;
   background: var(--ink);
   color: #fff;
 }
@@ -1812,10 +2267,10 @@ kbd {
 
 .special-pets .characters {
   gap: 9px;
-  padding: 14px 12px 8px;
+  padding: 10px 12px 9px;
 }
 
-.special-pets .character {
+.character.is-special {
   --backdrop: #d9ccff;
 }
 
@@ -1901,12 +2356,6 @@ kbd {
 .pet-level-text strong {
   font-family: var(--display);
   font-size: 18px;
-}
-
-.pet-level-card .xp-bar {
-  height: 14px;
-  border-color: var(--ink);
-  background: var(--card-2);
 }
 
 .unlock-track {
@@ -2772,21 +3221,19 @@ kbd {
   user-select: none;
 }
 
-.test-lab {
-  border-style: dashed;
-  background: var(--lilac-soft);
+.tab[data-tab="lab"] {
+  --tone: var(--lilac);
+  --tone-soft: var(--lilac-soft);
 }
 
-.test-lab .row {
-  align-items: flex-start;
+.page[data-page="lab"] .card {
+  border-style: dashed;
 }
 
 .lab-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  justify-content: flex-end;
-  max-width: 580px;
 }
 
 .lab-buttons .btn {
@@ -2867,10 +3314,15 @@ kbd {
     border-left: 0;
   }
 
+  /* Still side by side, so the buttons and what they show stay together. */
   .pet-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "stage" "character" "level" "appearance" "accessories";
-    grid-template-rows: none;
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .level-card {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 18px 22px;
   }
 
   .preview-card {
@@ -3510,4 +3962,81 @@ kbd {
   border-radius: 999px;
   font-size: 12.5px;
   background: var(--card-2);
+}
+
+/* --- Pet page panels in a narrow window (last, to win over the rules above) --- */
+
+@container (max-width: 480px) {
+  .pet-panel > .card {
+    padding: 12px 14px;
+  }
+
+  .moves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .move.is-ultimate {
+    grid-column: auto;
+  }
+
+  .move.is-ultimate small,
+  .appearance small,
+  #panel-wear .card-header .muted {
+    display: none;
+  }
+
+  .slot-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #accessories .accessory {
+    padding: 3px 4px;
+  }
+
+  #characters {
+    grid-auto-rows: minmax(104px, 132px);
+  }
+
+  /* On a line of its own, under the title and the shop. */
+  .pet-sort {
+    width: 100%;
+    order: 1;
+    margin: 0;
+  }
+
+  .pet-sort button {
+    flex: 1;
+  }
+
+  .appearance input[type="range"] {
+    width: 96px;
+  }
+
+  #characters,
+  .characters,
+  .special-pets .characters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .slot-tabs button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 6px 4px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 1060px) {
+  .panel-buttons {
+    gap: 5px;
+  }
+
+  .stage > .panel-buttons {
+    margin-inline: 12px;
+  }
+
+  .panel-buttons small {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
 }
