@@ -271,7 +271,7 @@ export const VOICES: Record<string, Voice> = {
   fox: {
     poke: ["Boop accepted. Cold nose, warm heart.", "*tail goes poof*", "You're lucky I didn't pounce."],
     idle: [
-      "I practice my pounce every day. Most days I catch only snow. That's how I learned to land.",
+      "I practice my pounce every day. Most days I catch only air. That's how I learned to land.",
       "*listens to the floor very carefully*",
       "Somewhere, an ice cube just moved. I know it.",
     ],
@@ -280,19 +280,19 @@ export const VOICES: Record<string, Voice> = {
       thrown: ["Longest pounce ever!", "Yiiip! Flying fox!", "Tail: steering. Mostly!"],
       dizzy: [
         "My ears are pointing in every direction... 😵‍💫",
-        "Which way is the snow?",
+        "Which way is my burrow?",
         "I'm chasing my own tail and losing...",
       ],
-      scared: ["There's no snow down there! 😱", "This pounce wasn't planned!!", "Yip yip yip yip!"],
+      scared: ["There's nothing soft down there! 😱", "This pounce wasn't planned!!", "Yip yip yip yip!"],
       wakeUp: [
         "Mmh? Is it winter yet?",
         "*unrolls from its own tail*",
         "I heard you before you touched me. ...Okay, I didn't.",
       ],
-      spill: ["My melted snow! 😭", "My paws are soaked...", "I heard every single drop fall. *sniff*"],
+      spill: ["My fresh water! 😭", "My paws are soaked...", "I heard every single drop fall. *sniff*"],
       shaken: ["My fur! It's all static!", "I'm not a snow globe!", "Yip! Stop! Yip!"],
       carried: ["Oh, a sleigh ride!", "I can hear everything from up here.", "Mind the tail!"],
-      refilled: ["Fresh water, straight from the snow. 💧", "I dug this one up just for you."],
+      refilled: ["Fresh water, straight from the ground. 💧", "I dug this one up just for you."],
       fetching: ["I know a shortcut. It's underground.", "Going down the burrow. Be right back!"],
     },
   },

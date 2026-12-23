@@ -13,7 +13,7 @@ import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
 import { PALETTE } from "./palette";
-import { drawBurrow, drawPeek, HOLE, raiseBurrow, snowBurst, throughTheHole } from "./burrow";
+import { drawBurrow, drawPeek, HOLE, raiseBurrow, earthBurst, throughTheHole } from "./burrow";
 import { drawWeb, hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
@@ -1848,8 +1848,8 @@ function dewCatcher(pet: PetHandle): Activity {
   );
 }
 
-/** Nix digs a burrow in the snow and hides in it: only two eyes in the dark give it away. */
-function snowBurrow(pet: PetHandle): Activity {
+/** Nix digs a burrow in the ground and hides in it: only two eyes in the dark give it away. */
+function denInTheGround(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const home = pet.x;
   const side = home < area.x + area.width / 2 ? 1 : -1;
@@ -1860,7 +1860,7 @@ function snowBurrow(pet: PetHandle): Activity {
     if (!burrow.destroyed) burrow.scale.y = Math.max(0.001, k) * pet.scale;
   };
   const digging = every(190, () => {
-    snowBurst(pet, door, 3);
+    earthBurst(pet, door, 3);
     sounds.play("rubble");
   });
   /** Where it looks and how open its eyes are over the time it hides. */
@@ -1880,7 +1880,7 @@ function snowBurrow(pet: PetHandle): Activity {
         ms: 1500,
         enter: () => {
           raiseBurrow(pet, burrow, door);
-          pet.say(pick(["This spot. Perfect snow.", "Digging time! ❄️"]), 1500);
+          pet.say(pick(["This spot. Perfect dirt.", "Digging time! 🐾"]), 1500);
           pet.react({ eyes: "squeeze", mouth: "grin", brows: "focused" }, 1500);
         },
         tick: (t, deltaMs) => {
@@ -1897,11 +1897,11 @@ function snowBurrow(pet: PetHandle): Activity {
         enter: () => {
           pet.pose.alpha = 0;
           pet.pose.hover = 0;
-          snowBurst(pet, door, 5);
+          earthBurst(pet, door, 5);
           eyes.scale.set(pet.scale);
           const at = { x: door + HOLE.x * pet.scale, y: pet.ground + (HOLE.y + 2) * pet.scale };
           pet.effects.thing(eyes, at, { lifeMs: 20_000, fade: "none" });
-          pet.say(pick(["Nobody here. Just snow.", "You can't see me. I'm a snowdrift."]), 2600);
+          pet.say(pick(["Nobody here. Just dirt.", "You can't see me. I'm a molehill."]), 2600);
         },
         tick: watch,
       },
@@ -1910,7 +1910,7 @@ function snowBurrow(pet: PetHandle): Activity {
         enter: () => {
           pet.effects.remove(eyes);
           sounds.play("pop");
-          snowBurst(pet, door, 10);
+          earthBurst(pet, door, 10);
           pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 1500);
           pet.say(pick(["Surprise! It was me all along! 🦊", "Boo! Did you miss me?"]), 2200);
         },
@@ -1948,7 +1948,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   ghost: haunt,
   rock: zenGarden,
   spider: dewCatcher,
-  fox: snowBurrow,
+  fox: denInTheGround,
 };
 
 export function startHobby(pet: PetHandle): Activity {
