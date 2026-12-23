@@ -10,7 +10,7 @@ const ghost = characterById("ghost");
 
 describe("Wisp's souls", () => {
   it("never change its size, however hard it's thrown", () => {
-    const body = new SoulBody(new Container());
+    const body = new SoulBody(new Container(), [], new Container());
     const { minX, maxX } = body.getLocalBounds();
     const motions: BodyMotion[] = [
       { ...still, airborne: true, dx: 900, dy: -900 },
@@ -24,6 +24,15 @@ describe("Wisp's souls", () => {
       expect(bounds.minX).toBe(minX);
       expect(bounds.maxX).toBe(maxX);
     }
+  });
+
+  it("float beside legs that bend in the air and straighten on the ground", () => {
+    const legs = [new Container(), new Container()];
+    const body = new SoulBody(new Container(), legs, new Container());
+    for (let i = 0; i < 60; i++) body.animate({ ...still, airborne: true });
+    expect(legs[0].rotation).toBeGreaterThan(0.9);
+    for (let i = 0; i < 120; i++) body.animate(still);
+    expect(legs[0].rotation).toBeCloseTo(0, 2);
   });
 
   it("are left alone when it wears one of your pictures", () => {
