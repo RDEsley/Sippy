@@ -154,17 +154,17 @@ const LUMI: Persona = {
       "Hold still. This is ancient magic.",
     ],
     swallow: [
-      "Sealed away. 😌\nClick me if you want it back.",
-      "Your cursor is safe in my pocket dimension.\n(Click me to get it back.)",
+      "You ignored an elf. Sealed. 😠\nClick me if you want it back.",
+      "I asked politely. For ages.\n(Click me to get it back.)",
     ],
     letGo: ["Fine. Released. Now drink, I'm watching. 👀", "Here. A deal is a deal. Water now. 💧"],
     heavy: [
       "Sealed tight. This orb took me a century.\nClick me if you want it back.",
-      "Your cursor is in my orb now. Pretty, isn't it?\n(Click me to free your mouse.)",
+      "Again, then. My patience is old, not endless. 😤\n(Click me to free your mouse.)",
     ],
-    struggle: ["No.", "Ancient grip.", "Mm-mm. 😌"],
-    carried: ["A ride. How kind.", "Faster, mortal. ...Kidding."],
-    spit: ["Seal broken. It was getting comfortable.", "Returned. Slightly enchanted."],
+    struggle: ["No.", "Ancient grip.", "Not until you listen."],
+    carried: ["I am still cross, you know.", "Faster, mortal. ...Kidding."],
+    spit: ["Seal broken. Do not ignore me again.", "Returned. Slightly enchanted."],
     release: ["It escaped. They usually do.", "I'll catch it in a century or two."],
     dizzy: ["The world spins... it always did, but not this fast. 😵‍💫", "I've seen dragons fly smoother."],
     scared: ["I can float, you know. ...I just forgot how.", "Not again!", "This is undignified! 😨"],
@@ -208,7 +208,7 @@ const LUMI: Persona = {
       "Oops. My magic slipped. 😏",
     ],
     hungry: [
-      "That cursor looks... magical. 🤤",
+      "A thousand years of patience, and you used it up. 😠",
       "I've been saving a spell for eating cursors.",
       "Drink, or I add your mouse to my collection.",
     ],
@@ -427,7 +427,7 @@ const KABOO: Persona = {
     nudge: ["Boom! Your cursor moved.", "A small blast. For practice.", "Oops. That was a mini spell."],
     inhale: ["Mana absorption! Hhhhhh!", "I'll absorb that cursor's power!", "Come to me, little arrow of destiny!"],
     swallow: [
-      "Sealed in my mana pool! 😈\nClick me if you want it back.",
+      "You dare ignore ME?! Sealed! 😡\nClick me if you want it back.",
       "Absorbed! Its power is mine now!\n(Click me to get it back.)",
     ],
     letGo: ["Fine! Take it! Now DRINK, or face my wrath! 💥", "Released! But my eyes are on you. Water. Now."],
@@ -474,11 +474,7 @@ const KABOO: Persona = {
       "Drink, or I cast a small explosion. Small-ish.",
       "Oops, did a spell hit your mouse?",
     ],
-    hungry: [
-      "That cursor... I want to absorb its power. 🤤",
-      "Drink water, or the cursor gets it!",
-      "My hunger is LEGENDARY!",
-    ],
+    hungry: ["You DARE ignore an arch witch?! 😡", "Drink water, or the cursor gets it!", "My anger is LEGENDARY!"],
   },
   apps: {
     code: [

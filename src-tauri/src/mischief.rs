@@ -3,7 +3,7 @@
 //! * **Mischievous**: every few seconds the pet throws something at the
 //!   cursor (a stone, a snowball, a spell...), which only moves when it
 //!   arrives.
-//! * **Hungry**: the pet inhales the cursor and swallows it. While it's in
+//! * **Hungry**: once a minute, the pet inhales the cursor and swallows it. While it's in
 //!   its belly, moving the mouse carries the pet around the screen, until it
 //!   spits the cursor back out and drops to the floor. From the second
 //!   swallow on, the pet is too heavy to lift: it only waddles sideways.
@@ -48,21 +48,18 @@ const INHALE_PULL: f64 = 0.2; // fraction of the remaining distance per frame
 const INHALE_MAX_FRAMES: u32 = 90; // give up after ~1.5 s if the user fights it
 const SWALLOW_DISTANCE: f64 = 10.0;
 
-const CARRY_FRAMES: u32 = 240; // ~4 s with the cursor in its belly
-const HEAVY_FRAMES: u32 = 330; // ~5.5 s when it's too heavy to lift
+/// ~2.5 s with the cursor in its belly: enough to be noticed, not to get in the way.
+const CARRY_FRAMES: u32 = 150;
 /// From this swallow on, the pet refuses to be lifted.
 const HEAVY_FROM_SWALLOW: u32 = 2;
 /// How much of the user's sideways motion a heavy pet follows.
 const HEAVY_DRAG: f64 = 0.15;
 const STRUGGLE_COOLDOWN: Duration = Duration::from_millis(900);
-const SWALLOW_PAUSE_SECS: (f64, f64) = (3.0, 5.0);
-/// After the user clicks the pet to get the cursor back: time to go and drink.
-const LET_GO_PAUSE_SECS: f64 = 12.0;
+/// Between one swallow (or attempt) and the next: time to go and drink.
+const SWALLOW_PAUSE_SECS: (f64, f64) = (60.0, 60.0);
 
 /// Set when the user clicks the pet that has the cursor: spit it out now.
 static LET_GO: AtomicBool = AtomicBool::new(false);
-/// Set alongside [`LET_GO`]: the next pause is a long one.
-static GRACE: AtomicBool = AtomicBool::new(false);
 
 /// What the pet is doing to the cursor, as announced to the UI.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -152,7 +149,6 @@ impl MischiefLoop {
             self.action = Action::Waiting;
             self.swallows = 0;
             LET_GO.store(false, Ordering::SeqCst);
-            GRACE.store(false, Ordering::SeqCst);
             self.next_action_at = Instant::now() + Duration::from_secs(2);
             return false;
         }
@@ -251,7 +247,6 @@ impl MischiefLoop {
             self.swallows += 1;
             // A click that came too late for the last swallow doesn't count for this one.
             LET_GO.store(false, Ordering::SeqCst);
-            GRACE.store(false, Ordering::SeqCst);
             self.window.state::<Store>().record(Event::Swallow);
             let _ = self.window.emit(STATS_CHANGED, ());
             let heavy = self.swallows >= HEAVY_FROM_SWALLOW;
@@ -263,7 +258,7 @@ impl MischiefLoop {
             return Action::Swallowed {
                 belly: mouth,
                 heavy,
-                frames_left: if heavy { HEAVY_FRAMES } else { CARRY_FRAMES },
+                frames_left: CARRY_FRAMES,
             };
         }
 
@@ -330,10 +325,6 @@ impl MischiefLoop {
     }
 
     fn pause(&mut self, mood: Mood) -> Action {
-        if GRACE.swap(false, Ordering::SeqCst) {
-            self.next_action_at = Instant::now() + Duration::from_secs_f64(LET_GO_PAUSE_SECS);
-            return Action::Waiting;
-        }
         let (min, max) = match mood {
             Mood::Hungry => SWALLOW_PAUSE_SECS,
             _ => SHOVE_PAUSE_SECS,
@@ -361,11 +352,10 @@ impl MischiefLoop {
 }
 
 /// The user clicked the pet while it has the cursor: it spits it out right
-/// away and leaves it alone for a while, so they can go and drink.
+/// away and leaves it alone for a minute, so they can go and drink.
 #[tauri::command]
 pub fn let_go() {
     LET_GO.store(true, Ordering::SeqCst);
-    GRACE.store(true, Ordering::SeqCst);
 }
 
 /// A pet's hobby hit the cursor (lightning, a tongue, a spell...): push it

@@ -19,7 +19,7 @@ export interface MoodStyle {
 
 /**
  * The pet never gets angry: it goes from asking nicely, to pouting, to
- * plotting, to simply being hungry for your cursor.
+ * plotting, to being cross enough to eat your cursor.
  */
 export const MOOD_STYLES: Record<Mood, MoodStyle> = {
   calm: {
@@ -59,17 +59,17 @@ export const MOOD_STYLES: Record<Mood, MoodStyle> = {
     lines: ["Hehehe... nice cursor you have there.", "Drink, or I'll start shoving. 😏", "Oops, did your mouse slip?"],
   },
   hungry: {
-    expression: { eyes: "sparkle", mouth: "drool", brows: "raised", blush: true },
+    expression: { eyes: "normal", mouth: "frown", brows: "angry", puffed: true },
     walkSpeed: 0.26,
     followsCursor: true,
     tapsFoot: false,
     bounces: true,
     showGlass: true,
     lines: [
-      "That cursor looks... delicious. 🤤",
+      "Are you ignoring me?! 😠",
       "Drink water or I eat your mouse!",
-      "Nom nom time?",
-      "So... hungry...",
+      "I've asked and asked! 😤",
+      "Fine. Your cursor will pay for this.",
     ],
   },
 };
@@ -84,7 +84,7 @@ export const MOODS: readonly Mood[] = ["calm", "reminding", "pouting", "mischiev
 export const TASK_NAGS: Partial<Record<Mood, readonly string[]>> = {
   pouting: ["Hmph. Still waiting on this one. 😗", "I asked nicely. I'm pouting now."],
   mischievous: ["Do it, or I start shoving. 😏", "Your cursor is looking very shovable..."],
-  hungry: ["Last call before I eat your cursor! 🤤", "Do it now, or the cursor gets it. Nom."],
+  hungry: ["Last call before I eat your cursor! 😠", "Do it now, or the cursor gets it. 😤"],
 };
 
 /** Giving the cursor back over one of the user's own reminders. */
