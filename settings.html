@@ -256,6 +256,7 @@
             <article class="card">
               <div class="card-header">
                 <h2>Recent activity</h2>
+                <button type="button" class="link-btn" id="undo-drink" hidden>↩ Undo last glass</button>
               </div>
               <ol class="timeline" id="timeline"></ol>
             </article>
@@ -291,6 +292,7 @@
                 class="name-input"
                 type="text"
                 name="profileName"
+                aria-label="Your name"
                 maxlength="24"
                 placeholder="What should your pet call you?"
                 autocomplete="off"
@@ -318,9 +320,13 @@
                 and free.
               </p>
               <div class="segmented account-modes" role="tablist">
-                <button type="button" class="seg" data-account-mode="in" aria-selected="true">Sign in</button>
-                <button type="button" class="seg" data-account-mode="up" aria-selected="false">Create account</button>
-                <button type="button" class="seg" data-account-mode="reset" aria-selected="false">
+                <button type="button" class="seg" role="tab" data-account-mode="in" aria-selected="true">
+                  Sign in
+                </button>
+                <button type="button" class="seg" role="tab" data-account-mode="up" aria-selected="false">
+                  Create account
+                </button>
+                <button type="button" class="seg" role="tab" data-account-mode="reset" aria-selected="false">
                   Forgot password
                 </button>
               </div>
@@ -694,7 +700,14 @@
                   <strong>How much water do you want to drink a day?</strong>
                   <div class="step-controls">
                     <span class="unit-input"
-                      ><input type="number" name="goalL" min="0.5" max="6" step="0.1" /><span>L</span></span
+                      ><input
+                        type="number"
+                        name="goalL"
+                        aria-label="Daily goal, in litres"
+                        min="0.5"
+                        max="6"
+                        step="0.1"
+                      /><span>L</span></span
                     >
                     <div class="chips" id="goal-chips"></div>
                   </div>
@@ -707,9 +720,9 @@
                 <div class="step-body">
                   <strong>When are you usually at the computer?</strong>
                   <div class="step-controls">
-                    <input type="time" name="dayStart" />
+                    <input type="time" name="dayStart" aria-label="Your day starts at" />
                     <span class="muted">to</span>
-                    <input type="time" name="dayEnd" />
+                    <input type="time" name="dayEnd" aria-label="Your day ends at" />
                   </div>
                   <small class="muted">Your pet only reminds you in this window.</small>
                 </div>
@@ -721,7 +734,14 @@
                   <strong>How much do you drink each time it reminds you?</strong>
                   <div class="step-controls">
                     <span class="unit-input"
-                      ><input type="number" name="servingMl" min="25" max="1000" step="10" /><span>ml</span></span
+                      ><input
+                        type="number"
+                        name="servingMl"
+                        aria-label="Each drink, in ml"
+                        min="25"
+                        max="1000"
+                        step="10"
+                      /><span>ml</span></span
                     >
                     <div class="chips" id="serving-chips"></div>
                   </div>
@@ -822,7 +842,14 @@
                 <option>🌱</option>
                 <option>🧘</option>
               </select>
-              <input type="text" name="newText" maxlength="60" placeholder="e.g. Break, rest time or snack" required />
+              <input
+                type="text"
+                name="newText"
+                aria-label="What to remind you of"
+                maxlength="60"
+                placeholder="e.g. Break, rest time or snack"
+                required
+              />
               <select name="newKind" aria-label="When">
                 <option value="every">every</option>
                 <option value="daily">daily at</option>

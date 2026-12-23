@@ -214,6 +214,14 @@ export function confirmDrink(): Promise<DrinkResult> {
   return invoke("confirm_drink");
 }
 
+/** How long after logging it a glass can be taken back (same as the core's). */
+export const UNDO_WITHIN_MS = 10 * 60_000;
+
+/** Takes back a glass logged by mistake. Resolves to whether there was one. */
+export function undoDrink(): Promise<boolean> {
+  return invoke("undo_drink");
+}
+
 /** Puts the water reminder off for the minutes picked in Reminders. */
 export function postponeReminder(): Promise<void> {
   return invoke("postpone_reminder");

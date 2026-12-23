@@ -1,6 +1,7 @@
 /** The "Other reminders" card: the user's own reminders, besides water. */
 import type { CustomReminder, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
+import type { Toast } from "./toast";
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -28,7 +29,11 @@ const newId = (): string => `r${Date.now().toString(36)}${Math.random().toString
  * Wires the card up and returns a function that redraws it from the
  * current settings.
  */
-export function setUpReminders(settings: () => Settings, save: (reminders: CustomReminder[]) => void): () => void {
+export function setUpReminders(
+  settings: () => Settings,
+  save: (reminders: CustomReminder[]) => void,
+  toast: Toast,
+): () => void {
   const list = $("#custom-reminders");
   const addForm = $<HTMLFormElement>("#add-reminder");
   const kind = $<HTMLSelectElement>('[name="newKind"]');
@@ -62,6 +67,7 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
       minutes: daily ? hours * 60 + minutes : Number(data.get("newEvery")),
     });
     $<HTMLInputElement>('[name="newText"]').value = "";
+    toast("Reminder added ✓");
   });
 
   const render = (): void => {
@@ -83,12 +89,22 @@ export function setUpReminders(settings: () => Settings, save: (reminders: Custo
           item.querySelector("small")!.textContent = describe(reminder);
           const toggle = item.querySelector<HTMLInputElement>("input")!;
           toggle.checked = reminder.enabled;
+          toggle.setAttribute("aria-label", tr(reminder.text));
           toggle.addEventListener("change", () =>
             save(settings().reminders.map((r) => (r.id === reminder.id ? { ...r, enabled: toggle.checked } : r))),
           );
-          item
-            .querySelector("button")!
-            .addEventListener("click", () => save(settings().reminders.filter((r) => r.id !== reminder.id)));
+          item.querySelector("button")!.addEventListener("click", () => {
+            const index = settings().reminders.findIndex((r) => r.id === reminder.id);
+            save(settings().reminders.filter((r) => r.id !== reminder.id));
+            toast("Reminder deleted", {
+              label: "Undo",
+              run: () => {
+                const back = [...settings().reminders];
+                back.splice(index, 0, reminder);
+                save(back);
+              },
+            });
+          });
           return item;
         }),
       );

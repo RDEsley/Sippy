@@ -117,10 +117,6 @@ export function byHour(drinks: readonly number[], since: number): number[] {
   return hours;
 }
 
-export function countSince(times: readonly number[], since: number): number {
-  return times.filter((time) => time >= since).length;
-}
-
 export function startOfToday(now = new Date()): number {
   return startOfDay(now).getTime();
 }

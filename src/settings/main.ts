@@ -4,6 +4,8 @@
  * made and the pet on the desktop picks them up live. Closing it never
  * stops the pet.
  */
+// Lets PixiJS draw without `eval`, which the content policy forbids.
+import "pixi.js/unsafe-eval";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/nunito";
 import { getVersion } from "@tauri-apps/api/app";
@@ -27,6 +29,7 @@ import {
   saveSettings,
   setDrinkShortcut,
   testMood,
+  undoDrink,
   type Mood,
   type Personality,
   type Settings,
@@ -50,13 +53,18 @@ import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
 import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
+import { setUpArrowKeys } from "./roving";
 import { SPECIAL_PETS } from "../shared/wallet";
 import { setUpShop, type Shop } from "./shop";
 import { drawShareCard, shareCard } from "./shareCard";
+import type { Toast } from "./toast";
 import { setUpUpdates } from "./updates";
 
 const SAVE_DELAY_MS = 250;
 const REFRESH_MS = 30_000;
+/** How long a message stays; longer when there is something to click in it. */
+const TOAST_MS = 2200;
+const TOAST_ACTION_MS = 7000;
 const DEFAULT_VOLUME = 40;
 const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck" };
 
@@ -98,8 +106,15 @@ async function main(): Promise<void> {
     preview?.setActive(name === "pet");
     $(".content").scrollTop = 0;
   };
-  for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "dashboard"));
+  for (const tab of tabs) {
+    const name = tab.dataset.tab ?? "dashboard";
+    // Each page is named after its tab, for screen readers.
+    tab.id ||= `tab-${name}`;
+    $(`.page[data-page="${name}"]`).setAttribute("aria-labelledby", tab.id);
+    tab.addEventListener("click", () => showTab(name));
+  }
   $("#player-card").addEventListener("click", () => showTab("profile"));
+  setUpArrowKeys(document.body);
 
   // The buttons under the pet choose what the space next to it shows.
   const panelButtons = document.querySelectorAll<HTMLButtonElement>(".panel-buttons button");
@@ -133,12 +148,36 @@ async function main(): Promise<void> {
   // --- Toast -----------------------------------------------------------
 
   let toastTimer: number | undefined;
-  const toast = (message: string): void => {
+  const hideToast = (): void => {
+    $("#toast").classList.remove("is-visible");
+    const next = waiting;
+    waiting = undefined;
+    if (next) toast(next);
+  };
+  /** What came up while a message with something to click was showing. */
+  let waiting: string | undefined;
+  const toast: Toast = (message, action) => {
     const element = $("#toast");
+    if (!action && element.matches(".is-visible.has-action")) {
+      waiting = message; // Don't take the button away: this one comes next.
+      return;
+    }
     element.textContent = tr(message);
+    element.classList.toggle("has-action", !!action);
+    if (action) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = tr(action.label);
+      button.addEventListener("click", () => {
+        waiting = undefined;
+        hideToast();
+        action.run();
+      });
+      element.append(button);
+    }
     element.classList.add("is-visible");
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => element.classList.remove("is-visible"), 1800);
+    toastTimer = window.setTimeout(hideToast, action ? TOAST_ACTION_MS : TOAST_MS);
   };
   setUpAccount(toast);
 
@@ -173,14 +212,39 @@ async function main(): Promise<void> {
     }
   };
 
-  $("#drank").addEventListener("click", async () => {
-    toast(drinkMessage(await confirmDrink()));
-  });
-  $("#remind").addEventListener("click", async () => {
+  /** Runs a button's task once at a time, and says so if it fails. */
+  const whileBusy = async (button: HTMLButtonElement, task: () => Promise<void>): Promise<void> => {
+    if (button.getAttribute("aria-busy") === "true") return;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await task();
+    } catch (error) {
+      console.error(error);
+      toast("That didn't work. Close Sippy from the tray icon and open it again.");
+    } finally {
+      button.removeAttribute("aria-busy");
+    }
+  };
+  const onClick = (id: string, task: () => Promise<void>): void => {
+    const button = $<HTMLButtonElement>(id);
+    button.addEventListener("click", () => void whileBusy(button, task));
+  };
+
+  const undoGlass = async (): Promise<void> => {
+    toast((await undoDrink()) ? "Glass taken back" : "That glass is too old to take back");
+  };
+  const drink = async (): Promise<void> => {
+    const result = await confirmDrink();
+    const undo = { label: "Undo", run: () => void undoGlass() };
+    toast(drinkMessage(result), result.counted ? undo : undefined);
+  };
+  onClick("#drank", drink);
+  onClick("#undo-drink", undoGlass);
+  onClick("#remind", async () => {
     await remindMeNow();
     toast("Your pet is on its way 💧");
   });
-  $("#pause").addEventListener("click", async () => {
+  onClick("#pause", async () => {
     const status = await reminderStatus();
     if (status.paused) {
       await resumeReminders();
@@ -199,7 +263,7 @@ async function main(): Promise<void> {
     glass.classList.remove("gulp");
     void glass.offsetWidth; // Restart the animation.
     glass.classList.add("gulp");
-    toast(drinkMessage(await confirmDrink()));
+    await drink();
   };
   glass.addEventListener("click", () => void drinkFromGlass());
   glass.addEventListener("keydown", (event) => {
@@ -368,6 +432,7 @@ async function main(): Promise<void> {
       const owned = all.filter(owns).length;
       const tab = document.createElement("button");
       tab.type = "button";
+      tab.dataset.key = `slot-${slot}`;
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-selected", String(slot === accessoryTab));
       const worn = ACCESSORIES.find((a) => a.id === settings.accessories[slot]);
@@ -401,6 +466,7 @@ async function main(): Promise<void> {
 
     const none = document.createElement("button");
     none.type = "button";
+    none.dataset.key = "none";
     none.className = "accessory";
     none.innerHTML = `<span class="none">✕</span><span class="accessory-name">${tr("None")}</span>`;
     none.setAttribute("aria-pressed", String(!settings.accessories[slot]));
@@ -412,6 +478,7 @@ async function main(): Promise<void> {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "accessory";
+      button.dataset.key = accessory.id;
       // Something for sale can always be looked at; the rest waits for its level or trophy.
       const forSale = !unlocked && "shop" in accessory.unlock;
       button.disabled = !unlocked && !forSale;
@@ -450,7 +517,11 @@ async function main(): Promise<void> {
     const pages = pagesFor(all.length, perPage);
     accessoryPage = clampPage(accessoryPage, pages);
     items.append(...all.slice(accessoryPage * perPage, (accessoryPage + 1) * perPage));
-    $("#accessories").replaceChildren(tabs, items);
+    // Redrawn often: whoever is using the keyboard stays where they were.
+    const box = $("#accessories");
+    const focused = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
+    box.replaceChildren(tabs, items);
+    if (focused) box.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
     showAccessoryPager(accessoryPage, pages);
   };
   findWorn();
@@ -573,15 +644,22 @@ async function main(): Promise<void> {
   };
 
   let saveTimer: number | undefined;
+  /** Saves the pending change, if there is one. */
+  let saveNow: (() => Promise<void>) | undefined;
   /** When this window last changed the settings itself. */
   let editedAt = 0;
+  /** When it last brought the hidden lines back. */
+  let restoredAt = 0;
   const update = (changes: Partial<Settings>, quiet = false): void => {
     editedAt = Date.now();
+    if (changes.mutedLines) restoredAt = editedAt;
     settings = { ...settings, ...changes };
     render();
     void refresh();
     window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(async () => {
+    saveNow = async () => {
+      window.clearTimeout(saveTimer);
+      saveNow = undefined;
       try {
         const saved = await saveSettings(settings);
         // The core swaps back a pet you don't own (say, after leaving tester mode).
@@ -591,15 +669,22 @@ async function main(): Promise<void> {
         }
         if (!quiet) toast("Saved ✓");
       } catch (error) {
-        toast("Could not save settings");
+        toast("Couldn't save that. Try again.");
         console.error(error);
       }
-    }, SAVE_DELAY_MS);
+    };
+    saveTimer = window.setTimeout(() => void saveNow?.(), SAVE_DELAY_MS);
   };
+  // Closing the window right after a change must not lose it: save as soon as
+  // the mouse heads for the title bar, or the window stops being used.
+  const flush = (): void => void saveNow?.();
+  document.documentElement.addEventListener("mouseleave", flush);
+  for (const event of ["blur", "pagehide"]) window.addEventListener(event, flush);
 
   const renderReminders = setUpReminders(
     () => settings,
-    (reminders) => update({ reminders }),
+    (reminders) => update({ reminders }, true),
+    toast,
   );
   const plan = setUpPlan(() => settings, update, toast);
   const renderTopics = setUpTopics(() => settings, update);
@@ -706,8 +791,13 @@ async function main(): Promise<void> {
   await onStatsChanged(() => void refresh());
   // Signing in on a new computer brings the account's settings along.
   await onSettingsChanged((next) => {
-    // Our own saves echo back here: never let one undo a newer edit.
-    if (Date.now() - editedAt < 3000 || JSON.stringify(next) === JSON.stringify(settings)) return;
+    // Our own saves echo back here: never let one undo a newer edit. A line
+    // muted on the desktop meanwhile still counts.
+    if (saveNow || Date.now() - editedAt < 3000) {
+      if (Date.now() - restoredAt >= 3000) settings = { ...settings, mutedLines: next.mutedLines };
+      return;
+    }
+    if (JSON.stringify(next) === JSON.stringify(settings)) return;
     settings = next;
     setLang(settings.language);
     render();
@@ -736,4 +826,15 @@ async function main(): Promise<void> {
   await setUpUpdates(toast);
 }
 
-main().catch((error) => console.error("Failed to open the app window:", error));
+main().catch((error) => {
+  console.error("Failed to open the app window:", error);
+  // Never a blank or half-working window without a word about it.
+  const note = document.createElement("p");
+  note.className = "load-error";
+  note.setAttribute("role", "alert");
+  note.textContent = L(
+    "Sippy couldn't open this window. Your progress is safe: close Sippy from the tray icon and open it again.",
+    "O Sippy não conseguiu abrir esta janela. Seu progresso está salvo: feche o Sippy pelo ícone da bandeja e abra de novo.",
+  );
+  document.body.append(note);
+});

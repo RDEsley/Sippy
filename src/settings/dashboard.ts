@@ -1,4 +1,5 @@
 /** Renders the dashboard page from the history and the reminder status. */
+import { UNDO_WITHIN_MS } from "../shared/bridge";
 import type { CustomReminder, History, ReminderStatus, Settings } from "../shared/bridge";
 import { L, num, plural, tr } from "../shared/i18n";
 import {
@@ -290,6 +291,9 @@ function renderTimeline(history: History): void {
   ]
     .sort((a, b) => b.time - a.time)
     .slice(0, 6);
+
+  const lastGlass = history.drinks[history.drinks.length - 1] ?? 0;
+  $("undo-drink").hidden = Date.now() - lastGlass > UNDO_WITHIN_MS;
 
   const timeline = $("timeline");
   if (events.length === 0) {
