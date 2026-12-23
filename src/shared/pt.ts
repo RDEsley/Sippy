@@ -3,11 +3,13 @@
  * English. Texts with numbers or names in them use `L()` in the code instead.
  */
 import { PT_HOBBIES } from "./ptHobbies";
+import { PT_LINES } from "./ptLines";
 import { PT_LESSONS } from "./ptLessons";
 
 export const PT: Record<string, string> = {
   ...PT_LESSONS,
   ...PT_HOBBIES,
+  ...PT_LINES,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
   Sippy: "Sippy",
@@ -898,7 +900,6 @@ export const PT: Record<string, string> = {
   "Hey! I'm concentrating!": "Ei! Eu tô me concentrando!",
   "Do you want to see a BIG spell?": "Quer ver um feitiço GRANDE?",
   "*practises wand twirls*": "*treina giros de varinha*",
-  "One day I'll blow up a mountain.": "Um dia eu ainda explodo uma montanha.",
   "Arcane... BLAST! ✨": "Rajada... ARCANA! ✨",
   "Practice spell, take one!": "Feitiço de treino, tomada um!",
   "Tiny explosion. Very tiny. Promise.": "Explosão pequena. Bem pequena. Prometo.",
@@ -1044,7 +1045,6 @@ export const PT: Record<string, string> = {
     "Mochi é feito socando arroz de novo e de novo. É assim que ele fica macio. Dia duro não precisa te deixar duro. 🍡",
   "Did you bring snacks? No? Then why are you here?": "Trouxe lanchinho? Não? Então o que veio fazer aqui?",
   "*dreams of strawberry filling*": "*sonha com recheio de morango*",
-  "Being round is a full-time job.": "Ser redondo é um trabalho de tempo integral.",
   "Poking a cloud? Bold. I have lightning.": "Cutucando uma nuvem? Corajoso. Eu tenho raios.",
   "Hey! That was my fluffiest part.": "Ei! Essa era minha parte mais fofinha.",
   "*a tiny thunder grumble*": "*um trovãozinho resmungando*",
@@ -1077,7 +1077,6 @@ export const PT: Record<string, string> = {
   "Poke me again and you'll be the target. 💥": "Cutuca de novo e o alvo vai ser você. 💥",
   "Behold! ...okay, behold later, I'm busy.": "Contemple! ...tá, contempla depois, tô ocupada.",
   "Do NOT touch the hat.": "NÃO toque no chapéu.",
-  "One explosion a day keeps the boredom away.": "Uma explosão por dia mantém o tédio longe.",
   "Everyone sees the BOOM. Nobody saw the thousand that fizzled. 🔥":
     "Todo mundo vê o BUM. Ninguém viu os mil que falharam. 🔥",
   "Getting angry wastes mana. I save mine for things worth blowing up.":
@@ -1114,8 +1113,6 @@ export const PT: Record<string, string> = {
     "Você pode me segurar, mas só se eu deixar. Sou muito assustador.",
   "Ooh, that tickled my ectoplasm.": "Uuh, isso fez cócegas no meu ectoplasma.",
   "Was that a high five? I'll allow it.": "Isso foi um toca aqui? Vou permitir.",
-  "I haunt this desktop. Nicely.": "Eu assombro essa área de trabalho. Com carinho.",
-  "Fun fact: ghosts love tea. Very spooky tea.": "Curiosidade: fantasmas amam chá. Chá bem assustador.",
   "Rock solid.": "Firme feito rocha.",
   "*remains a rock*": "*continua sendo pedra*",
   "Moss grows on me because I let it. Not everything that stays with you has to be useful.":
@@ -1163,8 +1160,6 @@ export const PT: Record<string, string> = {
   Empty: "Vazia",
   "You did something hard today and moved on without noticing. I noticed. 💙":
     "Você fez alguma coisa difícil hoje e seguiu em frente sem reparar. Eu reparei. 💙",
-  "Compare yourself with who you were last year, not with somebody else's best photo of today. 📷":
-    "Se compara com quem você era no ano passado, não com a melhor foto de alguém hoje. 📷",
   "About to send it angry? Read it out loud once. If it sounds bad in your voice, it'll sound worse in their head. ✉️":
     "Vai mandar com raiva? Lê em voz alta uma vez. Se ficou feio na sua voz, vai ficar pior na cabeça do outro. ✉️",
   "The first five minutes are the heavy ones. Start it badly and fix it later.":
@@ -1801,13 +1796,9 @@ export const PT: Record<string, string> = {
   "Condensed it myself. Drink.": "Eu mesmo condensei. Bebe.",
   "A curious hand. I've seen a few in a thousand years.": "Uma mão curiosa. Já vi algumas em mil anos.",
   "That's a spell-casting arm you're poking.": "Esse braço que você tá cutucando lança feitiços.",
-  "I once spent a decade learning a spell that warms tea. Worth it.":
-    "Uma vez passei uma década aprendendo um feitiço que esquenta chá. Valeu a pena.",
   "Ribbit! That's my jumping leg!": "Ribbit! Essa é minha perna de pular!",
   "Poke detected. Tongue loaded. 👅": "Cutucada detectada. Língua carregada. 👅",
   "Hey! I'm slimy for a reason.": "Ei! Eu sou gosmento por um motivo.",
-  "Pond life is the best life. 🐸": "Vida de lagoa é a melhor vida. 🐸",
-  "Have you seen any flies? Asking for me.": "Viu alguma mosca por aí? Perguntando por mim.",
   "I'm practicing my croak. RIBBIT. Nailed it.": "Tô treinando meu coaxar. RIBBIT. Mandei bem.",
   "Ribbit ♥": "Ribbit ♥",
   "*happy croak*": "*coaxar feliz*",
@@ -1839,8 +1830,6 @@ export const PT: Record<string, string> = {
   "Please, mind the tuxedo.": "Por favor, cuidado com o smoking.",
   "I'm a very important bird. 🐧": "Eu sou uma ave muito importante. 🐧",
   "I miss the ice. And the fish. Mostly the fish.": "Sinto falta do gelo. E dos peixes. Principalmente dos peixes.",
-  "I'm dressed for a gala and I'm sitting on your desk.": "Tô vestido pra um baile de gala e sentado na sua mesa.",
-  "Penguins can't fly, but we can slide. Better, honestly.": "Pinguins não voam, mas escorregam. Melhor, sinceramente.",
   "Noot ♥": "Noot ♥",
   "*proud happy flap*": "*bate as asinhas, orgulhoso*",
   "Pats? For me? I'm honoured ♥": "Carinho? Pra mim? Que honra ♥",
@@ -1874,7 +1863,6 @@ export const PT: Record<string, string> = {
   "Blorp! You're sticky now.": "Blorp! Agora você tá grudento.",
   "*jiggles defensively*": "*treme na defensiva*",
   "Squish me, I dare you. 💧": "Me aperta, duvido. 💧",
-  "I tried to be solid once. Didn't stick.": "Uma vez tentei ser sólido. Não colou.",
   "Bloop ♥": "Bloop ♥",
   "*happy jiggle*": "*tremidinha feliz*",
   "Your hand is all gooey now. Worth it ♥": "Sua mão tá toda gosmenta agora. Valeu a pena ♥",
@@ -1926,7 +1914,6 @@ export const PT: Record<string, string> = {
   "Floated there and back. Drink.": "Flutuei até lá e voltei. Bebe.",
   "Pebble acknowledges your poke.": "Pebble reconhece sua cutucada.",
   "*minimal reaction*": "*reação mínima*",
-  "Patience is a rock. I am a rock. Coincidence?": "Paciência é uma pedra. Eu sou uma pedra. Coincidência?",
   "A river carved the Grand Canyon. Not by being strong. By not stopping.":
     "Um rio esculpiu o Grand Canyon. Não por ser forte. Por não parar.",
   "I'm not lazy. I'm sedimentary.": "Não sou preguiçosa. Sou sedimentar.",
@@ -2321,7 +2308,6 @@ export const PT: Record<string, string> = {
   "Silk bungee": "Bungee de seda",
   "Eight legs, and you poked the ticklish one.": "Oito patas, e você cutucou justo a que tem cócegas.",
   "Hero hotline, how can I help?": "Disque-herói, em que posso ajudar?",
-  "Small spider. Big plans.": "Aranha pequena. Planos grandes.",
   "I tidied up the corners of your screen. You're welcome.": "Dei uma arrumada nos cantinhos da sua tela. De nada.",
   "Weight for weight, my silk is tougher than steel. Something so thin you barely see it. Never confuse thin with weak.":
     "Peso por peso, a minha seda é mais resistente que o aço. E é tão fina que você mal enxerga. Nunca confunda fino com fraco.",
@@ -2555,8 +2541,6 @@ export const PT: Record<string, string> = {
     "Eu desabo depois de cada explosão. E levanto pra próxima. ESSE é o verdadeiro feitiço.",
   "They call me soft. I hit the wall and come back whole. The wall never manages that.":
     "Me chamam de mole. Eu bato na parede e volto inteiro. A parede nunca conseguiu isso.",
-  "Slime philosophy: if it doesn't fit, change shape. If it still doesn't, it wasn't your place.":
-    "Filosofia de slime: se não coube, muda de forma. Se ainda não coube, não era o seu lugar.",
   "I split into five and argued with myself about who's the original. We all won.":
     "Eu me dividi em cinco e discuti comigo mesmo pra saber quem era o original. Todos ganhamos.",
   "You're haunted by things you didn't say. I know, I run into them at night. Say one of them tomorrow.":

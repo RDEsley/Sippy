@@ -24,8 +24,9 @@ import { BOND_LINES, MOMENT_LINES } from "./feelings";
 import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
-import { MOVES } from "./moves";
+import { formHobbies, MOVES } from "./moves";
 import pastimesSource from "./pastimes.ts?raw";
+import personSource from "./personPlay.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
@@ -83,7 +84,11 @@ describe("Portuguese translations", () => {
   });
 
   it("cover every pet's hobbies and ultimate", () => {
-    const moves = Object.values(MOVES).flatMap(({ hobbies, ultimate }) => [...hobbies, ultimate]);
+    const moves = Object.entries(MOVES).flatMap(([id, { hobbies, ultimate }]) => [
+      ...hobbies,
+      ...(formHobbies(id) ?? []),
+      ultimate,
+    ]);
     expect(missing(moves.flatMap(({ name, description }) => [name, description]))).toEqual([]);
   });
 
@@ -158,12 +163,13 @@ describe("Portuguese translations", () => {
 
   it("cover what pets say during hobbies, special moves, arrivals and goodbyes", () => {
     // These lines live inside the animations, so they're read from the source.
-    const sources = [hobbiesSource, pastimesSource, azulSource, specialsSource, transitionsSource].map((source) =>
-      source
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "")
-        .replace(/^import[\s\S]*?;$/gm, "")
-        .replace(/\bL\(\s*(["`])[\s\S]*?\1\s*,\s*(["`])[\s\S]*?\2/g, ""),
+    const sources = [hobbiesSource, pastimesSource, personSource, azulSource, specialsSource, transitionsSource].map(
+      (source) =>
+        source
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/^\s*\/\/.*$/gm, "")
+          .replace(/^import[\s\S]*?;$/gm, "")
+          .replace(/\bL\(\s*(["`])[\s\S]*?\1\s*,\s*(["`])[\s\S]*?\2/g, ""),
     );
     const texts = sources
       .flatMap((source) => [...source.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)])

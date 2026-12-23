@@ -461,8 +461,14 @@ export const IDLE_LINES: readonly string[] = [
   "If you explain a problem out loud to someone, you often solve it halfway. I'm available. I nod very well.",
   "If you look away from the screen for 20 seconds, I'll do a little dance.",
   "Unclench your jaw. Yes, you. 😌",
-  "Compare yourself with who you were last year, not with somebody else's best photo of today. 📷",
+  "An octopus has three hearts and still doesn't answer messages. 🐙",
   "About to send it angry? Read it out loud once. If it sounds bad in your voice, it'll sound worse in their head. ✉️",
+  "I named the pixels on your screen. That one's Steve. No, the other one.",
+  "All those tabs open and you only look at one. The others have feelings, you know.",
+  "If I freeze for a second, I'm not glitching. I'm building suspense.",
+  "I wrote you a poem. Roses are red, water is wet. That's it. That's the poem. 🌹",
+  "In some universe you're famous for the thing you do when nobody's looking. I'd buy a ticket. 🎟️",
+  "They've found jars of honey in ancient Egyptian tombs. Your yoghurt won't make it to Friday. Go and check. 🍯",
   "The first five minutes are the heavy ones. Start it badly and fix it later.",
 ];
 
