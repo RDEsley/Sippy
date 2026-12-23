@@ -107,6 +107,8 @@ export interface FaceLayout {
   browGlow?: number;
   /** Draws a beak in place of every mouth. */
   beak?: Beak;
+  /** Two lights in the dark of a helmet, and nothing else (Ferris; see VisorFace.ts). */
+  visor?: boolean;
 }
 
 const BLINK_MS = 140;

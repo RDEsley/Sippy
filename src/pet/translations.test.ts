@@ -27,6 +27,7 @@ import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
 import { formHobbies, MOVES } from "./moves";
 import pastimesSource from "./pastimes.ts?raw";
+import knightSource from "./knightPlay.ts?raw";
 import personSource from "./personPlay.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
@@ -178,13 +179,20 @@ describe("Portuguese translations", () => {
 
   it("cover what pets say during hobbies, special moves, arrivals and goodbyes", () => {
     // These lines live inside the animations, so they're read from the source.
-    const sources = [hobbiesSource, pastimesSource, personSource, azulSource, specialsSource, transitionsSource].map(
-      (source) =>
-        source
-          .replace(/\/\*[\s\S]*?\*\//g, "")
-          .replace(/^\s*\/\/.*$/gm, "")
-          .replace(/^import[\s\S]*?;$/gm, "")
-          .replace(/\bL\(\s*(["`])[\s\S]*?\1\s*,\s*(["`])[\s\S]*?\2/g, ""),
+    const sources = [
+      hobbiesSource,
+      pastimesSource,
+      personSource,
+      azulSource,
+      knightSource,
+      specialsSource,
+      transitionsSource,
+    ].map((source) =>
+      source
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "")
+        .replace(/^import[\s\S]*?;$/gm, "")
+        .replace(/\bL\(\s*(["`])[\s\S]*?\1\s*,\s*(["`])[\s\S]*?\2/g, ""),
     );
     const texts = sources
       .flatMap((source) => [...source.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)])

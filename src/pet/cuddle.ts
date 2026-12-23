@@ -147,6 +147,17 @@ const CUDDLES: Record<string, Cuddle> = {
     after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xffc0de, 0xd8bdf8, 0xffffff]),
     lines: ["Hugs are the best medicine. No side effects. ♥", "Mind the antlers... there. Perfect fit. ♥"],
   },
+  knight: {
+    hug: (pet, t, side) => {
+      squeeze(pet, t, 0.05);
+      pet.pose.lean = side * 0.14 * hold(t);
+    },
+    after: (pet) => {
+      sounds.play("clack");
+      pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xf1f5fb, 0xf0596a, 0xffffff]);
+    },
+    lines: ["*clank* ...Sorry, that was my chest plate. ♥", "Cold steel outside, warm knight inside. ♥"],
+  },
   // Stone doesn't squeeze. It tips over, slowly, until it rests against you.
   rock: {
     hug: (pet, t, side) => (pet.pose.lean = side * 0.2 * hold(t)),
