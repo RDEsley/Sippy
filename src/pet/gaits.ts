@@ -88,6 +88,16 @@ export const GAITS: Record<string, Gait> = {
       lean: direction * 0.04 + Math.sin(t * TAU) * 0.05,
     }),
   },
+  // Gloop on two legs: up as one leg passes the other, down as they part (personBody.ts moves them).
+  person: {
+    cycleMs: 760,
+    at: (t, direction) => ({
+      ...STILL,
+      lift: (1 - Math.cos(t * TAU * 2)) * 1.1,
+      lean: direction * 0.045 + Math.sin(t * TAU) * 0.022,
+      pace: 1 - Math.cos(t * TAU * 2) * 0.14,
+    }),
+  },
   // The legs do the walking (spiderBody.ts); the body just rides along on top.
   spider: {
     cycleMs: 640,
@@ -151,6 +161,12 @@ export const GAITS: Record<string, Gait> = {
 export function strideAt(id: string, clockMs: number, direction: number): Stride {
   const gait = GAITS[id];
   return gait ? gait.at((clockMs % gait.cycleMs) / gait.cycleMs, direction) : STILL;
+}
+
+/** Where pet `id` is in its stride, from 0 to 1. */
+export function strideStep(id: string, clockMs: number): number {
+  const gait = GAITS[id];
+  return gait ? (clockMs % gait.cycleMs) / gait.cycleMs : 0;
 }
 
 /** Whether a stride ends between two moments of the same walk. */

@@ -192,6 +192,7 @@ export class Preview {
       lift: 0,
       airborne: false,
       asleep: false,
+      feeling: this.showcase.remainingMs > 0 || this.mood !== "calm",
     });
 
     this.showcase.remainingMs -= deltaMs;
@@ -210,5 +211,7 @@ function portrait(view: Container, { height, size = 1 }: Character): Rectangle {
 }
 
 function sameOutfit(a: Accessories, b: Accessories): boolean {
-  return a.hat === b.hat && a.face === b.face && a.neck === b.neck && !a.capeless === !b.capeless;
+  return (
+    a.hat === b.hat && a.face === b.face && a.neck === b.neck && !a.capeless === !b.capeless && !a.masked === !b.masked
+  );
 }

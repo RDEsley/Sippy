@@ -500,6 +500,8 @@ async function main(): Promise<void> {
     $("#preview").classList.toggle("is-special", SPECIAL_PETS.includes(character.id));
     $("#cape-row").hidden = !character.dress && !character.form?.dress;
     field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
+    $("#mask-row").hidden = !character.form?.masked;
+    field<HTMLInputElement>("mask").checked = !!settings.accessories.masked;
     $("#preview-name").textContent = character.name;
     renderPetImage();
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
@@ -629,6 +631,10 @@ async function main(): Promise<void> {
         break;
       case "cape":
         update({ accessories: { ...settings.accessories, capeless: !(input as HTMLInputElement).checked } });
+        preview.showForm();
+        break;
+      case "mask":
+        update({ accessories: { ...settings.accessories, masked: (input as HTMLInputElement).checked } });
         preview.showForm();
         break;
       case "soundOn":

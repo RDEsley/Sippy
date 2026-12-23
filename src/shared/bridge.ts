@@ -126,8 +126,10 @@ export interface Accessories {
   hat: string;
   face: string;
   neck: string;
-  /** Wisp's cape is off. */
+  /** The cape is off (Wisp, Gloop as a person). */
   capeless?: boolean;
+  /** Gloop wears its mask as a person. */
+  masked?: boolean;
 }
 
 /** When things happened, in ms since the Unix epoch. */

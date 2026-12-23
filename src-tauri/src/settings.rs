@@ -75,6 +75,8 @@ pub struct Accessories {
     pub neck: String,
     /// Wisp's cape is off. It's on in saves from before this option.
     pub capeless: bool,
+    /// Gloop wears its mask as a person. It's off in saves from before this option.
+    pub masked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -629,6 +631,7 @@ mod tests {
         let data: SavedData = serde_json::from_str(json).unwrap();
         assert_eq!(data.settings.accessories.hat, "crown");
         assert!(!data.settings.accessories.capeless);
+        assert!(!data.settings.accessories.masked);
     }
 
     #[test]

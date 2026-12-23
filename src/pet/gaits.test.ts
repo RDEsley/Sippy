@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "./characters";
 import { GAITS, landsBetween, strideAt } from "./gaits";
 
-const walkers = CHARACTERS.filter((character) => character.traits.walks);
+/** Gloop walks in its other shape too, with a gait of its own. */
+const walkers = CHARACTERS.filter((character) => character.traits.walks).flatMap(({ id, traits, form }) =>
+  form?.gait
+    ? [
+        { id, traits },
+        { id: form.gait, traits },
+      ]
+    : [{ id, traits }],
+);
 
 describe("gaits", () => {
   it("every pet that walks has its own way to", () => {

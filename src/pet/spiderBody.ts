@@ -21,6 +21,10 @@ export interface BodyMotion {
   lift: number;
   airborne: boolean;
   asleep: boolean;
+  /** Where it is in its stride, from 0 to 1. */
+  step?: number;
+  /** Its face has something to show, so nothing should cover it. */
+  feeling?: boolean;
   /** Concentrating on a spell. */
   casting?: boolean;
 }
