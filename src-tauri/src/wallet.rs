@@ -37,7 +37,7 @@ const PRICES: [(&str, u64); 10] = [
 
 /// Event pets, of the Special rarity: they can only join until the event
 /// ends. Whoever has one by then keeps it for good.
-pub const EVENT_PETS: [&str; 4] = ["elf", "mage", "ghost", "slime"];
+pub const EVENT_PETS: [&str; 5] = ["elf", "mage", "ghost", "slime", "reindeer"];
 
 /// When the event ends: the end of January 31, 2027, in Brasília.
 pub const EVENT_ENDS_MS: u64 = 1_801_450_800_000;

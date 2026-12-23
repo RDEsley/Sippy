@@ -15,7 +15,7 @@ import { bestStreak, responseTimes } from "./stats";
 export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud"];
 
 /** Event pets, shown apart from the rest (the core decides until when they can join). */
-export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime"];
+export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime", "reindeer"];
 
 const QUICK_MS = 5 * 60 * 1000;
 /** Pet levels that pay drops (the core knows how many). */
