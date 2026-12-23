@@ -18,6 +18,7 @@ import type { Accessory } from "../pet/accessories";
 import { characterById } from "../pet/characters";
 import { L, num, plural, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
+import { clampPage, pageOf, pagesFor, setUpPager } from "./pager";
 import {
   eventLastDay,
   eventOver,
@@ -27,6 +28,9 @@ import {
   newRewards,
   ownsPet,
   priceOf,
+  SPECIAL_PETS,
+  sortPets,
+  type PetSort,
 } from "../shared/wallet";
 
 export interface ShopContext {
@@ -65,6 +69,23 @@ interface Ware {
   /** After buying it. */
   bought: () => void;
   use: () => void;
+}
+
+/** Pets on each page of "Your pets": two rows of three, at any window size. */
+const PETS_PER_PAGE = 6;
+
+/** How this window last sorted your pets. */
+const SORT_KEY = "pdsw:pet-sort";
+
+function savedSort(): PetSort {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SORT_KEY) ?? "null") as PetSort | null;
+    if (saved && (saved.by === "level" || saved.by === "rarity"))
+      return { by: saved.by, descending: !!saved.descending };
+  } catch {
+    // Unreadable: the usual order.
+  }
+  return { by: "rarity", descending: false };
 }
 
 const CONFETTI_COLORS = ["#45b4f0", "#ffcc4d", "#ff7b5c", "#4fd39a", "#a98dff", "#ff8fb1"];
@@ -139,7 +160,95 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         );
   };
 
+  const shelves = {
+    owned: document.querySelector<HTMLElement>("#characters")!,
+    locked: document.querySelector<HTMLElement>("#locked-characters")!,
+    special: document.querySelector<HTMLElement>("#special-characters")!,
+  };
+  const tiles = [...picker.querySelectorAll<HTMLButtonElement>(".character")];
+
+  let page = 0;
+  /** The pet whose page was last opened: picking another one goes to its page. */
+  let shownPet = "";
+  const showPager = setUpPager(document.querySelector<HTMLElement>("#pets-pager")!, (to) => turnPage(to));
+
+  /** Shows one page of your pets, with arrows and numbers when there's more than one. */
+  const turnPage = (to = page): void => {
+    const owned = [...shelves.owned.children] as HTMLElement[];
+    const pages = pagesFor(owned.length, PETS_PER_PAGE);
+    const chosen = context.settings().character;
+    if (chosen !== shownPet) {
+      const at = owned.findIndex((tile) => tile.dataset.id === chosen);
+      if (at >= 0) to = pageOf(at, PETS_PER_PAGE);
+      shownPet = chosen;
+    }
+    page = clampPage(to, pages);
+    owned.forEach((tile, index) => (tile.hidden = pageOf(index, PETS_PER_PAGE) !== page));
+    showPager(page, pages);
+  };
+
+  let sort = savedSort();
+  const sortButtons = document.querySelectorAll<HTMLButtonElement>("#pet-sort button");
+  const renderSort = (): void => {
+    for (const button of sortButtons) {
+      const active = button.dataset.sort === sort.by;
+      const name = button.dataset.sort === "level" ? L("Level", "Nível") : L("Rarity", "Raridade");
+      button.textContent = active ? `${name} ${sort.descending ? "↓" : "↑"}` : name;
+      button.setAttribute("aria-pressed", String(active));
+      button.title = !active
+        ? L(`Sort by ${name.toLowerCase()}`, `Ordenar por ${name.toLowerCase()}`)
+        : sort.descending
+          ? L("Highest first. Click to flip", "Do maior pro menor. Clique pra inverter")
+          : L("Lowest first. Click to flip", "Do menor pro maior. Clique pra inverter");
+    }
+  };
+  for (const button of sortButtons) {
+    button.addEventListener("click", () => {
+      const by = button.dataset.sort === "level" ? "level" : "rarity";
+      // A new order starts with the best ones; the same one again flips it.
+      sort = { by, descending: sort.by === by ? !sort.descending : true };
+      localStorage.setItem(SORT_KEY, JSON.stringify(sort));
+      page = 0;
+      arrange();
+    });
+  }
+
+  /** Your pets on one side; the ones still to unlock wait in the shop (testers included). */
+  const arrange = (): void => {
+    const shelfOf = (id: string): HTMLElement =>
+      reallyOwns(id) ? shelves.owned : SPECIAL_PETS.includes(id) ? shelves.special : shelves.locked;
+    // Only when something changed, so nobody loses their place with the keyboard.
+    if (tiles.some((tile) => tile.parentElement !== shelfOf(tile.dataset.id ?? ""))) {
+      for (const tile of tiles) shelfOf(tile.dataset.id ?? "").append(tile);
+    }
+    const mine = tiles.filter((tile) => tile.parentElement === shelves.owned);
+    const order = sortPets(
+      mine.map((tile) => tile.dataset.id ?? ""),
+      sort,
+      wallet,
+      history?.petTime,
+    );
+    if (order.some((id, index) => (shelves.owned.children[index] as HTMLElement).dataset.id !== id)) {
+      for (const id of order) shelves.owned.append(mine.find((tile) => tile.dataset.id === id)!);
+    }
+    renderSort();
+    for (const tile of tiles) {
+      if (tile.parentElement === shelves.owned) tile.setAttribute("role", "radio");
+      else {
+        tile.removeAttribute("role");
+        tile.hidden = false;
+      }
+    }
+    turnPage();
+    const locked = shelves.locked.childElementCount;
+    const special = shelves.special.childElementCount;
+    shelves.locked.hidden = locked === 0;
+    document.querySelector<HTMLElement>("#special-pets")!.hidden = special === 0;
+    document.querySelector<HTMLElement>("#shop-empty")!.hidden = locked > 0 || (special > 0 && !eventOver(wallet));
+  };
+
   const render = (): void => {
+    arrange();
     const drops = num(wallet?.drops ?? 0);
     document.querySelector("#drops-count")!.textContent = drops;
     document.querySelector("#wallet-drops")!.textContent = drops;
@@ -148,7 +257,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     }
     renderEvent();
     const tester = !!context.settings().testerMode;
-    for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
+    for (const button of tiles) {
       const id = button.dataset.id ?? "";
       const character = characterById(id);
       const owned = owns(id);
