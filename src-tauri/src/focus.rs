@@ -274,6 +274,16 @@ mod tests {
     use super::in_window;
 
     #[test]
+    fn tells_typing_from_the_mouse() {
+        let typed = super::typed;
+        let before = (100, 5, 5);
+        assert!(typed(before, (200, 5, 5), false));
+        assert!(!typed(before, (100, 5, 5), false)); // Nothing happened.
+        assert!(!typed(before, (200, 9, 5), false)); // The mouse moved.
+        assert!(!typed(before, (200, 5, 5), true)); // A click.
+    }
+
+    #[test]
     fn windows_within_a_day() {
         assert!(in_window(13 * 60, 12 * 60, 14 * 60));
         assert!(!in_window(14 * 60, 12 * 60, 14 * 60));
