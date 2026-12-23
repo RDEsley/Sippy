@@ -330,14 +330,23 @@ const elf: Character = {
   name: "Lumi",
   tagline: "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.",
   height: 126,
-  mouth: { x: 0, y: -60 },
+  mouth: { x: 0, y: -57 },
   belly: { x: 4, y: -24 },
-  face: { eyesY: -72, eyeSpacing: 13, mouthY: -60, cheekX: 20, cheekY: -64, skin: 0xfff3ea, iris: 0x3fa77a },
+  face: {
+    eyesY: -70,
+    eyeSpacing: 12.5,
+    mouthY: -57,
+    cheekX: 14.5,
+    cheekY: -60,
+    cheekScale: 0.72,
+    skin: 0xfdebe3,
+    iris: 0x3fa77a,
+  },
   color: 0xe9ecf5,
-  head: { x: 0, y: -104 },
+  head: { x: 0, y: -110 },
   hatScale: 0.9,
   neck: { x: 0, y: -40 },
-  wand: { x: 30, y: -118 },
+  wand: { x: 45, y: -118 },
   traits: traits({ gravity: 0.9, levitates: true }),
   inhale: "bind",
   hobby: {
@@ -367,57 +376,104 @@ const elf: Character = {
     ],
   },
   drawBody() {
-    const hair = 0xf1f1f8;
-    const hairShade = 0xd3d4e6;
-    const hairLine = 0x8a8daa;
+    const hair = 0xe3e0ee;
+    const hairShade = 0xaeacc6;
+    const hairLine = 0x57556f;
     const skin = this.face.skin;
     const skinLine = 0xd9a58f;
+    const faceLine = 0x8f6660;
+    const earShade = 0xd9aea2;
     const cloth = 0xfdfdff;
     const clothLine = 0x8f96b0;
     const black = 0x2a2a36;
     const gold = 0xe8b94a;
     const goldLine = 0xa77d22;
     const g = new Graphics();
-    // The head sits a little higher than the body, so the capelet shows.
+    // Her head and hair are traced from a drawing: x from its middle, y from its top, scaled to size.
     const back = new Graphics();
     const h = new Graphics();
-    back.y = h.y = -8;
+    for (const part of [back, h]) {
+      part.scale.set(0.086, 0.082);
+      part.y = -116.8;
+    }
+    const outline = { width: 23, color: hairLine, join: "round", cap: "round" } as const;
+    const strand = { width: 11, color: hairLine, cap: "round" } as const;
 
-    // Twin tails, tied high on the sides and falling behind her to her knees.
+    // Twin tails: a loop above each tie, then long full hair falling behind her.
     for (const s of [-1, 1]) {
       back
-        .moveTo(s * 24, -88)
-        .bezierCurveTo(s * 50, -84, s * 52, -52, s * 46, -28)
-        .bezierCurveTo(s * 42, -12, s * 46, -4, s * 50, 2)
-        .quadraticCurveTo(s * 38, -2, s * 34, -12)
-        .bezierCurveTo(s * 30, -30, s * 36, -60, s * 22, -76)
+        .moveTo(s * 205, 95)
+        .bezierCurveTo(s * 235, 25, s * 290, 0, s * 325, 18)
+        .bezierCurveTo(s * 375, 45, s * 440, 170, s * 465, 310)
+        .bezierCurveTo(s * 495, 470, s * 488, 640, s * 500, 750)
+        .bezierCurveTo(s * 540, 900, s * 550, 1010, s * 485, 1150)
+        .quadraticCurveTo(s * 445, 1270, s * 455, 1370)
+        .quadraticCurveTo(s * 395, 1345, s * 370, 1290)
+        .quadraticCurveTo(s * 355, 1360, s * 305, 1410)
+        .bezierCurveTo(s * 265, 1330, s * 225, 1180, s * 265, 1000)
+        .bezierCurveTo(s * 295, 860, s * 285, 600, s * 280, 300)
         .closePath()
+        .fill(hair)
+        // The inner side is in the shade of her head.
+        .moveTo(s * 280, 300)
+        .bezierCurveTo(s * 385, 420, s * 392, 600, s * 385, 760)
+        .bezierCurveTo(s * 350, 900, s * 300, 1080, s * 312, 1390)
+        .bezierCurveTo(s * 265, 1330, s * 225, 1180, s * 265, 1000)
+        .bezierCurveTo(s * 295, 860, s * 285, 600, s * 280, 300)
         .fill(hairShade)
-        .stroke({ width: 2.5, color: hairLine, join: "round" })
-        // A couple of strands, so it reads as hair and not a ribbon.
-        .moveTo(s * 34, -74)
-        .bezierCurveTo(s * 44, -56, s * 40, -34, s * 40, -16)
-        .stroke({ width: 1.5, color: hairLine, alpha: 0.6, cap: "round" });
+        // A lock catching the light over the shade, and the shaded edge outside.
+        .moveTo(s * 372, 690)
+        .bezierCurveTo(s * 345, 860, s * 330, 960, s * 275, 1150)
+        .bezierCurveTo(s * 350, 1040, s * 400, 900, s * 372, 690)
+        .fill(hair)
+        .moveTo(s * 502, 860)
+        .bezierCurveTo(s * 500, 1010, s * 470, 1130, s * 440, 1330)
+        .bezierCurveTo(s * 460, 1180, s * 535, 1080, s * 502, 860)
+        .fill(hairShade)
+        // The silhouette again, over the shading.
+        .moveTo(s * 205, 95)
+        .bezierCurveTo(s * 235, 25, s * 290, 0, s * 325, 18)
+        .bezierCurveTo(s * 375, 45, s * 440, 170, s * 465, 310)
+        .bezierCurveTo(s * 495, 470, s * 488, 640, s * 500, 750)
+        .bezierCurveTo(s * 540, 900, s * 550, 1010, s * 485, 1150)
+        .quadraticCurveTo(s * 445, 1270, s * 455, 1370)
+        .quadraticCurveTo(s * 395, 1345, s * 370, 1290)
+        .quadraticCurveTo(s * 355, 1360, s * 305, 1410)
+        .bezierCurveTo(s * 265, 1330, s * 225, 1180, s * 265, 1000)
+        .bezierCurveTo(s * 295, 860, s * 285, 600, s * 280, 300)
+        .stroke(outline)
+        // Strands gathered at the tie, and long ones all the way down.
+        .moveTo(s * 215, 92)
+        .quadraticCurveTo(s * 290, 45, s * 350, 72)
+        .moveTo(s * 222, 104)
+        .bezierCurveTo(s * 330, 85, s * 410, 200, s * 440, 430)
+        .moveTo(s * 445, 660)
+        .bezierCurveTo(s * 450, 850, s * 425, 1050, s * 370, 1290)
+        .moveTo(s * 492, 760)
+        .bezierCurveTo(s * 510, 930, s * 480, 1050, s * 450, 1180)
+        .stroke(strand)
+        .poly([s * 408, 150, s * 425, 215, s * 418, 225, s * 432, 285, s * 408, 235, s * 404, 250, s * 396, 190])
+        .fill({ color: 0xffffff, alpha: 0.9 });
     }
 
     // Staff, held upright at her side: dark wood, a gold collar and a red gem in a ring.
-    g.moveTo(24, -2)
-      .lineTo(29, -106)
+    g.moveTo(23, -2)
+      .lineTo(42.5, -106)
       .stroke({ width: 5, color: 0x5a3b28, cap: "round" })
-      .moveTo(24, -2)
-      .lineTo(29, -106)
+      .moveTo(23, -2)
+      .lineTo(42.5, -106)
       .stroke({ width: 1.8, color: 0x8a6045, cap: "round" })
-      .roundRect(25, -108, 8, 6, 2)
+      .roundRect(38.7, -109, 8, 6, 2)
       .fill(gold)
       .stroke({ width: 1.5, color: goldLine })
-      .circle(30, -118, 10)
+      .circle(45, -118, 10)
       .stroke({ width: 3.5, color: gold })
-      .circle(30, -118, 10)
+      .circle(45, -118, 10)
       .stroke({ width: 1, color: goldLine })
-      .circle(30, -118, 5)
+      .circle(45, -118, 5)
       .fill(0xd8344a)
       .stroke({ width: 1.5, color: 0x8c1d2c })
-      .circle(28.5, -119.5, 1.6)
+      .circle(43.5, -119.5, 1.6)
       .fill({ color: 0xffffff, alpha: 0.9 });
 
     // Legs in black tights and little brown boots.
@@ -464,19 +520,19 @@ const elf: Character = {
     g.moveTo(-17, -42)
       .lineTo(-20, -26)
       .moveTo(17, -42)
-      .lineTo(22, -42)
+      .lineTo(25, -42)
       .stroke({ width: 8, color: cloth, cap: "round" })
       .moveTo(-17, -42)
       .lineTo(-20, -26)
       .moveTo(17, -42)
-      .lineTo(22, -42)
+      .lineTo(25, -42)
       .stroke({ width: 1.2, color: clothLine, alpha: 0.5, cap: "round" })
       .roundRect(-24.5, -28.5, 9, 5, 1.5)
-      .roundRect(20, -46.5, 5, 9, 1.5)
+      .roundRect(23.5, -46.5, 5, 9, 1.5)
       .fill(gold)
       .stroke({ width: 1, color: goldLine })
       .circle(-20, -21, 4.2)
-      .circle(26, -44, 4.2)
+      .circle(30.5, -43, 4.2)
       .fill(skin)
       .stroke({ width: 1.5, color: skinLine });
 
@@ -503,65 +559,117 @@ const elf: Character = {
     // Two red gems where the capelet closes under her chin.
     g.circle(-6.6, -44.5, 1.7).circle(6.6, -44.5, 1.7).fill(0xd8344a).stroke({ width: 0.8, color: 0x8c1d2c });
 
-    // Long elf ears, pointing out to the sides, with red drop earrings.
-    h.poly([-29, -72, -64, -80, -30, -58])
-      .poly([29, -72, 64, -80, 30, -58])
-      .fill(skin)
-      .stroke({ width: 2, color: skinLine, join: "round" })
-      .moveTo(-34, -68)
-      .lineTo(-56, -77)
-      .moveTo(34, -68)
-      .lineTo(56, -77)
-      .stroke({ width: 1.5, color: 0xf2b8a6, cap: "round" });
+    // Long elf ears, reaching out to the sides, with red drop earrings.
     for (const s of [-1, 1]) {
-      h.circle(s * 33, -56, 1.6)
+      h.moveTo(s * 330, 478)
+        .bezierCurveTo(s * 430, 470, s * 530, 455, s * 612, 434)
+        .quadraticCurveTo(s * 645, 432, s * 630, 460)
+        .bezierCurveTo(s * 580, 530, s * 530, 570, s * 480, 595)
+        .quadraticCurveTo(s * 410, 650, s * 320, 668)
+        .closePath()
+        .fill(skin)
+        .stroke({ width: 23, color: faceLine, join: "round" })
+        // The hollow of the ear, and the fold along its top.
+        .moveTo(s * 340, 535)
+        .quadraticCurveTo(s * 410, 495, s * 470, 502)
+        .bezierCurveTo(s * 430, 530, s * 430, 580, s * 340, 630)
+        .closePath()
+        .moveTo(s * 590, 464)
+        .quadraticCurveTo(s * 540, 478, s * 496, 490)
+        .quadraticCurveTo(s * 502, 540, s * 535, 510)
+        .closePath()
+        .fill(earShade)
+        .moveTo(s * 350, 522)
+        .quadraticCurveTo(s * 470, 492, s * 590, 462)
+        .stroke({ width: 10, color: faceLine, alpha: 0.7, cap: "round" })
+        // Earring.
+        .ellipse(s * 384, 668, 19, 20)
         .fill(gold)
-        .moveTo(s * 33, -55)
-        .quadraticCurveTo(s * 36.5, -50, s * 33, -47)
-        .quadraticCurveTo(s * 29.5, -50, s * 33, -55)
+        .moveTo(s * 384, 680)
+        .quadraticCurveTo(s * 427, 745, s * 384, 782)
+        .quadraticCurveTo(s * 341, 745, s * 384, 680)
         .fill(0xd8344a);
     }
 
-    // Big chibi head.
-    h.ellipse(0, -66, 32, 29).fill(skin).stroke({ width: 2.5, color: skinLine });
+    // Face: wide at the temples, narrowing to a soft pointed chin.
+    h.moveTo(-275, 400)
+      .bezierCurveTo(-275, 600, -250, 720, -198, 790)
+      .bezierCurveTo(-150, 840, -80, 872, -45, 890)
+      .quadraticCurveTo(0, 910, 45, 890)
+      .bezierCurveTo(80, 872, 150, 840, 198, 790)
+      .bezierCurveTo(250, 720, 275, 600, 275, 400)
+      .lineTo(0, 150)
+      .closePath()
+      .fill(skin)
+      .stroke({ width: 23, color: faceLine, join: "round" });
 
-    // Silver hair: a parted fringe and two long locks framing the face.
-    h.moveTo(-33, -62)
-      .bezierCurveTo(-38, -106, 38, -106, 33, -62)
-      .quadraticCurveTo(28, -74, 22, -76)
-      .quadraticCurveTo(18, -84, 11, -80)
-      .quadraticCurveTo(6, -86, 1, -78)
-      .quadraticCurveTo(-4, -88, -10, -80)
-      .quadraticCurveTo(-16, -86, -21, -76)
-      .quadraticCurveTo(-28, -74, -33, -62)
-      .closePath()
-      .moveTo(-32, -70)
-      .bezierCurveTo(-38, -54, -34, -40, -28, -32)
-      .quadraticCurveTo(-27, -50, -24, -66)
-      .closePath()
-      .moveTo(32, -70)
-      .bezierCurveTo(38, -54, 34, -40, 28, -32)
-      .quadraticCurveTo(27, -50, 24, -66)
-      .closePath()
-      .fill(hair)
-      .stroke({ width: 2.5, color: hairLine, join: "round" })
-      .moveTo(-12, -96)
-      .quadraticCurveTo(-4, -92, 2, -84)
-      .moveTo(14, -95)
-      .quadraticCurveTo(10, -90, 8, -84)
-      .stroke({ width: 1.4, color: hairLine, alpha: 0.6, cap: "round" });
-
-    // Gold hair ties where the twin tails start.
+    // Silver hair parted in the middle: two curtains over the forehead, and long pointed locks beside the face.
     for (const s of [-1, 1]) {
-      h.roundRect(s * 26 - 4, -93, 8, 9, 2.5)
+      const curtain = (): Graphics =>
+        h
+          .moveTo(0, 46)
+          .bezierCurveTo(s * 60, 22, s * 160, 45, s * 235, 105)
+          .bezierCurveTo(s * 345, 200, s * 385, 350, s * 372, 500)
+          .bezierCurveTo(s * 368, 620, s * 325, 730, s * 257, 795)
+          .lineTo(s * 268, 750)
+          .quadraticCurveTo(s * 235, 790, s * 192, 805)
+          .quadraticCurveTo(s * 232, 740, s * 248, 660)
+          .quadraticCurveTo(s * 230, 700, s * 200, 725)
+          .bezierCurveTo(s * 245, 640, s * 268, 570, s * 264, 495)
+          .bezierCurveTo(s * 150, 475, s * 55, 370, 0, 225);
+      curtain().closePath().fill(hair);
+      // Shade under the curtain and down the inside of the lock.
+      h.moveTo(s * 264, 495)
+        .bezierCurveTo(s * 215, 480, s * 160, 445, s * 105, 375)
+        .quadraticCurveTo(s * 180, 440, s * 262, 462)
+        .closePath()
+        .moveTo(s * 264, 495)
+        .bezierCurveTo(s * 268, 570, s * 245, 640, s * 200, 725)
+        .quadraticCurveTo(s * 285, 640, s * 292, 430)
+        .closePath()
+        .moveTo(s * 268, 750)
+        .quadraticCurveTo(s * 335, 690, s * 345, 600)
+        .quadraticCurveTo(s * 325, 740, s * 257, 795)
+        .closePath()
+        .fill(hairShade);
+      curtain().stroke(outline);
+      h.moveTo(s * 22, 118)
+        .bezierCurveTo(s * 150, 105, s * 262, 270, s * 264, 495)
+        .moveTo(s * 25, 64)
+        .quadraticCurveTo(s * 130, 58, s * 215, 115)
+        .moveTo(s * 36, 225)
+        .bezierCurveTo(s * 70, 340, s * 150, 440, s * 262, 478)
+        .stroke(strand)
+        // Jagged shines on the crown.
+        .poly([
+          s * 222,
+          218,
+          s * 250,
+          235,
+          s * 262,
+          222,
+          s * 285,
+          250,
+          s * 312,
+          292,
+          s * 288,
+          278,
+          s * 282,
+          290,
+          s * 258,
+          262,
+          s * 250,
+          285,
+        ])
+        .poly([s * 128, 225, s * 150, 245, s * 162, 232, s * 196, 285, s * 172, 272, s * 164, 280, s * 142, 262])
+        .poly([s * 92, 238, s * 104, 246, s * 116, 274, s * 100, 262])
+        .fill({ color: 0xffffff, alpha: 0.95 });
+      // Gold ties hold the twin tails.
+      h.roundRect(s * 226 - 30, 62, 60, 66, 22)
         .fill(gold)
-        .stroke({ width: 1.5, color: goldLine })
-        .moveTo(s * 26 - 3, -88.5)
-        .lineTo(s * 26 + 3, -88.5)
-        .stroke({ width: 1, color: goldLine });
+        .stroke({ width: 15, color: goldLine });
     }
 
-    shine(h, -15, -80, 0.4);
     return wrap(back, g, h);
   },
 };
