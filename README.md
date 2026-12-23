@@ -17,7 +17,7 @@ _Polite reminders are easy to ignore. A tiny companion holding your mouse hostag
 
 **[⬇️ Download for Windows](https://github.com/RDEsley/Sippy/releases/latest)** · [Website](https://rdesley.github.io/Sippy/) · [How to install](#install) · [Is it safe?](#is-it-safe) · [Privacy](https://rdesley.github.io/Sippy/privacy.html)
 
-<img src="docs/dashboard.png" alt="The app window: today's glasses, streak, quests and stats" width="49%" /> <img src="docs/pets.png" alt="The pet page: Lumi at level 31 and the pets you can unlock" width="49%" />
+<img src="docs/dashboard.png" alt="The app window: today's glasses, streak, quests and stats" width="49%" /> <img src="docs/pets.png" alt="The pet page: Lumi on her pedestal, the pets you can unlock and the event pets" width="49%" />
 
 </div>
 
@@ -35,7 +35,7 @@ Yes. Windows **SmartScreen** may say _"Windows protected your PC"_ the first tim
 
 - **Open source** (MIT): everything the app does is in this repository.
 - **Built by GitHub Actions**, never on a personal computer: each release links to the exact build and commit, and every installer has a signed [build provenance attestation](https://github.com/RDEsley/Sippy/attestations) and a SHA-256 checksum in `SHA256SUMS.txt`.
-- **Private**: no account, no ads, no telemetry. The only network request is the update check, and updates must be signed with the project's key or they're refused.
+- **Private**: no ads, no telemetry, no account needed. Without the optional backup account, the only network request is the update check, and updates must be signed with the project's key or they're refused.
 - **Never stuck**: `Ctrl` + `Alt` + `Shift` + `W` always calms the pet and gives your mouse back.
 - **Code signing**: the project is applying for free signing from SignPath Foundation; see the [code signing policy](CODE_SIGNING_POLICY.md).
 
@@ -53,7 +53,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 ### 🐾 A pet with personality
 
-- **Thirteen original characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the blue slime (it bursts against walls like water, and every 10 minutes bounces twice and turns into a person for a while; throw it against a side wall to see that sooner, and against one again to get the slime back), Wisp the brown-haired ghost boy in an old school uniform and cap, carrying a paper lantern, with two little souls for company and a dark cape that opens when it takes off (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down), Pebble the rock (it doesn't walk; it's a rock), Aracnídeo, a fluffy little spider whose eight legs each take their own steps, Nix, a red fox that hides in a burrow and pounces nose first on its squeaky toy mouse, and grows a new tail every 10 levels until it has nine (you can turn that off), and Azul, a shy little reindeer doctor with a blue nose that swallows a golden ball and turns into a gentle giant. Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
+- **Thirteen characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the blue slime (it bursts against walls like water, and every 10 minutes bounces twice and turns into a person for a while; throw it against a side wall to see that sooner, and against one again to get the slime back), Wisp the brown-haired ghost boy in an old school uniform and cap, carrying a paper lantern, with two little souls for company and a dark cape that opens when it takes off (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down), Pebble the rock (it doesn't walk; it's a rock), Aracnídeo, a fluffy little spider whose eight legs each take their own steps, Nix, a red fox that hides in a burrow and pounces nose first on its squeaky toy mouse, and grows a new tail every 10 levels until it has nine (you can turn that off), and Azul, a shy little reindeer doctor with a blue nose that swallows a golden ball and turns into a gentle giant. Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
 - **Lumi and Kaboo, the stars**: they speak in their own voice. Lumi is a calm, ancient elf, fondly ironic, who loves useless spells; Kaboo is a proud, dramatic arch witch who lives for explosions. Each has her own lines for reminders and every mood, petting, throws, walls, the app you're in, the time of day, levelling up and double-click questions, plus her own little effects (flowers for Lumi, smoke puffs and fireworks for Kaboo).
 - **A hobby for each one**: Lumi charges an arcane blast that flashes the screen, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp says BOO next to your cursor, Lumi makes flowers bloom with her favourite useless spell, Kaboo practises spells that sometimes backfire, Azul listens to a duckling's heart, eats cotton candy or naps in the grass.
 - **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi floats up, opens a ring of spell circles and fires them one by one; Kaboo chants while circles stack up into the sky before a grand explosion and a mushroom cloud, then collapses out of mana; Nimbus takes a joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale**: night falls, fireworks burst in the pet's own colors and shape, its giant spirit gets crowned, and it says something only that pet would say.
@@ -151,7 +151,7 @@ You choose how far it may go and how long it waits at each stage.
 - **`Ctrl` + `Alt` + `Shift` + `W`** instantly calms the pet and frees the mouse, always.
 - Mouse mischief comes in **short bursts**, never as a lock, and never touches system dialogs, the lock screen or `Ctrl` + `Alt` + `Del`.
 - Everything pauses during **full-screen apps, games and screen sharing**.
-- **Private by design**: to comment on what you're doing, the pet only reads the name of the app in front and matches a few keywords in its title. When it types along, it only counts key presses, never which keys. Nothing is stored or sent anywhere; the only network request is the update check.
+- **Private by design**: to comment on what you're doing, the pet only reads the name of the app in front and matches a few keywords in its title. When it types along, it only checks whether you are typing, never which keys. None of this is stored or sent anywhere. Without the optional backup account, the only network request is the update check.
 
 ## 🛠️ Development
 

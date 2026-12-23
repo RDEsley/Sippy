@@ -21,7 +21,7 @@ Every member uses multi-factor authentication on GitHub and SignPath. Changes fr
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-The only network request it makes on its own is the update check against this repository's GitHub releases, which can be done because the user installed an auto-updating app; no personal data, history or usage information is sent. Everything the app records (settings, drinks, pet progress) stays on the user's computer. To comment on what the user is doing, the pet reads only the name of the app in front and a few keywords of its title, on the computer, and never stores or sends them.
+Without an account, the only network request it makes on its own is the update check against this repository's GitHub releases, which can be done because the user installed an auto-updating app; no personal data, history or usage information is sent. Everything the app records (settings, drinks, pet progress) stays on the user's computer, unless the user creates an optional account to back it up (see the [privacy policy](https://rdesley.github.io/Sippy/privacy.html)). To comment on what the user is doing, the pet reads only the name of the app in front and a few keywords of its title, on the computer, and never stores or sends them. It never records keys or the screen.
 
 ## Reporting
 
