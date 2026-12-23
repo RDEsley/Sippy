@@ -50,13 +50,13 @@ export function drawPeek(g: Graphics, open: number, look: Point): void {
     if (open < 0.15) {
       g.moveTo(x - 4, y)
         .quadraticCurveTo(x, y + 2.5, x + 4, y)
-        .stroke({ width: 2, color: 0xffb6c6, cap: "round" });
+        .stroke({ width: 2, color: 0xffc27a, cap: "round" });
       continue;
     }
     g.ellipse(x, y, 5.4, 6.4 * open)
-      .fill(0xffd9e2)
+      .fill(0xffe2b0)
       .ellipse(x + look.x * 1.4, y + look.y, 3.6, 4.8 * open)
-      .fill(0xc2325f)
+      .fill(0xc96a1c)
       .circle(x - 1.4, y - 2 * open, 1.5 * open)
       .fill(0xffffff);
   }

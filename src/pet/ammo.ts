@@ -216,7 +216,7 @@ const AMMO: Record<string, () => Ammo> = {
     sounds: ["FWUMP!"],
     burst: (effects, at) => effects.sparkles(at, 8, 22, [0x7fe3d7, 0xffc45c, 0xffffff]),
   }),
-  // A snowball, rolled between two white paws.
+  // A snowball, rolled between two black paws.
   fox: () => ({
     draw: (radius) => ball(radius * 0.95, 0xffffff, 0x8fb4d4),
     light: 0xffffff,
@@ -227,7 +227,7 @@ const AMMO: Record<string, () => Ammo> = {
     sounds: ["FLUMP!"],
     burst: (effects, at) => {
       for (let i = 0; i < 8; i++) effects.snow({ x: at.x + randomBetween(-24, 24), y: at.y + randomBetween(-18, 12) });
-      effects.chips(at, 0, -0.6, 6, [0xffffff, 0xeaf5ff, 0xffd9e2], 0x8fb4d4);
+      effects.chips(at, 0, -0.6, 6, [0xffffff, 0xeaf5ff, 0xd6e8f7], 0x8fb4d4);
     },
   }),
   ghost: () => spell(0xffffff, 0xb9aaff, 0x6d5ccf, ["BOO!"], "whoosh"),
