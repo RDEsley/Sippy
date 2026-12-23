@@ -365,6 +365,7 @@ const MIN_NECK_SCALE = 0.58;
  */
 export function dressUp(character: Character, worn: Accessories): Container {
   const outfit = new Container();
+  outfit.label = "outfit";
   // Hats and glasses are placed for the drawn pet, not for a picture.
   if (hasPetImage(character.id)) return outfit;
   for (const slot of ["neck", "face", "hat"] as const) {

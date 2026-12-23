@@ -1913,7 +1913,7 @@ export class Pet {
   }
 
   private get halfWidth(): number {
-    return (this.body.getLocalBounds().width / 2) * this.figure.scale.x;
+    return (this.character.halfWidth ?? this.body.getLocalBounds().width / 2) * this.figure.scale.x;
   }
 
   /** A little hop for joy. A rock can't: it trembles a bit instead. */
@@ -3450,7 +3450,7 @@ export class Pet {
     // It leads the way on the move, so it never seems to walk backwards.
     this.face.turn(this.faceSide, deltaMs, this.gait);
     const glasses = this.outfit.getChildByLabel("glasses");
-    if (glasses) glasses.x = this.face.x;
+    if (glasses && this.character.face.facing) glasses.x = this.face.x;
 
     // Keep an eye on the cursor, unless sleeping. Gloop looks where it's going.
     if (this.chosen.form && this.gait > 0.3 && !this.asleep) {
