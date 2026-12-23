@@ -165,6 +165,12 @@ export const PT_LINES: Record<string, string> = {
   "Being a slime came with fewer instructions.": "Ser slime vinha com menos instruções.",
   "I give it four stars. Too many knees.": "Dou quatro estrelas. Joelho demais.",
   Mask: "Máscara",
+  "Done!": "Feita!",
+  "Turn all on": "Ligar todos",
+  "Turn all off": "Desligar todos",
+  "Chest open! Come back for new quests.": "Baú aberto! Volte pra pegar missões novas.",
+  "Just one more to open the chest!": "Falta só uma pra abrir o baú!",
+  "Until new quests arrive": "Até chegarem missões novas",
   "For its person shape. It lifts it to show how it feels":
     "Pra forma humana. Ele levanta a máscara pra mostrar o que sente",
 };
