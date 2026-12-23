@@ -13,7 +13,7 @@ export const PT_LESSONS: Record<string, string> = {
   Relationships: "Relacionamentos",
   "Friendship, love, family and listening": "Amizade, amor, família e escuta",
   "Bible verses": "Versículos bíblicos",
-  "Verses of hope and peace": "Versículos de esperança e paz",
+  "Proverbs for everyday life and verses of hope": "Provérbios pro dia a dia e versículos de esperança",
   Math: "Matemática",
   "Numbers, tricks and beautiful patterns": "Números, truques e padrões bonitos",
   Science: "Ciência",
@@ -73,6 +73,66 @@ export const PT_LESSONS: Record<string, string> = {
     '"Agora, pois, permanecem a fé, a esperança e a caridade, estas três; mas a maior destas é a caridade." 1 Coríntios 13:13',
   '"Take therefore no thought for the morrow: for the morrow shall take thought for the things of itself." Matthew 6:34':
     '"Não vos inquieteis, pois, pelo dia de amanhã, porque o dia de amanhã cuidará de si mesmo." Mateus 6:34',
+  '"My son, hear the instruction of thy father, and forsake not the law of thy mother" Proverbs 1:8. Your parents were your age once, and already tripped where you\'re about to step. Ask them how it was.':
+    '"Filho meu, ouve a instrução de teu pai, e não deixes o ensinamento de tua mãe" Provérbios 1:8. Seus pais já tiveram a sua idade e já tropeçaram onde você vai pisar. Pergunta como foi.',
+  '"My son, if sinners entice thee, consent thou not." Proverbs 1:10. "Everyone does it" isn\'t a reason. A short "no" today saves a long regret.':
+    '"Filho meu, se os pecadores procuram te atrair com agrados, não aceites." Provérbios 1:10. "Todo mundo faz" não é motivo. Um "não" curto hoje evita um arrependimento comprido.',
+  '"Withhold not good from them to whom it is due, when it is in the power of thine hand to do it." Proverbs 3:27. If you can help today, don\'t leave it for tomorrow.':
+    '"Não deixes de fazer bem a quem o merece, estando em tuas mãos a capacidade de fazê-lo." Provérbios 3:27. Se dá pra ajudar hoje, não deixa pra amanhã.',
+  '"Keep thy heart with all diligence; for out of it are the issues of life." Proverbs 4:23. What you watch, listen to and repeat ends up living in there. Choose who gets in.':
+    '"Sobre tudo o que se deve guardar, guarda o teu coração, porque dele procedem as fontes da vida." Provérbios 4:23. O que você assiste, escuta e repete acaba morando aí dentro. Escolhe quem entra.',
+  '"Go to the ant, thou sluggard; consider her ways, and be wise" Proverbs 6:6. Nobody tells the ant to work. She carries one crumb at a time, and the winter finds her ready. 🐜':
+    '"Vai ter com a formiga, ó preguiçoso; olha para os seus caminhos, e sê sábio." Provérbios 6:6. Ninguém manda a formiga trabalhar. Ela leva uma migalha por vez, e o inverno a encontra pronta. 🐜',
+  '"In the multitude of counsellors there is safety." Proverbs 11:14. Before a big decision, talk to more than one person who wants your good.':
+    '"Na multidão de conselhos há segurança." Provérbios 11:14. Antes de uma decisão grande, conversa com mais de uma pessoa que quer o seu bem.',
+  '"Heaviness in the heart of man maketh it stoop: but a good word maketh it glad." Proverbs 12:25. Someone you know is having a heavy day. Your message could be the good word.':
+    '"A ansiedade no coração deixa o homem abatido, mas uma boa palavra o alegra." Provérbios 12:25. Alguém que você conhece está num dia pesado. A boa palavra pode ser a sua mensagem.',
+  '"Wealth gotten by vanity shall be diminished: but he that gathereth by labour shall increase." Proverbs 13:11. Be suspicious of easy money. A little saved every month goes further.':
+    '"A riqueza de procedência vã diminuirá, mas quem a ajunta com o próprio trabalho a aumentará." Provérbios 13:11. Desconfia do dinheiro fácil. Um pouquinho guardado todo mês vai mais longe.',
+  '"He that walketh with wise men shall be wise: but a companion of fools shall be destroyed." Proverbs 13:20. You grow to resemble the people you walk with. Look around: do you like where they\'re going?':
+    '"O que anda com os sábios ficará sábio, mas o companheiro dos tolos será destruído." Provérbios 13:20. A gente vai ficando parecido com quem anda junto. Olha em volta: você gosta de pra onde eles estão indo?',
+  '"In all labour there is profit: but the talk of the lips tendeth only to penury." Proverbs 14:23. A plan you only talk about stays a plan. Do the first small piece today.':
+    '"Em todo trabalho há proveito, mas ficar só em palavras leva à pobreza." Provérbios 14:23. Plano que só vira conversa continua sendo plano. Faz hoje o primeiro pedacinho.',
+  '"Commit thy works unto the Lord, and thy thoughts shall be established." Proverbs 16:3. Do your part with care, and hand over the part that isn\'t in your control.':
+    '"Confia ao Senhor as tuas obras, e teus pensamentos serão estabelecidos." Provérbios 16:3. Faz a sua parte com capricho e entrega a parte que não está no seu controle.',
+  '"Pride goeth before destruction, and an haughty spirit before a fall." Proverbs 16:18. "I was wrong" and "I don\'t know, teach me" are short sentences that avoid big falls.':
+    '"A soberba precede a ruína, e a altivez do espírito precede a queda." Provérbios 16:18. "Eu errei" e "não sei, me ensina" são frases curtas que evitam tombos grandes.',
+  '"He that is slow to anger is better than the mighty; and he that ruleth his spirit than he that taketh a city." Proverbs 16:32. Winning an argument is easy. Winning over your own temper is the hard one.':
+    '"Melhor é o que tarda em irar-se do que o poderoso, e o que controla o seu ânimo do que aquele que toma uma cidade." Provérbios 16:32. Ganhar uma discussão é fácil. Difícil é ganhar do próprio temperamento.',
+  '"A merry heart doeth good like a medicine" Proverbs 17:22. Laugh with someone today. It\'s a medicine that works better shared.':
+    '"O coração alegre é como o bom remédio" Provérbios 17:22. Dá risada com alguém hoje. É um remédio que funciona melhor dividido.',
+  '"He that answereth a matter before he heareth it, it is folly and shame unto him." Proverbs 18:13. Let them finish. Half of all arguments are answers to things nobody said.':
+    '"O que responde antes de ouvir comete estultícia que é para vergonha sua." Provérbios 18:13. Deixa a pessoa terminar. Metade das brigas é resposta pra coisa que ninguém disse.',
+  '"Death and life are in the power of the tongue" Proverbs 18:21. A sentence takes two seconds to say and can be remembered for thirty years. That goes for comments online too.':
+    '"A morte e a vida estão no poder da língua" Provérbios 18:21. Uma frase leva dois segundos pra sair e pode ser lembrada por trinta anos. Vale pra comentário na internet também.',
+  '"A good name is rather to be chosen than great riches" Proverbs 22:1. Trust is built in years and spent in a minute. Keep your word, even in small things.':
+    '"Vale mais ter um bom nome do que muitas riquezas" Provérbios 22:1. Confiança se constrói em anos e se gasta em um minuto. Cumpre o que promete, até nas coisas pequenas.',
+  '"The borrower is servant to the lender." Proverbs 22:7. Before splitting it into twelve, ask: would I still want this in the last instalment? 💳':
+    '"O que toma emprestado é servo do que empresta." Provérbios 22:7. Antes de parcelar em doze vezes, pergunta: eu ainda vou querer isso na última parcela? 💳',
+  '"For a just man falleth seven times, and riseth up again" Proverbs 24:16. Failing a test, a job or a promise isn\'t the end. Count the times you got up.':
+    '"Porque sete vezes cairá o justo, e se levantará" Provérbios 24:16. Ir mal numa prova, num emprego ou numa promessa não é o fim. Conta as vezes que você levantou.',
+  "\"He that hath no rule over his own spirit is like a city that is broken down, and without walls.\" Proverbs 25:28. Saying no to an impulse isn't losing freedom. It's having a gate, and the key.":
+    '"Como a cidade derrubada, sem muro, assim é o homem que não pode conter o seu espírito." Provérbios 25:28. Dizer não a um impulso não é perder liberdade. É ter portão, e a chave dele.',
+  '"Where no wood is, there the fire goeth out: so where there is no talebearer, the strife ceaseth." Proverbs 26:20. Gossip dies when it reaches someone who doesn\'t pass it on. Be the end of the line. 🔥':
+    '"Sem lenha, o fogo se apagará; e não havendo intrigante, cessará a contenda." Provérbios 26:20. Fofoca morre quando chega em alguém que não passa adiante. Seja o fim da linha. 🔥',
+  '"Let another man praise thee, and not thine own mouth" Proverbs 27:2. Do it well and quietly. Good work has its own way of being noticed.':
+    '"Que um outro te louve, e não a tua própria boca" Provérbios 27:2. Faz bem feito e sem alarde. Trabalho bom tem o jeito dele de aparecer.',
+  '"Faithful are the wounds of a friend" Proverbs 27:6. Whoever tells you the truth kindly, face to face, is worth more than a hundred likes.':
+    '"Leais são as feridas feitas pelo amigo" Provérbios 27:6. Quem te fala a verdade com carinho, olho no olho, vale mais que cem curtidas.',
+  '"Iron sharpeneth iron; so a man sharpeneth the countenance of his friend." Proverbs 27:17. Good friends don\'t only agree with you. They make you better. Do the same for them. ⚔️':
+    '"Como o ferro com ferro se aguça, assim o homem afia o rosto do seu amigo." Provérbios 27:17. Amigo bom não só concorda com você. Ele te melhora. Faz o mesmo por ele. ⚔️',
+  '"He that covereth his sins shall not prosper: but whoso confesseth and forsaketh them shall have mercy." Proverbs 28:13. Hiding a mistake costs more every day. Tell someone you trust, and start again lighter.':
+    '"O que encobre as suas transgressões nunca prosperará, mas o que as confessa e deixa, alcançará misericórdia." Provérbios 28:13. Esconder um erro custa mais caro a cada dia. Conta pra alguém de confiança e recomeça mais leve.',
+  '"Favour is deceitful, and beauty is vain" Proverbs 31:30. Filters come off and looks change. Character is what stays, in you and in whoever you choose to love.':
+    '"Enganosa é a beleza e vã a formosura" Provérbios 31:30. Filtro sai e aparência muda. O que fica é o caráter, o seu e o de quem você escolhe amar.',
+  '"Let no man despise thy youth" 1 Timothy 4:12. You don\'t have to wait to grow up to set a good example. Start with how you treat people.':
+    '"Ninguém despreze a tua mocidade" 1 Timóteo 4:12. Você não precisa esperar crescer pra ser bom exemplo. Começa pelo jeito que trata as pessoas.',
+  '"Remember now thy Creator in the days of thy youth" Ecclesiastes 12:1. The habits you plant now are the shade you\'ll sit in later. 🌳':
+    '"Lembra-te também do teu Criador nos dias da tua mocidade" Eclesiastes 12:1. Os hábitos que você planta agora são a sombra onde vai descansar depois. 🌳',
+  "\"For if they fall, the one will lift up his fellow\" Ecclesiastes 4:10. Asking for help isn't weakness. It's giving your friend a turn to be the strong one.":
+    '"Porque se um cair, o outro levanta o seu companheiro" Eclesiastes 4:10. Pedir ajuda não é fraqueza. É deixar o amigo ser o forte da vez.',
+  '"Wherewithal shall a young man cleanse his way? by taking heed thereto according to thy word." Psalm 119:9. Nobody gets lost all at once: it\'s one small turn at a time. Check the map often.':
+    '"Com que purificará o jovem o seu caminho? Observando-o conforme a tua palavra." Salmos 119:9. Ninguém se perde de uma vez: é uma curvinha por dia. Confere o mapa sempre.',
   "An octopus has three hearts, and the main one stops beating every time it swims. That's why it prefers to crawl. Even with three hearts, you have to choose where to spend your energy. 🐙":
     "O polvo tem três corações, e o principal para de bater toda vez que ele nada. Por isso ele prefere andar pelo fundo. Até quem tem três corações precisa escolher onde gastar energia. 🐙",
   "Sea otters sleep floating on their backs, and some hold paws so the current doesn't pull them apart. Others wrap themselves in seaweed, like a seat belt. Resting is easier when something holds you. 🦦":

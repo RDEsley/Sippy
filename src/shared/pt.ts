@@ -1088,8 +1088,10 @@ export const PT: Record<string, string> = {
   "Behold! ...okay, behold later, I'm busy.": "Contemple! ...tá, contempla depois, tô ocupada.",
   "Do NOT touch the hat.": "NÃO toque no chapéu.",
   "One explosion a day keeps the boredom away.": "Uma explosão por dia mantém o tédio longe.",
-  "Small spells? Pointless. Go big or go home.": "Feitiço pequeno? Sem graça. Ou vai grande ou nem vai.",
-  "I'm saving my mana. For something BIG.": "Tô guardando mana. Pra algo GRANDE.",
+  "Everyone sees the BOOM. Nobody saw the thousand that fizzled. 🔥":
+    "Todo mundo vê o BUM. Ninguém viu os mil que falharam. 🔥",
+  "Getting angry wastes mana. I save mine for things worth blowing up.":
+    "Ficar com raiva gasta mana. Guardo a minha pro que vale a pena explodir.",
   "My eyes glow when I'm excited. They're glowing right now.":
     "Meus olhos brilham quando fico animada. Estão brilhando agora.",
   "Rate my last explosion. Out of ten. Be honest. It was ten.":
@@ -1097,7 +1099,8 @@ export const PT: Record<string, string> = {
   "Now you have slime on your cursor. Sorry, not sorry.": "Agora tem gosma no seu cursor. Foi mal, só que não.",
   "Jiggle level: maximum.": "Nível de balanço: máximo.",
   "Poke harder, I dare you. Splat.": "Cutuca mais forte, duvido. Splat.",
-  "I'm feeling... bouncy.": "Tô me sentindo... saltitante.",
+  "I split in two to get more done. Now there are two of me putting it off. One thing at a time.":
+    "Me dividi em dois pra render mais. Agora são dois enrolando. Uma coisa de cada vez.",
   "Ta-da! I have legs! 💧": "Tcharam! Eu tenho pernas! 💧",
   "Two bounces, and I'm somebody else. Well, still me.": "Duas quicadas e viro outra pessoa. Quer dizer, ainda sou eu.",
   "Look, hands! What do people do with these?": "Olha, mãos! O que as pessoas fazem com isso?",
@@ -1125,8 +1128,8 @@ export const PT: Record<string, string> = {
   "Fun fact: ghosts love tea. Very spooky tea.": "Curiosidade: fantasmas amam chá. Chá bem assustador.",
   "Rock solid.": "Firme feito rocha.",
   "*remains a rock*": "*continua sendo pedra*",
-  "I have been sitting here for 4 billion years. You can take a break.":
-    "Tô sentado aqui faz 4 bilhões de anos. Você pode fazer uma pausa.",
+  "Moss grows on me because I let it. Not everything that stays with you has to be useful.":
+    "O musgo cresce em mim porque eu deixo. Nem tudo que fica com você precisa ser útil.",
   "*sits*": "*senta*",
   "A thousand years of magic, coming up.": "Mil anos de magia, saindo.",
   "Stand back. Or don't.": "Afaste-se. Ou não.",
@@ -1168,7 +1171,14 @@ export const PT: Record<string, string> = {
   Down: "Pra baixo",
   "Relaxed and ready. Nice posture! 🪑": "Relaxado e pronto. Que postura! 🪑",
   Empty: "Vazia",
-  "Tiny reminder: you're doing great today. 💙": "Lembretinho: você está indo muito bem hoje. 💙",
+  "You did something hard today and moved on without noticing. I noticed. 💙":
+    "Você fez alguma coisa difícil hoje e seguiu em frente sem reparar. Eu reparei. 💙",
+  "Compare yourself with who you were last year, not with somebody else's best photo of today. 📷":
+    "Se compara com quem você era no ano passado, não com a melhor foto de alguém hoje. 📷",
+  "About to send it angry? Read it out loud once. If it sounds bad in your voice, it'll sound worse in their head. ✉️":
+    "Vai mandar com raiva? Lê em voz alta uma vez. Se ficou feio na sua voz, vai ficar pior na cabeça do outro. ✉️",
+  "The first five minutes are the heavy ones. Start it badly and fix it later.":
+    "Os primeiros cinco minutos são os mais pesados. Começa mal feito e arruma depois.",
   "If you look away from the screen for 20 seconds, I'll do a little dance.":
     "Se você olhar pra longe da tela por 20 segundos, eu faço uma dancinha.",
   "Unclench your jaw. Yes, you. 😌": "Relaxa a mandíbula. Sim, você. 😌",
@@ -1527,7 +1537,8 @@ export const PT: Record<string, string> = {
     "Uma vez passei oitenta anos num feitiço que deixa o café um pouquinho melhor.",
   "Humans grow up so fast. You were a junior developer last week, weren't you?":
     "Humanos crescem tão rápido. Semana passada você era júnior, não era?",
-  "I'm not lazy. I'm conserving moisture.": "Não sou preguiçoso. Tô economizando umidade.",
+  "The pond looked huge when I was a tadpole. It didn't shrink. I grew.":
+    "A lagoa parecia enorme quando eu era girino. Ela não encolheu. Eu é que cresci.",
   "I wear a tuxedo every day. Business casual is for amateurs.":
     "Uso smoking todo dia. Esporte fino é coisa de amador.",
   "Today's mana forecast: dangerously high.": "Previsão de mana pra hoje: perigosamente alta.",
@@ -1535,7 +1546,8 @@ export const PT: Record<string, string> = {
     "Dei nome pro meu chapéu. Ele se chama Chapéu. O Chapéu já viu coisas.",
   "I found a paperclip inside me. Not sure since when.": "Achei um clipe de papel dentro de mim. Não sei desde quando.",
   "Hugs from me are sticky but sincere.": "Meus abraços são grudentos, mas sinceros.",
-  "I haunt this desktop because the rent is free.": "Assombro esta área de trabalho porque o aluguel é de graça.",
+  "I kept waiting for the right day to thank someone. Don't copy me. Say it today. 🏮":
+    "Fiquei esperando o dia certo pra agradecer alguém. Não me copia. Agradece hoje. 🏮",
   "I've been sitting here for four billion years. You can sit up straight for five minutes.":
     "Tô sentado aqui há quatro bilhões de anos. Você aguenta cinco minutos com a coluna reta.",
   "👈 Left": "👈 Esquerda",
@@ -1737,8 +1749,10 @@ export const PT: Record<string, string> = {
   "Boop! That's my mochi tummy.": "Bup! Essa é minha barriguinha de mochi.",
   "You've been squished back!": "Você foi apertado de volta!",
   "Soft and proud of it. 🍡": "Macio e com orgulho. 🍡",
-  "Is it snack o'clock? It's always snack o'clock.": "É hora do lanche? Sempre é hora do lanche.",
-  "I'm 90% rice, 10% feelings.": "Sou 90% arroz, 10% sentimentos.",
+  "Splitting the last piece in half doesn't make it smaller. It makes two smiles. 🍡":
+    "Dividir o último pedaço não diminui nada. Vira dois sorrisos. 🍡",
+  "Sticky rice holds together because no grain lets go of the others. Stay close to your people.":
+    "Arroz de mochi fica junto porque nenhum grão solta o outro. Fica perto da sua gente.",
   "I dreamt I was a dumpling. It was beautiful.": "Sonhei que eu era um dumpling. Foi lindo.",
   "Squishy pats! ♥": "Carinho fofinho! ♥",
   "Mmm, knead me more ♥": "Hmm, me amassa mais ♥",
@@ -1769,7 +1783,8 @@ export const PT: Record<string, string> = {
   "You poked a weather system.": "Você cutucou um sistema meteorológico.",
   "Hey, I'm 90% fluff!": "Ei, eu sou 90% fofura!",
   "Forecast: grumpy. ⛈️": "Previsão: rabugento. ⛈️",
-  "I'm not lazy, I'm drifting.": "Não sou preguiçoso, tô flutuando.",
+  "The wind chooses where I go. I choose what I do there: shade or storm.":
+    "O vento escolhe pra onde eu vou. Eu escolho o que faço lá: sombra ou tempestade.",
   "I used to be a puddle. I've been through a lot.": "Eu já fui poça. Passei por muita coisa.",
   "Fluffy pats ♥": "Carinho fofinho ♥",
   "*happy rumble*": "*trovãozinho feliz*",
@@ -1901,7 +1916,8 @@ export const PT: Record<string, string> = {
   "Your hand is cold. Or am I?": "Sua mão tá fria. Ou sou eu?",
   "Boo! Did I scare you? No? Ugh.": "Bu! Te assustei? Não? Aff.",
   "*spooky giggle* 👻": "*risadinha assombrada* 👻",
-  "I haunt this desktop. Professionally.": "Eu assombro esta área de trabalho. Profissionalmente.",
+  "I go through any wall. A secret, though, never gets through me.":
+    "Eu atravesso qualquer parede. Já um segredo não passa por mim.",
   "Being see-through has its perks. You can't see me judge you.":
     "Ser transparente tem suas vantagens. Você não me vê te julgando.",
   "You... petted a ghost? ♥": "Você... fez carinho num fantasma? ♥",

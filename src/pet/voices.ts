@@ -55,8 +55,8 @@ export const VOICES: Record<string, Voice> = {
   mochi: {
     poke: ["Boop! That's my mochi tummy.", "You've been squished back!", "Soft and proud of it. 🍡"],
     idle: [
-      "Is it snack o'clock? It's always snack o'clock.",
-      "I'm 90% rice, 10% feelings.",
+      "Splitting the last piece in half doesn't make it smaller. It makes two smiles. 🍡",
+      "Sticky rice holds together because no grain lets go of the others. Stay close to your people.",
       "The best snack in the world is the one somebody saved for you.",
       "I dreamt I was a dumpling. It was beautiful.",
     ],
@@ -87,7 +87,7 @@ export const VOICES: Record<string, Voice> = {
     poke: ["You poked a weather system.", "Hey, I'm 90% fluff!", "Forecast: grumpy. ⛈️"],
     idle: [
       "From up there you can't see any borders. Only rivers, lights and people heading home.",
-      "I'm not lazy, I'm drifting.",
+      "The wind chooses where I go. I choose what I do there: shade or storm.",
       "When I get too heavy, I rain. Then I feel light again. I recommend it to humans too.",
       "I used to be a puddle. I've been through a lot.",
     ],
@@ -244,7 +244,7 @@ export const VOICES: Record<string, Voice> = {
     poke: ["Your hand is cold. Or am I?", "Boo! Did I scare you? No? Ugh.", "*spooky giggle* 👻"],
     idle: [
       "You're haunted by things you didn't say. I know, I run into them at night. Say one of them tomorrow.",
-      "I haunt this desktop. Professionally.",
+      "I go through any wall. A secret, though, never gets through me.",
       "Being see-through has its perks. You can't see me judge you.",
       "I don't remember my life, only that someone used to leave the light on for me. That was enough.",
     ],
