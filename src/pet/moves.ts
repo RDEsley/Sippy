@@ -49,6 +49,7 @@ import {
   snowDay,
   treasureGulp,
 } from "./pastimes";
+import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { humanLessons, tinyCircus, waterFish } from "./personPlay";
 import {
   arcaneBarrage,
@@ -201,6 +202,19 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🌼", "Grass nap", "Grows some grass and takes a nap in it.", grassNap),
     ],
     ultimate: move("🟡", "Gentle giant", "Swallows a golden ball and turns into a gentle giant.", gentleGiant),
+  },
+  knight: {
+    hobbies: [
+      move("🔥", "Campfire", "Plants the sword in the ground and warms his hands by a small fire.", campfire),
+      move("🛡️", "Standing guard", "Both hands on the greatsword, still as a statue. Only his eyes move.", standGuard),
+      move("⚔️", "Practice charge", "Runs with the sword dragging behind and cuts the air in half.", practiceCharge),
+    ],
+    ultimate: move(
+      "🗡️",
+      "Greatsword storm",
+      "The runes light up, and five blows follow, each one bigger.",
+      thousandCuts,
+    ),
   },
 };
 

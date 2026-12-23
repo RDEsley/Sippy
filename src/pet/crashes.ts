@@ -135,6 +135,11 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
       "Ten out of ten. Would explode again.",
     ],
   },
+  knight: {
+    wall: ["CLANG! 🔔", "The wall attacked first!", "I've dented the castle."],
+    floor: ["CLONK!", "A tactical landing.", "The armour's fine. The knight, less so."],
+    back: [],
+  },
   slime: {
     floor: ["Splut! 💧", "We are many now!", "Gloop-gloop-gloop!"],
     back: ["Gloop reassembled! 💧", "Back in one blob!", "Did you count us? All here!"],

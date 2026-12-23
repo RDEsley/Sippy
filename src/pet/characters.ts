@@ -5,6 +5,7 @@ import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
 import { AZUL_FACE, AzulBody, drawTopHat } from "./azulBody";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
+import { KNIGHT_FACE, KnightBody } from "./knightBody";
 import { drawKaboo, WAND as KABOO_WAND } from "./kabooBody";
 import { drawLumi, WAND as LUMI_WAND } from "./lumiBody";
 import { PALETTE } from "./palette";
@@ -66,6 +67,8 @@ export interface Character {
   tagline: string;
   /** Height in CSS pixels at scale 1. */
   height: number;
+  /** Half the width of its body, for a pet with something long in its hands: that isn't what hits the walls. */
+  halfWidth?: number;
   /** Scales the whole pet, so tall hats and antlers don't tower over the others (1: as drawn). */
   size?: number;
   /** Top of what it wears on its head (a flower), when that's above its height. */
@@ -1182,6 +1185,52 @@ const reindeer: Character = {
   },
 };
 
+/** A small knight with a very big sword, all steel, black and red (see knightBody.ts). */
+const knight: Character = {
+  id: "knight",
+  name: "Ferris",
+  tagline: "A very small knight with a very big sword. Sworn to defend your desktop and your glass of water.",
+  height: 108,
+  crown: 128,
+  halfWidth: 28,
+  mouth: { x: 0, y: -64 },
+  belly: { x: 0, y: -34 },
+  face: KNIGHT_FACE,
+  color: 0xc2cad8,
+  head: { x: 0, y: -104 },
+  hatScale: 1.05,
+  neck: { x: 0, y: -50 },
+  traits: traits({ base: 16, squish: 0.35, gravity: 1.15, bounce: 0.3 }),
+  inhale: "breath",
+  lines: {
+    poke: [
+      "*clank* Yes?",
+      "The armour is for monsters. And for fingers, it seems.",
+      "Halt! Friend or finger?",
+      "You found the one gap in my armour.",
+      "Polish it while you're there.",
+      "Careful. I rust when I get emotional.",
+    ],
+    idle: [
+      "The sword is bigger than me. So are most things. It never stopped me.",
+      "A knight doesn't boast. But did you see my sword?",
+      "Real armour weighed about twenty kilos, and knights could still run and jump in it. You carry more than you think, too.",
+      "*checks the visor* ...Still dark in here.",
+      "Courage isn't about not trembling. In here you can hear every plate tremble. I go anyway.",
+      "I swore an oath: protect the weak, honour the brave, and never put a wet glass on the table.",
+      "I have no horse. I had a chair with wheels once. Glorious times.",
+    ],
+  },
+  drawBody: () => new KnightBody(),
+  // Wearing one of the user's pictures, it has no armour to move.
+  dress: (body, worn) => {
+    if (body instanceof KnightBody) body.dress(worn);
+  },
+  animate: (body, motion) => {
+    if (body instanceof KnightBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1196,6 +1245,7 @@ export const CHARACTERS: readonly Character[] = [
   spider,
   fox,
   reindeer,
+  knight,
 ];
 
 export function characterById(id: string): Character {

@@ -273,7 +273,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         const price = priceOf(id, wallet);
         level.textContent = gone(id) ? L("Unavailable", "Indisponível") : price !== undefined ? `💧 ${num(price)}` : "";
         const mission = missionFor(id);
-        button.title = `${character.name} · ${mission ? mission.text() : ""}`;
+        button.title = mission ? `${character.name} · ${mission.text()}` : character.name;
       }
       // Tester mode picks anything, but the shop can still be tried from a tag.
       if (tester && !reallyOwns(id)) {

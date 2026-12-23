@@ -9,6 +9,7 @@ import { randomBetween } from "../shared/math";
 import type { Character } from "./characters";
 import { Face, type Expression } from "./Face";
 import { choosePose, POSES, type Action, type Pose } from "./poses";
+import { VisorFace } from "./VisorFace";
 
 interface Look {
   body: Texture;
@@ -147,5 +148,6 @@ export function bodyOf(character: Character): Container {
 
 export function faceOf(character: Character): Face {
   const look = looks.get(character.id);
-  return look ? new PictureFace(character, look) : new Face(character.face);
+  if (look) return new PictureFace(character, look);
+  return character.face.visor ? new VisorFace(character.face) : new Face(character.face);
 }

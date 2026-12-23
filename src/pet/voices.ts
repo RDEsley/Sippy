@@ -382,6 +382,46 @@ export const VOICES: Record<string, Voice> = {
       fetching: ["Mission: water. Going up!", "Be right back. Hang in there. I will."],
     },
   },
+  knight: {
+    poke: [
+      "Is this a duel? I accept.",
+      "*the visor falls shut* ...One moment.",
+      "That tickles. Don't tell the other knights.",
+    ],
+    idle: [
+      "Knights lifted the visor to show a friendly face. Mine is dark, but I promise I'm smiling.",
+      "I named the sword. It's called Toothpick.",
+      "I've been guarding this corner for an hour. No dragons. You're welcome.",
+      "The hardest battle is getting out of bed. After that, a dragon is nothing.",
+      "I sleep standing up. Lying down, I can't get back up.",
+      "Even steel needs rest between blows, or it cracks. Take your break.",
+    ],
+    moments: {
+      petted: [
+        "I felt that through three layers of steel ♥",
+        "The plume. Yes. Behind the plume ♥",
+        "*every plate rattles happily* ♥",
+        "Knights don't purr. That was the hinge ♥",
+      ],
+      thrown: ["A flying knight! Alert the dragons!", "I did NOT order a catapult!", "For honoooour!"],
+      dizzy: ["The helmet stopped. My head didn't. 😵‍💫", "Which one of you is the dragon?", "Everything is ringing..."],
+      scared: ["Armour doesn't float! 😱", "This is going to be LOUD!", "I regret the heavy boots!"],
+      wakeUp: [
+        "I wasn't asleep. I was guarding with my eyes closed.",
+        "Who goes there?! ...Oh. You.",
+        "*lifts the visor* Mmh?",
+      ],
+      spill: [
+        "Water! On the ARMOUR! I'll rust! 😭",
+        "The sacred glass! I failed you...",
+        "A dark day for the kingdom.",
+      ],
+      shaken: ["I'm not a rattle!", "Something came loose in there!", "Unhand me, giant!"],
+      carried: ["Finally, a horse.", "Onwards, noble steed!", "I can see the whole kingdom from here."],
+      refilled: ["I bring the sacred glass. 💧", "Quest complete: one glass of water. 💧"],
+      fetching: ["A quest! I'll be back with water!", "Guard the desktop while I'm gone!"],
+    },
+  },
   rock: {
     poke: ["Still a rock.", "Pebble acknowledges your poke.", "*minimal reaction*"],
     idle: [

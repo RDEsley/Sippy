@@ -2,6 +2,7 @@
  * Portuguese (Brazil) for every English text in the app, keyed by the
  * English. Texts with numbers or names in them use `L()` in the code instead.
  */
+import { PT_KNIGHT } from "./ptKnight";
 import { PT_HOBBIES } from "./ptHobbies";
 import { PT_LINES } from "./ptLines";
 import { PT_LESSONS } from "./ptLessons";
@@ -10,6 +11,7 @@ export const PT: Record<string, string> = {
   ...PT_LESSONS,
   ...PT_HOBBIES,
   ...PT_LINES,
+  ...PT_KNIGHT,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
   Sippy: "Sippy",
