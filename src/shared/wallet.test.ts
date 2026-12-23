@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { History, Wallet } from "./bridge";
-import { setLang } from "./i18n";
 import { minutesForLevel } from "./petLevel";
 import { earnedRewards, eventTimeLeft, missionFor, MISSIONS, newRewards, ownsPet, STARTER_PETS } from "./wallet";
 
@@ -51,12 +50,11 @@ describe("event pets", () => {
   });
 
   it("say how long is left", () => {
-    setLang("en");
     const now = NOW.getTime();
     const left = (hours: number) => eventTimeLeft({ ...wallet(), eventEndsMs: now + hours * 3_600_000 }, now);
-    expect(left(24 * 39)).toBe("39 days left");
-    expect(left(5)).toBe("5 hours left");
-    expect(left(0.5)).toBe("Last hour!");
+    expect(left(24 * 39)).toEqual({ days: 39, hours: 0 });
+    expect(left(5)).toEqual({ days: 0, hours: 5 });
+    expect(left(0.5)).toEqual({ days: 0, hours: 1 });
   });
 });
 

@@ -116,13 +116,10 @@ export function eventOver(wallet: Wallet | null, now = Date.now()): boolean {
   return !!wallet && now >= wallet.eventEndsMs;
 }
 
-/** How long the event still lasts: "39 days left", "5 hours left". */
-export function eventTimeLeft(wallet: Wallet, now = Date.now()): string {
-  const hours = Math.max(1, Math.ceil((wallet.eventEndsMs - now) / 3_600_000));
-  if (hours === 1) return L("Last hour!", "Última hora!");
-  if (hours < 48) return L(`${hours} hours left`, `Faltam ${hours} horas`);
-  const days = Math.floor(hours / 24);
-  return L(`${days} days left`, `Faltam ${days} dias`);
+/** Whole days and hours until the event ends; the last hour still counts as one. */
+export function eventTimeLeft(wallet: Wallet, now = Date.now()): { days: number; hours: number } {
+  const hours = Math.max(0, Math.ceil((wallet.eventEndsMs - now) / 3_600_000));
+  return { days: Math.floor(hours / 24), hours: hours % 24 };
 }
 
 /** The event's last day, like "January 31". */

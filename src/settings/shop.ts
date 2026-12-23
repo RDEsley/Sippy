@@ -16,7 +16,7 @@ import {
 } from "../shared/bridge";
 import type { Accessory } from "../pet/accessories";
 import { characterById } from "../pet/characters";
-import { L, num, tr } from "../shared/i18n";
+import { L, num, plural, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
 import {
   eventLastDay,
@@ -108,13 +108,25 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
   /** Whether a pet can't join any more. Tester mode can still try its shop. */
   const gone = (id: string): boolean => !context.settings().testerMode && isEventPet(id, wallet) && eventOver(wallet);
 
+  const countdown = (value: number, unit: string): HTMLElement => {
+    const box = element("span", "event-count");
+    box.append(element("strong", "", String(value).padStart(2, "0")), element("small", "", unit));
+    return box;
+  };
+
   const renderEvent = (): void => {
     if (!wallet) return;
     const over = eventOver(wallet);
     document.querySelector("#special-pets")!.classList.toggle("is-over", over);
-    document.querySelector("#event-left")!.textContent = over
-      ? L("Event over", "Evento encerrado")
-      : `⏳ ${eventTimeLeft(wallet)}`;
+    const left = document.querySelector("#event-left")!;
+    if (over) left.textContent = L("Event over", "Evento encerrado");
+    else {
+      const { days, hours } = eventTimeLeft(wallet);
+      left.replaceChildren(
+        countdown(days, plural(days, "day", "days", "dia", "dias")),
+        countdown(hours, plural(hours, "hour", "hours", "hora", "horas")),
+      );
+    }
     const day = eventLastDay(wallet);
     document.querySelector("#event-note")!.textContent = over
       ? L(
@@ -141,6 +153,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       const character = characterById(id);
       const owned = owns(id);
       button.classList.toggle("is-locked", !owned);
+      button.classList.toggle("is-gone", !owned && gone(id));
       button.querySelector(".char-tag")?.remove();
       const level = button.querySelector<HTMLElement>(".char-level")!;
       if (owned) {
@@ -149,11 +162,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         button.title = tr(character.tagline);
       } else {
         const price = priceOf(id, wallet);
-        level.textContent = gone(id)
-          ? L("Unavailable", "Indisponível")
-          : price !== undefined
-            ? `🔒 💧 ${num(price)}`
-            : "🔒";
+        level.textContent = gone(id) ? L("Unavailable", "Indisponível") : price !== undefined ? `💧 ${num(price)}` : "";
         const mission = missionFor(id);
         button.title = `${character.name} · ${mission ? mission.text() : ""}`;
       }

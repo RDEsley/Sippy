@@ -435,6 +435,7 @@ async function main(): Promise<void> {
   const render = (): void => {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
+    $("#preview").classList.toggle("is-special", SPECIAL_PETS.includes(character.id));
     $("#cape-row").hidden = !character.dress;
     field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
     $("#preview-name").textContent = character.name;
