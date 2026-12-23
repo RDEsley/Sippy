@@ -3,7 +3,7 @@ import type { History, Mood, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
-import { movesOf, type Move } from "../pet/moves";
+import { formHobbies, movesOf, type Move } from "../pet/moves";
 import { LEVELS_PER_TAIL, MAX_TAILS, tailsAt } from "../pet/foxBody";
 
 const $ = (id: string): HTMLElement => {
@@ -103,16 +103,19 @@ const HOBBY_PACE = [
   "It happens on its own, quite often.",
 ];
 
+/** The hobbies of the pet, in all its shapes. */
+const hobbiesOf = (id: string): Move[] => [...movesOf(id).hobbies, ...(formHobbies(id) ?? [])];
+
 /** One tile per hobby of the pet. */
 function hobbyTiles(settings: Settings): HTMLElement[] {
-  return movesOf(settings.character).hobbies.map((hobby) => {
+  return hobbiesOf(settings.character).map((hobby) => {
     const item = document.createElement("li");
     item.append(icon(hobby), describe(hobby, "move-text"));
     return item;
   });
 }
 
-/** Which move is showing its description: 0 to 2 for the hobbies, 3 for the ultimate. */
+/** Which move is showing its description: the hobbies first, then the ultimate. */
 let openMove: number | null = null;
 let openMovePet = "";
 
@@ -120,7 +123,8 @@ let openMovePet = "";
 export function renderMoves(history: History, settings: Settings): void {
   if (openMovePet !== settings.character) openMove = null;
   openMovePet = settings.character;
-  const { hobbies, ultimate } = movesOf(settings.character);
+  const hobbies = hobbiesOf(settings.character);
+  const { ultimate } = movesOf(settings.character);
   const level = settings.testerMode ? MAX_PET_LEVEL : petLevel(history.petTime?.[settings.character]).level;
   const learned = hasUnlocked(level, "special");
   const needed = PET_UNLOCKS.find(({ id }) => id === "special")!.level;
@@ -171,7 +175,7 @@ export function renderMoves(history: History, settings: Settings): void {
 /** The test lab's hobbies: the same three, each with a button that plays it now. */
 export function renderLab(settings: Settings, play: (index: number) => void): void {
   if (!settings.testerMode) return $("lab-hobbies").replaceChildren();
-  const { hobbies } = movesOf(settings.character);
+  const hobbies = hobbiesOf(settings.character);
   $("lab-pet").textContent = characterById(settings.character).name;
   const tiles = hobbyTiles(settings);
   tiles.forEach((tile, index) => {

@@ -7,6 +7,7 @@ import { Graphics } from "pixi.js";
 
 import { pick } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
+import { PersonBody } from "./personBody";
 import { castCircle } from "./spellCircle";
 
 type Fidget = (pet: PetHandle) => Step[];
@@ -248,6 +249,117 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
         tick: (t) => (pet.pose.scaleX = 1 + wave(t, 2) * 0.1 * (1 - t)),
       },
     ],
+    // Puffs up like a balloon, then lets it all out.
+    (pet) => [
+      {
+        ms: 1100,
+        enter: () => pet.react({ eyes: "closed", mouth: "flat", brows: "none", puffed: true }, 1100),
+        tick: (t) => (pet.pose.scaleX = pet.pose.scaleY = 1 + ease(t) * 0.24),
+      },
+      {
+        ms: 1100,
+        enter: () => pet.react({ eyes: "squeeze", mouth: "o", brows: "none" }, 700),
+        tick: (t) => {
+          const left = Math.pow(1 - t, 2);
+          pet.pose.scaleX = 1 + left * 0.24 + wave(t, 6) * 0.07 * left;
+          pet.pose.scaleY = 1 + left * 0.24 - wave(t, 6) * 0.07 * left;
+          pet.pose.lean = wave(t, 4) * 0.09 * left;
+        },
+      },
+    ],
+    // A drop hops out of its head, looks around and dives back in.
+    (pet) => [
+      {
+        ms: 900,
+        enter: () => {
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1000);
+          const drop = new Graphics().circle(0, 0, 6).fill(0xa7c8ec).circle(-1.8, -2, 1.8).fill(0xf9fdff);
+          drop.scale.set(pet.scale);
+          const gravity = 0.0016;
+          pet.effects.thing(drop, pet.headTop(), { vy: -gravity * 450, gravity, lifeMs: 900, fade: "none" });
+        },
+        tick: (t) => (pet.pose.scaleY = 1 + Math.max(0, 1 - t * 5) * 0.14),
+      },
+      {
+        ms: 800,
+        enter: () => pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 800),
+        tick: (t) => {
+          const ripple = Math.cos(t * Math.PI * 5) * (1 - t) * (1 - t) * 0.2;
+          pet.pose.scaleY = 1 - ripple;
+          pet.pose.scaleX = 1 + ripple * 0.8;
+        },
+      },
+    ],
+    // Peekaboo: a puddle, and suddenly not.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1450),
+        tick: (t) => {
+          const k = ease(Math.min(1, t * 2.6));
+          pet.pose.scaleY = 1 - k * 0.72;
+          pet.pose.scaleX = 1 + k * 0.42;
+        },
+      },
+      {
+        ms: 620,
+        enter: () => pet.react({ eyes: "sparkle", mouth: "laugh", brows: "raised" }, 1300),
+        tick: (t) => {
+          const up = ease(Math.min(1, t * 4));
+          pet.pose.hover = arch(t) * 34 * pet.scale;
+          pet.pose.scaleY = 0.28 + up * 0.72 + arch(t) * 0.16;
+          pet.pose.scaleX = 1.42 - up * 0.42 - arch(t) * 0.1;
+        },
+      },
+      {
+        ms: 600,
+        enter: () => (pet.pose.hover = 0),
+        tick: (t) => {
+          const ripple = Math.cos(t * Math.PI * 4) * (1 - t) * (1 - t) * 0.26;
+          pet.pose.scaleY = 1 - ripple;
+          pet.pose.scaleX = 1 + ripple * 0.8;
+        },
+      },
+    ],
+  ],
+  // Gloop on two legs.
+  person: [
+    // Waves at you: it has just learned how.
+    (pet) => [
+      {
+        ms: 2000,
+        enter: () => pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 1900),
+        tick: (t) => {
+          if (!(pet.body instanceof PersonBody)) return;
+          const up = ease(Math.min(1, t * 5, (1 - t) * 5));
+          pet.body.wave = up * (1 + wave(t, 5) * 0.16);
+          pet.pose.lean = up * 0.03;
+        },
+      },
+    ],
+    // Forgets for a moment that people are solid.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => pet.react({ eyes: "wide", mouth: "wavy", brows: "raised", blush: true }, 1500),
+        tick: (t) => {
+          const k = wave(t, 5) * (1 - t) * 0.09;
+          pet.pose.scaleX = 1 + k;
+          pet.pose.scaleY = 1 - k;
+        },
+      },
+    ],
+    // Rocks on its feet, trying out its knees.
+    (pet) => [
+      {
+        ms: 2200,
+        enter: () => pet.react({ eyes: "normal", mouth: "smile", brows: "raised" }, 2100),
+        tick: (t) => {
+          pet.pose.lean = wave(t, 2) * 0.09 * arch(t);
+          pet.pose.scaleY = 1 - Math.abs(wave(t, 2)) * 0.05 * arch(t);
+        },
+      },
+    ],
   ],
   ghost: [
     // A lazy somersault.
@@ -467,6 +579,6 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
 
 /** Starts one of the pet's fidgets, or null if it has none. */
 export function startFidget(pet: PetHandle): Activity | null {
-  const own = FIDGETS[pet.character.id];
+  const own = FIDGETS[pet.character.act ?? pet.character.id];
   return own ? new Sequence(pick(own)(pet)) : null;
 }

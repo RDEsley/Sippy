@@ -4,7 +4,7 @@ import { Container } from "pixi.js";
 import { CHARACTERS } from "./characters";
 import type { Effects } from "./Effects";
 import { NEUTRAL_POSE, type Activity, type PetHandle } from "./hobbies";
-import { MOVES, nextHobby } from "./moves";
+import { formHobbies, MOVES, nextHobby } from "./moves";
 
 /** A pet on an empty stage that keeps track of the props still on it. */
 function stage(id: string, x = 400) {
@@ -65,7 +65,9 @@ function finish(activity: Activity): boolean {
   return false;
 }
 
-const hobbies = Object.entries(MOVES).flatMap(([id, set]) => set.hobbies.map((hobby) => ({ id, ...hobby })));
+const hobbies = Object.entries(MOVES).flatMap(([id, set]) =>
+  [...set.hobbies, ...(formHobbies(id) ?? [])].map((hobby) => ({ id, ...hobby })),
+);
 
 describe("Pets' moves", () => {
   it("are three different hobbies and an ultimate for every pet", () => {
