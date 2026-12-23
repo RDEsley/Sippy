@@ -4,12 +4,14 @@
  */
 import { PT_HOBBIES } from "./ptHobbies";
 import { PT_LINES } from "./ptLines";
+import { PT_REACTIONS } from "./ptReactions";
 import { PT_LESSONS } from "./ptLessons";
 
 export const PT: Record<string, string> = {
   ...PT_LESSONS,
   ...PT_HOBBIES,
   ...PT_LINES,
+  ...PT_REACTIONS,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
   Sippy: "Sippy",
@@ -50,9 +52,7 @@ export const PT: Record<string, string> = {
   "screen time today": "tempo de tela hoje",
   today: "hoje",
   "⚔️ Daily quests": "⚔️ Missões diárias",
-  "Resets at midnight": "Renovam à meia-noite",
   "🗓️ Weekly quests": "🗓️ Missões semanais",
-  "Resets on Monday": "Renovam na segunda",
   "Last 14 days": "Últimos 14 dias",
   "Glasses per day": "Copos por dia",
   "When you drink": "Quando você bebe",
@@ -89,8 +89,6 @@ export const PT: Record<string, string> = {
   "😏 Getting cheeky": "😏 Ficando atrevido",
   "😠 About to eat your cursor": "😠 Prestes a comer seu cursor",
   "Nothing yet. Your first glass will show up here.": "Nada ainda. Seu primeiro copo aparece aqui.",
-  "All done! +100 XP and +40 💧 bonus 🎉": "Tudo feito! Bônus de +100 XP e +40 💧 🎉",
-  "All done! +300 XP and +150 💧 bonus 🏆": "Tudo feito! Bônus de +300 XP e +150 💧 🏆",
   "just now": "agora mesmo",
 
   // --- Profile ---------------------------------------------------------------

@@ -60,4 +60,17 @@ export class Recent {
     const left = items.filter((item) => !this.items.includes(text(item)));
     return left.length > 0 ? left : items;
   }
+
+  /** Whether every one of these was said lately. */
+  saidAll(items: readonly string[]): boolean {
+    return items.every((item) => this.items.includes(item));
+  }
+
+  /** The ones not said lately. If every one was, the half said longest ago. */
+  due(items: readonly string[]): readonly string[] {
+    const left = items.filter((item) => !this.items.includes(item));
+    if (left.length > 0) return left;
+    const oldest = [...items].sort((a, b) => this.items.indexOf(a) - this.items.indexOf(b));
+    return oldest.slice(0, Math.ceil(items.length / 2));
+  }
 }
