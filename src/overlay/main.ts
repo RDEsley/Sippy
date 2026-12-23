@@ -348,9 +348,8 @@ async function main(): Promise<void> {
   };
   void pollActivity();
 
-  // While the pet types along with you, it hears how many keys you press.
-  // Keys pressed (a count only): to type along when asked, and to step out
-  // of the way of the window the user is typing in.
+  // Whether the user is typing (never which keys): to type along when asked,
+  // and to step out of the way of the window the user is typing in.
   const pollKeys = async (): Promise<void> => {
     try {
       const keys = await keyPresses();

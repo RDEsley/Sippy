@@ -343,7 +343,7 @@ export function foregroundActivity(): Promise<Activity> {
   return invoke("foreground_activity");
 }
 
-/** How many keys were pressed since the last call (a count only). */
+/** Whether the user typed since the last call (0 or 1); the keys themselves are never read. */
 export function keyPresses(): Promise<number> {
   return invoke("key_presses");
 }

@@ -159,17 +159,44 @@ fn foreground_app() -> Option<(String, String)> {
     }
 }
 
-/// How many keys were pressed since the last call. Only a count: which keys
-/// is never looked at, kept or sent anywhere. Used while the pet types along.
+/// Whether the user typed since the last call (0 or 1). It never looks at the
+/// keyboard: Windows says when the last input was, and an input that neither
+/// moved the mouse nor pressed its buttons is taken for typing.
 #[tauri::command]
 #[cfg(windows)]
 pub fn key_presses() -> u32 {
+    use std::sync::Mutex;
+    use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
-    // Skip the mouse buttons (0x01-0x06); the low bit means "pressed since
-    // the last query".
-    (0x08..=0xFE)
-        .filter(|&key| unsafe { GetAsyncKeyState(key) } & 1 != 0)
-        .count() as u32
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    static LAST: Mutex<Option<(u32, i32, i32)>> = Mutex::new(None);
+
+    let mut cursor = POINT::default();
+    // Safety: `cursor` is a live local.
+    if unsafe { GetCursorPos(&mut cursor) }.is_err() {
+        return 0;
+    }
+    // The five mouse buttons only (0x03 isn't one); every one is asked, since
+    // asking also clears "pressed since the last call".
+    let clicks = [0x01, 0x02, 0x04, 0x05, 0x06]
+        .into_iter()
+        // Safety: the call has no preconditions and only returns a value.
+        .filter(|&button| unsafe { GetAsyncKeyState(button) } != 0)
+        .count();
+    let Some(input) = last_input_tick() else {
+        return 0;
+    };
+    let now = (input, cursor.x, cursor.y);
+    let before = LAST.lock().unwrap().replace(now);
+    u32::from(before.is_some_and(|before| typed(before, now, clicks > 0)))
+}
+
+/// Something was pressed, and it wasn't the mouse. Each reading is when the
+/// last input was, and where the cursor was.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn typed(before: (u32, i32, i32), now: (u32, i32, i32), clicked: bool) -> bool {
+    before.0 != now.0 && (before.1, before.2) == (now.1, now.2) && !clicked
 }
 
 #[tauri::command]
@@ -177,10 +204,10 @@ pub fn key_presses() -> u32 {
 pub fn key_presses() -> u32 {
     0
 }
-/// Time since the last keyboard or mouse input, in ms.
+
+/// When the last keyboard or mouse input was, in Windows ticks.
 #[cfg(windows)]
-pub fn idle_ms() -> u64 {
-    use windows::Win32::System::SystemInformation::GetTickCount;
+fn last_input_tick() -> Option<u32> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 
     let mut info = LASTINPUTINFO {
@@ -188,12 +215,20 @@ pub fn idle_ms() -> u64 {
         dwTime: 0,
     };
     // Safety: `info` is a live local with its size set, as the call requires.
-    unsafe {
-        if !GetLastInputInfo(&mut info).as_bool() {
-            return 0;
-        }
-        u64::from(GetTickCount().wrapping_sub(info.dwTime))
-    }
+    unsafe { GetLastInputInfo(&mut info) }
+        .as_bool()
+        .then_some(info.dwTime)
+}
+
+/// Time since the last keyboard or mouse input, in ms.
+#[cfg(windows)]
+pub fn idle_ms() -> u64 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+
+    // Safety: the call has no preconditions and only returns a value.
+    last_input_tick().map_or(0, |tick| {
+        u64::from(unsafe { GetTickCount() }.wrapping_sub(tick))
+    })
 }
 
 #[cfg(not(windows))]
