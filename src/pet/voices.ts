@@ -28,6 +28,9 @@ export const VOICES: Record<string, Voice> = {
       "Drops falling on the same spot make a hole in stone. It isn't strength, it's coming back.",
       "I'd offer you a hug but you'd get damp.",
       "I just did a lap around the water cycle. Exhausting.",
+      "I fit in a teaspoon, and I've sunk ships. Respect the family. 💧",
+      "Dream job? Waterfall. Pure drama, lovely view.",
+      "Ice is just me holding a grudge. 🧊",
     ],
     moments: {
       petted: [
@@ -59,6 +62,8 @@ export const VOICES: Record<string, Voice> = {
       "Sticky rice holds together because no grain lets go of the others. Stay close to your people.",
       "The best snack in the world is the one somebody saved for you.",
       "I dreamt I was a dumpling. It was beautiful.",
+      "I'm not hungry. I'm emotionally available to snacks.",
+      'Someone said "just one bite". Nobody in history has ever meant it.',
     ],
     moments: {
       petted: [
@@ -90,6 +95,9 @@ export const VOICES: Record<string, Voice> = {
       "The wind chooses where I go. I choose what I do there: shade or storm.",
       "When I get too heavy, I rain. Then I feel light again. I recommend it to humans too.",
       "I used to be a puddle. I've been through a lot.",
+      "From the left I look like a sheep, from the right like a dragon. Choose where you stand.",
+      "A cloud weighs hundreds of tonnes and still floats. It's all about posture. ☁️",
+      "Somebody washed their car today. I felt a calling. 🌧️",
     ],
     moments: {
       petted: [
@@ -117,8 +125,10 @@ export const VOICES: Record<string, Voice> = {
   elf: {
     poke: ["A curious hand. I've seen a few in a thousand years.", "That's a spell-casting arm you're poking."],
     idle: [
-      "I once spent a decade learning a spell that warms tea. Worth it.",
+      "I have a spell that finds lost socks. Kingdoms have offered me gold for it.",
       "In a thousand years I've forgotten kings and battles. I remember a breakfast, and who laughed at it.",
+      "I met a hero once. He asked for directions and ended up saving the world. He never found the bakery.",
+      "I slept through a war once. They'd made up by breakfast.",
     ],
     moments: {
       petted: [
@@ -134,10 +144,11 @@ export const VOICES: Record<string, Voice> = {
   frog: {
     poke: ["Ribbit! That's my jumping leg!", "Poke detected. Tongue loaded. 👅", "Hey! I'm slimy for a reason."],
     idle: [
-      "Pond life is the best life. 🐸",
+      "A princess kissed me once. Nothing happened. We're still friends.",
       "My tongue is faster than your blink. My patience is even better: three hours for one fly.",
-      "Have you seen any flies? Asking for me.",
+      "I have two moods: sitting, and suddenly over there.",
       "I'm practicing my croak. RIBBIT. Nailed it.",
+      "Frogs don't drink with their mouths, they drink through their skin. I'm the glass and the straw. 🐸",
     ],
     moments: {
       petted: [
@@ -167,8 +178,9 @@ export const VOICES: Record<string, Voice> = {
     idle: [
       "I fall on my belly and slide. From a distance it looks like I meant it. That's elegance.",
       "I miss the ice. And the fish. Mostly the fish.",
-      "I'm dressed for a gala and I'm sitting on your desk.",
-      "Penguins can't fly, but we can slide. Better, honestly.",
+      "Nobody has ever told me I'm overdressed. Nobody has ever dared.",
+      "Penguins have knees. They're hidden inside. Think about that tonight.",
+      "I once walked eighty kilometres for a fish. It said it was busy. 🐧",
     ],
     moments: {
       petted: [
@@ -198,6 +210,7 @@ export const VOICES: Record<string, Voice> = {
     idle: [
       "One spell, but what a spell.",
       "I fall down after every explosion. And I get up for the next one. THAT'S the real spell.",
+      "Plan A: explosion. Plan B: a bigger explosion. I'm very organised. 💥",
     ],
     moments: {
       petted: [
@@ -213,9 +226,12 @@ export const VOICES: Record<string, Voice> = {
     poke: ["Blorp! You're sticky now.", "*jiggles defensively*", "Squish me, I dare you. 💧"],
     idle: [
       "They call me soft. I hit the wall and come back whole. The wall never manages that.",
-      "Slime philosophy: if it doesn't fit, change shape. If it still doesn't, it wasn't your place.",
-      "I tried to be solid once. Didn't stick.",
+      "A hero came to fight me. He tripped. I went up a level.",
+      "I swallowed a clock. Now there's time inside me, and it's very loud.",
       "I split into five and argued with myself about who's the original. We all won.",
+      "Bones are just anxiety in stick form.",
+      "I fit under any door. Nobody invites me, and I'm always there.",
+      "Psst. Throw me at the wall. Trust me. 😏",
     ],
     moments: {
       petted: [
@@ -247,6 +263,7 @@ export const VOICES: Record<string, Voice> = {
       "I go through any wall. A secret, though, never gets through me.",
       "Being see-through has its perks. You can't see me judge you.",
       "I don't remember my life, only that someone used to leave the light on for me. That was enough.",
+      "If your pen disappears, look under the stairs. If it isn't there, don't look twice. 👻",
     ],
     moments: {
       petted: [
@@ -274,6 +291,8 @@ export const VOICES: Record<string, Voice> = {
       "I practice my pounce every day. Most days I catch only air. That's how I learned to land.",
       "*listens to the floor very carefully*",
       "Somewhere, an ice cube just moved. I know it.",
+      "I stole nothing. This glove followed me home of its own free will.",
+      "People ask what the fox says. The fox says: who left this sandwich alone? 🦊",
     ],
     moments: {
       petted: ["Behind the ears! Yes, there ♥", "*tail wags at full speed*", "I'm melting. And I'm not even snow ♥"],
@@ -307,6 +326,8 @@ export const VOICES: Record<string, Voice> = {
       "*polishes the stethoscope*",
       "Reindeer eyes change color in winter, from gold to blue. Mine just skipped to the nose.",
       "Taking care of others is easier when somebody takes care of you too. I'm on duty for you.",
+      "My prescription: a nap, and somebody who laughs at your worst joke.",
+      "My handwriting is terrible. That's how you know I'm a real doctor.",
     ],
     moments: {
       petted: [
@@ -332,10 +353,11 @@ export const VOICES: Record<string, Voice> = {
   spider: {
     poke: ["Eight legs, and you poked the ticklish one.", "Hero hotline, how can I help?", "*fluffs up*"],
     idle: [
-      "Small spider. Big plans.",
+      "I was bitten by a radioactive human. Now I pay bills.",
       "I tidied up the corners of your screen. You're welcome.",
       "Weight for weight, my silk is tougher than steel. Something so thin you barely see it. Never confuse thin with weak.",
       "A good scarf makes the hero.",
+      "Eight legs, and I still manage to stub every toe.",
     ],
     moments: {
       petted: [
@@ -363,10 +385,12 @@ export const VOICES: Record<string, Voice> = {
   rock: {
     poke: ["Still a rock.", "Pebble acknowledges your poke.", "*minimal reaction*"],
     idle: [
-      "Patience is a rock. I am a rock. Coincidence?",
+      "I won a staring contest against the Moon. She left at dawn.",
       "A river carved the Grand Canyon. Not by being strong. By not stopping.",
       "I'm not lazy. I'm sedimentary.",
       "I was a mountain once. Then rain, wind, time. Now I fit in your hand. I'm still me.",
+      "I moved two millimetres today. I'm exhausted.",
+      "Dinosaurs? Noisy neighbours. Then it got very quiet.",
     ],
     moments: {
       petted: [
@@ -390,6 +414,38 @@ export const VOICES: Record<string, Voice> = {
       carried: ["Rock is relocating.", "New spot. Same rock.", "Wheee. (calmly)"],
       refilled: ["Water. Brought by a rock. Drink it.", "Went up. Came down. Brought water."],
       fetching: ["Stand back. Rock launching.", "Rocks don't walk. Rocks orbit.", "BRB. Going up."],
+    },
+  },
+  /** Gloop in its other shape. */
+  person: {
+    poke: [
+      "That's my shoulder. I think. I'm still learning the map.",
+      "Ow! Wait, was that pain? Again, for science.",
+      "Personal space! I only just got a person.",
+    ],
+    idle: [
+      'Day 12 as a person: the waiter said "enjoy your meal" and I said "you too". Perfect disguise.',
+      "You sleep eight hours, wake up and say you're tired. Fascinating species.",
+      "I tried to go under a door, out of habit. My forehead disagreed.",
+      "Pockets! You carry little caves in your clothes and nobody talks about it!",
+      "Elbows are a strange idea. I keep mine out of politeness.",
+      "I have a skeleton now. It's in there. Watching.",
+    ],
+    moments: {
+      petted: [
+        "So THAT'S what hair is for ♥",
+        "My head is warm and I've forgotten every plan ♥",
+        "*melts a little at the edges* ♥",
+        "Careful, I might go back to being a puddle ♥",
+      ],
+      thrown: ["I finally have legs and you won't let me use them!", "People don't fly! I checked the book!"],
+      dizzy: ["My bones are spinning. ALL of them. 😵‍💫", "Is an inner ear always this dramatic?"],
+      scared: ["These clothes are NEW! 😱", "People break! I read about it!! 😱"],
+      wakeUp: ["I dreamt I had a skeleton. Oh. Oh no.", "Huh? I wasn't asleep. I was dripping."],
+      spill: ["That water was going to be my hair! 😭", "My glass! I'd only just learned how to hold it!"],
+      shaken: ["Stop! I'll go back to liquid!", "My eyebrows are going to fall off!"],
+      carried: ["Put me down, I know how to walk now!", "Legs on holiday. Lovely."],
+      refilled: ["I carried it with HANDS. Did you see? 💧", "Full to the top! Not one drop stolen. Maybe one."],
     },
   },
 };

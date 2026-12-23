@@ -9,7 +9,7 @@ import { drawKaboo, WAND as KABOO_WAND } from "./kabooBody";
 import { drawLumi, WAND as LUMI_WAND } from "./lumiBody";
 import { PALETTE } from "./palette";
 import { drawPerson, HAIR_LINE, PersonBody, SKIN } from "./personBody";
-import { drawSlime } from "./slimeBody";
+import { drawSlime, SlimeBody } from "./slimeBody";
 import { SoulBody } from "./soulBody";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
@@ -102,6 +102,10 @@ export interface Character {
   form?: Partial<Omit<Character, "id" | "form">>;
   /** Walks like this other pet, instead of its own way (see gaits.ts). */
   gait?: string;
+  /** Whose moves, gestures and voice it has, when they aren't those of its id (its other shape). */
+  act?: string;
+  /** Its other shape has a mask to wear. */
+  masked?: boolean;
   /** The hat it came with, worn until the user picks another. */
   ownHat?(): Graphics;
   /** Puts on or takes off clothes that are part of the body, for pets that have a cape. */
@@ -227,7 +231,7 @@ const mochi: Character = {
       "Is it snack time? It's always snack time.",
       "Mochi takes a lot of pounding to become this soft. Think about that before calling gentle people weak.",
       "*dreams of strawberry filling*",
-      "Being round is a full-time job.",
+      "My diet is simple: if it's round, it's family. If it's square, it's lunch.",
       "In Japan, making mochi takes two: one hits, the other turns the dough in between. It's all trust and good timing.",
       "I'm 30% rice, 70% hugs. The math doesn't add up and I don't care.",
       "Is that a crumb on your keyboard? Asking for me.",
@@ -600,8 +604,8 @@ const mage: Character = {
     idle: [
       "Everyone laughs at whoever knows only one thing. Until that one thing goes BOOM.",
       "*practises wand twirls*",
-      "One day I'll blow up a mountain.",
-      "One explosion a day keeps the boredom away.",
+      "They asked for a subtle entrance. I blew up only ONE door.",
+      "If the problem survived, there wasn't enough explosion.",
       "Everyone sees the BOOM. Nobody saw the thousand that fizzled. 🔥",
       "Getting angry wastes mana. I save mine for things worth blowing up.",
       "My eyes glow when I'm excited. They're glowing right now.",
@@ -683,7 +687,9 @@ const slime: Character = {
     hatScale: 0.85,
     neck: { x: 0, y: -50 },
     traits: traits(),
-    gait: "mage",
+    gait: "person",
+    act: "person",
+    masked: true,
     lines: {
       poke: [
         "Careful, I only look solid.",
@@ -701,13 +707,18 @@ const slime: Character = {
     },
     drawBody: () => drawPerson(SKIN),
     dress: (body, worn) => {
-      if (body instanceof PersonBody) body.setCape(!worn.capeless);
+      if (!(body instanceof PersonBody)) return;
+      body.setCape(!worn.capeless);
+      body.wearMask(!!worn.masked);
     },
     animate: (body, motion) => {
       if (body instanceof PersonBody) body.animate(motion);
     },
   },
   drawBody: drawSlime,
+  animate: (body, motion) => {
+    if (body instanceof SlimeBody) body.animate(motion);
+  },
 };
 
 const ghost: Character = {
@@ -752,8 +763,8 @@ const ghost: Character = {
     idle: [
       "People are afraid of ghosts, and ghosts just wanted someone to say good evening. Ask before you run.",
       "*floats ominously*",
-      "I haunt this desktop. Nicely.",
-      "Fun fact: ghosts love tea. Very spooky tea.",
+      "That noise at three in the morning? Not me. I'm in bed by two.",
+      "I practised my scary face in the mirror. Then I remembered I don't show up in it.",
       "Did you hear that? ...it was me. I'm practising being mysterious. How did I do?",
       "I kept waiting for the right day to thank someone. Don't copy me. Say it today. 🏮",
       "They say I show up if you knock three times. True. I also show up if you don't.",
