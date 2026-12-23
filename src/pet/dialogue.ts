@@ -431,15 +431,6 @@ export const QUESTIONS: readonly Question[] = [
   },
 ];
 
-/** Asked when the user comes back after a while away. */
-export const WELCOME_BACK: Question = {
-  text: "Welcome back! Did you drink water while you were away? 👀",
-  choices: [
-    { label: "Yes! 💧", reply: "Good human! Logged it. ✍️", expression: PROUD, action: "drink" },
-    { label: "No...", reply: "Then that's your next mission! 🥤", expression: SMUG },
-  ],
-};
-
 /** Things the pet says out of the blue when it's calm. */
 export const IDLE_LINES: readonly string[] = [
   "You can't tickle yourself: your brain predicts the touch and cancels the surprise. Go on, try. I'll pretend not to look. 🧠",

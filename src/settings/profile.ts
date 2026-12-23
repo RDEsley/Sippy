@@ -78,7 +78,8 @@ export function renderProfile(history: History, settings: Settings): void {
       "member-since",
       new Date(firstSeen).toLocaleDateString(L("en", "pt-BR"), { day: "numeric", month: "short", year: "numeric" }),
     );
-    const days = Math.floor((startOfToday() - new Date(firstSeen).setHours(0, 0, 0, 0)) / 86_400_000) + 1;
+    // Rounded: a day is 23 or 25 hours long when the clocks change.
+    const days = Math.round((startOfToday() - new Date(firstSeen).setHours(0, 0, 0, 0)) / 86_400_000) + 1;
     text("member-days", L(`day ${days} together`, `${days}º dia juntos`));
   }
   text("profile-litres", formatVolume(history.drinks.length * settings.glassMl));

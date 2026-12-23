@@ -11,12 +11,13 @@
   --field: #ffffff;
   --ink: #23304d;
   --ink-2: #4d5872;
-  --muted: #6e7488;
+  --muted: #5a6076;
   --line: #e2d9c6;
-  --edge: #23304d;
 
   --water: #45b4f0;
   --water-deep: #2a8fcf;
+  /* Blue for text: dark enough to read on every card. */
+  --link: #1a6499;
   --water-soft: #d9f0fc;
   --sun: #ffcc4d;
   --sun-soft: #fff1c7;
@@ -63,8 +64,7 @@ body {
 
 h1,
 h2,
-.big,
-.display {
+.big {
   font-family: var(--display);
 }
 
@@ -634,18 +634,30 @@ body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-
   display: block;
 }
 
-.up-add {
+.up-add,
+.link-btn {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--water-deep);
+  color: var(--link);
   font: inherit;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
 }
 
-.up-add:hover {
+/* Easy to hit, without pushing the text around it. */
+.up-add,
+.link-btn {
+  min-height: 24px;
+}
+
+.link-btn[hidden] {
+  display: none;
+}
+
+.up-add:hover,
+.link-btn:hover {
   text-decoration: underline;
 }
 
@@ -3456,6 +3468,38 @@ kbd {
   transform: translate(-50%, 0) rotate(-1deg);
 }
 
+.toast button {
+  margin-left: 14px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sun);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toast:not(.is-visible) button {
+  visibility: hidden;
+}
+
+.toast.has-action.is-visible {
+  pointer-events: auto;
+}
+
+.load-error {
+  position: fixed;
+  inset: auto 24px 24px;
+  z-index: 50;
+  margin: 0;
+  padding: 16px 20px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--coral-soft);
+  box-shadow: var(--shadow);
+  font-weight: 700;
+}
+
 /* --- Small windows ------------------------------------------------------- */
 
 @media (max-width: 1060px) {
@@ -3478,6 +3522,11 @@ kbd {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  /* Three weekly quests in two columns: the last one fills its row. */
+  .quests.weekly > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .totals {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -3496,10 +3545,6 @@ kbd {
   .level-card {
     grid-template-columns: 240px minmax(0, 1fr);
     gap: 18px 22px;
-  }
-
-  .preview-card {
-    position: static;
   }
 }
 
@@ -3942,7 +3987,7 @@ kbd {
 
 .seg[aria-selected="true"] {
   background: var(--water);
-  color: #fff;
+  color: var(--ink);
   box-shadow: 0 2px 0 var(--ink);
 }
 

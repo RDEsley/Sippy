@@ -1,3 +1,5 @@
+// Lets PixiJS draw without `eval`, which the content policy forbids.
+import "pixi.js/unsafe-eval";
 import { sounds } from "../pet/sounds";
 import { listen } from "@tauri-apps/api/event";
 import { Application } from "pixi.js";
