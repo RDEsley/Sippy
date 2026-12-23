@@ -375,6 +375,7 @@ export function dressUp(character: Character, worn: Accessories): Container {
       item.position.set(character.head.x, character.head.y);
       item.scale.set(character.hatScale);
     } else if (slot === "face") {
+      item.label = "glasses";
       item.position.set(character.face.facing ?? 0, character.face.eyesY);
       item.scale.set(character.face.eyeSpacing / 13);
     } else {

@@ -255,8 +255,20 @@ export class Face extends Container {
   /** Only pets drawn by the user have whole-body poses to change. */
   setAction(_action: Action | null, _direction: number): void {}
 
+  /** Slides a face that sits to one side of the body over to the side the pet is heading (1: right, -1: left). */
+  turn(side: number, deltaMs: number): void {
+    const { facing } = this.layout;
+    if (!facing) return;
+    const target = facing * side;
+    this.x += (target - this.x) * (1 - Math.exp(-deltaMs / 70));
+    if (Math.abs(target - this.x) < 0.05) this.x = target;
+    // Mirrored halfway, so the far eye stays the flatter one.
+    this.scale.x = this.x * facing < 0 ? -1 : 1;
+  }
+
   /** Points the eyes towards a direction; each axis is in [-1, 1]. */
   look(x: number, y: number): void {
+    x *= this.scale.x;
     this.leftEye.look(x * LOOK_RANGE.x, y * LOOK_RANGE.y);
     this.rightEye.look(x * LOOK_RANGE.x, y * LOOK_RANGE.y);
   }
