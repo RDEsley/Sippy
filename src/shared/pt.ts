@@ -2188,7 +2188,7 @@ export const PT: Record<string, string> = {
   "*curls up and covers its nose with its tail*": "*se enrola e cobre o focinho com a cauda*",
   "Before a big jump, I stay very still. Stopping to listen is part of the jump.":
     "Antes de um salto grande, eu fico bem quietinha. Parar pra escutar faz parte do salto.",
-  "FLUMP!": "FLOP!",
+  "SQUEAK!": "NHEC!",
   "Wrapped you in my tail. You're not getting cold today. ♥": "Te enrolei na minha cauda. Hoje você não passa frio. ♥",
   "*nuzzles you with a very cold nose* ♥": "*encosta em você um focinho bem gelado* ♥",
   "Shh... listen. Do you hear it? The sky is about to snow light. ❄️":
@@ -2235,13 +2235,13 @@ export const PT: Record<string, string> = {
   "You can't see me. I'm a snowdrift.": "Você não tá me vendo. Eu sou um montinho de neve.",
   "Surprise! It was me all along! 🦊": "Surpresa! Era eu o tempo todo! 🦊",
   "Boo! Did you miss me?": "Bu! Sentiu minha falta?",
-  "Shh... I hear something under the snow.": "Shh... tô ouvindo algo debaixo da neve.",
-  "Don't move. It's right below us.": "Não se mexe. Tá bem embaixo da gente.",
+  "Shh... that toy just moved.": "Shh... esse brinquedo se mexeu.",
+  "Don't move. The mouse is looking at us.": "Não se mexe. O ratinho tá olhando pra gente.",
   "Mmmf! Mmf mmf!": "Mmmf! Mmf mmf!",
   "*muffled fox noises*": "*sons abafados de raposa*",
-  "Got it! An ice cube. It's for your glass. 🧊": "Peguei! Um cubo de gelo. É pro seu copo. 🧊",
-  "Caught one! Wild ice, very rare. 🧊": "Peguei um! Gelo selvagem, raríssimo. 🧊",
-  "Snow pounce": "Bote na neve",
+  "Got it! The mouse never stood a chance. 🧸": "Peguei! O ratinho não teve a menor chance. 🧸",
+  "Mine! Best toy in the whole forest. 🧸": "Meu! O melhor brinquedo da floresta. 🧸",
+  "Toy pounce": "Bote no brinquedo",
   "Back to my burrow. Knock if you need me! 🦊": "De volta pra minha toca. Bate se precisar de mim! 🦊",
   "The snow told me you were here! 🦊": "A neve me contou que você tava aqui! 🦊",
   "A fluffy little spider with a hero's heart. Eight legs, zero fear, always up for a dewdrop.":
