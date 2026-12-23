@@ -1318,40 +1318,72 @@ const ghost: Character = {
     const ink = 0x17161f;
     const thin = (color: number, width = 1.8) => ({ width, color, join: "round", cap: "round" }) as const;
     const g = new Graphics();
-    // The school cap: a soft crown over a band with red piping, and a shiny peak.
-    g.moveTo(-27, -98)
-      .bezierCurveTo(-41, -103, -38, -116, -25, -119)
-      .quadraticCurveTo(0, -126, 25, -119)
-      .bezierCurveTo(38, -116, 41, -103, 27, -98)
-      .quadraticCurveTo(0, -106, -27, -98)
+    // The school cap: a soft crown over a tall, straight band.
+    g.moveTo(-28, -98)
+      .bezierCurveTo(-42, -103, -39, -115, -26, -119)
+      .quadraticCurveTo(0, -126, 26, -119)
+      .bezierCurveTo(39, -115, 42, -103, 28, -98)
+      .quadraticCurveTo(0, -105, -28, -98)
       .closePath()
       .fill(0x32333f)
       .stroke(thin(ink, 2.1))
       .moveTo(-29, -112)
       .quadraticCurveTo(-16, -119, 0, -119.5)
       .stroke(thin(0x5d6074, 1.6))
-      .poly([-28, -99, -14, -103, 0, -104.2, 14, -103, 28, -99, 28, -91, 14, -95, 0, -96.2, -14, -95, -28, -91])
+      .poly([-29, -101, -14, -104.4, 0, -105.4, 14, -104.4, 29, -101, 28.5, -91, 14, -94, 0, -95, -14, -94, -28.5, -91])
       .fill(0x23232d)
-      .stroke(thin(ink, 2))
-      .moveTo(-27, -99.4)
-      .quadraticCurveTo(0, -108.4, 27, -99.4)
-      .stroke(thin(0xc4283c, 2.4))
-      .moveTo(-25, -92.5)
-      .quadraticCurveTo(0, -99.5, 25, -92.5)
-      .quadraticCurveTo(17, -86, 0, -86)
-      .quadraticCurveTo(-17, -86, -25, -92.5)
+      .stroke(thin(ink, 2));
+    // A squared peak, edged in white along the sides and the front.
+    const peak = (): Graphics =>
+      g
+        .moveTo(-26.5, -93.5)
+        .quadraticCurveTo(0, -98.5, 26.5, -93.5)
+        .lineTo(25.6, -87.6)
+        .quadraticCurveTo(25, -84.8, 22, -84.6)
+        .quadraticCurveTo(0, -82.6, -22, -84.6)
+        .quadraticCurveTo(-25, -84.8, -25.6, -87.6)
+        .closePath();
+    peak().fill(0xf6f8ff).stroke(thin(ink, 1.9));
+    g.moveTo(-24.2, -93.2)
+      .quadraticCurveTo(0, -97.6, 24.2, -93.2)
+      .lineTo(23.4, -88.6)
+      .quadraticCurveTo(23, -87.2, 21, -87.1)
+      .quadraticCurveTo(0, -85.2, -21, -87.1)
+      .quadraticCurveTo(-23, -87.2, -23.4, -88.6)
       .closePath()
       .fill(0x1d1d27)
-      .stroke(thin(ink, 1.9))
-      .moveTo(-15, -92)
-      .quadraticCurveTo(-7, -93.8, 2, -93.8)
-      .stroke(thin(0x8286a0, 1.6));
-    // The gold flower badge.
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      g.circle(Math.cos(a) * 3.4, -106.5 + Math.sin(a) * 3.4, 2.3);
+      .moveTo(-17, -91.4)
+      .quadraticCurveTo(-9, -92.9, 0, -93)
+      .stroke(thin(0x8286a0, 1.4));
+    // The twisted red cord, held by a gold button at each end.
+    const cord = (x: number): number => -96.8 + (x / 27) ** 2 * 3;
+    const xs = Array.from({ length: 19 }, (_, i) => -27 + i * 3);
+    for (const [width, color] of [
+      [3.8, 0x6e1222],
+      [2.6, 0xd8344a],
+    ] as const) {
+      xs.forEach((x, i) => (i ? g.lineTo(x, cord(x)) : g.moveTo(x, cord(x))));
+      g.stroke(thin(color, width));
     }
-    g.fill(0xf2c14e).stroke(thin(0x7a5418, 1)).circle(0, -106.5, 2.8).fill(0xffe08a).stroke(thin(0x7a5418, 1));
+    for (const x of xs.slice(1)) g.moveTo(x - 2.2, cord(x) + 1).lineTo(x - 0.8, cord(x) - 1);
+    g.stroke(thin(0x8c1a2c, 0.8));
+    for (const side of [-1, 1])
+      g.circle(side * 27.6, cord(27.6), 2)
+        .fill(0xf2c14e)
+        .stroke(thin(0x7a5418, 1));
+    // The round gold badge: a cross over a wheel of thin spokes.
+    const badge = { x: 0, y: -100.5 };
+    g.circle(badge.x, badge.y, 6.6).fill(0xf2c14e).stroke(thin(0x7a5418, 1.4));
+    for (const angle of [Math.PI / 4, -Math.PI / 4]) {
+      const [dx, dy] = [Math.cos(angle) * 5.2, Math.sin(angle) * 5.2];
+      g.moveTo(badge.x - dx, badge.y - dy).lineTo(badge.x + dx, badge.y + dy);
+    }
+    g.stroke(thin(0xa8761f, 0.9))
+      .moveTo(badge.x - 5, badge.y)
+      .lineTo(badge.x + 5, badge.y)
+      .moveTo(badge.x, badge.y - 5)
+      .lineTo(badge.x, badge.y + 5)
+      .stroke(thin(0xffe794, 2.2));
     g.y = -2.5; // High enough to leave the brows in sight.
     return g;
   },
