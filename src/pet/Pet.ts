@@ -44,7 +44,7 @@ import { PetMenu, type MenuItem } from "./PetMenu";
 import { VOICE_CHANCE, VOICES } from "./voices";
 import { wallSplat } from "./slosh";
 import { grandFinale } from "./finale";
-import { bodyOf, faceOf } from "./petImages";
+import { bodyOf, faceOf, hasPetImage } from "./petImages";
 import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
 import { sounds } from "./sounds";
@@ -52,6 +52,7 @@ import { happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./special
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
+import { becomePerson, becomeSlime, clearUp, PERSON_MS, SHIFT_LINES, SLIME_MS, UpThrows } from "./shapeshift";
 import { SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
 import { StoneThrow } from "./stoneThrow";
@@ -310,7 +311,18 @@ export class Pet {
   private nextStardustMs = 0;
   private readonly inhaleFx = new Graphics();
   private readonly effects: Effects;
+  /** The pet as it looks right now: the chosen one, or its other shape. */
   private character!: Character;
+  /** The pet the user picked. */
+  private chosen!: Character;
+  /** In its other shape (Gloop as a person), and how long until it changes. */
+  private shifted = false;
+  private shiftInMs = SLIME_MS;
+  /** Thrown up twice in a row: it changes at the top of this flight. */
+  private readonly upThrows = new UpThrows();
+  private shiftsAtTop = false;
+  /** Jelly clearing up over a body that changed in mid-air. */
+  private clearing: Activity | null = null;
   private accessories: Accessories = NO_ACCESSORIES;
 
   private mood: Mood = "calm";
@@ -590,9 +602,10 @@ export class Pet {
 
   /** @param redraw Even if it's the same pet: its picture may have changed. */
   setCharacter(character: Character, redraw = false): void {
-    if (character === this.character && !redraw) return;
-    const previous = this.body;
-    this.character = character;
+    if (character === this.chosen && !redraw) return;
+    this.chosen = character;
+    this.shifted = false;
+    this.shiftInMs = SLIME_MS;
     this.dropStone();
     this.cancelActivity();
     // The menu lists the old pet's moves, and magic brakes belong to pets that levitate.
@@ -604,7 +617,21 @@ export class Pet {
       this.float.reset();
       if (this.mode === "idle") this.launch(0, 0);
     }
+    this.embody(character);
 
+    // A rock left mid-walk just stops.
+    if (!character.traits.walks && this.mode === "walking") this.enterIdle();
+    if (this.fetch && (this.travel || !character.traits.walks)) this.finishFetch(false);
+    if (redraw) this.applyGrowth(true); // A new pet's level comes with setLevel.
+    this.wake(); // The last pet's nap isn't this one's.
+    this.layout();
+  }
+
+  /** Swaps the body and the face for those of `character`. */
+  private embody(character: Character): void {
+    const previous = this.body;
+    this.character = character;
+    this.clearing = null; // Its jelly goes away with the old body.
     // The swallowed cursor is kept across characters: take it out first, or
     // destroying the old body would destroy it too and the new pet would
     // never render (adding a destroyed child throws).
@@ -630,13 +657,44 @@ export class Pet {
       if (this.character.id === "ghost" && !this.press) this.phaseThrough();
     });
     this.body.on("rightclick", () => this.options.onOpenSettings());
+  }
 
-    // A rock left mid-walk just stops.
-    if (!character.traits.walks && this.mode === "walking") this.enterIdle();
-    if (this.fetch && (this.travel || !character.traits.walks)) this.finishFetch(false);
-    if (redraw) this.applyGrowth(true); // A new pet's level comes with setLevel.
-    this.wake(); // The last pet's nap isn't this one's.
+  /** Takes its other shape, or goes back to its own. */
+  private shift(shifted: boolean): void {
+    this.shifted = shifted;
+    this.shiftInMs = shifted ? PERSON_MS : SLIME_MS;
+    this.embody(shifted ? { ...this.chosen, ...this.chosen.form } : this.chosen);
     this.layout();
+  }
+
+  /** At the top of a second throw in a row: a slime went up, a person comes down. */
+  private shiftInMidAir(): void {
+    this.shiftsAtTop = false;
+    this.shift(true);
+    this.clearing = clearUp(this.body);
+    const middle = { x: this.view.x, y: this.view.y - this.height / 2 };
+    this.effects.splash(middle, 0, -0.6, this.chosen.color, 14, 1.4);
+    sounds.play("sparkle");
+    this.react({ eyes: "sparkle", mouth: "laugh", brows: "raised" }, 1500);
+    this.say(pick(SHIFT_LINES.thrown), 2600);
+  }
+
+  /** Back to its own shape at once: a person can't splat, split or bounce like a slime. */
+  private collapse(): void {
+    if (!this.shifted) return;
+    this.shift(false);
+    this.jiggle = 0.2;
+    const middle = { x: this.view.x, y: this.view.y - this.height / 2 };
+    this.effects.splash(middle, 0, -0.6, this.character.color, 14, 1.4);
+  }
+
+  /** Changes shape with the whole show: two bounces one way, a jump the other. */
+  private changeShape(): void {
+    this.wake();
+    this.cancelActivity();
+    this.enterIdle();
+    const shifter = { pet: this.handle, layer: this.crashLayer, become: (to: boolean) => this.shift(to) };
+    this.activity = this.shifted ? becomeSlime(shifter) : becomePerson(shifter);
   }
 
   setAccessories(accessories: Accessories): void {
@@ -1687,6 +1745,7 @@ export class Pet {
     // Picked up, swapped or sent away mid-crash: the crash is over.
     if (this.crash && this.mode !== "crash") this.clearCrash();
     if (this.activity && !this.activity.update(deltaMs)) this.endActivity();
+    if (this.clearing && !this.clearing.update(deltaMs)) this.clearing = null;
     this.menu.update(deltaMs);
     this.front.visible = this.view.visible;
 
@@ -1923,7 +1982,7 @@ export class Pet {
 
   /** Takes the next bit of a stride, its own way (see gaits.ts); returns how fast it advances right now. */
   private stride(direction: number, deltaMs: number): number {
-    const { id } = this.character;
+    const id = this.character.gait ?? this.character.id;
     const before = this.strideMs;
     this.strideMs += deltaMs;
     this.strideDir = direction;
@@ -1949,6 +2008,7 @@ export class Pet {
     this.scaredSaid = false;
     this.flightPeak = 0;
     this.flightMs = 0;
+    this.shiftsAtTop = false;
   }
 
   private updateFlying(deltaMs: number): void {
@@ -1970,6 +2030,7 @@ export class Pet {
     if (this.grounded) this.vx *= Math.pow(GROUND_FRICTION, deltaMs);
     this.view.x += this.vx * deltaMs;
     this.view.y += this.vy * deltaMs;
+    if (this.shiftsAtTop && this.vy >= 0) this.shiftInMidAir();
 
     if (this.grounded) {
       this.body.rotation *= Math.pow(0.985, deltaMs);
@@ -2178,6 +2239,11 @@ export class Pet {
     const speed = Math.abs(this.vx);
     if (speed > CRASH_SPEED && this.startCrash("wall", side, speed)) return;
     const splatSpeed = this.traits.goo ? SPLAT_SPEED * 0.6 : SPLAT_SPEED;
+    if (this.shifted && speed > SPLAT_SPEED * 0.6) {
+      this.collapse();
+      this.hitWall(side);
+      return;
+    }
     if (speed > splatSpeed && this.character.id !== "ghost" && !this.traits.rigid) {
       this.impact(side, 0, speed);
       this.mode = "splat";
@@ -2217,6 +2283,9 @@ export class Pet {
   /** Starts this pet's own crash, if it has one for this surface. */
   private startCrash(surface: Surface, side: -1 | 0 | 1, speed: number): boolean {
     if (this.crash || this.presence !== "here") return false;
+    // On the floor, a person just takes the bump; a wall turns it back into a slime.
+    if (this.shifted && surface === "floor") return false;
+    this.collapse();
     const scale = this.figure.scale.x || 1;
     const span = () => this.screens.span;
     const half = this.halfWidth;
@@ -2797,11 +2866,16 @@ export class Pet {
       this.pendingFinaleMs -= deltaMs;
       if (this.pendingFinaleMs <= 0) this.perform("finale");
     }
+    if (this.chosen.form) this.shiftInMs -= deltaMs;
     // A nap doesn't stop the clock: the pet wakes up for whatever comes next.
     // (It used to, and a pet that never walks slept its whole life away.)
     if (!this.canChat(true) || this.paused) return;
     // Working together, or nobody there to see it: no hobbies or chatter.
     if (this.focusing || this.away) return;
+    if (this.shiftInMs <= 0 && this.mode === "idle" && !this.bubble.busy && !hasPetImage(this.chosen.id)) {
+      this.changeShape();
+      return;
+    }
     this.updateFidget(deltaMs);
 
     this.hobbyInMs -= deltaMs;
@@ -2841,7 +2915,8 @@ export class Pet {
     this.wake();
     this.cancelActivity();
     this.enterIdle();
-    this.activity = startHobby(this.handle);
+    // Splitting in five is for slimes: as a person, it dances.
+    this.activity = this.shifted ? happyDance(this.handle) : startHobby(this.handle);
     this.focusing = false;
     if (record) this.options.record("trick");
   }
@@ -2970,6 +3045,7 @@ export class Pet {
     this.cancelActivity();
     this.enterIdle();
     this.bubble.hide();
+    if (move !== "dance") this.collapse();
     this.activity =
       move === "special"
         ? startSpecial(this.handle)
@@ -3323,7 +3399,7 @@ export class Pet {
     this.gait += clamp(moving - this.gait, -ease, ease);
     this.lift = 0;
     if (this.gait > 0) {
-      const stride = strideAt(this.character.id, this.strideMs, this.strideDir);
+      const stride = strideAt(this.character.gait ?? this.character.id, this.strideMs, this.strideDir);
       this.lift = stride.lift * this.gait;
       offsetY -= this.lift;
       lean += stride.lean * this.gait;
@@ -3692,6 +3768,8 @@ export class Pet {
     const speed = Math.hypot(vx, vy);
     if (this.traits.floats) this.glide(vx, vy);
     else this.launch(vx, vy);
+    if (this.upThrows.add(vx, vy, this.clockMs) && this.chosen.form && !this.shifted && !hasPetImage(this.chosen.id))
+      this.shiftsAtTop = true;
     if (this.shakes.said) this.dizzyMs = DIZZY_MS;
     if (speed > 0.8) {
       this.options.record("throw");

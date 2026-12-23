@@ -5,6 +5,7 @@ import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { PALETTE } from "./palette";
+import { PersonBody, SKIN } from "./personBody";
 import { drawSeal, SoulBody } from "./soulBody";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
@@ -91,6 +92,10 @@ export interface Character {
     /** What it says when going from one level to another changes it. */
     line(before: number, after: number): string | null;
   };
+  /** What changes about it in its other shape, for a pet that turns into something else now and then. */
+  form?: Partial<Omit<Character, "id" | "form">>;
+  /** Walks like this other pet, instead of its own way (see gaits.ts). */
+  gait?: string;
   /** The hat it came with, worn until the user picks another. */
   ownHat?(): Graphics;
   /** Moves parts of the body on their own (legs), once per frame, for pets that have them. */
@@ -1108,6 +1113,48 @@ const slime: Character = {
       "I found a paperclip inside me. Not sure since when.",
       "Hugs from me are sticky but sincere.",
     ],
+  },
+  form: {
+    height: 109,
+    crown: 118,
+    mouth: { x: 0, y: -53 },
+    belly: { x: 0, y: -26 },
+    face: {
+      eyesY: -66,
+      eyeSpacing: 13,
+      eyeScale: 1.08,
+      mouthY: -53,
+      mouthScale: 0.8,
+      cheekX: 17.5,
+      cheekY: -56.5,
+      cheekScale: 0.72,
+      skin: SKIN,
+      iris: 0xe0a52c,
+    },
+    head: { x: 0, y: -103 },
+    hatScale: 0.95,
+    neck: { x: 0, y: -41 },
+    traits: traits(),
+    gait: "mage",
+    lines: {
+      poke: [
+        "Careful, I only look solid.",
+        "Hey! These clothes are new.",
+        "So this is what being poked feels like with skin.",
+        "I have hands now. I could poke you back. 💧",
+      ],
+      idle: [
+        "People have so many bones. How do you ever relax?",
+        "I practised walking for a week. Still easier to roll.",
+        "The little one in my hand? That's me too. Long story.",
+        "My hair drips a bit. Please don't tell anyone.",
+        "Changing shape is easy. Remembering to come back as yourself is the hard part.",
+      ],
+    },
+    drawBody: () => new PersonBody(),
+    animate: (body, motion) => {
+      if (body instanceof PersonBody) body.animate(motion);
+    },
   },
   drawBody() {
     const line = 0x1f5fae;

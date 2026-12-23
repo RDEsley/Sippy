@@ -24,6 +24,7 @@ import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
 import { SPECIAL_NAMES } from "./specials";
+import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
 
@@ -44,7 +45,9 @@ describe("Portuguese translations", () => {
       c.hobby.description,
       ...c.lines.poke,
       ...c.lines.idle,
+      ...(c.form?.lines ? [...c.form.lines.poke, ...c.form.lines.idle] : []),
     ]);
+    texts.push(...Object.values(SHIFT_LINES).flat());
     expect(missing(texts)).toEqual([]);
   });
 
