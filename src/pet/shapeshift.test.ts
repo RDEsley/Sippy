@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { characterById } from "./characters";
 import type { PetHandle } from "./hobbies";
 import { PersonBody } from "./personBody";
-import { becomePerson, becomeSlime, PERSON_MS, SLIME_MS, type Shifter, UpThrows } from "./shapeshift";
+import { becomePerson, becomeSlime, PERSON_MS, SLIME_MS, type Shifter } from "./shapeshift";
 
 // Gradients are painted on a canvas, which only a browser has: a plain color will do here.
 vi.mock("pixi.js", async (original) => ({
@@ -53,17 +53,6 @@ describe("Gloop's two shapes", () => {
     expect(become.mock.calls).toEqual([[false]]);
     expect(height).toBeGreaterThan(60);
     expect(shifter.layer.children).toHaveLength(0);
-  });
-
-  it("counts two throws up in a row, and only those", () => {
-    const throws = new UpThrows();
-    expect(throws.add(0.1, -1.5, 0)).toBe(false);
-    expect(throws.add(0.1, -1.5, 4000)).toBe(true);
-    expect(throws.add(0, -1.5, 5000)).toBe(false); // A new pair starts.
-    expect(throws.add(2, -1, 6000)).toBe(false); // Sideways: the row is broken.
-    expect(throws.add(0, -1.5, 7000)).toBe(false);
-    expect(throws.add(0, -1.5, 30_000)).toBe(false); // Too long after.
-    expect(throws.add(0, -0.3, 31_000)).toBe(false); // Just let go.
   });
 
   it("leaves nothing behind when interrupted", () => {

@@ -1,6 +1,6 @@
 /**
- * Gloop changes shape: two bounces and it pours itself into a person, one
- * jump and it's a slime again.
+ * Gloop changes shape: two bounces, or a wall, and it pours itself into a
+ * person; one jump, or another wall, and it's a slime again.
  */
 import { Container, FillGradient, Graphics } from "pixi.js";
 
@@ -18,31 +18,13 @@ export const SHIFT_LINES = {
     "Two bounces, and I'm somebody else. Well, still me.",
     "Look, hands! What do people do with these?",
   ],
-  thrown: ["Whoa! I grew legs up here! 💧", "Twice in a row?! Fine, you get the tall version."],
+  thrown: ["Whoa! That wall gave me legs! 💧", "Splat... and ta-da! The tall version."],
   slime: ["Blorp! Much comfier. 💧", "Legs are overrated.", "Back to my favourite shape."],
 } as const;
 
 /** Half width and height of the jelly, for a slime and for a person. */
 const SLIME = { w: 50, h: 66 };
 const PERSON = { w: 42, h: 116 };
-
-/** Slower than this, or more sideways than up, isn't a throw up in the air. In px per ms. */
-const UP_SPEED = 0.8;
-/** How long after a throw another one still counts as "in a row". */
-const IN_A_ROW_MS = 10_000;
-
-/** Counts throws straight up: the second in a row turns a slime into a person. */
-export class UpThrows {
-  private lastMs = -Infinity;
-
-  /** The pet was let go with this velocity; true if that makes two throws up in a row. */
-  add(vx: number, vy: number, nowMs: number): boolean {
-    const up = -vy >= UP_SPEED && -vy > Math.abs(vx);
-    const second = up && nowMs - this.lastMs <= IN_A_ROW_MS;
-    this.lastMs = up && !second ? nowMs : -Infinity;
-    return second;
-  }
-}
 
 export interface Shifter {
   pet: PetHandle;

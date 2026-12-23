@@ -52,7 +52,7 @@ import { happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./special
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
-import { becomePerson, becomeSlime, clearUp, PERSON_MS, SHIFT_LINES, SLIME_MS, UpThrows } from "./shapeshift";
+import { becomePerson, becomeSlime, clearUp, PERSON_MS, SHIFT_LINES, SLIME_MS } from "./shapeshift";
 import { SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
 import { StoneThrow } from "./stoneThrow";
@@ -141,6 +141,7 @@ const DRAG_THRESHOLD = 4; // px the pointer must move before a press becomes a d
 const THROW_SAMPLE_MS = 90; // how far back the release velocity is measured
 const DIZZY_LANDING_SPEED = 1.6;
 const SPLAT_SPEED = 2.1; // wall hits faster than this stick for a moment
+const SHIFT_SPEED = 0.45; // wall hits faster than this change the shape of a pet that has two
 const CRASH_SPEED = 1.7; // wall hits faster than this play the pet's own crash
 const FLOOR_CRASH_SPEED = 1.75; // and floor hits faster than this
 /** Lumi blinks away instead of braking this often. */
@@ -318,9 +319,10 @@ export class Pet {
   /** In its other shape (Gloop as a person), and how long until it changes. */
   private shifted = false;
   private shiftInMs = SLIME_MS;
-  /** Thrown up twice in a row: it changes at the top of this flight. */
-  private readonly upThrows = new UpThrows();
-  private shiftsAtTop = false;
+  /** Thrown, and hasn't hit a side wall yet: the first one changes its shape. */
+  private wallShift = false;
+  /** A slime that splashed on a wall gets up from it as a person. */
+  private becomesPerson = false;
   /** Jelly clearing up over a body that changed in mid-air. */
   private clearing: Activity | null = null;
   private accessories: Accessories = NO_ACCESSORIES;
@@ -383,6 +385,8 @@ export class Pet {
   /** Where the body was on the last frame, hobbies' hovering included. */
   private bodyWas: Point | null = null;
   private strideDir = 1;
+  /** The way it last moved: 1 for right, -1 for left. */
+  private faceSide = 1;
   private striding = false;
   private gait = 0;
   /** How high the gait has it off the floor right now, in its own units. */
@@ -670,9 +674,11 @@ export class Pet {
     this.layout();
   }
 
-  /** At the top of a second throw in a row: a slime went up, a person comes down. */
-  private shiftInMidAir(): void {
-    this.shiftsAtTop = false;
+  /** After splashing on a wall: a slime went in, a person comes out. */
+  private leaveWall(): void {
+    if (!this.becomesPerson) return;
+    this.becomesPerson = false;
+    if (this.shifted || !this.chosen.form) return;
     this.shift(true);
     this.clearing = clearUp(this.body);
     const middle = { x: this.view.x, y: this.view.y - this.height / 2 };
@@ -2018,7 +2024,6 @@ export class Pet {
     this.scaredSaid = false;
     this.flightPeak = 0;
     this.flightMs = 0;
-    this.shiftsAtTop = false;
   }
 
   private updateFlying(deltaMs: number): void {
@@ -2040,7 +2045,6 @@ export class Pet {
     if (this.grounded) this.vx *= Math.pow(GROUND_FRICTION, deltaMs);
     this.view.x += this.vx * deltaMs;
     this.view.y += this.vy * deltaMs;
-    if (this.shiftsAtTop && this.vy >= 0) this.shiftInMidAir();
 
     if (this.grounded) {
       this.body.rotation *= Math.pow(0.985, deltaMs);
@@ -2247,6 +2251,11 @@ export class Pet {
 
   private hitWall(side: -1 | 1): void {
     const speed = Math.abs(this.vx);
+    if (this.wallShift && speed > SHIFT_SPEED && this.chosen.form && !hasPetImage(this.chosen.id)) {
+      this.wallShift = false;
+      if (this.shifted) this.collapse();
+      else this.becomesPerson = true;
+    }
     if (speed > CRASH_SPEED && this.startCrash("wall", side, speed)) return;
     const splatSpeed = this.traits.goo ? SPLAT_SPEED * 0.6 : SPLAT_SPEED;
     if (this.shifted && speed > SPLAT_SPEED * 0.6) {
@@ -2269,6 +2278,7 @@ export class Pet {
     this.vx = -this.vx * Math.min(0.9, this.traits.bounce + 0.2);
     this.spin = -this.spin * 0.7;
     this.impact(side, 0, speed);
+    this.leaveWall();
   }
 
   /** Stuck flat against a wall, then sliding down it. */
@@ -2288,6 +2298,7 @@ export class Pet {
     this.mode = "flying";
     if (this.traits.goo) this.jiggle = 0.2; // Peels off as one big wobbling drop.
     this.launch(-this.splat.side * 0.12, 0);
+    this.leaveWall();
   }
 
   /** Starts this pet's own crash, if it has one for this surface. */
@@ -2359,6 +2370,7 @@ export class Pet {
     } else {
       this.land();
     }
+    this.leaveWall();
   }
 
   /** Takes away whatever the crash drew. */
@@ -3373,6 +3385,14 @@ export class Pet {
     this.talkMs = Math.max(0, this.talkMs - deltaMs);
     this.face.setTalking(this.talkMs > 0 && this.bubble.visible);
 
+    // A face that sits to one side goes with the way it's heading.
+    const moving =
+      this.mode === "flying" ? (Math.abs(this.vx) > 0.15 ? this.vx : 0) : this.striding ? this.strideDir : 0;
+    if (moving) this.faceSide = Math.sign(moving) * (this.mode === "ceiling" ? -1 : 1);
+    this.face.turn(this.faceSide, deltaMs);
+    const glasses = this.outfit.getChildByLabel("glasses");
+    if (glasses) glasses.x = this.face.x;
+
     // Keep an eye on the cursor, unless sleeping.
     if (this.cursor && !this.asleep) {
       const eyes = this.body.toGlobal({ x: 0, y: this.character.face.eyesY });
@@ -3779,8 +3799,8 @@ export class Pet {
     const speed = Math.hypot(vx, vy);
     if (this.traits.floats) this.glide(vx, vy);
     else this.launch(vx, vy);
-    if (this.upThrows.add(vx, vy, this.clockMs) && this.chosen.form && !this.shifted && !hasPetImage(this.chosen.id))
-      this.shiftsAtTop = true;
+    this.wallShift = true;
+    this.becomesPerson = false;
     if (this.shakes.said) this.dizzyMs = DIZZY_MS;
     if (speed > 0.8) {
       this.options.record("throw");
