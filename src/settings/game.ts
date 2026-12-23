@@ -43,26 +43,14 @@ export function renderGame(history: History, settings: Settings, toast: (message
   localStorage.setItem(LEVEL_KEY, String(level.level));
 
   // Daily and weekly quests.
-  const quests = dailyQuests(history, goal);
-  const done = quests.filter((quest) => quest.value >= quest.target).length;
-  $("quests-label").textContent =
-    done === quests.length
-      ? tr("All done! +100 XP and +40 💧 bonus 🎉")
-      : L(
-          `${done} of ${quests.length} done · finish all for +40 💧 · new ones at midnight`,
-          `${done} de ${quests.length} feitas · termine todas pra ganhar +40 💧 · novas à meia-noite`,
-        );
-  $("quests").replaceChildren(...quests.map(questItem));
-  const weekly = weeklyQuests(history, goal);
-  const weeklyDone = weekly.filter((quest) => quest.value >= quest.target).length;
-  $("weekly-label").textContent =
-    weeklyDone === weekly.length
-      ? tr("All done! +300 XP and +150 💧 bonus 🏆")
-      : L(
-          `${weeklyDone} of ${weekly.length} done · finish all for +150 💧 · new ones on Monday`,
-          `${weeklyDone} de ${weekly.length} feitas · termine todas pra ganhar +150 💧 · novas na segunda`,
-        );
-  $("weekly").replaceChildren(...weekly.map(questItem));
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  const monday = new Date(midnight);
+  monday.setDate(monday.getDate() + ((8 - monday.getDay()) % 7));
+  renderBoard("quests", dailyQuests(history, goal), midnight, { xp: 100, drops: 40 }, (quest) =>
+    quest.id === "goal" ? 20 : 10,
+  );
+  renderBoard("weekly", weeklyQuests(history, goal), monday, { xp: 300, drops: 150 }, () => 50);
 
   // Trophies.
   const list = achievements(history, goal);
@@ -107,18 +95,89 @@ function questTitle(title: string): string {
   return goal ? L(title, `Beba ${goal[1]} copos`) : tr(title);
 }
 
-function questItem(quest: Quest): HTMLLIElement {
+interface Prize {
+  xp: number;
+  drops: number;
+}
+
+/** Quests that were done the last time each board was drawn: new ones pop. */
+const doneBefore = new Map<string, Set<string>>();
+
+/**
+ * A board of quests: how long is left, the way to the chest (one step per
+ * quest) and a card for each. The rewards are paid on their own (shop.ts);
+ * the drops shown here match wallet.rs.
+ */
+function renderBoard(id: string, quests: Quest[], ends: Date, chest: Prize, drops: (quest: Quest) => number): void {
+  const isDone = (quest: Quest): boolean => quest.value >= quest.target;
+  const done = quests.filter(isDone);
+  const left = quests.length - done.length;
+  const before = doneBefore.get(id);
+  const isNew = (quest: Quest): boolean => !!before && isDone(quest) && !before.has(quest.id);
+  doneBefore.set(id, new Set(done.map((quest) => quest.id)));
+
+  $(`${id}-left`).textContent = `⏳ ${timeLeft(ends.getTime() - Date.now())}`;
+  $(`${id}-label`).textContent =
+    left === 0
+      ? tr("Chest open! Come back for new quests.")
+      : left === 1
+        ? tr("Just one more to open the chest!")
+        : L(`Finish ${left} more to open the chest`, `Termine mais ${left} pra abrir o baú`);
+
+  const track = $(`${id}-track`);
+  track.classList.toggle("open", left === 0);
+  track.setAttribute(
+    "aria-label",
+    L(`${done.length} of ${quests.length} done`, `${done.length} de ${quests.length} feitas`),
+  );
+  track.innerHTML = `<div class="track-steps"></div><div class="chest"><span class="chest-icon"></span><span class="prizes"></span></div>`;
+  track.querySelector(".track-steps")!.replaceChildren(
+    ...quests.map((_, step) => {
+      const mark = document.createElement("i");
+      if (step < done.length) mark.className = "reached";
+      return mark;
+    }),
+  );
+  track.querySelector(".chest-icon")!.textContent = left === 0 ? "🎉" : "🎁";
+  track.querySelector(".prizes")!.replaceChildren(...prizeChips(chest));
+  track.querySelector(".chest")!.classList.toggle("pop", left === 0 && quests.some(isNew));
+  $(id).replaceChildren(...quests.map((quest) => questItem(quest, drops(quest), isNew(quest))));
+}
+
+/** "6 h 20 min", or "3 days" when there's more than a day left. */
+function timeLeft(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60);
+  if (days >= 1)
+    return `${days} ${L(days === 1 ? "day" : "days", days === 1 ? "dia" : "dias")} ${Math.floor((minutes % 1440) / 60)} h`;
+  return hours >= 1 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+function prizeChips({ xp, drops }: Prize): HTMLElement[] {
+  return [
+    [`+${xp} XP`, "prize xp"],
+    [`+${drops} 💧`, "prize"],
+  ].map(([text, className]) => {
+    const chip = document.createElement("span");
+    chip.className = className;
+    chip.textContent = text;
+    return chip;
+  });
+}
+
+function questItem(quest: Quest, drops: number, isNew: boolean): HTMLLIElement {
+  const done = quest.value >= quest.target;
   const item = document.createElement("li");
-  item.className = quest.value >= quest.target ? "quest done" : "quest";
+  item.className = `quest${done ? " done" : ""}${isNew ? " pop" : ""}`;
   item.innerHTML = `
-    <div class="quest-head"><span class="quest-icon"></span><span class="quest-xp"></span></div>
-    <span class="quest-title"></span>
-    <div class="quest-bar"><span></span></div>
-    <span class="quest-count"></span>`;
+    <div class="quest-head"><span class="quest-icon"></span><span class="quest-title"></span></div>
+    <div class="quest-progress"><div class="quest-bar"><span></span></div><span class="quest-count"></span></div>
+    <div class="prizes"></div>`;
   item.querySelector(".quest-icon")!.textContent = quest.icon;
-  item.querySelector(".quest-xp")!.textContent = `+${quest.xp} XP`;
   item.querySelector(".quest-title")!.textContent = questTitle(quest.title);
   item.querySelector<HTMLElement>(".quest-bar span")!.style.width = `${(quest.value / quest.target) * 100}%`;
-  item.querySelector(".quest-count")!.textContent = `${quest.value} / ${quest.target}`;
+  item.querySelector(".quest-count")!.textContent = done ? tr("Done!") : `${quest.value}/${quest.target}`;
+  item.querySelector(".prizes")!.replaceChildren(...prizeChips({ xp: quest.xp, drops }));
   return item;
 }

@@ -209,18 +209,28 @@
             </article>
 
             <article class="card wide quests-card">
-              <div class="card-header">
-                <h2>⚔️ Daily quests</h2>
-                <span class="muted" id="quests-label">Resets at midnight</span>
+              <div class="board-header">
+                <span class="board-icon" aria-hidden="true">⚔️</span>
+                <div class="board-title">
+                  <h2>Daily quests</h2>
+                  <span class="muted" id="quests-label"></span>
+                </div>
+                <span class="chip time-left" id="quests-left" title="Until new quests arrive"></span>
               </div>
+              <div class="track" id="quests-track" role="img"></div>
               <ol class="quests" id="quests"></ol>
             </article>
 
             <article class="card wide quests-card">
-              <div class="card-header">
-                <h2>🗓️ Weekly quests</h2>
-                <span class="muted" id="weekly-label">Resets on Monday</span>
+              <div class="board-header">
+                <span class="board-icon" aria-hidden="true">🗓️</span>
+                <div class="board-title">
+                  <h2>Weekly quests</h2>
+                  <span class="muted" id="weekly-label"></span>
+                </div>
+                <span class="chip time-left" id="weekly-left" title="Until new quests arrive"></span>
               </div>
+              <div class="track" id="weekly-track" role="img"></div>
               <ol class="quests weekly" id="weekly"></ol>
             </article>
 
