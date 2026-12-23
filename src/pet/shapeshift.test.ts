@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { characterById } from "./characters";
 import type { PetHandle } from "./hobbies";
 import { PersonBody } from "./personBody";
-import { becomePerson, becomeSlime, PERSON_MS, SLIME_MS, type Shifter } from "./shapeshift";
+import { becomePerson, becomeSlime, PERSON_MS, pourInto, SLIME_MS, WALL_SHIFT_MS, type Shifter } from "./shapeshift";
 
 // Gradients are painted on a canvas, which only a browser has: a plain color will do here.
 vi.mock("pixi.js", async (original) => ({
@@ -88,5 +88,44 @@ describe("Gloop's two shapes", () => {
     expect(shown()).toBeLessThan(dressed);
     form.dress!(body, { hat: "", face: "", neck: "" });
     expect(shown()).toBe(dressed);
+  });
+
+  it("changes against a wall in well under a second, and leaves the new body as it was", () => {
+    for (const person of [true, false]) {
+      const body = new Container({ children: [new Container(), new Container({ alpha: 0.5 })] });
+      const change = pourInto(body, person);
+      expect(body.children[0].alpha).toBe(0); // Nothing pops up before the jelly gets there.
+      let ms = 0;
+      while (change.update(16)) ms += 16;
+      expect(ms).toBeLessThanOrEqual(WALL_SHIFT_MS);
+      expect(WALL_SHIFT_MS).toBeLessThan(700);
+      expect(body.children.map(({ alpha }) => alpha)).toEqual([1, 0.5]);
+    }
+  });
+
+  it("walks with one foot on the floor and the other in the air", () => {
+    const body = characterById("slime").form!.drawBody!() as PersonBody;
+    const [left, right] = body.children.slice(2, 4);
+    const pose = (step: number): number[] => {
+      body.animate({ deltaMs: 16, dx: 1, dy: 0, gait: 1, lift: 0, step, airborne: false, asleep: false });
+      return [left.y - left.pivot.y, right.y - right.pivot.y];
+    };
+    const [a, b] = pose(0.25);
+    expect(a).toBeLessThan(-3);
+    expect(b).toBeGreaterThanOrEqual(-0.01);
+    const [c, d] = pose(0.75);
+    expect(c).toBeGreaterThanOrEqual(-0.01);
+    expect(d).toBeLessThan(-3);
+  });
+
+  it("wears its mask only when asked to", () => {
+    const form = characterById("slime").form!;
+    const body = form.drawBody!();
+    const shown = (): number => body.children.filter((part) => part.visible).length;
+    const bare = shown();
+    form.dress!(body, { hat: "", face: "", neck: "", masked: true });
+    expect(shown()).toBe(bare + 1);
+    form.dress!(body, { hat: "", face: "", neck: "" });
+    expect(shown()).toBe(bare);
   });
 });
