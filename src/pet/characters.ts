@@ -334,26 +334,26 @@ const elf: Character = {
   id: "elf",
   name: "Lumi",
   tagline: "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.",
-  height: 126,
-  mouth: { x: 0, y: -52.5 },
-  belly: { x: 4, y: -24 },
+  height: 116,
+  mouth: { x: 0, y: -61 },
+  belly: { x: 0, y: -32 },
   face: {
-    eyesY: -65,
-    eyeSpacing: 13.5,
-    eyeScale: 1.1,
-    mouthY: -52.5,
-    mouthScale: 0.8,
-    cheekX: 17,
-    cheekY: -55.5,
-    cheekScale: 0.72,
+    eyesY: -74.5,
+    eyeSpacing: 11.6,
+    mouthY: -61,
+    mouthScale: 0.5,
+    cheekX: 15.2,
+    cheekY: -65.5,
+    cheekScale: 0.58,
     skin: 0xfdebe3,
-    iris: 0x3fa77a,
+    iris: 0x4a9c90,
+    delicate: true,
   },
   color: 0xe9ecf5,
-  head: { x: 0, y: -98 },
-  hatScale: 0.9,
-  neck: { x: 0, y: -40 },
-  wand: { x: 45, y: -118 },
+  head: { x: 0, y: -107.5 },
+  hatScale: 0.85,
+  neck: { x: 0, y: -51 },
+  wand: { x: 40, y: -107 },
   traits: traits({ gravity: 0.9, levitates: true }),
   inhale: "bind",
   hobby: {
@@ -383,18 +383,16 @@ const elf: Character = {
     ],
   },
   drawBody() {
-    const hair = 0xe3e0ee;
-    const hairShade = 0xaeacc6;
-    const hairLine = 0x57556f;
+    const hair = 0xebe9f5;
+    const hairShade = 0xc4c1dc;
+    const hairLine = 0x77749a;
     const skin = this.face.skin;
-    const skinLine = 0xd9a58f;
-    const faceLine = 0x8f6660;
+    const faceLine = 0xb57f74;
     const earShade = 0xd9aea2;
     const cloth = 0xfdfdff;
-    const clothLine = 0x8f96b0;
-    const black = 0x2a2a36;
-    const gold = 0xe8b94a;
-    const goldLine = 0xa77d22;
+    const clothShade = 0xcfcde2;
+    const gold = 0xe0b45c;
+    const goldLine = 0x9a7434;
     const g = new Graphics();
     // Her head and hair are traced from a drawing: x from its middle, y from its top, scaled to size.
     const tails = new Graphics();
@@ -402,13 +400,13 @@ const elf: Character = {
     const front = new Graphics();
     const h = new Graphics();
     for (const part of [tails, h]) {
-      part.scale.set(0.092, 0.068);
-      part.y = -104.2;
+      part.scale.set(part === tails ? 0.07 : 0.078, part === tails ? 0.07 : 0.066);
+      part.y = -113.4;
     }
-    const outline = { width: 23, color: hairLine, join: "round", cap: "round" } as const;
-    const strand = { width: 11, color: hairLine, cap: "round" } as const;
+    const outline = { width: 19, color: hairLine, join: "round", cap: "round" } as const;
+    const strand = { width: 9, color: hairLine, alpha: 0.75, cap: "round" } as const;
 
-    // Twin tails: a loop above each tie, then long full hair falling over her shoulders.
+    // Twin tails: a loop above each tie, then long full hair falling behind her.
     for (const s of [-1, 1]) {
       tails
         .moveTo(s * 205, 95)
@@ -467,133 +465,220 @@ const elf: Character = {
         .fill({ color: 0xffffff, alpha: 0.9 });
     }
 
-    // Staff, held upright at her side: dark wood, a gold collar and a red gem in a ring.
-    front
-      .moveTo(23, -2)
-      .lineTo(42.5, -106)
-      .stroke({ width: 5, color: 0x5a3b28, cap: "round" })
-      .moveTo(23, -2)
-      .lineTo(42.5, -106)
-      .stroke({ width: 1.8, color: 0x8a6045, cap: "round" })
-      .roundRect(38.7, -109, 8, 6, 2)
-      .fill(gold)
-      .stroke({ width: 1.5, color: goldLine })
-      .circle(45, -118, 10)
-      .stroke({ width: 3.5, color: gold })
-      .circle(45, -118, 10)
-      .stroke({ width: 1, color: goldLine })
-      .circle(45, -118, 5)
-      .fill(0xd8344a)
-      .stroke({ width: 1.5, color: 0x8c1d2c })
-      .circle(43.5, -119.5, 1.6)
-      .fill({ color: 0xffffff, alpha: 0.9 });
-
-    // Legs in black tights and little brown boots.
-    g.roundRect(-11, -20, 8, 16, 3)
-      .roundRect(3, -20, 8, 16, 3)
-      .fill(black)
-      .moveTo(-14, -1)
-      .quadraticCurveTo(-14, -9, -7, -9)
-      .quadraticCurveTo(-1, -9, -1, -1)
-      .closePath()
-      .moveTo(1, -1)
-      .quadraticCurveTo(1, -9, 7, -9)
-      .quadraticCurveTo(14, -9, 14, -1)
-      .closePath()
-      .fill(0x8a5a3a)
-      .stroke({ width: 2, color: 0x4e3020, join: "round" });
-
-    // White flared skirt with a wide gold hem.
-    g.moveTo(-13, -36)
-      .lineTo(13, -36)
-      .bezierCurveTo(19, -28, 23, -21, 26, -14)
-      .quadraticCurveTo(0, -9, -26, -14)
-      .bezierCurveTo(-23, -21, -19, -28, -13, -36)
+    const boot = 0x8d6c52;
+    const bootLine = 0x55402f;
+    const tights = 0x3a394b;
+    const seam = { width: 1.3, color: hairLine, join: "round", cap: "round" } as const;
+    const trim = { width: 1, color: goldLine, join: "round", cap: "round" } as const;
+    // Drawn a little taller than she is, then squashed to size.
+    for (const part of [g, front]) part.scale.set(1, 0.93);
+    for (const s of [-1, 1]) {
+      // tights and tall boots with folded cuffs
+      g.moveTo(s * 1.6, -26)
+        .lineTo(s * 9.6, -26)
+        .bezierCurveTo(s * 9.4, -20, s * 8.2, -16, s * 8, -11)
+        .lineTo(s * 2.8, -11)
+        .bezierCurveTo(s * 2.6, -17, s * 1.6, -20, s * 1.6, -26)
+        .fill(tights)
+        .moveTo(s * 2.4, -12.5)
+        .lineTo(s * 8.8, -12.5)
+        .lineTo(s * 8.4, -6)
+        .bezierCurveTo(s * 10.8, -4, s * 11.2, -2, s * 10.8, -0.6)
+        .lineTo(s * 2, -0.6)
+        .bezierCurveTo(s * 1.8, -3, s * 2.8, -6, s * 2.6, -12.5)
+        .closePath()
+        .fill(boot)
+        .stroke({ width: 1.3, color: bootLine, join: "round" })
+        .roundRect(s * 5.6 - 4.1, -14.6, 8.2, 3.6, 1.4)
+        .fill(0xa07e62)
+        .stroke({ width: 1.2, color: bootLine })
+        .moveTo(s * 2.8, -7.4)
+        .lineTo(s * 8.4, -7.4)
+        .stroke({ width: 1.1, color: bootLine })
+        .ellipse(s * 7.8, -3, 1.3, 0.9)
+        .fill({ color: 0xffffff, alpha: 0.35 });
+    }
+    // skirt: narrow waist, flared hem with a double gold band
+    g.moveTo(-7.4, -42)
+      .lineTo(7.4, -42)
+      .bezierCurveTo(9.5, -34, 13.5, -28, 16, -22.5)
+      .quadraticCurveTo(0, -18.5, -16, -22.5)
+      .bezierCurveTo(-13.5, -28, -9.5, -34, -7.4, -42)
       .closePath()
       .fill(cloth)
-      .stroke({ width: 2.5, color: clothLine, join: "round" })
-      .moveTo(-24.5, -16.5)
-      .quadraticCurveTo(0, -12, 24.5, -16.5)
-      .stroke({ width: 3.2, color: gold })
-      .moveTo(-24.5, -16.5)
-      .quadraticCurveTo(0, -12, 24.5, -16.5)
-      .stroke({ width: 0.8, color: goldLine, alpha: 0.6 });
-
-    // Black-and-white striped top, showing between the capelet's fronts.
-    g.roundRect(-9, -49, 18, 13, 2).fill(cloth);
-    for (const y of [-44.6, -40.6]) g.rect(-9, y, 18, 2.2).fill(black);
-    // Black belt with a silver buckle.
-    g.roundRect(-14, -35.5, 28, 4.5, 2)
-      .fill(black)
-      .roundRect(-3, -36.5, 6, 6.5, 1.2)
-      .stroke({ width: 1.6, color: 0xc9ccd6 });
-
-    // White sleeves with wide gold cuffs, and hands: one resting, one on the staff.
-    g.moveTo(-17, -42)
-      .lineTo(-20, -26)
-      .moveTo(17, -42)
-      .lineTo(25, -42)
-      .stroke({ width: 8, color: cloth, cap: "round" })
-      .moveTo(-17, -42)
-      .lineTo(-20, -26)
-      .moveTo(17, -42)
-      .lineTo(25, -42)
-      .stroke({ width: 1.2, color: clothLine, alpha: 0.5, cap: "round" });
-    front
-      .roundRect(-24.5, -28.5, 9, 5, 1.5)
-      .roundRect(23.5, -46.5, 5, 9, 1.5)
+      .moveTo(-6, -40)
+      .quadraticCurveTo(-7, -31, -11.5, -25)
+      .quadraticCurveTo(-10, -33, -6, -40)
+      .moveTo(6, -40)
+      .quadraticCurveTo(6, -30, 10.5, -24.5)
+      .quadraticCurveTo(9.5, -33, 6, -40)
+      .moveTo(3.2, -34)
+      .quadraticCurveTo(3, -28, 1, -25)
+      .quadraticCurveTo(1.6, -30, 3.2, -34)
+      .fill(clothShade)
+      .moveTo(-14.7, -25.4)
+      .quadraticCurveTo(0, -21.6, 14.7, -25.4)
+      .lineTo(16, -22.5)
+      .quadraticCurveTo(0, -18.5, -16, -22.5)
+      .closePath()
       .fill(gold)
-      .stroke({ width: 1, color: goldLine })
-      .circle(-20, -21, 4.2)
-      .circle(30.5, -43, 4.2)
+      .moveTo(-15.3, -24)
+      .quadraticCurveTo(0, -20.2, 15.3, -24)
+      .stroke({ ...trim, width: 0.7 })
+      .moveTo(-7.4, -42)
+      .lineTo(7.4, -42)
+      .bezierCurveTo(9.5, -34, 13.5, -28, 16, -22.5)
+      .quadraticCurveTo(0, -18.5, -16, -22.5)
+      .bezierCurveTo(-13.5, -28, -9.5, -34, -7.4, -42)
+      .closePath()
+      .stroke(seam);
+    // striped top and belt
+    g.rect(-6, -56, 12, 15)
+      .fill(cloth)
+      .rect(-6, -52.6, 12, 2.2)
+      .rect(-6, -48.4, 12, 2.2)
+      .fill(tights)
+      .rect(-7.4, -44.2, 14.8, 3)
+      .fill(0x2e2d3c);
+    // resting arm: wide sleeve, broad gold cuff, little hand
+    g.moveTo(-18.6, -29)
+      .quadraticCurveTo(-21.6, -26, -20.4, -23.6)
+      .quadraticCurveTo(-18.4, -22.2, -16.4, -24.4)
+      .lineTo(-15.2, -29)
+      .closePath()
       .fill(skin)
-      .stroke({ width: 1.5, color: skinLine });
-
-    // White capelet, open at the front, trimmed in gold all round.
+      .stroke({ width: 1.1, color: faceLine, join: "round" })
+      .moveTo(-9, -51)
+      .lineTo(-15.5, -42)
+      .lineTo(-21, -31)
+      .lineTo(-13.4, -28.6)
+      .lineTo(-8.4, -42)
+      .closePath()
+      .fill(cloth)
+      .stroke(seam)
+      .moveTo(-19.6, -34.4)
+      .lineTo(-21.4, -30)
+      .lineTo(-13.4, -27.6)
+      .lineTo(-12, -32)
+      .closePath()
+      .fill(gold)
+      .stroke(trim)
+      .moveTo(-20, -32.9)
+      .lineTo(-12.6, -30.6)
+      .stroke({ width: 0.9, color: 0xffffff });
+    // arm holding the staff
+    g.moveTo(9, -51)
+      .lineTo(17, -46)
+      .lineTo(27, -41.5)
+      .lineTo(24.4, -33.6)
+      .lineTo(8.4, -41)
+      .closePath()
+      .fill(cloth)
+      .stroke(seam)
+      .moveTo(23.4, -43.2)
+      .lineTo(27.6, -41.4)
+      .lineTo(24.8, -33)
+      .lineTo(20.6, -34.8)
+      .closePath()
+      .fill(gold)
+      .stroke(trim)
+      .moveTo(24.8, -42.6)
+      .lineTo(22, -34.2)
+      .stroke({ width: 0.9, color: 0xffffff });
+    // capelet
     for (const s of [-1, 1]) {
-      g.moveTo(s * 5, -50)
-        .quadraticCurveTo(s * 15, -50, s * 18, -45)
-        .bezierCurveTo(s * 23, -41, s * 25, -36, s * 23, -31)
-        .quadraticCurveTo(s * 15, -29, s * 8, -32)
-        .lineTo(s * 8, -36)
-        .lineTo(s * 5, -50)
+      g.moveTo(s * 2.4, -57)
+        .bezierCurveTo(s * 9, -57, s * 11.5, -54.5, s * 13.4, -50.5)
+        .lineTo(s * 18.2, -40.6)
+        .quadraticCurveTo(s * 11, -37.6, s * 5.2, -37.8)
         .closePath()
         .fill(cloth)
-        .stroke({ width: 2.2, color: clothLine, join: "round" })
-        // Gold trim on the hem and down the open front.
-        .moveTo(s * 22.5, -32.5)
-        .quadraticCurveTo(s * 15, -30.5, s * 8.6, -33)
-        .lineTo(s * 6.2, -48.5)
-        .stroke({ width: 2.4, color: gold, join: "round", cap: "round" })
-        // A gold epaulette with a little red gem.
-        .circle(s * 16, -45.5, 1.6)
-        .fill(0xd8344a);
+        .moveTo(s * 11.6, -52)
+        .quadraticCurveTo(s * 13, -45, s * 12.4, -40)
+        .lineTo(s * 15.4, -41)
+        .quadraticCurveTo(s * 14.6, -47, s * 11.6, -52)
+        .fill(clothShade)
+        .moveTo(s * 16.9, -43.4)
+        .quadraticCurveTo(s * 11, -40.9, s * 7.6, -41)
+        .lineTo(s * 5.4, -56)
+        .lineTo(s * 2.4, -57)
+        .lineTo(s * 5.2, -37.8)
+        .quadraticCurveTo(s * 11, -37.6, s * 18.2, -40.6)
+        .closePath()
+        .fill(gold)
+        .stroke({ ...trim, width: 0.8 })
+        .moveTo(s * 17.6, -42)
+        .quadraticCurveTo(s * 11, -39.3, s * 6.4, -39.4)
+        .lineTo(s * 3.9, -56.4)
+        .stroke({ ...trim, width: 0.6 })
+        .moveTo(s * 2.4, -57)
+        .bezierCurveTo(s * 9, -57, s * 11.5, -54.5, s * 13.4, -50.5)
+        .lineTo(s * 18.2, -40.6)
+        .stroke(seam)
+        .moveTo(s * 8.4, -55.8)
+        .quadraticCurveTo(s * 11.8, -54, s * 13.4, -50.5)
+        .lineTo(s * 14.6, -48)
+        .stroke({ width: 1.8, color: gold, cap: "round" })
+        .circle(s * 8.8, -55.8, 0.8)
+        .circle(s * 14.6, -47.8, 0.8)
+        .fill(0xd8344a)
+        .stroke({ width: 0.35, color: 0x8c1d2c });
     }
-    // Two red gems where the capelet closes under her chin.
-    g.circle(-6.6, -44.5, 1.7).circle(6.6, -44.5, 1.7).fill(0xd8344a).stroke({ width: 0.8, color: 0x8c1d2c });
-
+    // high collar with gold trim and a red gem
+    g.roundRect(-6, -61, 12, 6, 1.6)
+      .fill(cloth)
+      .stroke(seam)
+      .moveTo(-5.6, -55.6)
+      .quadraticCurveTo(0, -54, 5.6, -55.6)
+      .stroke({ width: 1.6, color: gold, cap: "round" })
+      .circle(-2.4, -57.6, 0.75)
+      .fill(0xd8344a)
+      .stroke({ width: 0.35, color: 0x8c1d2c });
+    // staff and the hand around it
+    front
+      .moveTo(23, -1)
+      .lineTo(38.5, -104)
+      .stroke({ width: 3.8, color: 0x5a3b28, cap: "round" })
+      .moveTo(23, -1)
+      .lineTo(38.5, -104)
+      .stroke({ width: 1.3, color: 0x8a6045, cap: "round" })
+      .roundRect(35.4, -107, 7, 5, 1.6)
+      .fill(gold)
+      .stroke(trim)
+      .ellipse(40.2, -115, 8.4, 9.0)
+      .stroke({ width: 3, color: gold })
+      .ellipse(40.2, -115, 8.4, 9.0)
+      .stroke({ width: 0.8, color: goldLine })
+      .ellipse(40.2, -115, 4.4, 4.7)
+      .fill(0xd8344a)
+      .stroke({ width: 1.2, color: 0x8c1d2c })
+      .circle(38.9, -116.4, 1.4)
+      .fill({ color: 0xffffff, alpha: 0.9 })
+      .ellipse(28.6, -36.8, 3.4, 3)
+      .fill(skin)
+      .stroke({ width: 1.1, color: faceLine });
     // Long elf ears, reaching out to the sides, with red drop earrings.
     for (const s of [-1, 1]) {
       h.moveTo(s * 330, 478)
-        .bezierCurveTo(s * 430, 470, s * 530, 455, s * 612, 434)
-        .quadraticCurveTo(s * 645, 432, s * 630, 460)
-        .bezierCurveTo(s * 580, 530, s * 530, 570, s * 480, 595)
-        .quadraticCurveTo(s * 410, 650, s * 320, 668)
+        .bezierCurveTo(s * 415, 470, s * 500, 455, s * 569, 434)
+        .quadraticCurveTo(s * 597, 432, s * 585, 460)
+        .bezierCurveTo(s * 542, 530, s * 500, 570, s * 457, 595)
+        .quadraticCurveTo(s * 398, 650, s * 320, 668)
         .closePath()
         .fill(skin)
-        .stroke({ width: 23, color: faceLine, join: "round" })
+        .stroke({ width: 19, color: faceLine, join: "round" })
         // The hollow of the ear, and the fold along its top.
-        .moveTo(s * 340, 535)
-        .quadraticCurveTo(s * 410, 495, s * 470, 502)
-        .bezierCurveTo(s * 430, 530, s * 430, 580, s * 340, 630)
+        .moveTo(s * 338, 535)
+        .quadraticCurveTo(s * 398, 495, s * 449, 502)
+        .bezierCurveTo(s * 415, 530, s * 415, 580, s * 338, 630)
         .closePath()
-        .moveTo(s * 590, 464)
-        .quadraticCurveTo(s * 540, 478, s * 496, 490)
-        .quadraticCurveTo(s * 502, 540, s * 535, 510)
+        .moveTo(s * 551, 464)
+        .quadraticCurveTo(s * 508, 478, s * 471, 490)
+        .quadraticCurveTo(s * 476, 540, s * 504, 510)
         .closePath()
         .fill(earShade)
-        .moveTo(s * 350, 522)
-        .quadraticCurveTo(s * 470, 492, s * 590, 462)
+        .moveTo(s * 347, 522)
+        .quadraticCurveTo(s * 449, 492, s * 551, 462)
         .stroke({ width: 10, color: faceLine, alpha: 0.7, cap: "round" })
         // Earring.
         .ellipse(s * 384, 668, 19, 20)
@@ -604,17 +689,16 @@ const elf: Character = {
         .fill(0xd8344a);
     }
 
-    // Face: wide at the temples, narrowing to a soft pointed chin.
+    // Face: soft round cheeks narrowing to a small chin.
     h.moveTo(-275, 400)
-      .bezierCurveTo(-275, 600, -250, 720, -198, 790)
-      .bezierCurveTo(-150, 840, -80, 872, -45, 890)
-      .quadraticCurveTo(0, 910, 45, 890)
-      .bezierCurveTo(80, 872, 150, 840, 198, 790)
-      .bezierCurveTo(250, 720, 275, 600, 275, 400)
+      .bezierCurveTo(-288, 610, -262, 735, -185, 815)
+      .bezierCurveTo(-120, 872, -50, 904, 0, 904)
+      .bezierCurveTo(50, 904, 120, 872, 185, 815)
+      .bezierCurveTo(262, 735, 288, 610, 275, 400)
       .lineTo(0, 150)
       .closePath()
       .fill(skin)
-      .stroke({ width: 23, color: faceLine, join: "round" });
+      .stroke({ width: 19, color: faceLine, join: "round" });
 
     // Silver hair parted in the middle: two curtains over the forehead, and long pointed locks beside the face.
     for (const s of [-1, 1]) {
@@ -683,7 +767,25 @@ const elf: Character = {
         .stroke({ width: 15, color: goldLine });
     }
 
-    return wrap(g, tails, front, h);
+    // A thin lock falls in front of each shoulder.
+    const locks = new Graphics();
+    locks.scale.copyFrom(h.scale);
+    locks.y = h.y;
+    for (const s of [-1, 1]) {
+      locks
+        .moveTo(s * 345, 600)
+        .bezierCurveTo(s * 345, 800, s * 320, 900, s * 300, 1000)
+        .bezierCurveTo(s * 280, 1100, s * 285, 1170, s * 240, 1290)
+        .bezierCurveTo(s * 195, 1200, s * 185, 1080, s * 205, 980)
+        .bezierCurveTo(s * 225, 890, s * 235, 800, s * 215, 690)
+        .closePath()
+        .fill(hair)
+        .stroke({ width: 19, color: hairLine, join: "round" })
+        .moveTo(s * 285, 780)
+        .bezierCurveTo(s * 275, 920, s * 225, 1000, s * 240, 1180)
+        .stroke(strand);
+    }
+    return wrap(tails, g, locks, front, h);
   },
 };
 
