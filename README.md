@@ -1,25 +1,44 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="" width="112" />
+<img src="docs/banner.png" alt="Sippy: the desktop pet that won't let you forget to drink water, with its thirteen pets lined up" width="100%" />
 
-# Sippy
+<br />
 
-_Please drink some water._
-
-**A desktop pet that lives on your screen and gets increasingly unhinged until you drink water.**
-
-[![Release](https://img.shields.io/github/v/release/RDEsley/Sippy?style=flat-square&color=38c6ff)](https://github.com/RDEsley/Sippy/releases/latest)
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows)
-![Stack](https://img.shields.io/badge/Tauri%202%20%C2%B7%20Rust%20%C2%B7%20TypeScript-24C8DB?style=flat-square&logo=tauri&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FRDEsley%2FSippy%2Fbadges%2Fdownloads.json&style=for-the-badge)](https://github.com/RDEsley/Sippy/releases)
+[![Release](https://img.shields.io/github/v/release/RDEsley/Sippy?style=for-the-badge&color=45b4f0&labelColor=23304d)](https://github.com/RDEsley/Sippy/releases/latest)
+[![Stars](https://img.shields.io/github/stars/RDEsley/Sippy?style=for-the-badge&color=ffc94a&labelColor=23304d)](https://github.com/RDEsley/Sippy/stargazers)
+![License](https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&labelColor=23304d)
 
 _Polite reminders are easy to ignore. A tiny companion holding your mouse hostage is not._
 
-**[⬇️ Download for Windows](https://github.com/RDEsley/Sippy/releases/latest)** · [Website](https://rdesley.github.io/Sippy/) · [How to install](#install) · [Is it safe?](#is-it-safe) · [Privacy](https://rdesley.github.io/Sippy/privacy.html)
+### [⬇️ Download for Windows](https://github.com/RDEsley/Sippy/releases/latest)
+
+Free · Open source · Windows 10 and 11
+
+[Website](https://rdesley.github.io/Sippy/) · [How to install](#install) · [Is it safe?](#is-it-safe) · [Privacy](https://rdesley.github.io/Sippy/privacy.html)
+
+<br />
+
+<img src="docs/demo.gif" alt="Drip reminds you to drink, gets ignored, turns mischievous and furious, then celebrates when you drink" width="640" />
+
+</div>
+
+## Why you'll like it
+
+- 💧 **Reminders you can't ignore.** It asks nicely, pouts, shoves your cursor and finally swallows it. One glass of water and it's sweet again.
+- 🐾 **Thirteen pets**, each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.
+- 🏆 **A small game**: XP, daily quests, streaks, trophies and drops to unlock new friends.
+- 🎯 **A plan that fits your day**: set your goal and hours, and Sippy works out when and how much to drink.
+- 🔒 **Private**: no ads, no tracking, no account needed.
+
+<div align="center">
 
 <img src="docs/dashboard.png" alt="The app window: today's glasses, streak, quests and stats" width="49%" /> <img src="docs/pets.png" alt="The pet page: Lumi on her pedestal, the pets you can unlock and the event pets" width="49%" />
 
 </div>
+
+> [!IMPORTANT]
+> **✨ Special event:** Lumi, Kaboo, Gloop, Wisp and Azul can only be unlocked **until January 31, 2027**. Get one in time and it's yours for good.
 
 ## Install
 
@@ -47,9 +66,10 @@ Most hydration apps send a notification, and most people dismiss it without a se
 
 If you ignore it, it stops being polite. It pouts, then gets cheeky and shoves your cursor around, and finally it **inhales your cursor and swallows it**. Moving the mouse then carries the pet around the screen until it spits the cursor back out. Forgot the shortcut? Click the pet and it gives the cursor back, then waits a minute so you can go and drink. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
 
-It's a playful take on the desktop-companion genre, built around one useful habit, with original characters only.
+It's a playful take on the desktop-companion genre, built around one useful habit, with pets drawn for this project, some of them inspired by anime.
 
-## Features
+<details>
+<summary><h2>All features</h2></summary>
 
 ### 🐾 A pet with personality
 
@@ -120,6 +140,8 @@ Locked pets show a padlock with their challenge and price in Pet, and buying ask
 - **Game mode**: the pet hides and reminders pause while any app is full screen.
 - Starts with Windows silently, lives in the tray and **updates itself** from signed GitHub releases.
 
+</details>
+
 ## How it escalates
 
 ```mermaid
@@ -166,6 +188,10 @@ How it works under the hood, how to build and release, and the project structure
 - [x] Installer, signed auto-updates and one-command releases
 - [ ] Hand-drawn sprite art
 - [ ] Maybe one day: Steam
+
+## Enjoying it?
+
+Leave a ⭐ on the repository and send it to that friend who only drinks coffee. Found a bug or have an idea for a pet? [Open an issue](https://github.com/RDEsley/Sippy/issues).
 
 ## License
 

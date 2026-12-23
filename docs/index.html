@@ -41,6 +41,7 @@
         </p>
         <a class="btn" id="download" href="https://github.com/RDEsley/Sippy/releases/latest">⬇️ Download for Windows</a>
         <p class="meta" id="meta">Free and open source · Windows 10 and 11 · 64-bit</p>
+        <p class="meta" id="downloads" hidden></p>
       </div>
 
       <div class="shots">
@@ -137,6 +138,16 @@
           const megabytes = (setup.size / 1048576).toFixed(1);
           document.getElementById("meta").textContent =
             `Version ${release.tag_name.replace(/^v/, "")} · ${megabytes} MB · Windows 10 and 11 · Free and open source`;
+        })
+        .catch(() => {});
+
+      // The same counter as the badge on GitHub, updated every few hours.
+      fetch("https://raw.githubusercontent.com/RDEsley/Sippy/badges/downloads.json")
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then(({ message }) => {
+          const downloads = document.getElementById("downloads");
+          downloads.textContent = `💧 Downloaded ${message} times`;
+          downloads.hidden = false;
         })
         .catch(() => {});
     </script>

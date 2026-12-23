@@ -70,7 +70,7 @@ jobs:
 
             - **Open source (MIT)**: every line is in this repository. · **Código aberto**: tudo está neste repositório.
             - **Built by GitHub, not on someone's PC**: the installer comes from [this workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}), from commit `${{ github.sha }}`, and has a signed [build provenance attestation](${{ github.server_url }}/${{ github.repository }}/attestations). · **Compilado pelo GitHub**, com atestado de origem assinado.
-            - **Private**: no account, no ads, no tracking. The only internet request is the update check. Your history stays on your computer. · **Privado**: sem conta, sem anúncios, sem rastreamento. A única conexão é a checagem de atualização.
+            - **Private**: no ads, no tracking, no account needed. Your history stays on your computer unless you turn on the optional backup. · **Privado**: sem anúncios, sem rastreamento, sem precisar de conta. Seu histórico fica no seu computador, a não ser que você ative o backup opcional.
             - **Never stuck**: `Ctrl` + `Alt` + `Shift` + `W` always calms the pet and frees your mouse. · Esse atalho sempre acalma o pet e solta o mouse.
             - **Updates are signed**: the app only installs updates signed with the project's key. · **Atualizações assinadas.**
 
