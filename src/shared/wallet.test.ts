@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { History, Wallet } from "./bridge";
 import { minutesForLevel } from "./petLevel";
-import { earnedRewards, eventTimeLeft, missionFor, MISSIONS, newRewards, ownsPet, STARTER_PETS } from "./wallet";
+import {
+  earnedRewards,
+  eventTimeLeft,
+  missionFor,
+  MISSIONS,
+  newRewards,
+  ownsPet,
+  sortPets,
+  STARTER_PETS,
+} from "./wallet";
 
 const empty: History = {
   drinks: [],
@@ -125,5 +134,31 @@ describe("ownsPet", () => {
     const locked = ["frog", "rock", "penguin", "slime", "ghost", "fox", "reindeer", "spider", "elf", "mage"];
     expect(MISSIONS.map((mission) => mission.pet).sort()).toEqual([...locked].sort());
     for (const pet of STARTER_PETS) expect(missionFor(pet)).toBeUndefined();
+  });
+});
+
+describe("sortPets", () => {
+  const wallet = {
+    prices: [
+      { id: "rock", price: 300 },
+      { id: "spider", price: 800 },
+      { id: "slime", price: 500 },
+    ],
+  } as Wallet;
+  const pets = ["droplet", "slime", "mochi", "spider", "rock"];
+
+  it("goes from the starters to the Special ones by rarity, whatever their price", () => {
+    const up = sortPets(pets, { by: "rarity", descending: false }, wallet, {});
+    expect(up).toEqual(["droplet", "mochi", "rock", "spider", "slime"]);
+    const down = sortPets(pets, { by: "rarity", descending: true }, wallet, {});
+    expect(down).toEqual(["slime", "spider", "rock", "droplet", "mochi"]);
+  });
+
+  it("goes by the time together for the level, and new pets count as zero", () => {
+    const time = { mochi: 9000, rock: 500 };
+    const down = sortPets(pets, { by: "level", descending: true }, wallet, time);
+    expect(down).toEqual(["mochi", "rock", "droplet", "slime", "spider"]);
+    const up = sortPets(pets, { by: "level", descending: false }, wallet, undefined);
+    expect(up).toEqual(pets);
   });
 });

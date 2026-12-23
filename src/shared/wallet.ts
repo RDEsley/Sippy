@@ -131,6 +131,25 @@ export function priceOf(pet: string, wallet: Wallet | null): number | undefined 
   return wallet?.prices.find((tag) => tag.id === pet)?.price;
 }
 
+export type PetSort = { by: "level" | "rarity"; descending: boolean };
+
+/** How rare a pet is: starters first, then by price, and the Special ones above all. */
+function rarity(pet: string, wallet: Wallet | null): number {
+  if (STARTER_PETS.includes(pet)) return 0;
+  return (priceOf(pet, wallet) ?? 1) + (SPECIAL_PETS.includes(pet) ? 1_000_000 : 0);
+}
+
+/** Pets in the chosen order. Ties keep the order they came in. */
+export function sortPets(
+  pets: readonly string[],
+  { by, descending }: PetSort,
+  wallet: Wallet | null,
+  petTime: History["petTime"] | undefined,
+): string[] {
+  const value = (pet: string): number => (by === "level" ? (petTime?.[pet] ?? 0) : rarity(pet, wallet));
+  return [...pets].sort((a, b) => (value(a) - value(b)) * (descending ? -1 : 1));
+}
+
 /** "2026-12-13", in local time. */
 function dayId(time: number | Date): string {
   const date = new Date(time);
