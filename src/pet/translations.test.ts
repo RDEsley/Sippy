@@ -18,6 +18,7 @@ import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { CRASH_LINES } from "./crashes";
 import { CUDDLE_LINES } from "./cuddle";
+import { REACTIONS } from "./reactions";
 import { VOICES } from "./voices";
 import { LINES, MUTED_REPLIES, STONE_HITS } from "./Pet";
 import { BOND_LINES, MOMENT_LINES } from "./feelings";
@@ -141,6 +142,20 @@ describe("Portuguese translations", () => {
     const crashes = Object.values(CRASH_LINES).flatMap((lines) => Object.values(lines).flat());
     expect(voices.length).toBeGreaterThan(200);
     expect(missing([...voices, ...crashes])).toEqual([]);
+  });
+
+  it("cover every pet's reactions, and every pet has some", () => {
+    for (const { id, act } of CHARACTERS) expect(REACTIONS[act ?? id], id).toBeDefined();
+    const all = Object.values(REACTIONS);
+    const lines = all.flatMap(({ cheers, moods, moments }) => [
+      ...cheers,
+      ...Object.values(moods).flat(),
+      ...Object.values(moments).flat(),
+    ]);
+    expect(missing(lines)).toEqual([]);
+    // Nobody borrows somebody else's joke.
+    expect(new Set(lines).size).toBe(lines.length);
+    for (const { cheers } of all) expect(cheers.length).toBeGreaterThanOrEqual(4);
   });
 
   it("cover feelings, welcomes and lessons", () => {

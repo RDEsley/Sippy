@@ -41,6 +41,7 @@ import { focusMode, NEUTRAL_POSE, type Activity, type PetHandle, type Pose } fro
 import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
+import { REACTIONS, type Reactions } from "./reactions";
 import { VOICE_CHANCE, VOICES } from "./voices";
 import { wallSplat } from "./slosh";
 import { grandFinale } from "./finale";
@@ -399,7 +400,6 @@ export class Pet {
   private lastThudMs = -Infinity;
   private lastHurtMs = -Infinity;
   private awaySince = 0;
-  private lastLine = "";
   private lastPetMs = -Infinity;
   private lastPetLineMs = -Infinity;
   private lastPetReaction = -1;
@@ -482,6 +482,8 @@ export class Pet {
   private readonly subjects = new SubjectDeck();
   private readonly recentLines = new Recent(40);
   private readonly recentQuestions = new Recent(8);
+  /** Reactions said lately: they take turns instead of coming up again right away. */
+  private readonly recentReactions = new Recent(50);
   private lastTopic = "";
   private fidgetInMs = randomBetween(...FIDGET_MS);
   /** The activity is just a fidget: anything else may interrupt it. */
@@ -1422,7 +1424,7 @@ export class Pet {
         4000,
       );
     } else {
-      this.say(own ? pick(own.drank(today, goal)) : drinkCheer(today, goal), 3000);
+      this.say(this.cheer(today, goal), 3000);
     }
   }
 
@@ -1476,16 +1478,35 @@ export class Pet {
 
   /** A line for a shared moment, in a star's own words most of the time. */
   private line(moment: Moment): string {
-    const own = this.persona?.lines[moment];
-    if (own && Math.random() < OWN_VOICE) return pick(own);
-    const voice = this.voice.moments[moment];
-    const chance = moment === "petted" ? 0.8 : VOICE_CHANCE;
-    const pool = voice && Math.random() < chance ? voice : LINES[moment];
-    // Not the same line twice in a row.
-    const fresh = pool.filter((text) => text !== this.lastLine);
-    const text = pick(fresh.length > 0 ? fresh : pool);
-    this.lastLine = text;
-    return text;
+    const own = [
+      ...(this.persona?.lines[moment] ?? []),
+      ...(this.voice.moments[moment] ?? []),
+      ...(this.reactions?.moments[moment] ?? []),
+    ];
+    const chance = this.persona || moment === "petted" ? OWN_VOICE : VOICE_CHANCE;
+    return this.turn(own.length > 0 && Math.random() < chance ? own : LINES[moment]);
+  }
+
+  /** One of these lines, leaving out the ones said lately. */
+  private turn(lines: readonly string[]): string {
+    const line = pick(this.recentReactions.due(lines));
+    this.recentReactions.add(line);
+    return line;
+  }
+
+  /** What it says for a glass that isn't the last of the day. */
+  private cheer(today: number, goal: number): string {
+    const persona = this.persona && Math.random() < 0.3 ? this.persona : undefined;
+    if (persona) return pick(persona.drank(today, goal));
+    const own = this.reactions?.cheers;
+    // Once its own have all come up, the shared ones get their turn.
+    const chance = own && this.recentReactions.saidAll(own) ? 0.25 : OWN_VOICE;
+    if (!own || Math.random() > chance) return drinkCheer(today, goal);
+    return `${tr(this.turn(own))} ${today}/${goal}`;
+  }
+
+  private get reactions(): Reactions | undefined {
+    return REACTIONS[this.character.act ?? this.character.id];
   }
 
   /** This pet's own extra lines (see voices.ts). */
@@ -1495,8 +1516,11 @@ export class Pet {
 
   /** What the pet keeps saying in its current mood. */
   private moodLine(): string {
-    const own = this.mood === "calm" ? undefined : this.persona?.moods[this.mood];
-    return own && Math.random() < OWN_VOICE ? pick(own) : pick(this.style.lines);
+    const own = [
+      ...(this.mood === "calm" ? [] : (this.persona?.moods[this.mood] ?? [])),
+      ...(this.reactions?.moods[this.mood] ?? []),
+    ];
+    return this.turn(own.length > 0 && Math.random() < OWN_VOICE ? own : this.style.lines);
   }
 
   /** Something to ask, for the menu's "Talk" and for chatter. */
@@ -3261,7 +3285,7 @@ export class Pet {
         return;
       }
       this.say(
-        pick([
+        this.turn([
           ...(this.persona?.lines.poke ?? LINES.poke),
           ...this.character.lines.poke,
           ...(this.voice.poke ?? []),
