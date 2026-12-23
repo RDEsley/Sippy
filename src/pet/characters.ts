@@ -5,6 +5,7 @@ import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { PALETTE } from "./palette";
+import { SoulBody } from "./soulBody";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
 
@@ -1308,7 +1309,10 @@ const ghost: Character = {
       .fill(0x91603f)
       .stroke(thin(hairInk, 2));
 
-    return wrap(back, g, h);
+    return new SoulBody(wrap(back, g, h));
+  },
+  animate: (body, motion) => {
+    if (body instanceof SoulBody) body.animate(motion);
   },
   ownHat() {
     const ink = 0x17161f;
