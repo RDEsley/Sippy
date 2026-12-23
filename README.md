@@ -25,7 +25,7 @@ Free · Open source · Windows 10 and 11
 
 ## Why you'll like it
 
-- 💧 **Reminders you can't ignore.** It asks nicely, pouts, shoves your cursor and finally swallows it. One glass of water and it's sweet again.
+- 💧 **Reminders you can't ignore.** It asks nicely, then pouts and follows you around. Dare it, and it shoves your cursor and even swallows it. One glass of water and it's sweet again.
 - 🐾 **Thirteen pets**, each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.
 - 🏆 **A small game**: XP, daily quests, streaks, trophies and drops to unlock new friends.
 - 🎯 **A plan that fits your day**: set your goal and hours, and Sippy works out when and how much to drink.
@@ -64,7 +64,7 @@ To check a download yourself, run `Get-FileHash .\Sippy*setup.exe` in PowerShell
 
 Most hydration apps send a notification, and most people dismiss it without a second thought. **Sippy** puts a small animated companion on your desktop instead. It sits above the taskbar, wanders around, reacts when you poke it and asks you to drink every so often.
 
-If you ignore it, it stops being polite. It pouts, then gets cheeky and shoves your cursor around, and finally it **inhales your cursor and swallows it**. Moving the mouse then carries the pet around the screen until it spits the cursor back out. Forgot the shortcut? Click the pet and it gives the cursor back, then waits a minute so you can go and drink. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
+If you ignore it, it stops being polite. It pouts and, if you let it go further, gets cheeky and shoves your cursor around, and finally it **inhales your cursor and swallows it**. Moving the mouse then carries the pet around the screen until it spits the cursor back out. Forgot the shortcut? Click the pet and it gives the cursor back, then waits a minute so you can go and drink. Confirm you drank and it celebrates and goes back to being a cute desk buddy.
 
 It's a playful take on the desktop-companion genre, built around one useful habit, with pets drawn for this project, some of them inspired by anime.
 
@@ -166,7 +166,7 @@ stateDiagram-v2
 | 😏 **Mischievous** | Sly brow and a smirk                           | Shoves your cursor around                        |
 | 😠 **Furious**     | Frowning, with puffed cheeks                   | Swallows your cursor for a moment, once a minute |
 
-You choose how far it may go and how long it waits at each stage.
+You choose how far it may go and how long it waits at each stage. New installs stop at **Pouting** ("Clingy"); pick **Cheeky** or **Furious** in Behavior to let it touch your cursor.
 
 ## Designed to annoy, not to harm
 

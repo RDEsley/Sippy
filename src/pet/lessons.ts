@@ -5,9 +5,9 @@
  * and leaves something to think about. None of them is about drinking water:
  * that's what reminders are for.
  *
- * The user picks the topics in Behavior; light ones are on by default, the
- * rest are opt-in (not everyone wants faith, relationships or math out of the
- * blue).
+ * The user picks the topics in Behavior; light ones and science are on by
+ * default, the rest are opt-in (not everyone wants faith, relationships or math
+ * out of the blue).
  *
  * English here, Portuguese in ptLessons.ts (translations.test.ts checks it).
  */
@@ -65,7 +65,7 @@ export const TOPICS: readonly Topic[] = [
     icon: "🔬",
     name: "Science",
     description: "Physics, chemistry, space and the body",
-    byDefault: false,
+    byDefault: true,
   },
   {
     id: "humanities",
