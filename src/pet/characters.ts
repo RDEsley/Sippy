@@ -1,4 +1,4 @@
-import { Container, Graphics, FillGradient } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 
 import type { Accessories, Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
@@ -9,6 +9,7 @@ import { drawKaboo, WAND as KABOO_WAND } from "./kabooBody";
 import { drawLumi, WAND as LUMI_WAND } from "./lumiBody";
 import { PALETTE } from "./palette";
 import { PersonBody, SKIN } from "./personBody";
+import { drawSlime } from "./slimeBody";
 import { SoulBody } from "./soulBody";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
@@ -65,6 +66,8 @@ export interface Character {
   tagline: string;
   /** Height in CSS pixels at scale 1. */
   height: number;
+  /** Scales the whole pet, so tall hats and antlers don't tower over the others (1: as drawn). */
+  size?: number;
   /** Top of what it wears on its head (a flower), when that's above its height. */
   crown?: number;
   /** Where the cursor gets swallowed, relative to the feet. */
@@ -572,6 +575,7 @@ const mage: Character = {
   id: "mage",
   name: "Kaboo",
   tagline: "A crimson-eyed arch witch who knows exactly one spell. It's a very big one.",
+  size: 0.87,
   height: 149,
   mouth: { x: 0, y: -61 },
   belly: { x: 0, y: -32 },
@@ -628,23 +632,26 @@ const slime: Character = {
   id: "slime",
   name: "Gloop",
   tagline: "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.",
-  height: 66,
-  mouth: { x: 0, y: -18 },
+  height: 73,
+  mouth: { x: 6, y: -20 },
   belly: { x: 12, y: -14 },
   face: {
-    eyesY: -33,
-    eyeSpacing: 16,
-    mouthY: -19,
-    cheekX: 28,
-    cheekY: -22,
-    skin: 0x62c4fb,
-    bead: { rx: 5.4, ry: 7, color: 0x12285c },
+    eyesY: -33.4,
+    eyeSpacing: 19.7,
+    facing: 5.8,
+    mouthY: -20,
+    mouthScale: 0.65,
+    cheekX: 27,
+    cheekY: -23,
+    cheekScale: 0.8,
+    skin: 0xc9e8f4,
+    slits: true,
   },
-  color: 0x5cbcf8,
-  head: { x: 0, y: -64 },
+  color: 0xa7c8ec,
+  head: { x: 3, y: -70 },
   hatScale: 1,
   neck: { x: 0, y: -6 },
-  traits: traits({ base: 42, squish: 2, bounce: 0.55, goo: 0x5cbcf8 }),
+  traits: traits({ base: 42, squish: 2, bounce: 0.55, goo: 0xa7c8ec }),
   inhale: "goo",
   hobby: { name: "Mitosis", description: "Splits into tiny slimes that bounce around, then merges back." },
   lines: {
@@ -708,73 +715,7 @@ const slime: Character = {
       if (body instanceof PersonBody) body.animate(motion);
     },
   },
-  drawBody() {
-    const line = 0x1f5fae;
-    const deep = 0x1c62c9;
-    const glass = 0xffffff;
-    // Clear water at the top, deep blue where the jelly is thickest.
-    const depths = new FillGradient({
-      type: "linear",
-      start: { x: 0, y: 0 },
-      end: { x: 0, y: 1 },
-      colorStops: [
-        { offset: 0, color: 0xb4f0ff },
-        { offset: 0.45, color: 0x62c4fb },
-        { offset: 1, color: 0x2f86ea },
-      ],
-      textureSpace: "local",
-    });
-    // A plump, smooth drop of jelly that settles on the floor.
-    const silhouette = (g: Graphics): Graphics =>
-      g
-        .moveTo(-50, -15)
-        .bezierCurveTo(-50, -44, -29, -66, 0, -66)
-        .bezierCurveTo(29, -66, 50, -44, 50, -15)
-        .bezierCurveTo(50, -3, 40, 1, 24, 1)
-        .bezierCurveTo(10, 1, -10, 1, -24, 1)
-        .bezierCurveTo(-40, 1, -50, -3, -50, -15)
-        .closePath();
-
-    const g = silhouette(new Graphics())
-      .fill({ fill: depths, alpha: 0.93 })
-      // Shade pooling along the bottom and up the right side.
-      .moveTo(-47, -13)
-      .bezierCurveTo(-34, -3, 22, -2, 35, -20)
-      .bezierCurveTo(41, -29, 40, -38, 36, -45)
-      .bezierCurveTo(45, -36, 48, -25, 47, -14)
-      .bezierCurveTo(46, -4, 38, -1, 24, -1)
-      .lineTo(-24, -1)
-      .bezierCurveTo(-38, -1, -46, -4, -47, -13)
-      .closePath()
-      .fill({ color: deep, alpha: 0.36 })
-      // Light coming back up from the floor.
-      .ellipse(-2, -4.2, 26, 2)
-      .fill({ color: 0xbdf3ff, alpha: 0.7 });
-
-    // A few bubbles, away from the face.
-    for (const [x, y, r] of [
-      [39, -19, 3.2],
-      [34, -11, 1.8],
-      [-40, -14, 2.2],
-    ]) {
-      g.circle(x, y, r).fill({ color: glass, alpha: 0.3 }).stroke({ width: 1, color: glass, alpha: 0.85 });
-    }
-
-    silhouette(g).stroke(outline(line));
-    // Wet shine: a wide window of light, a dot after it, and a glint on the far side.
-    g.moveTo(-41, -34)
-      .bezierCurveTo(-37, -45, -28, -52, -16, -55.5)
-      .bezierCurveTo(-10, -56.5, -10, -51.5, -15, -50)
-      .bezierCurveTo(-24, -47, -31, -42, -35, -34)
-      .bezierCurveTo(-37, -30, -42, -30, -41, -34)
-      .closePath()
-      .circle(-3, -57.5, 2.2)
-      .fill({ color: glass, alpha: 0.92 })
-      .moveTo(40, -39)
-      .quadraticCurveTo(43.5, -33, 45, -26)
-      .stroke({ width: 2.2, color: glass, alpha: 0.75, cap: "round" });
-    return wrap(g);
-  },
+  drawBody: drawSlime,
 };
 
 const ghost: Character = {
@@ -782,6 +723,7 @@ const ghost: Character = {
   name: "Wisp",
   tagline:
     "A mischievous ghost boy still in his old school uniform. Leave it up in the air and it stays there, haunting nicely.",
+  size: 0.94,
   height: 118,
   crown: 131,
   mouth: { x: 0, y: -61 },
@@ -1139,6 +1081,7 @@ const fox: Character = {
   id: "fox",
   name: "Nix",
   tagline: "A little red fox, bright as an autumn leaf. Hears a glass being filled from three rooms away.",
+  size: 0.9,
   height: 104,
   crown: 128,
   mouth: { x: 0, y: -55 },
@@ -1207,6 +1150,7 @@ const reindeer: Character = {
   id: "reindeer",
   name: "Azul",
   tagline: "A tiny reindeer doctor with a very blue nose. Prescribes water, hugs and cotton candy.",
+  size: 0.87,
   height: 104,
   crown: 148,
   mouth: { x: 0, y: -51 },

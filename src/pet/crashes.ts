@@ -887,7 +887,7 @@ class Kaboom extends Base {
 
 // --- Gloop: many little blobs ----------------------------------------------------------------------
 
-const GOO_LINE = 0x1f5fae;
+const GOO_LINE = 0x6f9fd0;
 
 /** Splits into little blobs that hop around and slide back together. */
 class Split extends Base {
@@ -898,7 +898,7 @@ class Split extends Base {
     super(host, 2300);
     sounds.play("splash");
     this.sayCrash("floor");
-    const color = host.character.traits.goo ?? 0x5cbcf8;
+    const color = host.character.traits.goo ?? 0xa7c8ec;
     host.effects.splash(host.toScreen({ x: 0, y: 0 }), 0, -0.6, color, 12);
     for (let i = 0; i < 5; i++) {
       const r = randomBetween(12, 17);

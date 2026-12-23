@@ -218,7 +218,7 @@ export function vanish(pet: PetHandle): Activity {
         },
         {
           ms: 1300,
-          enter: () => pet.effects.puddle({ x: pet.x, y: pet.ground }, pet.character.traits.goo ?? 0x5cbcf8, 90),
+          enter: () => pet.effects.puddle({ x: pet.x, y: pet.ground }, pet.character.traits.goo ?? 0xa7c8ec, 90),
           tick: (t) => {
             p.lean = 0;
             p.scaleY = 1 - ease(t) * 0.95;
@@ -431,7 +431,7 @@ export function appear(pet: PetHandle): Activity {
       return new Sequence([
         {
           ms: 1100,
-          enter: () => pet.effects.puddle({ x: pet.x, y: pet.ground }, pet.character.traits.goo ?? 0x5cbcf8, 90),
+          enter: () => pet.effects.puddle({ x: pet.x, y: pet.ground }, pet.character.traits.goo ?? 0xa7c8ec, 90),
           tick: (t) => {
             p.alpha = Math.min(1, t * 3);
             p.scaleY = 0.05 + ease(t) * 0.95;
