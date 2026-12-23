@@ -1537,10 +1537,17 @@ kbd {
   margin: 0;
 }
 
+/* The chosen pet, on a pedestal. */
 .stage {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 0 0 18px;
+  overflow: hidden;
+}
+
+.stage > :not(.preview) {
+  margin-inline: 18px;
 }
 
 .stage-head {
@@ -1579,14 +1586,26 @@ kbd {
 }
 
 .preview {
-  height: 240px;
+  --wall: #e6f5fd;
+  --ray: #cdeafa;
+  --ground: #8fd0f3;
+
+  height: 290px;
   overflow: hidden;
-  border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-bottom: 2px solid var(--ink);
   background:
-    linear-gradient(transparent 76%, #d6eecf 76% 78%, #c4e5ba 78%),
-    radial-gradient(circle at 82% 22%, #ffffff 0 18px, transparent 19px), linear-gradient(#cdeefe, #eaf8ff 76%);
+    radial-gradient(ellipse 92px 17px at calc(50% - 12px) 256px, var(--card) 97%, transparent),
+    radial-gradient(ellipse 96px 20px at calc(50% - 12px) 260px, var(--ink) 97%, transparent),
+    radial-gradient(ellipse 96px 20px at calc(50% - 12px) 268px, var(--ink) 97%, transparent),
+    linear-gradient(transparent 224px, var(--ground) 224px),
+    repeating-conic-gradient(from 0deg at calc(50% - 12px) 256px, var(--ray) 0 10deg, var(--wall) 0 20deg);
   cursor: pointer;
+}
+
+.preview.is-special {
+  --wall: #ebe4ff;
+  --ray: #d9ccff;
+  --ground: var(--lilac);
 }
 
 .preview canvas {
@@ -1667,61 +1686,107 @@ kbd {
   gap: 10px;
 }
 
+/* Each pet is a card: its portrait over a dark name plate. */
 .character {
+  --backdrop: #cfe9f8;
+
   position: relative;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
-  align-items: center;
-  padding: 10px 4px 8px;
+  padding: 0;
+  overflow: hidden;
   border: 2px solid var(--ink);
-  border-radius: 14px;
-  background: var(--field);
-  font-size: 13px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
   transition: transform 120ms;
 }
 
 .character:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .character[aria-checked="true"] {
-  background: var(--mint-soft);
-  box-shadow: 0 4px 0 var(--ink);
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.character:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
 }
 
 .character img {
-  width: 56px;
-  height: 56px;
+  width: 100%;
+  height: 78px;
+  padding: 8px 6px 2px;
+  background: radial-gradient(ellipse 60% 14% at 50% 92%, rgb(35 48 77 / 0.22) 98%, transparent), var(--backdrop);
   object-fit: contain;
 }
 
 .char-name {
   max-width: 100%;
+  padding: 4px 4px 0;
   overflow: hidden;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .char-level {
-  color: var(--muted);
+  min-height: 20px;
+  padding: 0 2px 5px;
+  color: #c6cde0;
   font-size: 11px;
-  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .character[aria-checked="true"] .char-level {
   color: var(--ink);
 }
 
-/* Event pets: their own shelf, below the others. */
+/* Locked: in color but dimmed, with a padlock and its price. */
+.character.is-locked img {
+  filter: saturate(0.55) brightness(0.82);
+}
+
+.character.is-locked:hover img {
+  filter: none;
+}
+
+.character.is-locked .char-level {
+  color: var(--sun);
+}
+
+.character.is-locked.is-gone .char-level {
+  color: #c6cde0;
+}
+
+.character.is-locked::after {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 9V7a3 3 0 0 1 6 0v2' fill='none' stroke='%23ffcc4d' stroke-width='1.8'/%3E%3Crect x='5.5' y='9' width='9' height='6.5' rx='1.5' fill='%23ffcc4d'/%3E%3C/svg%3E");
+  content: "";
+}
+
+/* Event pets: their own shelf, under a banner with the time left. */
 .special-pets {
   grid-column: 1 / -1;
-  margin-top: 6px;
-  padding: 12px;
+  margin-top: 8px;
+  overflow: hidden;
   border: 2px solid var(--ink);
   border-radius: 16px;
   background: var(--lilac-soft);
@@ -1732,32 +1797,71 @@ kbd {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-bottom: 10px;
+  padding: 12px 14px;
+  background: var(--ink);
+  color: #fff;
 }
 
 .special-pets h3 {
   margin: 0;
-  font-size: 15px;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.special-pets .characters {
+  gap: 9px;
+  padding: 14px 12px 8px;
+}
+
+.special-pets .character {
+  --backdrop: #d9ccff;
 }
 
 .rarity {
-  padding: 2px 9px;
-  border: 2px solid var(--ink);
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--sun);
-  color: #23304d;
+  color: var(--ink);
   font-size: 11px;
   font-weight: 800;
 }
 
 .event-left {
+  display: flex;
+  gap: 5px;
   margin-left: auto;
   font-size: 12px;
   font-weight: 800;
 }
 
+.event-count {
+  display: flex;
+  min-width: 38px;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.event-count strong {
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.event-count small {
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
 .special-note {
-  margin: 10px 0 0;
+  margin: 0;
+  padding: 0 14px 12px;
   font-size: 12px;
 }
 
@@ -2916,49 +3020,10 @@ kbd {
   }
 }
 
-.shop-hint {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.shop-hint strong {
-  color: var(--ink);
-}
-
-/* Locked pets: a faded sticker with its price. */
-.character.is-locked {
-  border-style: dashed;
-  background: var(--card-2);
-  box-shadow: none;
-}
-
-.character.is-locked img {
-  filter: grayscale(0.85) brightness(1.05);
-  opacity: 0.55;
-}
-
-.character.is-locked .char-name {
-  color: var(--ink-2);
-}
-
-.character.is-locked .char-level {
-  color: var(--water-deep);
-  font-size: 10.5px;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.character.is-locked:hover img {
-  filter: grayscale(0.3);
-  opacity: 0.85;
-}
-
 .char-tag {
   position: absolute;
-  top: -8px;
-  right: -6px;
+  top: 5px;
+  left: 5px;
   display: grid;
   width: 24px;
   height: 24px;
