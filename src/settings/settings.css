@@ -1717,6 +1717,60 @@ kbd {
   color: var(--ink);
 }
 
+/* Event pets: their own shelf, below the others. */
+.special-pets {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--lilac-soft);
+}
+
+.special-pets header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.special-pets h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.special-pets .characters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rarity {
+  padding: 2px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  color: #23304d;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.event-left {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.special-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.shop-event {
+  margin: 8px 0;
+  font-weight: 800;
+  text-align: center;
+}
+
 /* Pet level: the badge and progress, then a track of what each level unlocks. */
 .level-badge.big {
   width: 58px;

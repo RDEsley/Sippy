@@ -426,6 +426,9 @@ export interface Wallet {
   items: string[];
   /** What each accessory in the shop costs. */
   itemPrices: { id: string; price: number }[];
+  /** Special pets, only available until `eventEndsMs`. */
+  eventPets: string[];
+  eventEndsMs: number;
   /** Rewards already paid out. */
   claimed: string[];
 }

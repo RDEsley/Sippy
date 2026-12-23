@@ -49,6 +49,7 @@ import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
 import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
+import { SPECIAL_PETS } from "../shared/wallet";
 import { setUpShop, type Shop } from "./shop";
 import { drawShareCard, shareCard } from "./shareCard";
 import { setUpUpdates } from "./updates";
@@ -232,6 +233,8 @@ async function main(): Promise<void> {
   preview.setActive(document.querySelector<HTMLElement>('.tab[aria-selected="true"]')?.dataset.tab === "pet");
   const picker = $("#characters");
   await loadPetImages(await getPetImages().catch(() => ({})));
+  const specialSection = $("#special-pets");
+  const special = $("#special-characters");
   for (const character of CHARACTERS) {
     const button = document.createElement("button");
     button.type = "button";
@@ -249,8 +252,9 @@ async function main(): Promise<void> {
     level.className = "char-level";
     button.append(image, name, level);
     button.addEventListener("click", () => shop?.pick(character.id));
-    picker.append(button);
+    (SPECIAL_PETS.includes(character.id) ? special : picker).append(button);
   }
+  picker.append(specialSection);
   // Locked pets open the shop; owned ones are picked right away.
   let shop: Shop | undefined = await setUpShop({
     picker,

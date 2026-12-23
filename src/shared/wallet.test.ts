@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { History, Wallet } from "./bridge";
+import { setLang } from "./i18n";
 import { minutesForLevel } from "./petLevel";
-import { earnedRewards, missionFor, MISSIONS, newRewards, ownsPet, STARTER_PETS } from "./wallet";
+import { earnedRewards, eventTimeLeft, missionFor, MISSIONS, newRewards, ownsPet, STARTER_PETS } from "./wallet";
 
 const empty: History = {
   drinks: [],
@@ -31,7 +32,32 @@ const wallet = (claimed: string[] = [], pets: string[] = [...STARTER_PETS]): Wal
   prices: [],
   items: [],
   itemPrices: [],
+  eventPets: ["slime"],
+  eventEndsMs: NOW.getTime() + 60_000,
   claimed,
+});
+
+describe("event pets", () => {
+  const history = { ...empty, throws: Array.from({ length: 25 }, () => day(0)) };
+
+  it("unlock with their challenge only until the event ends", () => {
+    expect(newRewards(history, 8, wallet(), NOW)).toContain("unlock:slime");
+    expect(newRewards(history, 8, { ...wallet(), eventEndsMs: NOW.getTime() }, NOW)).not.toContain("unlock:slime");
+  });
+
+  it("stay with whoever has them after the event", () => {
+    const over = { ...wallet([], ["slime"]), eventEndsMs: 0 };
+    expect(ownsPet("slime", over, { testerMode: false })).toBe(true);
+  });
+
+  it("say how long is left", () => {
+    setLang("en");
+    const now = NOW.getTime();
+    const left = (hours: number) => eventTimeLeft({ ...wallet(), eventEndsMs: now + hours * 3_600_000 }, now);
+    expect(left(24 * 39)).toBe("39 days left");
+    expect(left(5)).toBe("5 hours left");
+    expect(left(0.5)).toBe("Last hour!");
+  });
 });
 
 describe("earnedRewards", () => {

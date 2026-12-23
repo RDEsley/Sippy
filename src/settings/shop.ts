@@ -18,7 +18,16 @@ import type { Accessory } from "../pet/accessories";
 import { characterById } from "../pet/characters";
 import { L, num, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
-import { missionFor, newRewards, ownsPet, priceOf } from "../shared/wallet";
+import {
+  eventLastDay,
+  eventOver,
+  eventTimeLeft,
+  isEventPet,
+  missionFor,
+  newRewards,
+  ownsPet,
+  priceOf,
+} from "../shared/wallet";
 
 export interface ShopContext {
   picker: HTMLElement;
@@ -96,6 +105,28 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
 
   // --- Balance and tiles ------------------------------------------------------
 
+  /** Whether a pet can't join any more. Tester mode can still try its shop. */
+  const gone = (id: string): boolean => !context.settings().testerMode && isEventPet(id, wallet) && eventOver(wallet);
+
+  const renderEvent = (): void => {
+    if (!wallet) return;
+    const over = eventOver(wallet);
+    document.querySelector("#special-pets")!.classList.toggle("is-over", over);
+    document.querySelector("#event-left")!.textContent = over
+      ? L("Event over", "Evento encerrado")
+      : `⏳ ${eventTimeLeft(wallet)}`;
+    const day = eventLastDay(wallet);
+    document.querySelector("#event-note")!.textContent = over
+      ? L(
+          "The event is over. If you got one, it's yours for good.",
+          "O evento acabou. Quem pegou fica com o pet pra sempre.",
+        )
+      : L(
+          `Only until ${day}. Get one in time and it's yours for good.`,
+          `Só até ${day}. Quem pegar a tempo fica com o pet pra sempre.`,
+        );
+  };
+
   const render = (): void => {
     const drops = num(wallet?.drops ?? 0);
     document.querySelector("#drops-count")!.textContent = drops;
@@ -103,6 +134,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     for (const label of document.querySelectorAll(".drops-label, .wallet-pill span")) {
       label.textContent = L("drops", "gotas");
     }
+    renderEvent();
     const tester = !!context.settings().testerMode;
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
       const id = button.dataset.id ?? "";
@@ -117,7 +149,11 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         button.title = tr(character.tagline);
       } else {
         const price = priceOf(id, wallet);
-        level.textContent = price !== undefined ? `🔒 💧 ${num(price)}` : "🔒";
+        level.textContent = gone(id)
+          ? L("Unavailable", "Indisponível")
+          : price !== undefined
+            ? `🔒 💧 ${num(price)}`
+            : "🔒";
         const mission = missionFor(id);
         button.title = `${character.name} · ${mission ? mission.text() : ""}`;
       }
@@ -246,7 +282,20 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const body = element("div", "shop-body");
     body.append(header(ware, tester ? L("🧪 Tester mode", "🧪 Modo teste") : L("🔒 Locked", "🔒 Bloqueado")));
 
-    if (mission && history) {
+    if (gone(ware.id)) {
+      body.append(
+        element(
+          "p",
+          "shop-event",
+          L("This event pet can't be unlocked any more.", "Este pet de evento não pode mais ser desbloqueado."),
+        ),
+      );
+    } else if (wallet && isEventPet(ware.id, wallet) && !eventOver(wallet)) {
+      const day = eventLastDay(wallet);
+      body.append(element("p", "shop-event", L(`✦ Special · only until ${day}`, `✦ Especial · só até ${day}`)));
+    }
+
+    if (mission && history && !gone(ware.id)) {
       const { value, target } = mission.progress(history, goal());
       const box = element("div", "shop-mission");
       const bar = element("div", "quest-bar");
@@ -269,7 +318,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       body.append(element("span", "eyebrow shop-label", L("Challenge", "Desafio")), box);
     }
 
-    if (price !== undefined) {
+    if (price !== undefined && !gone(ware.id)) {
       if (mission) body.append(element("div", "shop-or", L("or", "ou")));
       const actions = element("div", "shop-actions");
       const missing = Math.max(0, price - balance);

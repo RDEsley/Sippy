@@ -1196,6 +1196,8 @@ export const PT: Record<string, string> = {
   "Your drops: spend them on new pets": "Suas gotas: use para liberar pets novos",
   drops: "gotas",
   "Drops to spend on new pets": "Gotas para liberar pets novos",
+  "Event pets": "Pets de evento",
+  "✦ Special": "✦ Especial",
   "Locked pets": "Pets bloqueados",
   "unlock with their challenge, or with drops. Earn drops by drinking water (+5, up to your daily goal), reaching your daily goal (+20), finishing quests (+10, weekly +50), winning trophies (+40) and levelling up.":
     "liberam com o desafio de cada um, ou com gotas. Ganhe gotas bebendo água (+5, até a meta do dia), batendo a meta do dia (+20), completando missões (+10, semanais +50), ganhando troféus (+40) e subindo de nível.",
