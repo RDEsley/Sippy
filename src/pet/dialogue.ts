@@ -455,12 +455,15 @@ export const IDLE_LINES: readonly string[] = [
   "Plants lean slowly towards the light. You can't see it happening, but look again in a week. What have you been leaning towards? 🪴",
   "Breathe out slower than you breathe in. It tells your body there's no lion around. I checked: no lion. 🧘",
   "I believe in you. I don't have proof yet, but that's how believing works.",
-  "Tiny reminder: you're doing great today. 💙",
+  "You did something hard today and moved on without noticing. I noticed. 💙",
   "You're wearing socks, or not, and you'd forgotten your feet until now. The brain hides whatever doesn't change. 👀",
   "Yawning is contagious even when you only read about it. Yawn. Yaaawn. Got you, didn't I? 🥱",
   "If you explain a problem out loud to someone, you often solve it halfway. I'm available. I nod very well.",
   "If you look away from the screen for 20 seconds, I'll do a little dance.",
   "Unclench your jaw. Yes, you. 😌",
+  "Compare yourself with who you were last year, not with somebody else's best photo of today. 📷",
+  "About to send it angry? Read it out loud once. If it sounds bad in your voice, it'll sound worse in their head. ✉️",
+  "The first five minutes are the heavy ones. Start it badly and fix it later.",
 ];
 
 /** Lines for the time of day and the day of the week, so the pet notices the clock. */
