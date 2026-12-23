@@ -115,6 +115,8 @@ pub struct Settings {
     /// Pets that change as they level up do: Nix grows up to nine tails.
     pub pet_growth: bool,
     /// Game mode: hold reminders during full-screen games and apps.
+    /// On for new installs; saves without the choice keep it off.
+    #[serde(default)]
     pub hide_in_full_screen: bool,
     /// Keep the pet on screen over full-screen games and apps. Off by
     /// default: then it steps away, and reminders wait for it.
@@ -160,10 +162,10 @@ pub struct Settings {
     pub muted_lines: Vec<String>,
 }
 
-/// Topics on for everyone: light ones. Faith, relationships and school
-/// subjects are opt-in.
+/// Topics on for everyone: light ones and curious facts. Faith, relationships
+/// and the other school subjects are opt-in.
 fn default_topics() -> Vec<String> {
-    ["animals", "world", "life", "inspiration", "deep"]
+    ["animals", "world", "life", "inspiration", "deep", "science"]
         .map(String::from)
         .to_vec()
 }
@@ -242,7 +244,8 @@ impl Default for Settings {
             scale: 1.0,
             reminder_minutes: 45,
             escalation_minutes: 3,
-            max_mood: Mood::Hungry,
+            // Pouting ("Clingy"): it insists, but only touches the cursor if asked to.
+            max_mood: Mood::Pouting,
             daily_goal: 8,
             start_with_windows: true,
             open_window_at_startup: false,
@@ -254,7 +257,7 @@ impl Default for Settings {
             adaptive_interval: false,
             wanders: true,
             pet_growth: true,
-            hide_in_full_screen: false,
+            hide_in_full_screen: true,
             show_in_full_screen: false,
             quiet_hours: false,
             quiet_start: 22 * 60,
@@ -725,6 +728,19 @@ mod tests {
         assert!(!auto(r#"{"hobbies":1}"#));
         assert!(!auto(r#"{"autoSpecials":false}"#));
         assert!(auto(r#"{"autoSpecials":true}"#));
+    }
+
+    #[test]
+    fn new_installs_start_gentle_and_saved_choices_stay() {
+        let fresh = Settings::default();
+        assert_eq!(fresh.max_mood, Mood::Pouting);
+        assert_eq!(fresh.personality, "normal");
+        assert!(fresh.hide_in_full_screen);
+
+        let json = r#"{"settings":{"maxMood":"hungry","hideInFullScreen":false}}"#;
+        let saved: SavedData = serde_json::from_str(json).unwrap();
+        assert_eq!(saved.settings.max_mood, Mood::Hungry);
+        assert!(!saved.settings.hide_in_full_screen);
     }
 
     #[test]
