@@ -24,7 +24,8 @@ import { BOND_LINES, MOMENT_LINES } from "./feelings";
 import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
-import { SPECIAL_NAMES } from "./specials";
+import { MOVES } from "./moves";
+import pastimesSource from "./pastimes.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
@@ -42,8 +43,6 @@ describe("Portuguese translations", () => {
   it("cover every character's texts", () => {
     const texts = CHARACTERS.flatMap((c) => [
       c.tagline,
-      c.hobby.name,
-      c.hobby.description,
       ...c.lines.poke,
       ...c.lines.idle,
       ...(c.form?.lines ? [...c.form.lines.poke, ...c.form.lines.idle] : []),
@@ -74,14 +73,18 @@ describe("Portuguese translations", () => {
       "Ask me something",
       "Grand finale",
       "Settings",
-      "Special move",
       "Cuddle",
       ...TALK_OPENERS,
       ...DOING_FINE,
       ...CUDDLE_LINES,
     ];
     const unlocks = PET_UNLOCKS.flatMap((unlock) => [unlock.name, unlock.description]);
-    expect(missing([...pet, ...moods, ...menu, ...Object.values(SPECIAL_NAMES), ...unlocks])).toEqual([]);
+    expect(missing([...pet, ...moods, ...menu, ...unlocks])).toEqual([]);
+  });
+
+  it("cover every pet's hobbies and ultimate", () => {
+    const moves = Object.values(MOVES).flatMap(({ hobbies, ultimate }) => [...hobbies, ultimate]);
+    expect(missing(moves.flatMap(({ name, description }) => [name, description]))).toEqual([]);
   });
 
   it("cover every pet's grand finale, each with a message of its own", () => {
@@ -155,7 +158,7 @@ describe("Portuguese translations", () => {
 
   it("cover what pets say during hobbies, special moves, arrivals and goodbyes", () => {
     // These lines live inside the animations, so they're read from the source.
-    const sources = [hobbiesSource, azulSource, specialsSource, transitionsSource].map((source) =>
+    const sources = [hobbiesSource, pastimesSource, azulSource, specialsSource, transitionsSource].map((source) =>
       source
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/^\s*\/\/.*$/gm, "")

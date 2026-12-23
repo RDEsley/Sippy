@@ -37,7 +37,7 @@ import { Face, type Expression } from "./Face";
 import { startFidget } from "./fidgets";
 import { landsBetween, strideAt } from "./gaits";
 import { Glass } from "./Glass";
-import { focusMode, NEUTRAL_POSE, startHobby, type Activity, type PetHandle, type Pose } from "./hobbies";
+import { focusMode, NEUTRAL_POSE, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { PetMenu, type MenuItem } from "./PetMenu";
@@ -48,7 +48,8 @@ import { bodyOf, faceOf, hasPetImage } from "./petImages";
 import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
 import { sounds } from "./sounds";
-import { happyDance, levelUpBurst, SPECIAL_NAMES, startSpecial } from "./specials";
+import { happyDance, levelUpBurst } from "./specials";
+import { movesOf, nextHobby } from "./moves";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
@@ -201,7 +202,10 @@ const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
 /** Between hobbies, in minutes, whatever the temper: 1 is "Sometimes", 2 is "Often". */
 const HOBBY_MINUTES: Record<number, [number, number]> = { 1: [15, 25], 2: [5, 10] };
-/** With special moves on their own, the share of hobby turns that become one. */
+/** What tester mode can play on demand: a hobby of its choice, any of them ("trick"), or another move. */
+export type TestMove = "trick" | "special" | "dance" | "finale" | "levelUp" | { hobby: number };
+
+/** With ultimates on their own, the share of hobby turns that become one. */
 const AUTO_SPECIAL_CHANCE = 0.25;
 
 /**
@@ -447,6 +451,10 @@ export class Pet {
   private activity: Activity | null = null;
   private readonly pose: Pose = { ...NEUTRAL_POSE };
   private hobbyInMs = 0;
+  /** The hobby it did last, so the next one is another. */
+  private lastHobby = -1;
+  /** Tester mode: hobbies can be asked for. */
+  private tester = false;
   private autoSpecials = false;
   private focusing = false;
   private keyTaps = 0;
@@ -741,7 +749,12 @@ export class Pet {
     this.scheduleHobby();
   }
 
-  /** Whether the pet may use its special move on its own, now and then. */
+  /** Tester mode: only then can a hobby be asked for. */
+  setTester(tester: boolean): void {
+    this.tester = tester;
+  }
+
+  /** Whether the pet may use its ultimate on its own, now and then. */
   setAutoSpecials(enabled: boolean): void {
     this.autoSpecials = enabled;
   }
@@ -941,9 +954,10 @@ export class Pet {
   }
 
   /** Tester mode: plays a move on demand, in any mood, without counting it in the stats. */
-  test(move: "trick" | "special" | "dance" | "finale" | "levelUp"): void {
+  test(move: TestMove): void {
     if (this.presence !== "here") return;
     if (move === "trick") return this.doTrick(false);
+    if (typeof move === "object") return this.doTrick(false, move.hobby);
     if (move !== "levelUp") return this.perform(move, false);
     this.wake();
     this.hop();
@@ -1454,7 +1468,10 @@ export class Pet {
   /** Something to ask, for the menu's "Talk" and for chatter. */
   private question(): Question {
     const own = this.persona?.questions;
-    const pool = own && Math.random() < OWN_VOICE ? own : QUESTIONS;
+    // Hobbies and the ultimate come when they come: only testers get offered one.
+    const pool = (own && Math.random() < OWN_VOICE ? own : QUESTIONS).filter(
+      ({ choices }) => this.tester || !choices.some(({ action }) => action === "trick" || action === "special"),
+    );
     const question = pick(this.recentQuestions.fresh(pool, ({ text }) => text));
     this.recentQuestions.add(question.text);
     return question;
@@ -2905,7 +2922,7 @@ export class Pet {
     if (this.hobbyInMs <= 0 && this.bubble.busy) this.hobbyInMs = 4000;
     if (this.hobbyInMs <= 0) {
       this.scheduleHobby();
-      // Now and then the special move instead, rarer than the hobby.
+      // Now and then the ultimate instead, rarer than the hobbies.
       if (this.autoSpecials && hasUnlocked(this.level, "special") && Math.random() < AUTO_SPECIAL_CHANCE)
         this.perform("special");
       else this.doTrick();
@@ -2930,15 +2947,21 @@ export class Pet {
     this.fidgeting = this.activity !== null;
   }
 
-  private doTrick(record = true): void {
+  /** Does one of its hobbies: `asked` for by a tester, or whichever it feels like. */
+  private doTrick(record = true, asked?: number): void {
     if (this.presence !== "here") return;
     if (this.belly !== "empty" || this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching")
       return;
     this.wake();
     this.cancelActivity();
     this.enterIdle();
+    if (asked !== undefined) this.collapse();
     // Splitting in five is for slimes: as a person, it dances.
-    this.activity = this.shifted ? happyDance(this.handle) : startHobby(this.handle);
+    if (this.shifted) this.activity = happyDance(this.handle);
+    else {
+      this.lastHobby = asked ?? nextHobby(this.lastHobby);
+      this.activity = movesOf(this.character.id).hobbies[this.lastHobby].play(this.handle);
+    }
     this.focusing = false;
     if (record) this.options.record("trick");
   }
@@ -3005,13 +3028,9 @@ export class Pet {
     this.hop();
     this.bubble.clear(); // Out of the way of the buttons.
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1500);
-    // Hobbies and dances happen on their own: the menu only keeps what you'd
-    // actually ask a pet for.
-    const unlessBusy = (action: () => void) => (): void => {
-      if (this.task && this.mood === "calm") this.say("Your reminder first! ⏰");
-      else if (!this.settled) this.say("Water first! 💧");
-      else if (this.belly === "empty") action();
-    };
+    // Hobbies, dances and the ultimate happen on their own: the menu only keeps
+    // what you'd actually ask a pet for (testers can ask for the ultimate too).
+    const unlessBusy = (action: () => void) => (): void => this.unlessBusy(action);
     const items: MenuItem[] = [
       {
         icon: "💧",
@@ -3027,10 +3046,10 @@ export class Pet {
         ? { icon: "💤", label: "Stop working", onPick: () => this.stopFocus() }
         : { icon: "💻", label: "Work with me", onPick: unlessBusy(() => this.startFocus()) },
     ];
-    if (hasUnlocked(this.level, "special"))
+    if (this.tester && hasUnlocked(this.level, "special"))
       items.push({
         icon: "✨",
-        label: SPECIAL_NAMES[this.character.id] ?? "Special move",
+        label: movesOf(this.character.id).ultimate.name,
         onPick: unlessBusy(() => this.perform("special")),
       });
     if (this.level >= MAX_PET_LEVEL)
@@ -3056,6 +3075,13 @@ export class Pet {
     );
   }
 
+  /** Does what the user asked for, unless a reminder comes first. */
+  private unlessBusy(action: () => void): void {
+    if (this.task && this.mood === "calm") this.say("Your reminder first! ⏰");
+    else if (!this.settled) this.say("Water first! 💧");
+    else if (this.belly === "empty") action();
+  }
+
   /** How far into its current level the pet is (0 to 1), for the menu. */
   levelProgress = 0;
 
@@ -3070,7 +3096,7 @@ export class Pet {
     if (move !== "dance") this.collapse();
     this.activity =
       move === "special"
-        ? startSpecial(this.handle)
+        ? movesOf(this.character.id).ultimate.play(this.handle)
         : move === "dance"
           ? happyDance(this.handle)
           : grandFinale(this.handle);

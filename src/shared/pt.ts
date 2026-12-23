@@ -2,10 +2,12 @@
  * Portuguese (Brazil) for every English text in the app, keyed by the
  * English. Texts with numbers or names in them use `L()` in the code instead.
  */
+import { PT_HOBBIES } from "./ptHobbies";
 import { PT_LESSONS } from "./ptLessons";
 
 export const PT: Record<string, string> = {
   ...PT_LESSONS,
+  ...PT_HOBBIES,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
   Sippy: "Sippy",
@@ -219,7 +221,6 @@ export const PT: Record<string, string> = {
   "Preview of your pet": "Prévia do seu pet",
   "Click me!": "Clique em mim!",
   "✨ Show me its hobby": "✨ Mostrar o hobby",
-  "Preview a mood": "Ver um humor",
   Reminding: "Lembrando",
   Pouting: "Emburrado",
   Cheeky: "Atrevido",
@@ -234,8 +235,6 @@ export const PT: Record<string, string> = {
   "How big the pet is on the desktop": "O tamanho do pet na área de trabalho",
   "Speech bubbles": "Balões de fala",
   "Your own picture": "Sua própria imagem",
-  "This pet can wear your own drawing: a transparent PNG, or several named after poses (idle, happy, sleep, walk1...). They never leave this computer.":
-    "Este pet pode usar o seu desenho: um PNG transparente, ou vários com nome de pose (idle, happy, sleep, walk1...). Eles nunca saem deste computador.",
   "Choose pictures": "Escolher imagens",
   Remove: "Remover",
   "That file couldn't be opened as a picture 😕": "Não deu pra abrir esse arquivo como imagem 😕",
@@ -292,8 +291,6 @@ export const PT: Record<string, string> = {
   "👑 Grand finale": "👑 Grande final",
   "⭐ Level up": "⭐ Subir de nível",
   "Leave tester mode": "Sair do modo teste",
-  "Back to your real progress": "Volta para o seu progresso real",
-  "Turn off": "Desligar",
   "🧪 Tester mode on: everything unlocked": "🧪 Modo teste ligado: tudo liberado",
   "Tester mode off": "Modo teste desligado",
 
@@ -528,8 +525,6 @@ export const PT: Record<string, string> = {
   "A rock. It doesn't walk. It doesn't do much. It believes in you.":
     "Uma pedra. Não anda. Não faz muita coisa. Acredita em você.",
   "Zen garden": "Jardim zen",
-  "Meditates with floating stones, or skips one across your desktop.":
-    "Medita com pedrinhas flutuando em volta, ou faz uma quicar pela sua área de trabalho.",
   "Ommm...": "Ommm...",
   "Balance.": "Equilíbrio.",
   "Nobody sneeze.": "Ninguém espirra.",
@@ -932,7 +927,6 @@ export const PT: Record<string, string> = {
   "Your cursor is looking very shovable...": "Seu cursor tá com uma cara ótima pra ser empurrado...",
   "Last call before I eat your cursor! 😠": "Última chamada antes de eu comer seu cursor! 😠",
   "Do it now, or the cursor gets it. 😤": "Faz agora, ou o cursor já era. 😤",
-  "Special move": "Golpe especial",
   "Happy dance": "Dança feliz",
   "Work with me": "Trabalhar comigo",
   "Stop working": "Parar de trabalhar",
@@ -1032,8 +1026,6 @@ export const PT: Record<string, string> = {
   "Get a pet to level 10.": "Leve um pet ao nível 10.",
   "Pet Master": "Mestre dos Pets",
   "Master a pet: level 99.": "Domine um pet: nível 99.",
-  "Its favourite pastime.": "O passatempo favorito dele.",
-  "A move only this pet knows.": "Um golpe que só esse pet sabe.",
   "Dances when you reach your goal.": "Dança quando você bate a meta.",
   Stardust: "Poeira estelar",
   "Leaves a trail of stars when thrown.": "Deixa um rastro de estrelas quando é jogado.",
@@ -1060,8 +1052,6 @@ export const PT: Record<string, string> = {
   "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.":
     "Uma maga elfa com mais de mil anos. Coleciona feitiços estranhos, cochila muito e ainda esquece de beber água.",
   "Spell collection": "Coleção de feitiços",
-  "Tries a spell from her collection. Most of them are wonderfully useless.":
-    "Testa um feitiço da coleção dela. A maioria é maravilhosamente inútil.",
   "Poke me again and I'll turn your cursor into a flower.": "Cutuca de novo e eu transformo seu cursor numa flor.",
   "Careful. I know a lot of spells. Some are even useful.": "Cuidado. Eu sei muitos feitiços. Alguns até são úteis.",
   "That tickles. Mildly.": "Isso faz cócegas. Um pouquinho.",
@@ -1571,9 +1561,6 @@ export const PT: Record<string, string> = {
   "⚔️ Adventure": "⚔️ Aventura",
   "🕵️ Mystery": "🕵️ Mistério",
   "♥ Romance": "♥ Romance",
-  "Special moves on their own": "Golpes especiais sozinho",
-  "Now and then your pet uses its special move by itself, less often than its hobby":
-    "De vez em quando o pet usa o golpe especial por conta própria, menos que o hobby",
   "Time for my favourite spell.": "Hora do meu feitiço favorito.",
   "Cold tea is a tragedy. Watch.": "Chá frio é uma tragédia. Olha só.",
   "Warm again. ✨": "Quentinho de novo. ✨",
@@ -2717,9 +2704,6 @@ export const PT: Record<string, string> = {
   // Azul
   "A tiny reindeer doctor with a very blue nose. Prescribes water, hugs and cotton candy.":
     "Uma reninha doutora de nariz bem azul. Receita água, abraços e algodão doce.",
-  "House calls": "Plantão médico",
-  "Eats cotton candy, gives a duckling a check-up, or naps in the grass.":
-    "Come algodão doce, examina um patinho ou tira um cochilo na grama.",
   "Eep! ...I mean, how can I help you?": "Iih! ...Quer dizer, como posso ajudar?",
   "Is that where it hurts? You poked ME, though.": "É aí que dói? Mas foi você que cutucou em MIM.",
   "Careful with the hat, please!": "Cuidado com o chapéu, por favor!",

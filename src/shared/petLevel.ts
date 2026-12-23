@@ -48,8 +48,14 @@ export interface PetUnlock {
 
 /** What pets learn as they level up, the same levels for every pet. */
 export const PET_UNLOCKS: readonly PetUnlock[] = [
-  { id: "hobby", level: 1, icon: "🎪", name: "Hobby", description: "Its favourite pastime." },
-  { id: "special", level: 10, icon: "✨", name: "Special move", description: "A move only this pet knows." },
+  {
+    id: "hobby",
+    level: 1,
+    icon: "🎪",
+    name: "Hobbies",
+    description: "Three favourite pastimes, whenever it feels like it.",
+  },
+  { id: "special", level: 10, icon: "✨", name: "Ultimate", description: "A special move only this pet knows." },
   { id: "dance", level: 25, icon: "💃", name: "Happy dance", description: "Dances when you reach your goal." },
   { id: "stardust", level: 50, icon: "🌠", name: "Stardust", description: "Leaves a trail of stars when thrown." },
   {

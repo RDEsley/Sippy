@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Container } from "pixi.js";
 
 import { AzulBody } from "./azulBody";
-import { azulHobby, gentleGiant } from "./azulPlay";
+import { checkUp, cottonCandy, gentleGiant, grassNap } from "./azulPlay";
 import { characterById } from "./characters";
 import type { Effects } from "./Effects";
 import { NEUTRAL_POSE, type Activity, type PetHandle } from "./hobbies";
@@ -65,13 +65,10 @@ describe("Azul's arms", () => {
 });
 
 describe("Azul's hobbies and special move", () => {
-  it.each([0, 0.4, 0.8])("hobby %f ends with nothing left on screen", (roll) => {
+  it.each([cottonCandy, checkUp, grassNap])("%o ends with nothing left on screen", (hobby) => {
     for (const body of [new AzulBody(), new Container()]) {
-      const random = vi.spyOn(Math, "random").mockReturnValue(roll);
       const { pet, props } = stage(body);
-      const hobby = azulHobby(pet);
-      random.mockRestore();
-      expect(finish(hobby)).toBe(true);
+      expect(finish(hobby(pet))).toBe(true);
       expect(props.size).toBe(0);
     }
   });

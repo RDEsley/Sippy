@@ -1,0 +1,108 @@
+import { describe, expect, it, vi } from "vitest";
+import { Container } from "pixi.js";
+
+import { CHARACTERS } from "./characters";
+import type { Effects } from "./Effects";
+import { NEUTRAL_POSE, type Activity, type PetHandle } from "./hobbies";
+import { MOVES, nextHobby } from "./moves";
+
+/** A pet on an empty stage that keeps track of the props still on it. */
+function stage(id: string, x = 400) {
+  const props = new Set<Container>();
+  const layer = new Container();
+  const front = new Container();
+  const effects = new Proxy({} as Effects, {
+    get: (_, name) => {
+      if (name === "front") return front;
+      if (name === "addChildAt") return (view: Container) => layer.addChild(view);
+      if (name === "thing")
+        return (view: Container, at: { x: number; y: number }, motion: { lifeMs: number }) => {
+          view.position.set(at.x, at.y);
+          layer.addChild(view);
+          if (motion.lifeMs >= 60_000) props.add(view); // The rest goes away on its own.
+        };
+      if (name === "remove")
+        return (view: Container) => {
+          if (props.delete(view)) view.destroy({ children: true });
+        };
+      if (name === "release") return (view: Container) => props.delete(view);
+      return vi.fn();
+    },
+  });
+  const pose = { ...NEUTRAL_POSE };
+  const pet = {
+    effects,
+    pose,
+    x,
+    ground: 900,
+    scale: 1,
+    level: 10,
+    cursor: { x: 900, y: 500 },
+    front: new Container(),
+    body: new Container(),
+    character: CHARACTERS.find((character) => character.id === id)!,
+    screens: { areaAt: () => ({ x: 0, y: 0, width: 1600, height: 900 }), span: { left: 0, right: 1600 } },
+    toGlobal: (at: { x: number; y: number }) => ({ x: pet.x + at.x, y: 900 + at.y - pose.hover }),
+    mouth: () => ({ x: pet.x, y: 870 }),
+    headTop: () => ({ x: pet.x, y: 820 }),
+    setX: (to: number) => (pet.x = to),
+    walkTowards: (to: number, speed: number, deltaMs: number) => {
+      const step = Math.min(Math.abs(to - pet.x), speed * deltaMs);
+      pet.x += Math.sign(to - pet.x) * step;
+      return Math.abs(to - pet.x) < 1;
+    },
+    say: vi.fn(),
+    react: vi.fn(),
+    pushCursor: vi.fn(),
+    takeKeys: () => 0,
+    drawHat: () => new Container(),
+  };
+  return { pet: pet as unknown as PetHandle, props };
+}
+
+function finish(activity: Activity): boolean {
+  for (let ms = 0; ms < 40_000; ms += 16) if (!activity.update(16)) return true;
+  return false;
+}
+
+const hobbies = Object.entries(MOVES).flatMap(([id, set]) => set.hobbies.map((hobby) => ({ id, ...hobby })));
+
+describe("Pets' moves", () => {
+  it("are three different hobbies and an ultimate for every pet", () => {
+    expect(Object.keys(MOVES).sort()).toEqual(CHARACTERS.map(({ id }) => id).sort());
+    for (const { hobbies, ultimate } of Object.values(MOVES))
+      expect(new Set([...hobbies, ultimate].map(({ name }) => name)).size).toBe(4);
+  });
+
+  it.each(hobbies)("$id: $name ends on its own, back to normal and with nothing left on screen", ({ id, play }) => {
+    for (const x of [400, 1500]) {
+      const { pet, props } = stage(id, x);
+      expect(finish(play(pet))).toBe(true);
+      expect(props.size).toBe(0);
+      expect(pet.pose.alpha).toBe(1);
+      expect(pet.x).toBeGreaterThanOrEqual(0);
+      expect(pet.x).toBeLessThanOrEqual(1600);
+    }
+  });
+
+  it.each(hobbies)("$id: $name can be interrupted at any moment", ({ id, play }) => {
+    for (let after = 0; after < 13_000; after += 650) {
+      const { pet, props } = stage(id);
+      const activity = play(pet);
+      for (let ms = 0; ms < after; ms += 16) activity.update(16);
+      activity.cancel();
+      expect(props.size).toBe(0);
+    }
+  });
+
+  it("never repeat a hobby twice in a row", () => {
+    let last = -1;
+    const seen = new Set<number>();
+    for (let i = 0; i < 200; i++) {
+      const next = nextHobby(last);
+      expect(next).not.toBe(last);
+      seen.add((last = next));
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+});

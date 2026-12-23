@@ -523,7 +523,7 @@ const KABOO: Persona = {
     {
       text: "Want to see my power? 🔥",
       choices: [
-        { label: "Yes!", reply: "Stand back! WAY back!", expression: PROUD, action: "trick" },
+        { label: "Yes!", reply: "Stand back! WAY back!", expression: PROUD, action: "special" },
         { label: "No...", reply: "You'll regret this! ...later.", expression: POUT },
       ],
     },

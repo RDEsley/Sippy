@@ -54,7 +54,7 @@ export type InhaleStyle = "breath" | "vortex" | "magic" | "bind" | "tongue" | "g
  * A pet the user can pick. Every character is drawn around its feet at
  * (0, 0), so scaling squashes and stretches it from the ground up, and
  * shares the same face, behaviour and effects: adding one is a shape, a
- * palette, a few coordinates and a hobby (see hobbies.ts).
+ * palette, a few coordinates and its moves (see moves.ts).
  *
  * These are hand-made vector placeholders until the sprite-sheet pipeline
  * lands (see the roadmap).
@@ -86,8 +86,6 @@ export interface Character {
   wand?: Point;
   traits: Traits;
   inhale: InhaleStyle;
-  /** What it does for fun when left alone. */
-  hobby: { name: string; description: string };
   /** Its own things to say when poked or bored. */
   lines: { poke: readonly string[]; idle: readonly string[] };
   drawBody(): Container;
@@ -159,7 +157,6 @@ const droplet: Character = {
   neck: { x: 0, y: -7 },
   traits: traits({ base: 10, squish: 1.2 }),
   inhale: "breath",
-  hobby: { name: "Bubble blower", description: "Blows soap bubbles that float up and pop." },
   lines: {
     poke: [
       "Hey! I'm 100% water, be gentle! 💧",
@@ -217,7 +214,6 @@ const mochi: Character = {
   neck: { x: 0, y: -7 },
   traits: traits({ base: 40, squish: 1.5 }),
   inhale: "breath",
-  hobby: { name: "Snack hunter", description: "Spots a snack falling from the sky and runs to eat it." },
   lines: {
     poke: [
       "Squish! 🍡",
@@ -307,7 +303,6 @@ const cloud: Character = {
   neck: { x: 0, y: -8 },
   traits: traits({ base: 24, gravity: 0.55, bounce: 0.3 }),
   inhale: "vortex",
-  hobby: { name: "Thunderstorm", description: "Flies up, rains a little and zaps your cursor with lightning." },
   lines: {
     poke: [
       "Careful, I'm full of thunder! ⚡",
@@ -372,10 +367,6 @@ const elf: Character = {
   wand: LUMI_WAND,
   traits: traits({ gravity: 0.9, levitates: true }),
   inhale: "bind",
-  hobby: {
-    name: "Spell collection",
-    description: "Tries a spell from her collection. Most of them are wonderfully useless.",
-  },
   lines: {
     poke: [
       "A thousand years old and still getting poked.",
@@ -418,7 +409,6 @@ const frog: Character = {
   neck: { x: 0, y: -14 },
   traits: traits({ base: 26, bounce: 0.55 }),
   inhale: "tongue",
-  hobby: { name: "Fly catcher", description: "Snaps flies out of the air with its tongue. Sometimes your cursor." },
   lines: {
     poke: [
       "Ribbit! 🐸",
@@ -502,7 +492,6 @@ const penguin: Character = {
   neck: { x: 0, y: -36 },
   traits: traits({ base: 20 }),
   inhale: "breath",
-  hobby: { name: "Belly slide", description: "Takes a running start and slides across your screen. Weee!" },
   lines: {
     poke: [
       "Noot? 🐧",
@@ -599,7 +588,6 @@ const mage: Character = {
   wand: KABOO_WAND,
   traits: traits({ gravity: 0.95 }),
   inhale: "magic",
-  hobby: { name: "Practice spell", description: "Tries a small spell. It goes off. Mostly where she aimed." },
   lines: {
     poke: [
       "Careful! I'm full of fire! 🔥",
@@ -653,7 +641,6 @@ const slime: Character = {
   neck: { x: 0, y: -6 },
   traits: traits({ base: 42, squish: 2, bounce: 0.55, goo: 0xa7c8ec }),
   inhale: "goo",
-  hobby: { name: "Mitosis", description: "Splits into tiny slimes that bounce around, then merges back." },
   lines: {
     poke: [
       "*squelch*",
@@ -753,7 +740,6 @@ const ghost: Character = {
   neck: { x: 0, y: -46 },
   traits: traits({ hover: 20, gravity: 0.25, bounce: 0.2, floats: true }),
   inhale: "spectral",
-  hobby: { name: "Haunting", description: "Vanishes, then pops up next to your cursor. BOO!" },
   lines: {
     poke: [
       "Your finger went right through me! 👻",
@@ -896,7 +882,6 @@ const rock: Character = {
   neck: { x: 0, y: -6 },
   traits: traits({ base: 36, walks: false, gravity: 1.7, bounce: 0.42, squish: 0, rigid: true }),
   inhale: "gravity",
-  hobby: { name: "Zen garden", description: "Meditates with floating stones, or skips one across your desktop." },
   lines: {
     poke: [
       "...",
@@ -1051,10 +1036,6 @@ const spider: Character = {
   neck: { x: 0, y: -19 },
   traits: traits({ base: 34, gravity: 0.85, bounce: 0.5 }),
   inhale: "breath",
-  hobby: {
-    name: "Dew catcher",
-    description: "Climbs a silk thread, hangs upside down and weaves a web full of dewdrops.",
-  },
   lines: {
     poke: [
       "Hey! That tickles eight times as much!",
@@ -1107,10 +1088,6 @@ const fox: Character = {
   neck: { x: 0, y: -44 },
   traits: traits({ base: 30, gravity: 0.95, bounce: 0.35 }),
   inhale: "breath",
-  hobby: {
-    name: "Cozy burrow",
-    description: "Digs a burrow in the ground, hides inside and watches you from the dark.",
-  },
   lines: {
     poke: [
       "I heard that finger coming a mile away.",
@@ -1167,10 +1144,6 @@ const reindeer: Character = {
   neck: { x: 0, y: -41 },
   traits: traits({ base: 18 }),
   inhale: "breath",
-  hobby: {
-    name: "House calls",
-    description: "Eats cotton candy, gives a duckling a check-up, or naps in the grass.",
-  },
   lines: {
     poke: [
       "Eep! ...I mean, how can I help you?",
