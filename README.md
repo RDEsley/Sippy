@@ -1,6 +1,8 @@
 <div align="center">
 
-# 💧 Sippy
+<img src="docs/logo.svg" alt="" width="112" />
+
+# Sippy
 
 _Please drink some water._
 
