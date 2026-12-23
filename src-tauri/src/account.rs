@@ -9,7 +9,7 @@
 //! Data API (PostgREST) for one `saves` row per user, guarded by row-level
 //! security (`user_id = auth.user_id()`). Only public URLs live here: no
 //! secret ships with the app. The session token is kept in `account.json`,
-//! next to `data.json`, never the password.
+//! next to `data.json`, encrypted for this Windows user; the password never is.
 
 use std::fs;
 use std::path::PathBuf;
@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use reqwest::StatusCode;
 use reqwest::header::{COOKIE, HeaderMap, ORIGIN, SET_COOKIE};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -81,11 +82,15 @@ impl Account {
             .app_config_dir()
             .ok()
             .map(|dir| dir.join("account.json"));
-        let saved = path
+        let mut saved: Saved = path
             .as_ref()
             .and_then(|path| fs::read_to_string(path).ok())
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default();
+        let on_disk = std::mem::take(&mut saved.session);
+        saved.session = crate::secret::open(&on_disk).unwrap_or_default();
+        // Saved by a version that didn't encrypt it: do it now.
+        let plain = !on_disk.is_empty() && on_disk == saved.session;
         // reqwest uses rustls without a default crypto provider: install the
         // same `ring` one the updater does, so the app ships one TLS stack.
         #[allow(deprecated)]
@@ -95,13 +100,17 @@ impl Account {
             .user_agent(concat!("Sippy/", env!("CARGO_PKG_VERSION")))
             .build()
             .unwrap_or_default();
-        Self {
+        let account = Self {
             path,
             saved: Mutex::new(saved),
             error: Mutex::new(None),
             syncing: AtomicBool::new(false),
             http,
+        };
+        if plain {
+            account.change(|_| {});
         }
+        account
     }
 
     fn view(&self) -> AccountView {
@@ -124,12 +133,12 @@ impl Account {
         let mut saved = self.saved.lock().unwrap();
         update(&mut saved);
         let Some(path) = &self.path else { return };
-        if let (Some(dir), Ok(json)) = (path.parent(), serde_json::to_string_pretty(&*saved)) {
-            let _ = fs::create_dir_all(dir);
-            let temp = path.with_extension("json.tmp");
-            if fs::write(&temp, json).is_ok() {
-                let _ = fs::rename(&temp, path);
-            }
+        let on_disk = Saved {
+            session: crate::secret::seal(&saved.session),
+            ..saved.clone()
+        };
+        if let Ok(json) = serde_json::to_string_pretty(&on_disk) {
+            let _ = crate::settings::write_whole(path, &json);
         }
     }
 
@@ -169,8 +178,14 @@ impl Account {
             .await
             .map_err(offline)?;
         if let Some(cookie) = session_cookie(response.headers()) {
-            self.change(|saved| saved.session = cookie);
+            self.change(|saved| {
+                // Unless the user signed out (or switched accounts) meanwhile.
+                if saved.session == session {
+                    saved.session = cookie;
+                }
+            });
         }
+        let status = response.status();
         let jwt = response
             .headers()
             .get("set-auth-jwt")
@@ -179,6 +194,10 @@ impl Account {
         let body: Value = response.json().await.unwrap_or(Value::Null);
         match jwt {
             Some(jwt) if !body.is_null() => Ok(jwt),
+            // The servers are having a bad moment: stay signed in, try later.
+            _ if !session_ended(status, &body) => {
+                Err("Couldn't reach the Sippy servers. Try again later.".into())
+            }
             _ => {
                 // The session ended (expired or signed out elsewhere).
                 self.change(|saved| saved.session.clear());
@@ -204,10 +223,7 @@ impl Account {
             .json()
             .await
             .map_err(|_| "The cloud save couldn't be read.")?;
-        Ok(rows
-            .into_iter()
-            .next()
-            .and_then(|row| serde_json::from_value(row["data"].clone()).ok()))
+        cloud_save(rows)
     }
 
     async fn push(&self, jwt: &str, data: &SavedData) -> Result<(), String> {
@@ -291,6 +307,26 @@ impl Account {
 fn is_fresh(data: &SavedData) -> bool {
     let minutes: u64 = data.history.pet_time.values().sum::<u64>() / 60_000;
     data.history.drinks.is_empty() && minutes < 30
+}
+
+/// Whether an answer without a token means the session is over, and not just
+/// that the auth service is struggling.
+fn session_ended(status: StatusCode, body: &Value) -> bool {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => true,
+        status => status.is_success() && body.is_null(),
+    }
+}
+
+/// The save among the rows of this user (one at most). One that can't be read
+/// is an error, not "no save": backing up would overwrite it.
+fn cloud_save(rows: Vec<Value>) -> Result<Option<SavedData>, String> {
+    let Some(mut row) = rows.into_iter().next() else {
+        return Ok(None);
+    };
+    serde_json::from_value(row["data"].take())
+        .map(Some)
+        .map_err(|_| "The cloud save couldn't be read. Update Sippy and try again.".into())
 }
 
 /// The `name=value` of the session cookie in a response, if it set one.
@@ -510,6 +546,28 @@ mod tests {
             HeaderValue::from_static("__Secure-neon-auth.session_token=; Max-Age=0"),
         );
         assert_eq!(session_cookie(&cleared), None);
+    }
+
+    #[test]
+    fn a_server_hiccup_keeps_you_signed_in() {
+        let user = json!({ "user": {} });
+        assert!(session_ended(StatusCode::OK, &Value::Null));
+        assert!(session_ended(StatusCode::UNAUTHORIZED, &user));
+        assert!(!session_ended(StatusCode::BAD_GATEWAY, &Value::Null));
+        assert!(!session_ended(StatusCode::TOO_MANY_REQUESTS, &Value::Null));
+        assert!(!session_ended(StatusCode::OK, &user));
+    }
+
+    #[test]
+    fn an_unreadable_cloud_save_is_never_taken_for_none() {
+        assert!(cloud_save(vec![]).unwrap().is_none());
+        assert!(
+            cloud_save(vec![json!({ "data": { "drinks": [1] } })])
+                .unwrap()
+                .is_some()
+        );
+        assert!(cloud_save(vec![json!({ "data": { "drinks": "?" } })]).is_err());
+        assert!(cloud_save(vec![json!({})]).is_err());
     }
 
     #[test]

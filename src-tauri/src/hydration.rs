@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::escalation::{Escalation, Mood, Schedule};
 use crate::settings::{Event, STATS_CHANGED, Store};
+use crate::wallet::{WALLET_CHANGED, WalletView};
 use crate::{focus, tray};
 
 /// Sent with the new [`Mood`] whenever it changes.
@@ -280,6 +281,34 @@ pub fn confirm(app: &AppHandle) -> Drink {
         reason: None,
         today_ml: today_ml + glass_ml,
     }
+}
+
+/// Takes back a glass logged by mistake: the timer goes back to where the
+/// glass before it (or a snooze) had left it. Returns whether there was one.
+#[tauri::command]
+pub fn undo_drink(app: AppHandle) -> bool {
+    let store = app.state::<Store>();
+    if !store.undo_drink() {
+        return false;
+    }
+    {
+        let state = app.state::<Hydration>();
+        let mut escalation = state.escalation.lock().unwrap();
+        let schedule = escalation.schedule();
+        let waited = store
+            .last_drink_or_snooze()
+            .and_then(|at| waited_since(at, now_ms(), schedule));
+        escalation.drank_with(Instant::now(), schedule.interval);
+        if let Some(waited) = waited {
+            escalation.resume(waited);
+        }
+    }
+    let _ = app.emit(MOOD_CHANGED, Mood::Calm);
+    let _ = app.emit(STATUS_CHANGED, status(&app));
+    let wallet = store.wallet(|wallet, _| WalletView::from(wallet));
+    let _ = app.emit(WALLET_CHANGED, wallet);
+    let _ = app.emit(STATS_CHANGED, ());
+    true
 }
 
 /// What came of logging a glass.

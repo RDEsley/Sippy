@@ -29,6 +29,7 @@ mod mischief;
 mod overlay;
 mod pet_images;
 mod presence;
+mod secret;
 mod settings;
 mod settings_window;
 mod shortcuts;
@@ -65,6 +66,7 @@ pub fn run() {
             hit_test::foreground_bounds,
             overlay::screen_layout,
             hydration::confirm_drink,
+            hydration::undo_drink,
             hydration::postpone_reminder,
             hydration::current_mood,
             hydration::remind_me_now,
@@ -123,7 +125,7 @@ pub fn run() {
                 app.handle(),
                 app.state::<hydration::Hydration>().pause().is_some(),
             );
-            shortcuts::register(app.handle())?;
+            shortcuts::register(app.handle());
 
             hit_test::spawn(window.clone());
             hydration::spawn(app.handle().clone());
