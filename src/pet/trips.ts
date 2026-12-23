@@ -443,6 +443,34 @@ const tunnel: Trip = {
   },
 };
 
+/** Azul runs across the sky, as reindeer do when nobody's looking. */
+const sleighless = (pet: PetHandle, up: boolean): Activity => {
+  const height = skyHeight(pet) + 40;
+  const dust = every(90, () =>
+    pet.effects.sparkles(pet.toGlobal({ x: 0, y: -4 }), 2, 26 * pet.scale, [0xffc0de, 0xffd166, 0xffffff]),
+  );
+  return new Sequence([
+    {
+      ms: 1400,
+      enter: () => {
+        if (!up) pet.pose.hover = height;
+      },
+      tick: (t, deltaMs) => {
+        pet.pose.hover = height * (up ? t * t : (1 - t) * (1 - t));
+        pet.pose.lean = Math.sin(t * Math.PI * 6) * 0.08 * (up ? 1 : 1 - t);
+        dust(t, deltaMs);
+      },
+    },
+  ]);
+};
+const skyRun: Trip = {
+  leave: (pet) => sleighless(pet, true),
+  arrive: (pet, home) => {
+    pet.setX(home);
+    return sleighless(pet, false);
+  },
+};
+
 /** The pets with a way of their own; the rest walk. */
 export const TRIPS: Record<string, Trip> = {
   rock: meteor,
@@ -455,4 +483,5 @@ export const TRIPS: Record<string, Trip> = {
   ghost: fading,
   spider: silkLift,
   fox: tunnel,
+  reindeer: skyRun,
 };

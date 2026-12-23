@@ -3,6 +3,7 @@ import { Container, Graphics, FillGradient } from "pixi.js";
 import type { Accessories, Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
+import { AZUL_FACE, AzulBody, drawTopHat } from "./azulBody";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { drawKaboo, WAND as KABOO_WAND } from "./kabooBody";
 import { drawLumi, WAND as LUMI_WAND } from "./lumiBody";
@@ -1201,6 +1202,53 @@ const fox: Character = {
   },
 };
 
+/** A little brown reindeer with a blue nose and a stethoscope: a caring, easily flustered doctor (see azulBody.ts). */
+const reindeer: Character = {
+  id: "reindeer",
+  name: "Azul",
+  tagline: "A tiny reindeer doctor with a very blue nose. Prescribes water, hugs and cotton candy.",
+  height: 104,
+  crown: 148,
+  mouth: { x: 0, y: -51 },
+  belly: { x: 0, y: -26 },
+  face: AZUL_FACE,
+  color: 0xf0cda4,
+  head: { x: 0, y: -96 },
+  hatScale: 1.05,
+  neck: { x: 0, y: -41 },
+  traits: traits({ base: 18 }),
+  inhale: "breath",
+  hobby: {
+    name: "House calls",
+    description: "Eats cotton candy, gives a duckling a check-up, or naps in the grass.",
+  },
+  lines: {
+    poke: [
+      "Eep! ...I mean, how can I help you?",
+      "Is that where it hurts? You poked ME, though.",
+      "Careful with the hat, please!",
+      "The nose is blue, not a button!",
+      "Reflexes: excellent. Mine, I mean.",
+      "Y-you startled me!",
+    ],
+    idle: [
+      "Doctor's advice: laugh twice a day, and nap whenever possible.",
+      "Why blue? Because red was already taken by somebody famous.",
+      "Your heart beats about a hundred thousand times a day, and never asks for a thank you. I listened: it says you're welcome.",
+      "*listens to the desk with the stethoscope* ...Stable.",
+      "Asking for help isn't weakness. It's the first thing every good patient does.",
+      "If you call me cute I'll have to hide behind my hat. ...Not that I'd mind.",
+      "I carry cotton candy in the backpack. For emergencies. There are many emergencies.",
+    ],
+  },
+  drawBody: () => new AzulBody(),
+  ownHat: drawTopHat,
+  // Wearing one of the user's pictures, it has no arms to move.
+  animate: (body, motion) => {
+    if (body instanceof AzulBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1214,6 +1262,7 @@ export const CHARACTERS: readonly Character[] = [
   rock,
   spider,
   fox,
+  reindeer,
 ];
 
 export function characterById(id: string): Character {

@@ -13,6 +13,7 @@ import { HIT_WORDS } from "./ammo";
 import { CHARACTERS } from "./characters";
 import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines, DOING_FINE, TALK_OPENERS } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
+import azulSource from "./azulPlay.ts?raw";
 import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { CRASH_LINES } from "./crashes";
@@ -154,7 +155,7 @@ describe("Portuguese translations", () => {
 
   it("cover what pets say during hobbies, special moves, arrivals and goodbyes", () => {
     // These lines live inside the animations, so they're read from the source.
-    const sources = [hobbiesSource, specialsSource, transitionsSource].map((source) =>
+    const sources = [hobbiesSource, azulSource, specialsSource, transitionsSource].map((source) =>
       source
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/^\s*\/\/.*$/gm, "")

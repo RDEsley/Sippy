@@ -108,6 +108,15 @@ export const GAITS: Record<string, Gait> = {
       pace: 1 + Math.sin(t * TAU * 2) * 0.1,
     }),
   },
+  // Small, eager steps, with a sway of the antlers.
+  reindeer: {
+    cycleMs: 520,
+    at: (t, direction) => ({
+      ...STILL,
+      lift: Math.abs(Math.sin(t * TAU)) * 3,
+      lean: direction * 0.03 + Math.sin(t * TAU) * 0.055,
+    }),
+  },
   // Stretches out, then pulls its back end in.
   slime: {
     cycleMs: 900,

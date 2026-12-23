@@ -379,6 +379,36 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       },
     ],
   ],
+  reindeer: [
+    // Listens to its own heart. Still going.
+    (pet) => [
+      {
+        ms: 1500,
+        enter: () => pet.react({ eyes: "closed", mouth: "flat", brows: "raised" }, 1400),
+        tick: (t) => (pet.pose.scaleY = 1 + Math.pow(Math.max(0, wave(t, 3)), 4) * 0.04),
+      },
+      { ms: 500, enter: () => pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 500) },
+    ],
+    // A shy little dance, when it thinks nobody's watching.
+    (pet) => [
+      {
+        ms: 1700,
+        enter: () => pet.react({ eyes: "happy", mouth: "cat", brows: "none", blush: true }, 1600),
+        tick: (t) => {
+          pet.pose.lean = wave(t, 3) * 0.09 * arch(t);
+          pet.pose.scaleY = 1 - Math.abs(wave(t, 3)) * 0.05 * arch(t);
+        },
+      },
+    ],
+    // Those antlers are heavy: tips one way, and catches itself.
+    (pet) => [
+      {
+        ms: 1400,
+        enter: () => pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1300),
+        tick: (t) => (pet.pose.lean = arch(t) * 0.17 + wave(t, 5) * 0.02),
+      },
+    ],
+  ],
   spider: [
     // Counts its legs. All there.
     (pet) => [
