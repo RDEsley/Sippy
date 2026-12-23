@@ -18,18 +18,20 @@
 
     <main class="doc">
       <h1>Code signing policy</h1>
-      <p class="updated">Last updated: December 14, 2026</p>
+      <p class="updated">Last updated: December 23, 2026</p>
 
       <p>
-        Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by
-        <a href="https://signpath.org">SignPath Foundation</a>.
+        Sippy is not code-signed yet, so Windows SmartScreen may show a warning. Free certificates for open source ask
+        for a more established community first; the project will apply for one as it grows. This page describes how
+        signing will work.
       </p>
       <p>
-        Windows installers of Sippy are meant to be signed with this certificate as soon as the project is accepted by
-        SignPath Foundation. Until then, releases are unsigned and Windows SmartScreen may show a warning.
+        Until then, every release has SHA-256 checksums and a
+        <a href="https://github.com/RDEsley/Sippy/attestations">build provenance attestation</a> that proves it was
+        built by GitHub Actions from the public source code.
       </p>
 
-      <h2>What gets signed</h2>
+      <h2>What will be signed</h2>
       <p>
         Only the Windows installers (<code>…_x64-setup.exe</code> and <code>…_x64_en-US.msi</code>) and the app
         executable inside them, built from the <a href="https://github.com/RDEsley/Sippy">source repository</a> by the
@@ -55,8 +57,8 @@
         </tr>
       </table>
       <p>
-        Every member uses multi-factor authentication on GitHub and SignPath. Changes from outside contributors are
-        reviewed before they are merged.
+        Every member uses multi-factor authentication on GitHub. Changes from outside contributors are reviewed before
+        they are merged.
       </p>
 
       <h2>Privacy</h2>
