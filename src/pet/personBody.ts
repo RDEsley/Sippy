@@ -4,7 +4,9 @@
  */
 import { Container, FillGradient, Graphics } from "pixi.js";
 
-import { hinge, SwayBody } from "./swayBody";
+import { drawMask } from "./personMask";
+import type { BodyMotion } from "./spiderBody";
+import { hinge, SwayBody, type SwayParts } from "./swayBody";
 
 export const SKIN = 0xfdebe3;
 export const HAIR_LINE = 0x3a74a6;
@@ -28,7 +30,7 @@ const COAT = 0x3c5ea9,
 /** Its head is a little narrower than it was drawn. */
 const HEAD_WIDTH = 0.94;
 /** The hand that holds the tiny slime. */
-const HAND = { x: 28, y: -38 };
+export const HAND = { x: 28, y: -38 };
 
 /** A fluffy band: soft tufts all around an ellipse. */
 function fluff(g: Graphics, x: number, y: number, rx: number, ry: number, n: number, d: number) {
@@ -58,20 +60,120 @@ const jelly = () =>
     ],
   });
 
-/** Gloop's person shape, with a cape that comes off. */
+/** How far each leg swings in a step, and how high the foot comes up on its way forward. */
+const STRIDE = 0.4;
+const STEP_HEIGHT = 4.6;
+/** From the hip to the sole. */
+const LEG = 24;
+/** The mask on its face, and pushed up on its hair so the face can show a feeling. */
+const WORN = { x: 0, y: -76, turn: 0, size: 0.9 };
+const LIFTED = { x: 17, y: -103, turn: 0.42, size: 0.62 };
+
+/** Gloop's person shape: a real walk, a cape that comes off and a mask. */
 export class PersonBody extends SwayBody {
+  /** The free arm, from resting (0) to waving in the air (1). */
+  wave = 0;
+  private readonly guise = drawMask();
+  private lifted = 0;
+  private heading = 1;
+
   constructor(
-    parts: ConstructorParameters<typeof SwayBody>[0],
+    private readonly moving: SwayParts,
     /** What comes off with the cape. */
     private readonly cape: readonly Container[],
   ) {
-    super(parts);
+    super(moving);
+    // The face goes on top of the body later on, and the mask on top of that.
+    this.sortableChildren = true;
+    this.guise.zIndex = 1;
+    this.guise.visible = false;
+    this.addChild(this.guise);
+    this.placeMask();
   }
 
   /** Puts the cape on, or takes it off. */
   setCape(worn: boolean): void {
     for (const part of this.cape) part.visible = worn;
   }
+
+  /** Puts the mask on, or takes it off. */
+  wearMask(worn: boolean): void {
+    this.guise.visible = worn;
+  }
+
+  /** Whether the tiny slime is in its hand, or off doing tricks. */
+  holdSlime(held: boolean): void {
+    this.moving.staff.visible = held;
+  }
+
+  override animate(motion: BodyMotion): void {
+    super.animate(motion);
+    if (motion.deltaMs <= 0) return;
+    if (Math.abs(motion.dx) > 0.02) this.heading = Math.sign(motion.dx);
+    this.walk(motion);
+    const up = motion.feeling ? 1 : 0;
+    this.lifted += (up - this.lifted) * (1 - Math.exp(-motion.deltaMs / 90));
+    this.placeMask();
+  }
+
+  /**
+   * Heel to toe, in time with the "person" gait: one foot stays planted while
+   * the other comes up and swings through, and the arms go the opposite way.
+   */
+  private walk({ gait, lift, step = 0, airborne }: BodyMotion): void {
+    const { legs, arm, staff } = this.moving;
+    const on = airborne ? 0 : gait;
+    const phase = step * Math.PI * 2;
+    legs.forEach((leg, i) => {
+      const side = i === 0 ? 1 : -1;
+      const angle = Math.cos(phase) * STRIDE * side * this.heading;
+      const forward = Math.max(0, Math.sin(phase) * side);
+      leg.rotation += angle * on;
+      // A planted foot stays on the floor while the body goes up and down.
+      const planted = lift + LEG * (1 - Math.cos(angle)) * on;
+      leg.y = leg.pivot.y + planted - forward * STEP_HEIGHT * on;
+    });
+    arm.rotation += -Math.cos(phase) * 0.42 * this.heading * on + this.wave * 2;
+    // The little one bobs along, half a beat late.
+    staff.y -= Math.abs(Math.sin(phase - 0.6)) * 2.6 * on;
+    staff.rotation += Math.sin(phase - 0.6) * 0.14 * on;
+  }
+
+  private placeMask(): void {
+    const k = this.lifted;
+    const mix = (from: number, to: number): number => from + (to - from) * k;
+    this.guise.position.set(mix(WORN.x, LIFTED.x), mix(WORN.y, LIFTED.y) - Math.sin(k * Math.PI) * 5);
+    this.guise.rotation = mix(WORN.turn, LIFTED.turn);
+    this.guise.scale.set(mix(WORN.size, LIFTED.size));
+  }
+}
+
+/** The tiny slime it carries, on its own, standing on (0, 0). */
+export function drawTinySlime(): Graphics {
+  return tinySlime(new Graphics(), 0, 0);
+}
+
+function tinySlime(g: Graphics, x: number, y: number): Graphics {
+  const dome = () =>
+    g
+      .moveTo(x - 7, y - 3.4)
+      .bezierCurveTo(x - 7, y - 8, x - 4, y - 11, x, y - 11)
+      .bezierCurveTo(x + 4, y - 11, x + 7, y - 8, x + 7, y - 3.4)
+      .bezierCurveTo(x + 7, y - 0.4, x + 4, y + 0.4, x, y + 0.4)
+      .bezierCurveTo(x - 4, y + 0.4, x - 7, y - 0.4, x - 7, y - 3.4)
+      .closePath();
+  dome().fill(0xc9e8f4);
+  g.ellipse(x + 0.6, y - 4.4, 4.8, 3.8)
+    .fill(0xa7c8ec)
+    .ellipse(x - 2.6, y - 8.6, 1.9, 1)
+    .fill(0xffffff);
+  dome().stroke({ width: 1, color: LINE });
+  return g
+    .moveTo(x - 3.4, y - 5.6)
+    .lineTo(x - 0.6, y - 4.4)
+    .moveTo(x + 4.2, y - 5.6)
+    .lineTo(x + 1.4, y - 4.4)
+    .stroke({ width: 1, color: 0x1d2030, ...R });
 }
 
 export function drawPerson(skin: number): PersonBody {
@@ -267,29 +369,7 @@ export function drawPerson(skin: number): PersonBody {
     .closePath()
     .fill(SILVER)
     .stroke({ width: 0.8, color: SILVERL, ...R });
-  const sx = 30.6,
-    sy = -39; // the tiny slime, in the same drawing as the big one
-  const dome = () =>
-    pet
-      .moveTo(sx - 7, sy - 3.4)
-      .bezierCurveTo(sx - 7, sy - 8, sx - 4, sy - 11, sx, sy - 11)
-      .bezierCurveTo(sx + 4, sy - 11, sx + 7, sy - 8, sx + 7, sy - 3.4)
-      .bezierCurveTo(sx + 7, sy - 0.4, sx + 4, sy + 0.4, sx, sy + 0.4)
-      .bezierCurveTo(sx - 4, sy + 0.4, sx - 7, sy - 0.4, sx - 7, sy - 3.4)
-      .closePath();
-  dome().fill(0xc9e8f4);
-  pet
-    .ellipse(sx + 0.6, sy - 4.4, 4.8, 3.8)
-    .fill(0xa7c8ec)
-    .ellipse(sx - 2.6, sy - 8.6, 1.9, 1)
-    .fill(0xffffff);
-  dome().stroke({ width: 1, color: LINE });
-  pet
-    .moveTo(sx - 3.4, sy - 5.6)
-    .lineTo(sx - 0.6, sy - 4.4)
-    .moveTo(sx + 4.2, sy - 5.6)
-    .lineTo(sx + 1.4, sy - 4.4)
-    .stroke({ width: 1, color: 0x1d2030, ...R });
+  tinySlime(pet, 30.6, -39);
   // Fur collar and brooch
   fluff(scarf, 0, -52, 13.4, 3.4, 15, 2.6)
     .fill(FUR)
@@ -446,7 +526,8 @@ export function drawPerson(skin: number): PersonBody {
       arm: shoulder,
       staff: held,
       staffArm: new Container(),
-      step: { ms: 1200, stride: 0.34 },
+      // Its steps are its own (see walk).
+      step: { ms: 1200, stride: 0 },
     },
     [cape, brooch],
   );
