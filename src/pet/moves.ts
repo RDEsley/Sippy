@@ -49,6 +49,7 @@ import {
   snowDay,
   treasureGulp,
 } from "./pastimes";
+import { humanLessons, tinyCircus, waterFish } from "./personPlay";
 import {
   arcaneBarrage,
   familyReunion,
@@ -202,6 +203,18 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
     ultimate: move("🟡", "Gentle giant", "Swallows a golden ball and turns into a gentle giant.", gentleGiant),
   },
 };
+
+/** What a pet does for fun in its other shape, by character id. */
+const FORM_HOBBIES: Readonly<Record<string, MoveSet["hobbies"]>> = {
+  slime: [
+    move("🎪", "Tiny circus", "Throws the tiny slime into triple somersaults. It has almost never missed.", tinyCircus),
+    move("🐟", "Water fish", "Shapes a fish out of water that swims around it.", waterFish),
+    move("📖", "Human lessons", "Reads a book on how to be a person, and has a few comments.", humanLessons),
+  ],
+};
+
+/** The hobbies of its other shape, for a pet that has one. */
+export const formHobbies = (id: string): MoveSet["hobbies"] | undefined => FORM_HOBBIES[id];
 
 export const movesOf = (id: string): MoveSet => MOVES[id] ?? MOVES.droplet;
 
