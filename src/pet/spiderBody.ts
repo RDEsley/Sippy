@@ -21,6 +21,8 @@ export interface BodyMotion {
   lift: number;
   airborne: boolean;
   asleep: boolean;
+  /** Concentrating on a spell. */
+  casting?: boolean;
 }
 
 export const FLUFF = 0xa58be8;

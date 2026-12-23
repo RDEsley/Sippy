@@ -83,8 +83,10 @@ export interface FaceLayout {
   skin: number;
   /** Iris color for anime-style eyes with lashes (Lumi and Kaboo). */
   iris?: number;
-  /** A finer anime face: calm eyes with thin lashes, silver brows over the fringe, a tiny nose and a thin mouth (Lumi). */
+  /** A finer anime face: calm eyes with thin lashes, brows over the fringe, a tiny nose and a thin mouth (Lumi, Kaboo). */
   delicate?: boolean;
+  /** Brow colors of a delicate face (silver by default). */
+  brow?: { fill: number; line: number };
   /** Plain ink eyes, for pets whose body already draws the whites (Ribbit's bulging eyes). */
   plainEyes?: boolean;
   /** Anime eyes without the flick at the outer corner of the lashes (Wisp). */
@@ -350,7 +352,7 @@ export class Face extends Container {
         [3, -1.4],
       ],
     };
-    const { eyesY, eyeSpacing } = this.layout;
+    const { eyesY, eyeSpacing, brow } = this.layout;
     ([-1, 1] as const).forEach((side, i) => {
       const [inner, outer] = moves[brows][i];
       const x = (dx: number): number => side * (eyeSpacing + dx);
@@ -361,8 +363,8 @@ export class Face extends Container {
         .bezierCurveTo(x(-1.4), start - 2.5, x(3.2), end - 2, x(6), end)
         .bezierCurveTo(x(3.2), end - 0.5, x(0), start - 1, x(-3.6), start)
         .closePath()
-        .fill(DELICATE.brow)
-        .stroke({ width: 0.6, color: DELICATE.browLine, join: "round" });
+        .fill(brow?.fill ?? DELICATE.brow)
+        .stroke({ width: 0.6, color: brow?.line ?? DELICATE.browLine, join: "round" });
     });
   }
 
