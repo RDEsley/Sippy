@@ -89,8 +89,8 @@ export interface FaceLayout {
   brow?: { fill: number; line: number };
   /** Plain ink eyes, for pets whose body already draws the whites (Ribbit's bulging eyes). */
   plainEyes?: boolean;
-  /** Anime eyes without the flick at the outer corner of the lashes (Wisp). */
-  plainLashes?: boolean;
+  /** A delicate face with amber eyes, no flick in the lashes and mouths of its own (Wisp). */
+  boyish?: boolean;
   /** Scales the eyes and the brows above them (1: normal). */
   eyeScale?: number;
   /** Scales the rosy cheeks, for narrow faces (1: normal). */
@@ -305,7 +305,8 @@ export class Face extends Container {
 
   private drawMouth(mouth: Mouth): void {
     if (this.layout.beak) drawBeak(this.mouth, beakFor(mouth), this.layout.beak);
-    else drawMouth(this.mouth, mouth, this.layout.delicate);
+    else if (!(this.layout.boyish && drawBoyMouth(this.mouth.clear(), mouth)))
+      drawMouth(this.mouth, mouth, this.layout.delicate);
   }
 
   private drawBrows(brows: Brows): void {
@@ -500,7 +501,7 @@ class Eye extends Container {
   private readonly lids = new Graphics();
   private readonly skin: number;
   private readonly iris?: number;
-  private readonly plainLashes: boolean;
+  private readonly boyish: boolean;
   private readonly delicate: boolean;
   private readonly bead?: BeadEyes;
   private style: Eyes = "normal";
@@ -517,7 +518,7 @@ class Eye extends Container {
     super();
     this.skin = layout.skin;
     this.iris = layout.iris;
-    this.plainLashes = layout.plainLashes ?? false;
+    this.boyish = layout.boyish ?? false;
     this.delicate = layout.delicate ?? false;
     this.bead = layout.bead;
     this.addChild(this.shape);
@@ -609,12 +610,10 @@ class Eye extends Container {
         .moveTo(-rx - 0.6, -ry * 0.05)
         .bezierCurveTo(-rx * 0.9, -ry * 1.05, rx * 0.9, -ry * 1.05, rx + 0.6, -ry * 0.05)
         .stroke({ width: 2.6 * size, color: PALETTE.ink, cap: "round" });
-      if (!this.plainLashes) {
-        lids
-          .moveTo((rx - 0.4) * s, -ry * 0.3)
-          .lineTo((rx + 2.2 * size) * s, -ry * 0.62)
-          .stroke({ width: 1.8 * size, color: PALETTE.ink, cap: "round" });
-      }
+      lids
+        .moveTo((rx - 0.4) * s, -ry * 0.3)
+        .lineTo((rx + 2.2 * size) * s, -ry * 0.62)
+        .stroke({ width: 1.8 * size, color: PALETTE.ink, cap: "round" });
     }
     // Lower lash: a short, soft line.
     lids
@@ -633,6 +632,74 @@ class Eye extends Container {
    * Delicate anime eye: a tapered lash that sweeps up at the outer corner, a
    * fold above it, and a lid that rests a little low for a calm look.
    */
+  /** Boyish eye: a tall iris that burns from red at the top to yellow at the bottom, under a heavy lid with no flick. */
+  private drawAmber(style: Eyes, size: number): void {
+    const x = (d: number): number => d * this.side * size,
+      y = (d: number): number => d * size;
+    const drop = style === "half" ? 3.4 : style === "wide" ? -0.8 : style === "normal" ? 2 : 0.4;
+    const outline = (g: Graphics): Graphics =>
+      g
+        .moveTo(x(-6.2), y(0.4 + drop))
+        .bezierCurveTo(x(-4), y(-6 + drop), x(3.6), y(-6.8 + drop), x(6.8), y(-0.6 + drop))
+        .bezierCurveTo(x(6.8), y(3.4), x(5), y(5.8), x(2.6), y(6))
+        .lineTo(x(-3), y(6))
+        .bezierCurveTo(x(-5.2), y(5.4), x(-6.2), y(3.4), x(-6.2), y(0.4 + drop))
+        .closePath();
+    outline(this.shape.clear()).fill(0xfffaf6);
+    outline(this.irisMask.clear()).fill(0xffffff);
+    const k = style === "wide" ? 0.86 : 1,
+      rx = 5 * size * k,
+      ry = 6.1 * size * k,
+      i = this.irisShape.clear();
+    i.ellipse(0, 0, rx, ry)
+      .fill(0xb9480f)
+      .ellipse(0, ry * 0.2, rx * 0.93, ry * 0.76)
+      .fill(0xe27a17)
+      .ellipse(0, ry * 0.4, rx * 0.82, ry * 0.54)
+      .fill(0xf5a727)
+      .ellipse(0, ry * 0.58, rx * 0.64, ry * 0.34)
+      .fill(0xffd45c);
+    for (const a of [0.55, 0.95, 1.35, 1.8, 2.2, 2.6])
+      i.moveTo(Math.cos(a) * rx * 0.74, Math.sin(a) * ry * 0.74).lineTo(
+        Math.cos(a) * rx * 0.93,
+        Math.sin(a) * ry * 0.93,
+      );
+    i.stroke({ width: 0.4, color: 0x8a3d10, alpha: 0.7 })
+      .ellipse(0, -ry * 0.62, rx * 0.96, ry * 0.4)
+      .fill({ color: 0x3a1214, alpha: 0.9 })
+      .ellipse(0, -ry * 0.18, rx * 0.68, ry * 0.52)
+      .fill({ color: 0x8a2a10, alpha: 0.85 })
+      .ellipse(0, -ry * 0.24, rx * 0.5, ry * 0.46)
+      .fill(0x240b12)
+      .ellipse(0, 0, rx, ry)
+      .stroke({ width: 0.9, color: 0x4a1a10 });
+    const shineY = -ry * 0.3 + drop * 0.75 * size;
+    if (style === "sparkle") i.star(-rx * 0.35, shineY, 4, 2.6 * size, size).fill(0xffffff);
+    else i.circle(-rx * 0.4, shineY, 1.1 * size).fill(0xffffff);
+    i.ellipse(-rx * 0.3, ry * 0.66, 1 * size, 0.6 * size).fill({ color: 0xfff6d8, alpha: 0.95 });
+    this.lids
+      .clear()
+      .moveTo(x(-6.7), y(1.2 + drop))
+      .bezierCurveTo(x(-4.4), y(-7 + drop), x(4), y(-8.4 + drop), x(7.5), y(-0.4 + drop))
+      .lineTo(x(7.2), y(1.6 + drop))
+      .bezierCurveTo(x(3.8), y(-5.6 + drop), x(-3.8), y(-5 + drop), x(-6.7), y(1.2 + drop))
+      .closePath()
+      .fill(0x36191b)
+      .moveTo(x(-4.2), y(-6.8 + drop))
+      .quadraticCurveTo(x(1), y(-9.2 + drop), x(6), y(-6 + drop))
+      .stroke({ width: 0.6, color: 0xa8604f, cap: "round" })
+      .moveTo(x(-3), y(6.2))
+      .lineTo(x(3), y(6.3))
+      .quadraticCurveTo(x(5.4), y(5.8), x(6.4), y(3.6))
+      .stroke({ width: 0.7, color: 0x8a4a40, cap: "round" });
+    if (style === "teary") {
+      this.lids
+        .moveTo(x(-4.8), y(4.6))
+        .quadraticCurveTo(0, y(7.8), x(5.6), y(3.8))
+        .stroke({ width: 1.4, color: PALETTE.sweat, cap: "round" });
+    }
+  }
+
   private drawDelicate(style: Eyes, size: number): void {
     this.shape.scale.set(1);
     const color = this.iris!;
@@ -703,17 +770,18 @@ class Eye extends Container {
     const g = this.shape;
     const x = (dx: number): number => dx * this.side;
     g.scale.set(1);
-    const line = { width: 1.5, color: DELICATE.lash, cap: "round", join: "round" } as const;
+    const line = { width: 1.5, color: this.boyish ? 0x36191b : DELICATE.lash, cap: "round", join: "round" } as const;
     switch (style) {
       case "happy":
-        g.moveTo(x(-5.6), 2.4).bezierCurveTo(x(-3), -3.4, x(3), -3.8, x(6.2), 1.6).lineTo(x(8), 0.6).stroke(line);
+        g.moveTo(x(-5.6), 2.4).bezierCurveTo(x(-3), -3.4, x(3), -3.8, x(6.2), 1.6);
+        if (!this.boyish) g.lineTo(x(8), 0.6);
+        g.stroke(line);
         return true;
       case "closed":
       case "wink":
-        g.moveTo(x(-5.6), 0.4)
-          .bezierCurveTo(x(-3), 4.2, x(3), 4.2, x(6.2), 0.2)
-          .stroke(line)
-          .moveTo(x(5), 1.6)
+        g.moveTo(x(-5.6), 0.4).bezierCurveTo(x(-3), 4.2, x(3), 4.2, x(6.2), 0.2).stroke(line);
+        if (this.boyish) return true;
+        g.moveTo(x(5), 1.6)
           .lineTo(x(7.8), 2)
           .moveTo(x(3), 2.8)
           .lineTo(x(4.8), 4.2)
@@ -837,7 +905,8 @@ class Eye extends Container {
     if (this.anime) {
       const size = style === "wide" ? 1.12 : style === "confused" ? (confusedSmall ? 0.7 : 1.15) : 1;
       const open = style === "wink" || style === "confused" ? "normal" : style;
-      if (this.delicate) this.drawDelicate(open, size);
+      if (this.boyish) this.drawAmber(open, size);
+      else if (this.delicate) this.drawDelicate(open, size);
       else this.drawAnime(open, size);
       return;
     }
@@ -1061,6 +1130,106 @@ function drawMouth(g: Graphics, mouth: Mouth, delicate = false): void {
       g.ellipse(0, 3, 5.5, 8).fill(PALETTE.ink).ellipse(0, 8, 3.5, 2.2).fill(PALETTE.tongue);
       break;
   }
+}
+
+/** Wisp's mouths: thin lines, and a crooked, toothy grin. False if it has no drawing of its own for that one. */
+function drawBoyMouth(g: Graphics, mouth: Mouth): boolean {
+  const lip = 0x5a2a2a,
+    inside = 0x7a1f28,
+    tongue = 0xd9707a;
+  const pen = (width = 1) => ({ width, color: lip, cap: "round", join: "round" }) as const;
+  const teeth = (tilt: number, w: number, h: number) => {
+    const p = (x: number, y: number): [number, number] => [x, y - x * tilt];
+    const shape = (k: number, up: number) =>
+      g
+        .moveTo(...p(-w * k, -h * 0.35 * k + up))
+        .quadraticCurveTo(...p(0, h * 0.05 + (1 - k) * 2), ...p(w * k, -h * 0.35 * k + up))
+        .quadraticCurveTo(...p(w * 0.86 * k, h * 0.75 * k), ...p(0, h * 0.95 * k))
+        .quadraticCurveTo(...p(-w * 0.86 * k, h * 0.75 * k), ...p(-w * k, -h * 0.35 * k + up))
+        .closePath();
+    shape(1, 0).fill(inside).stroke(pen(0.9));
+    shape(0.8, 0.3).fill(0xffffff);
+  };
+  switch (mouth) {
+    case "smile":
+    case "full":
+      g.moveTo(-5.4, -1.6)
+        .quadraticCurveTo(0, 3.2, 5.4, -1.6)
+        .stroke(pen(1.1))
+        .moveTo(-1, 3)
+        .lineTo(0.8, 3)
+        .stroke({ width: 0.6, color: 0xc48a78, cap: "round" });
+      return true;
+    case "grin":
+      g.moveTo(-5.6, -1.4)
+        .quadraticCurveTo(0, -0.9, 5.6, -1.4)
+        .quadraticCurveTo(3.2, 3.4, 0, 3.4)
+        .quadraticCurveTo(-3.2, 3.4, -5.6, -1.4)
+        .closePath()
+        .fill(inside)
+        .ellipse(0, 2.1, 2.9, 1.1)
+        .fill(tongue)
+        .moveTo(-5.6, -1.4)
+        .quadraticCurveTo(0, -0.9, 5.6, -1.4)
+        .quadraticCurveTo(3.2, 3.4, 0, 3.4)
+        .quadraticCurveTo(-3.2, 3.4, -5.6, -1.4)
+        .closePath()
+        .stroke(pen(0.9));
+      return true;
+    case "smirk":
+      teeth(0.3, 6, 3.6);
+      return true;
+    case "laugh":
+      g.moveTo(-6.6, -2.4)
+        .quadraticCurveTo(0, -1.2, 6.6, -2.4)
+        .quadraticCurveTo(5, 6, 0, 6)
+        .quadraticCurveTo(-5, 6, -6.6, -2.4)
+        .closePath()
+        .fill(inside)
+        .ellipse(0, 4.2, 3, 1.5)
+        .fill(tongue)
+        .moveTo(-5.6, -1.9)
+        .quadraticCurveTo(0, -0.9, 5.6, -1.9)
+        .lineTo(4.8, 0.2)
+        .quadraticCurveTo(0, 1.2, -4.8, 0.2)
+        .closePath()
+        .fill(0xffffff)
+        .moveTo(-6.6, -2.4)
+        .quadraticCurveTo(0, -1.2, 6.6, -2.4)
+        .quadraticCurveTo(5, 6, 0, 6)
+        .quadraticCurveTo(-5, 6, -6.6, -2.4)
+        .closePath()
+        .stroke(pen(0.9));
+      return true;
+    case "flat":
+      g.moveTo(-3.6, 0.2).lineTo(3.6, 0).stroke(pen(1.1));
+      return true;
+    case "pout":
+      g.moveTo(-3.4, 1.2).quadraticCurveTo(0.4, -1.6, 3.6, 0.6).stroke(pen(1.1));
+      return true;
+    case "frown":
+      g.moveTo(-4, 1.4).quadraticCurveTo(0, -2, 4, 1.4).stroke(pen(1.1));
+      return true;
+    case "o":
+      g.ellipse(0, 0.8, 2, 2.6).fill(inside).stroke(pen(0.9));
+      return true;
+    case "shout":
+      g.moveTo(-5, 2.8)
+        .quadraticCurveTo(-4.4, -2.4, 0, -2.4)
+        .quadraticCurveTo(4.4, -2.4, 5, 2.8)
+        .quadraticCurveTo(0, 1.8, -5, 2.8)
+        .closePath()
+        .fill(inside)
+        .stroke(pen(0.9))
+        .moveTo(-3.4, -0.6)
+        .quadraticCurveTo(0, -2.4, 3.4, -0.6)
+        .lineTo(3, 0.4)
+        .lineTo(-3, 0.4)
+        .closePath()
+        .fill(0xffffff);
+      return true;
+  }
+  return false;
 }
 
 /**

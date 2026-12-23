@@ -73,6 +73,8 @@ pub struct Accessories {
     pub hat: String,
     pub face: String,
     pub neck: String,
+    /// Wisp's cape is off. It's on in saves from before this option.
+    pub capeless: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -618,6 +620,14 @@ pub(crate) fn trim<T>(list: &mut Vec<T>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_saves_keep_their_outfit_and_get_the_cape() {
+        let json = r#"{"settings":{"accessories":{"hat":"crown","face":"","neck":""}}}"#;
+        let data: SavedData = serde_json::from_str(json).unwrap();
+        assert_eq!(data.settings.accessories.hat, "crown");
+        assert!(!data.settings.accessories.capeless);
+    }
 
     #[test]
     fn old_saves_get_the_default_topics_and_no_feelings_yet() {

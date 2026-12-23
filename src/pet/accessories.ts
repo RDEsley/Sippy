@@ -5,7 +5,7 @@ import { hasPetImage } from "./petImages";
 import type { Character } from "./characters";
 import { PALETTE } from "./palette";
 
-export type Slot = keyof Accessories;
+export type Slot = Exclude<keyof Accessories, "capeless">;
 
 /** What it takes to unlock an accessory: a level, a trophy, or drops (the core knows the price). */
 export type Unlock = { level: number } | { trophy: string; label: string } | { shop: true; description: string };

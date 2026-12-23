@@ -642,6 +642,7 @@ export class Pet {
     this.body = bodyOf(character);
     this.face = faceOf(character);
     this.outfit = dressUp(character, this.accessories);
+    character.dress?.(this.body, this.accessories);
     this.body.addChild(this.face, this.outfit, this.swallowed);
     const held = character.inhale === "bind" && character.wand ? character.wand : character.belly;
     this.swallowed.position.set(held.x, held.y);
@@ -701,6 +702,7 @@ export class Pet {
     this.accessories = accessories;
     this.outfit.destroy({ children: true });
     this.outfit = dressUp(this.character, accessories);
+    this.character.dress?.(this.body, accessories);
     this.body.addChildAt(this.outfit, this.body.getChildIndex(this.face) + 1);
   }
 

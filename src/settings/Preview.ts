@@ -77,6 +77,7 @@ export class Preview {
     this.body = bodyOf(character);
     this.face = faceOf(character);
     this.body.addChild(this.face, dressUp(character, accessories));
+    character.dress?.(this.body, accessories);
     this.figure.addChildAt(this.body, 0);
     character.growth?.apply(this.body, this.level, true);
     this.measure();
@@ -176,5 +177,5 @@ export class Preview {
 }
 
 function sameOutfit(a: Accessories, b: Accessories): boolean {
-  return a.hat === b.hat && a.face === b.face && a.neck === b.neck;
+  return a.hat === b.hat && a.face === b.face && a.neck === b.neck && !a.capeless === !b.capeless;
 }
