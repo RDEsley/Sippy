@@ -2,9 +2,9 @@
  * Gloop changes shape: two bounces, or a wall, and it pours itself into a
  * person; one jump, or another wall, and it's a slime again.
  */
-import { Container, FillGradient, Graphics } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 
-import { pick } from "../shared/math";
+import { clamp, pick } from "../shared/math";
 import { ease, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { sounds } from "./sounds";
 
@@ -18,7 +18,18 @@ export const SHIFT_LINES = {
     "Two bounces, and I'm somebody else. Well, still me.",
     "Look, hands! What do people do with these?",
   ],
-  thrown: ["Whoa! That wall gave me legs! 💧", "Splat... and ta-da! The tall version."],
+  thrown: [
+    "Whoa! That wall gave me legs! 💧",
+    "Splat... and ta-da! The tall version.",
+    "Blob goes in, gentleman comes out.",
+    "Did it hurt? Yes. Did I look cool? Also yes. 😎",
+  ],
+  splashed: [
+    "Blorp! There go my legs. 💧",
+    "Walls: 1. Bones: 0.",
+    "And just like that, no more knees.",
+    "Liquid again! I'd missed not having a back to hurt.",
+  ],
   slime: ["Blorp! Much comfier. 💧", "Legs are overrated.", "Back to my favourite shape."],
 } as const;
 
@@ -36,17 +47,6 @@ export interface Shifter {
 /** Shapeless jelly, `k` of the way from a slime (0) to a person (1). */
 function jelly(): { view: Graphics; shape(k: number, wobble: number, alpha: number): void } {
   const view = new Graphics();
-  const fill = new FillGradient({
-    type: "linear",
-    start: { x: 0, y: 0 },
-    end: { x: 0, y: 1 },
-    colorStops: [
-      { offset: 0, color: 0xe4f5fb },
-      { offset: 0.45, color: 0xc9e8f4 },
-      { offset: 1, color: 0xa7c8ec },
-    ],
-    textureSpace: "local",
-  });
   return {
     view,
     shape(k, wobble, alpha) {
@@ -62,21 +62,49 @@ function jelly(): { view: Graphics; shape(k: number, wobble: number, alpha: numb
         .lineTo(-w * 0.48, 1)
         .bezierCurveTo(-w * 0.8, 1, -w, -3, -w, -15)
         .closePath()
-        .fill(fill)
-        .stroke({ width: 3, color: 0x6f9fd0, join: "round" })
-        .ellipse(-w * 0.5, -h * 0.72, w * 0.12, h * 0.1)
-        .fill({ color: 0xffffff, alpha: 0.9 });
+        .fill(0xc9e8f4)
+        // The same darker core and wet shines as the slime's own body.
+        .ellipse(w * 0.04, -h * 0.44, w * 0.72, h * 0.34)
+        .fill(0xa7c8ec)
+        .ellipse(-w * 0.42, -h * 0.8, w * 0.3, h * 0.08)
+        .ellipse(-w * 0.8, -h * 0.55, w * 0.07, h * 0.09)
+        .fill(0xf9fdff);
     },
   };
 }
 
-/** The jelly a person comes out of, clearing up over `body`, for a change in mid-air. */
-export function clearUp(body: Container): Activity {
+/** How long it takes to change shape against a wall. */
+export const WALL_SHIFT_MS = 560;
+
+/**
+ * Changes shape on the spot, in mid-air: the jelly of the old shape flows into
+ * the new one, and clears up as `body` shows through it.
+ */
+export function pourInto(body: Container, person: boolean): Activity {
   const goo = jelly();
+  goo.view.zIndex = 2;
+  const parts = body.children.map((part) => ({ part, alpha: part.alpha }));
   body.addChild(goo.view);
+  const show = (k: number): void => parts.forEach(({ part, alpha }) => (part.alpha = alpha * k));
+  show(0);
+  goo.shape(person ? 0 : 1, 0, 1);
   return new Sequence(
-    [{ ms: 600, tick: (t) => goo.shape(ease(Math.min(1, t * 2.5)), Math.sin(t * Math.PI * 4) * 0.06, 1 - ease(t)) }],
-    () => goo.view.destroy(),
+    [
+      {
+        ms: WALL_SHIFT_MS,
+        tick: (t) => {
+          const flow = ease(Math.min(1, t / 0.5));
+          // Overshoots a little and settles, like a drop that has just landed.
+          const wobble = Math.sin(t * Math.PI * 3) * 0.11 * (1 - t);
+          show(ease(clamp((t - 0.3) / 0.3, 0, 1)));
+          goo.shape(person ? flow : 1 - flow, person ? wobble : -wobble, 1 - ease(clamp((t - 0.45) / 0.55, 0, 1)));
+        },
+      },
+    ],
+    () => {
+      show(1);
+      goo.view.destroy();
+    },
   );
 }
 
