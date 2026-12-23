@@ -5,7 +5,7 @@ import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { PALETTE } from "./palette";
-import { SoulBody } from "./soulBody";
+import { drawSeal, SoulBody } from "./soulBody";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
 
@@ -1156,26 +1156,36 @@ const ghost: Character = {
     ])
       back.ellipse(x, y, rx, ry).fill({ color: 0x8fe9df, alpha: 0.35 });
 
-    // Dark trousers and polished shoes, one foot off the ground.
-    for (const side of [-1, 1]) {
-      const x = side * 6.8;
-      const y = side < 0 ? 0 : -3;
-      g.ellipse(x + side * 1.2, y - 3, 6.8, 3.6)
+    // Dark trousers and polished shoes. Each leg hangs from its knee, under the hem, so it can bend.
+    const legs = [-1, 1].map((side) => {
+      const leg = new Graphics()
+        .ellipse(side * 1.2, 12, 6.8, 3.6)
         .fill(0x3b2620)
         .stroke(thin(ink, 1.6))
-        .poly([x - 5.6, -26, x + 5.6, -26, x + 5, y - 4.5, x - 5, y - 4.5])
+        .poly([-5.6, -8, 5.6, -8, 5, 10.5, -5, 10.5])
         .fill(fade([0, clothShade], [1, cloth]))
         .stroke(thin(ink))
-        .moveTo(x + side * 0.8, -15)
-        .lineTo(x + side * 0.8, y - 7)
+        .moveTo(side * 0.8, 1)
+        .lineTo(side * 0.8, 8)
         .stroke(thin(fold, 1));
-    }
+      leg.position.set(side * 6.8, -15);
+      return leg;
+    });
 
-    // The left arm is tucked behind its back; the right one holds the lantern out, white cuff showing.
-    g.poly([-11, -49, -20, -45, -28, -31, -18, -26, -12, -34])
+    // The left arm hangs at its side; the right one holds the lantern out. White cuffs, and hands.
+    g.circle(-28.4, -25.4, 4.3)
+      .fill(skin)
+      .stroke(thin(skinLine, 1.5))
+      .moveTo(-25.6, -26)
+      .quadraticCurveTo(-24.4, -23.6, -26, -22.4)
+      .stroke(thin(skinLine, 1.3))
+      .poly([-31.5, -34, -21, -27.4, -22.8, -24.4, -33.2, -31])
+      .fill(white)
+      .stroke(thin(ink, 1.6))
+      .poly([-11, -49, -20, -46, -30.4, -34.4, -20.8, -28.4, -13, -36])
       .fill(clothShade)
       .stroke(thin(ink))
-      .circle(34, -34.5, 4)
+      .circle(34.4, -34.2, 4.4)
       .fill(skin)
       .stroke(thin(skinLine, 1.5))
       .poly([27.5, -42.5, 33.5, -39, 30, -28.5, 23.5, -31])
@@ -1309,7 +1319,7 @@ const ghost: Character = {
       .fill(0x91603f)
       .stroke(thin(hairInk, 2));
 
-    return new SoulBody(wrap(back, g, h));
+    return new SoulBody(back, legs, wrap(g, h), drawSeal());
   },
   animate: (body, motion) => {
     if (body instanceof SoulBody) body.animate(motion);
