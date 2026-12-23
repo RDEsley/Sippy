@@ -1569,7 +1569,7 @@ const spider: Character = {
 const fox: Character = {
   id: "fox",
   name: "Nix",
-  tagline: "A little red fox, bright as a campfire in the snow. Hears a glass being filled from three rooms away.",
+  tagline: "A little red fox, bright as an autumn leaf. Hears a glass being filled from three rooms away.",
   height: 104,
   crown: 128,
   mouth: { x: 0, y: -55 },
@@ -1591,8 +1591,8 @@ const fox: Character = {
   traits: traits({ base: 30, gravity: 0.95, bounce: 0.35 }),
   inhale: "breath",
   hobby: {
-    name: "Snow burrow",
-    description: "Digs a burrow in the snow, hides inside and watches you from the dark.",
+    name: "Cozy burrow",
+    description: "Digs a burrow in the ground, hides inside and watches you from the dark.",
   },
   lines: {
     poke: [
@@ -1600,13 +1600,13 @@ const fox: Character = {
       "Careful, the tail is freshly brushed!",
       "Yip!",
       "Shh. I'm being invisible. ...The orange doesn't help.",
-      "Was that a poke or a snowflake?",
+      "Was that a poke or a falling leaf?",
       "Ears are for listening, not for flicking!",
     ],
     idle: [
       "*one ear turns towards your glass*",
       "Foxes hear a mouse under a meter of snow. I hear your empty glass.",
-      "When it snows, I'm the only spark of orange around.",
+      "In autumn I hide among the leaves. Orange on orange.",
       "My tail is a scarf, a blanket and a pillow. I travel light.",
       "Being different makes me easy to spot. Good. It means my friends always find me. 🧡",
       "*curls up and covers its nose with its tail*",

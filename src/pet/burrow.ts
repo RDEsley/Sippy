@@ -1,42 +1,74 @@
-/** Nix's snow: the burrow it hides in, the eyes that look out of it, and the drift it dives into. */
+/** Nix's burrow in the ground: the mound of earth, its dark door and the eyes that look out of it. */
 import { Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
-import { randomBetween } from "../shared/math";
 import { ease, type PetHandle, type Step } from "./hobbies";
 import { sounds } from "./sounds";
 
-const SNOW = 0xffffff;
-const SNOW_SHADE = 0xd6e8f7;
-const SNOW_LINE = 0x8fb4d4;
-const DARK = 0x3b3350;
+const EARTH = 0xa8734a;
+const EARTH_LIGHT = 0xc08a5c;
+const EARTH_SHADE = 0x80532f;
+const EARTH_LINE = 0x573620;
+const GRASS = 0x7fb955;
+const GRASS_LINE = 0x4b7a34;
+const PEBBLE = 0xd8c3a5;
+const DARK = 0x2b1c1a;
 
 /** Where the hole is, above the floor. */
 export const HOLE = { x: 0, y: -22 } as const;
 
-/** A drift of snow standing on (0, 0). */
-export function drawDrift(width: number, height: number): Graphics {
-  const w = width / 2;
-  return new Graphics()
-    .moveTo(-w, 0)
-    .bezierCurveTo(-w * 0.9, -height * 0.5, -w * 0.62, -height * 0.55, -w * 0.5, -height * 0.72)
-    .bezierCurveTo(-w * 0.3, -height * 1.05, w * 0.2, -height * 1.08, w * 0.42, -height * 0.78)
-    .bezierCurveTo(w * 0.62, -height * 0.7, w * 0.9, -height * 0.45, w, 0)
-    .closePath()
-    .fill(SNOW)
-    .stroke({ width: 3, color: SNOW_LINE, join: "round" })
-    .moveTo(-w * 0.9, -2)
-    .quadraticCurveTo(0, -height * 0.3, w * 0.9, -2)
-    .closePath()
-    .fill({ color: SNOW_SHADE, alpha: 0.8 });
-}
-
-/** A burrow in the snow, with its round dark door. */
+/** A burrow dug in the earth, standing on (0, 0), with grass on top and a round dark door. */
 export function drawBurrow(): Graphics {
-  return drawDrift(136, 66)
+  const w = 68;
+  const h = 66;
+  const g = new Graphics();
+  // Blades of grass, rooted behind the top of the mound.
+  for (const [x, y, lean] of [
+    [-24, -57, -6],
+    [-18, -60, 0],
+    [-11, -62, 5],
+    [16, -61, -3],
+    [22, -58, 4],
+  ])
+    g.moveTo(x - 3, y + 6)
+      .quadraticCurveTo(x - 1, y - 4, x + lean, y - 12)
+      .quadraticCurveTo(x + 3, y - 3, x + 3, y + 6)
+      .closePath()
+      .fill(GRASS)
+      .stroke({ width: 1.8, color: GRASS_LINE, join: "round" });
+  g.moveTo(-w, 0)
+    .bezierCurveTo(-w * 0.95, -h * 0.4, -w * 0.72, -h * 0.55, -w * 0.52, -h * 0.76)
+    .bezierCurveTo(-w * 0.3, -h * 1.02, w * 0.2, -h * 1.05, w * 0.44, -h * 0.8)
+    .bezierCurveTo(w * 0.68, -h * 0.62, w * 0.94, -h * 0.42, w, 0)
+    .closePath()
+    .fill(EARTH)
+    .stroke({ width: 3, color: EARTH_LINE, join: "round" })
+    .moveTo(-w * 0.96, -2)
+    .quadraticCurveTo(-w * 0.5, -h * 0.26, 0, -h * 0.16)
+    .quadraticCurveTo(w * 0.5, -h * 0.26, w * 0.96, -2)
+    .closePath()
+    .fill({ color: EARTH_SHADE, alpha: 0.7 });
+  // Lumps of lighter earth and a few pebbles.
+  for (const [x, y, r] of [
+    [-20, -52, 4],
+    [8, -56, 3],
+    [40, -36, 4],
+    [-46, -26, 3.4],
+  ])
+    g.ellipse(x, y, r * 1.5, r * 0.8).fill(EARTH_LIGHT);
+  for (const [x, y, r] of [
+    [-40, -37, 3],
+    [27, -47, 2.6],
+    [50, -14, 3.4],
+    [-54, -9, 2.8],
+  ])
+    g.ellipse(x, y, r * 1.2, r)
+      .fill(PEBBLE)
+      .stroke({ width: 1.4, color: EARTH_LINE });
+  return g
     .ellipse(HOLE.x, HOLE.y, 32, 23)
-    .fill(SNOW_SHADE)
-    .stroke({ width: 2.4, color: SNOW_LINE })
+    .fill(EARTH_SHADE)
+    .stroke({ width: 2.4, color: EARTH_LINE })
     .ellipse(HOLE.x, HOLE.y + 2, 27, 19)
     .fill(DARK);
 }
@@ -62,15 +94,11 @@ export function drawPeek(g: Graphics, open: number, look: Point): void {
   }
 }
 
-/** Snow thrown up at a spot on the floor. */
-export function snowBurst(pet: PetHandle, x: number, amount: number): void {
-  pet.effects.chips({ x, y: pet.ground - 6 }, 0, -1, amount, [SNOW, 0xeaf5ff, SNOW_SHADE], SNOW_LINE);
-  for (let i = 0; i < amount; i++) {
-    pet.effects.snow({
-      x: x + randomBetween(-60, 60) * pet.scale,
-      y: pet.ground - randomBetween(30, 110) * pet.scale,
-    });
-  }
+/** Earth thrown up at a spot on the floor. */
+export function earthBurst(pet: PetHandle, x: number, amount: number): void {
+  const colors = [EARTH, EARTH_LIGHT, EARTH_SHADE];
+  pet.effects.chips({ x, y: pet.ground - 6 }, 0, -1, amount * 2, colors, EARTH_LINE);
+  pet.effects.dust({ x, y: pet.ground }, 0, -1, Math.ceil(amount / 2), 40 * pet.scale);
 }
 
 /** Raises a burrow at `x`, behind the pet. */
@@ -115,7 +143,7 @@ export function burrowWay(pet: PetHandle, into: boolean, at: number = pet.x): { 
           pet.setX(at);
           if (!into) pet.pose.alpha = 0;
           raiseBurrow(pet, burrow, at);
-          snowBurst(pet, at, 6);
+          earthBurst(pet, at, 6);
           sounds.play("rubble");
         },
         tick: (t) => grow(ease(t)),
@@ -128,7 +156,7 @@ export function burrowWay(pet: PetHandle, into: boolean, at: number = pet.x): { 
           pet.pose.hover = 0;
           pet.pose.scaleX = 1;
           pet.pose.scaleY = 1;
-          snowBurst(pet, at, 5);
+          earthBurst(pet, at, 5);
         },
         tick: (t) => grow(1 - ease(t)),
       },

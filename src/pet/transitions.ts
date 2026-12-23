@@ -441,7 +441,7 @@ export function appear(pet: PetHandle): Activity {
           {
             ...happy,
             enter: () => (
-              hello("The snow told me you were here! 🦊"),
+              hello("The ground told me you were here! 🦊"),
               pet.react({ eyes: "sparkle", mouth: "cat", brows: "none" }, 1200)
             ),
           },
