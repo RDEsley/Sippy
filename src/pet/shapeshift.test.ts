@@ -78,4 +78,15 @@ describe("Gloop's two shapes", () => {
       for (const edge of [minX, maxX, minY, maxY]) expect(Math.abs(edge)).toBeLessThan(130);
     }
   });
+
+  it("takes the person's cape off and puts it back on", () => {
+    const form = characterById("slime").form!;
+    const body = form.drawBody!();
+    const shown = (): number => body.children.filter((part) => part.visible).length;
+    const dressed = shown();
+    form.dress!(body, { hat: "", face: "", neck: "", capeless: true });
+    expect(shown()).toBeLessThan(dressed);
+    form.dress!(body, { hat: "", face: "", neck: "" });
+    expect(shown()).toBe(dressed);
+  });
 });

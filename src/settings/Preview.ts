@@ -30,7 +30,11 @@ export class Preview {
   private readonly glass = new Glass();
   private body = new Container();
   private face: Face | null = null;
+  /** The pet picked, and the shape of it on show. */
+  private chosen: Character | null = null;
   private character: Character | null = null;
+  /** How much longer it shows its other shape. */
+  private formMs = 0;
   private accessories: Accessories = NO_ACCESSORIES;
   /** The pet's level, for the ones that change with it. */
   private level = 0;
@@ -72,8 +76,11 @@ export class Preview {
     return new Preview(app);
   }
 
-  show(character: Character, accessories: Accessories = this.accessories, redraw = false): void {
-    if (!redraw && character === this.character && sameOutfit(accessories, this.accessories)) return;
+  show(chosen: Character, accessories: Accessories = this.accessories, redraw = false): void {
+    if (!redraw && chosen === this.chosen && sameOutfit(accessories, this.accessories)) return;
+    if (chosen !== this.chosen) this.formMs = 0;
+    this.chosen = chosen;
+    const character = this.formMs > 0 ? { ...chosen, ...chosen.form } : chosen;
     this.character = character;
     this.accessories = accessories;
     this.body.destroy({ children: true });
@@ -84,6 +91,13 @@ export class Preview {
     this.figure.addChildAt(this.body, 0);
     character.growth?.apply(this.body, this.level, true);
     this.measure();
+  }
+
+  /** Shows the pet's other shape for a moment, if it has one. */
+  showForm(ms = 6000): void {
+    if (!this.chosen?.form) return;
+    this.formMs = ms;
+    this.show(this.chosen, this.accessories, true);
   }
 
   /** Shows the pet as it is at this level (0: as it started). */
@@ -138,6 +152,10 @@ export class Preview {
   }
 
   private update(deltaMs: number): void {
+    if (this.formMs > 0 && this.chosen) {
+      this.formMs -= deltaMs;
+      if (this.formMs <= 0) this.show(this.chosen, this.accessories, true);
+    }
     if (!this.face || !this.character) return;
     this.clockMs += deltaMs;
     const style = MOOD_STYLES[this.mood];

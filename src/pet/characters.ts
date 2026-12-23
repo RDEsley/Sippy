@@ -8,7 +8,7 @@ import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { drawKaboo, WAND as KABOO_WAND } from "./kabooBody";
 import { drawLumi, WAND as LUMI_WAND } from "./lumiBody";
 import { PALETTE } from "./palette";
-import { PersonBody, SKIN } from "./personBody";
+import { drawPerson, HAIR_LINE, PersonBody, SKIN } from "./personBody";
 import { drawSlime } from "./slimeBody";
 import { SoulBody } from "./soulBody";
 import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
@@ -674,25 +674,27 @@ const slime: Character = {
     ],
   },
   form: {
-    height: 109,
-    crown: 118,
-    mouth: { x: 0, y: -53 },
-    belly: { x: 0, y: -26 },
+    height: 116,
+    crown: 124,
+    mouth: { x: 0, y: -60 },
+    belly: { x: 0, y: -32 },
     face: {
-      eyesY: -66,
-      eyeSpacing: 13,
-      eyeScale: 1.08,
-      mouthY: -53,
-      mouthScale: 0.8,
-      cheekX: 17.5,
-      cheekY: -56.5,
-      cheekScale: 0.72,
+      eyesY: -73.4,
+      eyeSpacing: 12.3,
+      eyeScale: 1.03,
+      mouthY: -60,
+      mouthScale: 0.52,
+      cheekX: 16,
+      cheekY: -64.5,
+      cheekScale: 0.58,
       skin: SKIN,
       iris: 0xe0a52c,
+      delicate: true,
+      brow: { fill: 0x8fd0ee, line: HAIR_LINE },
     },
-    head: { x: 0, y: -103 },
-    hatScale: 0.95,
-    neck: { x: 0, y: -41 },
+    head: { x: 0, y: -106 },
+    hatScale: 0.85,
+    neck: { x: 0, y: -50 },
     traits: traits(),
     gait: "mage",
     lines: {
@@ -710,7 +712,10 @@ const slime: Character = {
         "Changing shape is easy. Remembering to come back as yourself is the hard part.",
       ],
     },
-    drawBody: () => new PersonBody(),
+    drawBody: () => drawPerson(SKIN),
+    dress: (body, worn) => {
+      if (body instanceof PersonBody) body.setCape(!worn.capeless);
+    },
     animate: (body, motion) => {
       if (body instanceof PersonBody) body.animate(motion);
     },
