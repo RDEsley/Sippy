@@ -324,6 +324,7 @@ export class Pet {
   /** Jelly clearing up over a body that changed in mid-air. */
   private clearing: Activity | null = null;
   private accessories: Accessories = NO_ACCESSORIES;
+  private userScale = 1;
 
   private mood: Mood = "calm";
   private style: MoodStyle = MOOD_STYLES.calm;
@@ -647,6 +648,7 @@ export class Pet {
     const held = character.inhale === "bind" && character.wand ? character.wand : character.belly;
     this.swallowed.position.set(held.x, held.y);
     this.figure.addChildAt(this.body, 0);
+    this.resize();
 
     this.body.eventMode = "static";
     // A swallowed cursor stays hidden in the new pet, and a drag keeps its closed hand.
@@ -707,8 +709,14 @@ export class Pet {
   }
 
   setScale(scale: number): void {
-    this.figure.scale.set(clamp(scale, 0.5, 2));
+    this.userScale = clamp(scale, 0.5, 2);
+    this.resize();
     this.layout();
+  }
+
+  /** The size the user picked, times the pet's own. */
+  private resize(): void {
+    this.figure.scale.set(this.userScale * (this.character.size ?? 1));
   }
 
   setSpeechBubbles(enabled: boolean): void {
@@ -2774,7 +2782,7 @@ export class Pet {
     switch (this.character.inhale) {
       case "tongue":
       case "goo": {
-        const color = this.character.inhale === "goo" ? (this.traits.goo ?? 0x5cbcf8) : PALETTE.tongue;
+        const color = this.character.inhale === "goo" ? (this.traits.goo ?? 0xa7c8ec) : PALETTE.tongue;
         const width = this.character.inhale === "goo" ? 9 : 6;
         g.moveTo(to.x, to.y);
         for (let i = 1; i <= 12; i++) {

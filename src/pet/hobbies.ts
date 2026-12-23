@@ -970,7 +970,7 @@ function bellySlide(pet: PetHandle): Activity {
 }
 
 function mitosis(pet: PetHandle): Activity {
-  const color = pet.character.traits.goo ?? 0x5cbcf8;
+  const color = pet.character.traits.goo ?? 0xa7c8ec;
   const minis: Container[] = [];
   const makeMini = (): Graphics =>
     new Graphics()

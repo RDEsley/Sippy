@@ -1,4 +1,4 @@
-import { Application, Container } from "pixi.js";
+import { Application, Container, Rectangle } from "pixi.js";
 
 import type { Accessories, Mood } from "../shared/bridge";
 import { dressUp, NO_ACCESSORIES } from "../pet/accessories";
@@ -10,6 +10,9 @@ import { MOOD_STYLES } from "../pet/moods";
 import { clamp } from "../shared/math";
 
 const PREVIEW_SCALE = 1.6;
+/** Pets over this height share one scale in the picker; its pictures are at least this tall. */
+const TALL = 100;
+const TALL_FRAME = 132;
 
 /** Expressions the preview cycles through when clicked. */
 const SHOWCASE: readonly Expression[] = [
@@ -118,7 +121,11 @@ export class Preview {
     const face = faceOf(character);
     face.show(MOOD_STYLES.calm.expression);
     view.addChild(face, dressUp(character, NO_ACCESSORIES));
-    const image = await this.app.renderer.extract.base64({ target: view, resolution: 2 });
+    const image = await this.app.renderer.extract.base64({
+      target: view,
+      frame: portrait(view, character),
+      resolution: 2,
+    });
     view.destroy({ children: true });
     return image;
   }
@@ -138,12 +145,13 @@ export class Preview {
 
     const { width, height } = this.app.screen;
     // Tall pets (and tall hats) shrink a little so nothing touches the top.
-    const floor = height - 34 - traits.hover;
+    const floor = height - 34 - traits.hover / 2;
     const room = floor - 18;
     const side = this.character.growth?.reach(this.level) ?? 0;
     this.figure.scale.set(
       Math.min(
-        PREVIEW_SCALE,
+        // One scale for everyone, that fits the tallest: sizes compare as on the desktop.
+        Math.min(PREVIEW_SCALE, (height - 52) / TALL_FRAME) * (this.character.size ?? 1),
         this.reach > 0 ? room / this.reach : Infinity,
         side > 0 ? (width / 2 - 14) / side : Infinity,
       ),
@@ -174,6 +182,13 @@ export class Preview {
     this.face.look(clamp((this.pointer.x - eyes.x) / 150, -1, 1), clamp((this.pointer.y - eyes.y) / 150, -1, 1));
     this.face.update(deltaMs);
   }
+}
+
+/** A square around the pet. The tall ones share its size, so their faces match from card to card. */
+function portrait(view: Container, { height, size = 1 }: Character): Rectangle {
+  const { x, y, width, height: tall } = view.getLocalBounds();
+  const side = Math.max(width, tall, height > TALL ? TALL_FRAME / size : 0);
+  return new Rectangle(x + (width - side) / 2, y + tall - side, side, side);
 }
 
 function sameOutfit(a: Accessories, b: Accessories): boolean {

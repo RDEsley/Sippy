@@ -95,6 +95,10 @@ export interface FaceLayout {
   eyeScale?: number;
   /** Scales the rosy cheeks, for narrow faces (1: normal). */
   cheekScale?: number;
+  /** Long, narrow eyes in two strokes of ink, and a mouth only when there's something to say (Gloop). */
+  slits?: boolean;
+  /** How far to the side the face looks, for a body drawn at an angle (0: straight ahead). */
+  facing?: number;
   /** Glossy bead eyes, for every other pet. */
   bead?: BeadEyes;
   /** Scales the mouth, for small faces (1: normal). */
@@ -113,6 +117,14 @@ const TALK_FLAP_MS = 120;
 
 /** Eye styles that open and close, and so can blink. */
 const BLINKING: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "tiny", "confused"]);
+
+/** Eyes that slits draw as narrow strokes: already shut, they never blink. */
+const SLIT: ReadonlySet<Eyes> = new Set(["normal", "half", "teary"]);
+/** Mouths that aren't worth drawing on a calm face with slits. */
+const QUIET: ReadonlySet<Mouth> = new Set(["smile", "flat", "full"]);
+const SLIT_INK = 0x0b0b0f;
+/** Which way brows would tilt the slits: 1 for a frown, -1 for a worried look. */
+const tiltOf = (brows: Brows): number => (brows === "angry" || brows === "focused" ? 1 : brows === "worried" ? -1 : 0);
 
 /** Line colors of a delicate face: softer than the ink of the others. */
 const DELICATE = {
@@ -173,6 +185,7 @@ export class Face extends Container {
 
   constructor(private readonly layout: FaceLayout) {
     super();
+    this.x = layout.facing ?? 0;
     const kind: EyeKind = layout.iris !== undefined ? "anime" : layout.bead ? "bead" : "plain";
     this.leftEye = new Eye(-1, layout, kind);
     this.rightEye = new Eye(1, layout, kind);
@@ -219,12 +232,16 @@ export class Face extends Container {
     if (previous && sameExpression(previous, expression)) return;
     this.current = { ...expression };
 
-    if (previous?.eyes !== expression.eyes) {
-      this.leftEye.draw(expression.eyes);
-      this.rightEye.draw(expression.eyes);
+    // Slits are eyes and brows in one, and hide the mouth when they're calm.
+    const slits = !!this.layout.slits;
+    const newEyes = previous?.eyes !== expression.eyes || (slits && previous.brows !== expression.brows);
+    if (newEyes) {
+      const tilt = slits ? tiltOf(expression.brows) : 0;
+      this.leftEye.draw(expression.eyes, tilt);
+      this.rightEye.draw(expression.eyes, tilt);
     }
     if (previous?.brows !== expression.brows) this.drawBrows(expression.brows);
-    if (previous?.mouth !== expression.mouth) this.drawMouth(expression.mouth);
+    if (previous?.mouth !== expression.mouth || (slits && newEyes)) this.drawMouth(expression.mouth);
     if (!previous || !!previous.puffed !== !!expression.puffed || !!previous.blush !== !!expression.blush) {
       this.drawCheeks(expression.puffed ?? false, expression.blush ?? false);
     }
@@ -292,7 +309,8 @@ export class Face extends Container {
       this.nextBlinkMs = randomBetween(2500, 6000);
     }
 
-    const canBlink = this.current ? BLINKING.has(this.current.eyes) : false;
+    const eyes = this.current?.eyes;
+    const canBlink = !!eyes && BLINKING.has(eyes) && !(this.layout.slits && SLIT.has(eyes));
     if (this.blinkMs > 0 && canBlink) {
       this.blinkMs = Math.max(0, this.blinkMs - deltaMs);
       const progress = this.blinkMs / BLINK_MS; // 1 → 0: open, shut, open
@@ -305,12 +323,14 @@ export class Face extends Container {
 
   private drawMouth(mouth: Mouth): void {
     if (this.layout.beak) drawBeak(this.mouth, beakFor(mouth), this.layout.beak);
+    else if (this.layout.slits && QUIET.has(mouth) && SLIT.has(this.current?.eyes ?? "normal")) this.mouth.clear();
     else if (!(this.layout.boyish && drawBoyMouth(this.mouth.clear(), mouth)))
       drawMouth(this.mouth, mouth, this.layout.delicate);
   }
 
   private drawBrows(brows: Brows): void {
     this.brows.clear();
+    if (this.layout.slits) return;
     if (this.layout.delicate) {
       this.drawDelicateBrows(brows);
       return;
@@ -466,7 +486,7 @@ export class Face extends Container {
       g.ellipse(-cheekX - 2, cheekY + 1, 9 * k, 6 * k)
         .ellipse(cheekX + 2, cheekY + 1, 9 * k, 6 * k)
         .fill({ color: PALETTE.blush, alpha: 0.75 });
-    } else {
+    } else if (!this.layout.slits) {
       g.ellipse(-cheekX, cheekY, 6 * k, 3.5 * k)
         .ellipse(cheekX, cheekY, 6 * k, 3.5 * k)
         .fill({ color: PALETTE.blush, alpha: 0.6 });
@@ -502,6 +522,7 @@ class Eye extends Container {
   private readonly skin: number;
   private readonly iris?: number;
   private readonly boyish: boolean;
+  private readonly slits: boolean;
   private readonly delicate: boolean;
   private readonly bead?: BeadEyes;
   private style: Eyes = "normal";
@@ -519,6 +540,7 @@ class Eye extends Container {
     this.skin = layout.skin;
     this.iris = layout.iris;
     this.boyish = layout.boyish ?? false;
+    this.slits = layout.slits ?? false;
     this.delicate = layout.delicate ?? false;
     this.bead = layout.bead;
     this.addChild(this.shape);
@@ -765,6 +787,50 @@ class Eye extends Container {
     }
   }
 
+  /** A long, tapered stroke with a crease by the nose. False for the styles it shares with the others. */
+  private drawSlit(style: Eyes, tilt: number): boolean {
+    const g = this.shape;
+    const x = (dx: number): number => dx * this.side;
+    const pen = (width: number) => ({ width, color: SLIT_INK, cap: "round", join: "round" }) as const;
+    g.scale.set(1);
+    const open = style === "wide" || style === "tiny" || style === "sparkle";
+    if (open || (style === "confused" && this.side > 0)) {
+      const k = style === "wide" ? 1.1 : style === "tiny" ? 0.6 : 1;
+      g.ellipse(x(-3), -2, 4.3 * k, 6.1 * k).fill(SLIT_INK);
+      if (style === "sparkle") g.star(x(-3) + 1.1, -4.4, 4, 2.8, 1.1).fill(0xffffff);
+      else g.circle(x(-3) + 1.3 * k, -2 - 2.6 * k, 1.6 * k).fill(0xffffff);
+      return true;
+    }
+    if (style === "happy" || style === "closed" || style === "wink") {
+      if (style !== "wink" || this.side > 0) {
+        g.moveTo(-10, 0).quadraticCurveTo(0, style === "closed" ? 7.4 : -12.8, 10, 0);
+        g.stroke(pen(1.9));
+        return true;
+      }
+    } else if (!SLIT.has(style) && style !== "confused") {
+      return false;
+    }
+    const lean = style === "teary" ? -1 : tilt;
+    const [inner, outer, middle] = lean > 0 ? [3.5, -4.2, 1.6] : lean < 0 ? [-8.3, 5.4, -3.5] : [0, 0, 0];
+    // The far eye sits a little flatter.
+    const end = (this.side < 0 ? -5.4 : -3.4) + outer;
+    const low = style === "half" ? 1.2 : 0;
+    g.moveTo(x(15.9), end + low)
+      .bezierCurveTo(x(0.6), -2.9 + middle + outer / 2 + low, x(-7), -0.4 + middle, x(-15.9), 4.5 + inner - low)
+      .lineTo(x(-15), 5.1 + inner - low)
+      .bezierCurveTo(x(-6), 1.7 + middle, x(2.2), -0.9 + middle + outer / 2 + low, x(15.9), end + 0.5 + low)
+      .closePath()
+      .fill(SLIT_INK)
+      .stroke(pen(0.8));
+    if (lean >= 0) {
+      const down = lean > 0 ? -0.8 : 0;
+      g.moveTo(x(-12.3), 0.2 + down)
+        .lineTo(x(-16.9), 3.2 + down)
+        .stroke(pen(1));
+    }
+    return true;
+  }
+
   /** Shut eyes of a delicate face, in thin lines. False if it has no drawing of its own for that style. */
   private drawDelicateShut(style: Eyes): boolean {
     const g = this.shape;
@@ -894,7 +960,7 @@ class Eye extends Container {
     this.lids.position.set(0, 0);
   }
 
-  draw(style: Eyes): void {
+  draw(style: Eyes, tilt = 0): void {
     this.style = style;
     const s = this.side;
 
@@ -917,6 +983,7 @@ class Eye extends Container {
     }
     this.clearInner();
     const g = this.shape.clear();
+    if (this.slits && this.drawSlit(style, tilt)) return;
     // Bead-eyed pets draw the shared shapes at the size of their eyes.
     if (this.delicate && this.drawDelicateShut(style)) return;
     this.shape.scale.set(this.bead ? Math.max(0.7, Math.min(1.15, this.bead.ry / 7)) : 1);

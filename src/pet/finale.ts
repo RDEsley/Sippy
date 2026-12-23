@@ -76,7 +76,7 @@ export const FINALES: Record<string, FinaleStyle> = {
       "Penguins cross all that ice to get back to the one they picked. I picked you. Level 99 and I'd waddle it again. 🐧",
   },
   slime: {
-    colors: [0x5cbcf8, 0x2f86ea, 0xb4f0ff, 0xffffff],
+    colors: [0xa7c8ec, 0x6f9fd0, 0xe4f5fb, 0xffffff],
     shape: "drop",
     opening: "I've been absorbing sparkles all week. Watch! 💧",
     message:

@@ -59,9 +59,9 @@ function jelly(): { view: Graphics; shape(k: number, wobble: number, alpha: numb
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
     colorStops: [
-      { offset: 0, color: 0xb4f0ff },
-      { offset: 0.45, color: 0x62c4fb },
-      { offset: 1, color: 0x2f86ea },
+      { offset: 0, color: 0xe4f5fb },
+      { offset: 0.45, color: 0xc9e8f4 },
+      { offset: 1, color: 0xa7c8ec },
     ],
     textureSpace: "local",
   });
@@ -81,7 +81,7 @@ function jelly(): { view: Graphics; shape(k: number, wobble: number, alpha: numb
         .bezierCurveTo(-w * 0.8, 1, -w, -3, -w, -15)
         .closePath()
         .fill(fill)
-        .stroke({ width: 3, color: 0x1f5fae, join: "round" })
+        .stroke({ width: 3, color: 0x6f9fd0, join: "round" })
         .ellipse(-w * 0.5, -h * 0.72, w * 0.12, h * 0.1)
         .fill({ color: 0xffffff, alpha: 0.9 });
     },
@@ -101,7 +101,7 @@ export function clearUp(body: Container): Activity {
 /** Drops of jelly flying off all around. */
 function spatter(pet: PetHandle, height: number, count: number): void {
   const at = { x: pet.x, y: pet.ground - pet.pose.hover - height * pet.scale };
-  pet.effects.splash(at, 0, -0.6, 0x5cbcf8, count, 1.4);
+  pet.effects.splash(at, 0, -0.6, 0xa7c8ec, count, 1.4);
 }
 
 /** Bounces twice, stretches up, and there's somebody in there. */
@@ -142,7 +142,7 @@ export function becomePerson({ pet, layer, become }: Shifter): Activity {
           pose.scaleX = pose.scaleY = 1;
           layer.addChild(goo.view);
           spatter(pet, 12, 12);
-          pet.effects.puddle({ x: pet.x, y: pet.ground }, 0x5cbcf8, 60);
+          pet.effects.puddle({ x: pet.x, y: pet.ground }, 0xa7c8ec, 60);
         },
         tick: (t) => {
           pose.alpha = Math.max(0, 1 - t * 4);
@@ -226,7 +226,7 @@ export function becomeSlime({ pet, layer, become }: Shifter): Activity {
           pose.hover = 0;
           pose.alpha = 1;
           sounds.play("thud");
-          pet.effects.puddle({ x: pet.x, y: pet.ground }, 0x5cbcf8, 70);
+          pet.effects.puddle({ x: pet.x, y: pet.ground }, 0xa7c8ec, 70);
           spatter(pet, 8, 9);
           pet.react({ eyes: "squeeze", mouth: "grin", brows: "none" }, 500);
           pet.say(pick(SHIFT_LINES.slime), 2600);
