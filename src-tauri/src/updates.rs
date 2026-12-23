@@ -1,10 +1,11 @@
-//! Checks GitHub for a newer signed release in the background. Installing
-//! it is left to the app window, so the user decides when it happens.
+//! Checks GitHub for a newer signed release in the background, and installs
+//! it when the user asks for it in the app window.
 
 use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::Serialize;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::UpdaterExt;
 
@@ -60,4 +61,81 @@ async fn tokio_sleep(duration: Duration) {
 #[tauri::command]
 pub fn available_update(updates: State<'_, Updates>) -> Option<Update> {
     updates.0.lock().unwrap().clone()
+}
+
+/// Why an update didn't go through.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UpdateError {
+    /// It couldn't be found or downloaded.
+    Download,
+    /// It was downloaded, but Windows or an antivirus didn't let it run.
+    Blocked,
+}
+
+/// Downloads the newest version and starts its installer, which closes the
+/// app and opens the new one. Returns false if there's nothing newer.
+///
+/// The plugin's own command hides every window *before* starting the
+/// installer. When an antivirus blocks it, the app would be left running
+/// with nothing on screen, so here the windows stay until it's really gone.
+#[tauri::command]
+pub async fn install_update(app: AppHandle, on_progress: Channel<u8>) -> Result<bool, UpdateError> {
+    let failed = |error| {
+        eprintln!("Update download failed: {error}");
+        UpdateError::Download
+    };
+    let handle = app.clone();
+    let updater = app
+        .updater_builder()
+        .on_before_exit(move || crate::tray::set_visible(&handle, false))
+        .build()
+        .map_err(failed)?;
+    let Some(update) = updater.check().await.map_err(failed)? else {
+        return Ok(false);
+    };
+    let mut downloaded = 0;
+    let installer = update
+        .download(
+            |chunk, total| {
+                downloaded += chunk as u64;
+                let _ = on_progress.send(percent(downloaded, total));
+            },
+            || {},
+        )
+        .await
+        .map_err(failed)?;
+    // Only comes back if the installer couldn't start.
+    update.install(installer).map_err(|error| {
+        eprintln!("Update installer didn't start: {error}");
+        crate::tray::set_visible(&app, true);
+        UpdateError::Blocked
+    })?;
+    Ok(true)
+}
+
+fn percent(downloaded: u64, total: Option<u64>) -> u8 {
+    match total {
+        Some(total) if total > 0 => (downloaded * 100 / total).min(100) as u8,
+        _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn progress_never_passes_100_or_divides_by_zero() {
+        assert_eq!(percent(50, Some(200)), 25);
+        assert_eq!(percent(300, Some(200)), 100);
+        assert_eq!(percent(10, Some(0)), 0);
+        assert_eq!(percent(10, None), 0);
+    }
+
+    #[test]
+    fn errors_reach_the_window_by_name() {
+        let name = serde_json::to_string(&UpdateError::Blocked).unwrap();
+        assert_eq!(name, "\"blocked\"");
+    }
 }

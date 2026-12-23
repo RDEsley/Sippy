@@ -2,7 +2,7 @@
  * Typed wrappers around the commands and events exposed by the Rust core,
  * so the rest of the UI never deals with raw command or event names.
  */
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import { L, tr } from "./i18n";
@@ -392,6 +392,11 @@ export interface Update {
 /** A newer release found by the background check, if any. */
 export function availableUpdate(): Promise<Update | null> {
   return invoke("available_update");
+}
+
+/** Installs the newest version, which closes the app. False if there's none; rejects with "download" or "blocked". */
+export function installUpdate(onProgress: (percent: number) => void): Promise<boolean> {
+  return invoke("install_update", { onProgress: new Channel<number>(onProgress) });
 }
 
 export function onUpdateAvailable(handler: (update: Update) => void): Promise<UnlistenFn> {

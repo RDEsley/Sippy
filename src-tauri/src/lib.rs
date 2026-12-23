@@ -84,6 +84,7 @@ pub fn run() {
             settings_window::open_settings,
             settings_window::quit_app,
             updates::available_update,
+            updates::install_update,
             pet_images::get_pet_images,
             pet_images::set_pet_image,
             wallet::get_wallet,
