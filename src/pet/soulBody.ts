@@ -1,7 +1,7 @@
 /**
- * Wisp's body: legs that bend when it takes off, and the two little souls
- * that keep it company, one on each side. They bob in their own time and
- * trail a little behind when it moves.
+ * Wisp's body. In the air a dark cape opens behind it, a leg tucks up and its
+ * two little souls circle around it; gliding along, its legs, arm and lantern
+ * trail behind. Standing still, the souls bob at its sides in their own time.
  */
 import { Container, Graphics, Rectangle } from "pixi.js";
 
@@ -14,11 +14,18 @@ const INK = 0x3f3350;
 const GREEN = 0x2fae7b;
 const RED = 0xd8283f;
 
-/** How far a soul drifts from its place, so the pet's own size never changes. */
+/** How far a soul bobs, and how far behind it falls when the pet moves. */
 const BOB = 2.6;
-const LAG = 5;
+const LAG = 11;
 /** How far each leg swings from the knee in the air, in radians: one tucks up, the other trails. */
 const BEND = [1.15, 0.16] as const;
+/** The arm hanging at its side, and how much higher it goes in the air. */
+const ARM_REST = 0.44;
+const ARM_FLYING = 0.5;
+/** The souls' path around the body in the air. */
+const ORBIT = { x: 50, y: 11, middle: -36, speed: 0.0024 };
+const CAPE = 0x1c1a27;
+const CAPE_TRIM = 0xc4283c;
 
 interface Soul {
   view: Graphics;
@@ -27,52 +34,146 @@ interface Soul {
   lag: Point;
 }
 
+/** The pieces of the drawing, from back to front. */
+export interface SoulBodyParts {
+  back: Container;
+  legs: readonly Container[];
+  arm: Container;
+  front: Container;
+  lantern: Container;
+  seal: Container;
+}
+
 export class SoulBody extends Container {
   private readonly souls: Soul[];
+  private readonly cape = new Graphics();
+  /** The souls pass behind the body and in front of it. */
+  private readonly behind = new Container();
+  private readonly ahead = new Container();
   private clockMs = 0;
-  /** 0: standing, 1: legs up, flying. */
+  /** 0: standing, 1: flying. */
   private flight = 0;
+  /** How fast it's moving sideways, from -1 to 1, smoothed. */
+  private drift = 0;
+  /** 0: standing, 1: on its way somewhere. */
+  private walking = 0;
+  private orbit = 0;
+  private swing = 0;
+  private swingSpeed = 0;
 
-  constructor(
-    back: Container,
-    private readonly legs: readonly Container[],
-    front: Container,
-    seal: Container = new Container(),
-  ) {
+  constructor(private readonly parts: SoulBodyParts) {
     super();
     this.souls = [
       { view: drawSoul(-1, drawRing), home: { x: -54, y: -42 }, phase: 0, lag: { x: 0, y: 0 } },
       { view: drawSoul(1, drawSmudge), home: { x: 55, y: -52 }, phase: 2.2, lag: { x: 0, y: 0 } },
     ];
-    const layer = new Container();
-    // Fixed, or the pet would jitter against walls as the souls sway.
-    layer.boundsArea = new Rectangle(-68, -76, 137, 50);
-    layer.addChild(...this.souls.map((soul) => soul.view));
-    this.addChild(layer, back, ...legs, front, seal);
+    // Fixed, or the pet would jitter against walls as its loose parts sway.
+    this.behind.boundsArea = new Rectangle(-68, -76, 137, 50);
+    this.ahead.boundsArea = this.behind.boundsArea;
+    this.cape.boundsArea = new Rectangle(-44, -50, 88, 48);
+    this.behind.addChild(...this.souls.map((soul) => soul.view));
+    const { back, legs, arm, front, lantern, seal } = parts;
+    this.addChild(this.behind, this.cape, back, ...legs, arm, front, lantern, this.ahead, seal);
     this.place();
   }
 
-  animate({ deltaMs, dx, dy, airborne, asleep }: BodyMotion): void {
+  animate({ deltaMs, dx, dy, gait, airborne, asleep }: BodyMotion): void {
     if (deltaMs <= 0) return;
     this.clockMs += deltaMs * (asleep ? 0.5 : 1);
-    const follow = 1 - Math.exp(-deltaMs / 140);
+    const vx = dx / deltaMs;
+    const vy = dy / deltaMs;
+    const follow = 1 - Math.exp(-deltaMs / 160);
     for (const { lag } of this.souls) {
-      lag.x += (clamp((-dx / deltaMs) * 16, -LAG, LAG) - lag.x) * follow;
-      lag.y += (clamp((-dy / deltaMs) * 16, -LAG, LAG) - lag.y) * follow;
+      lag.x += (clamp(-vx * 70, -LAG, LAG) - lag.x) * follow;
+      lag.y += (clamp(-vy * 40, -LAG, LAG) - lag.y) * follow;
     }
-    this.flight += (Number(airborne) - this.flight) * (1 - Math.exp(-deltaMs / 110));
+    this.drift += (clamp(vx * 18, -1, 1) - this.drift) * follow;
+    this.flight += (Number(airborne) - this.flight) * (1 - Math.exp(-deltaMs / 130));
+    this.walking = gait;
+    // They start from their own sides every time it takes off.
+    this.orbit = this.flight < 0.03 ? 0 : this.orbit + deltaMs * ORBIT.speed;
+
+    // The lantern is a little pendulum, pushed by every move. Small steps keep it steady.
+    const pull = this.drift * 0.55;
+    for (let left = Math.min(deltaMs, 200); left > 0; left -= 16) {
+      const step = Math.min(16, left) / 1000;
+      this.swingSpeed += ((pull - this.swing) * 60 - this.swingSpeed * 3.2) * step;
+      this.swing += this.swingSpeed * step;
+    }
     this.place();
   }
 
   private place(): void {
-    this.legs.forEach((leg, i) => {
-      leg.rotation = this.flight * (BEND[i] + Math.sin(this.clockMs / 260 + i * 1.8) * 0.09);
+    const { flight, drift, clockMs } = this;
+    const { legs, arm, lantern } = this.parts;
+    const glide = Math.abs(drift);
+    legs.forEach((leg, i) => {
+      const kick = Math.sin(clockMs / 260 + i * 1.8) * 0.09;
+      // Gliding, both feet trail behind; hanging in the air, one tucks up.
+      const trailing = drift * (0.55 + i * 0.15);
+      leg.rotation = trailing + kick * Math.max(flight, glide) + flight * (1 - glide) * BEND[i];
     });
-    for (const { view, home, phase, lag } of this.souls) {
-      const t = this.clockMs / 620 + phase;
-      view.position.set(home.x + Math.cos(t * 0.6) * 1.2 + lag.x, home.y + Math.sin(t) * BOB + lag.y);
-      view.rotation = Math.sin(t * 0.8) * 0.09;
-    }
+    arm.rotation =
+      ARM_REST +
+      Math.sin(clockMs / 900) * 0.03 +
+      flight * (ARM_FLYING + Math.sin(clockMs / 330) * 0.12) +
+      (drift > 0 ? drift * 0.4 : drift * 0.2);
+    lantern.rotation = this.swing + Math.sin(clockMs / 800) * 0.04;
+
+    this.souls.forEach(({ view, home, phase, lag }, i) => {
+      const t = clockMs / 620 + phase;
+      const angle = this.orbit + (i === 0 ? Math.PI : 0);
+      const ring = {
+        x: Math.cos(angle) * ORBIT.x,
+        y: ORBIT.middle + Math.sin(angle) * ORBIT.y,
+      };
+      view.position.set(
+        home.x + (ring.x - home.x) * flight + Math.cos(t * 0.6) * 1.2 + lag.x,
+        home.y + (ring.y - home.y) * flight + Math.sin(t) * BOB + lag.y,
+      );
+      view.rotation = Math.sin(t * 0.8) * 0.09 - drift * 0.3;
+      // Smaller on the far side of the ring.
+      view.scale.set(1 + Math.sin(angle) * 0.14 * flight);
+      const layer = flight > 0.5 && Math.sin(angle) > 0 ? this.ahead : this.behind;
+      if (view.parent !== layer) layer.addChild(view);
+    });
+    this.drawCape();
+  }
+
+  /** The cape weaves itself out of nothing when it takes off, and streams behind it. */
+  private drawCape(): void {
+    const { cape, drift, clockMs } = this;
+    const open = Math.max(this.flight, this.walking * 0.7, Math.abs(drift) * 0.85);
+    cape.clear();
+    cape.visible = open > 0.03;
+    if (!cape.visible) return;
+    cape.alpha = Math.min(1, open * 1.4);
+    const wide = 17 + 25 * open;
+    const hem = -46 + 39 * open;
+    const wind = -drift * 24;
+    const flap = (i: number): number => Math.sin(clockMs / 170 + i * 1.5) * 3 * open;
+    const points = [-1, -0.5, 0, 0.5, 1].map((side, i) => ({
+      x: side * wide + wind + flap(i) * 0.6,
+      y: hem - Math.abs(side) * 4 + flap(i),
+    }));
+    const [a, b, c, d, e] = points;
+    cape
+      .moveTo(-12, -49)
+      .quadraticCurveTo(-27 + wind * 0.4, -38, a.x, a.y)
+      .quadraticCurveTo((a.x + b.x) / 2, a.y + 5, b.x, b.y)
+      .quadraticCurveTo((b.x + c.x) / 2, b.y + 5, c.x, c.y)
+      .quadraticCurveTo((c.x + d.x) / 2, c.y + 5, d.x, d.y)
+      .quadraticCurveTo((d.x + e.x) / 2, d.y + 5, e.x, e.y)
+      .quadraticCurveTo(27 + wind * 0.4, -38, 12, -49)
+      .closePath()
+      .fill(CAPE)
+      .stroke({ width: 1.8, color: 0x17161f, join: "round" })
+      .moveTo(a.x, a.y)
+      .quadraticCurveTo((a.x + b.x) / 2, a.y + 5, b.x, b.y)
+      .quadraticCurveTo((b.x + c.x) / 2, b.y + 5, c.x, c.y)
+      .quadraticCurveTo((c.x + d.x) / 2, c.y + 5, d.x, d.y)
+      .quadraticCurveTo((d.x + e.x) / 2, d.y + 5, e.x, e.y)
+      .stroke({ width: 2.4, color: CAPE_TRIM, cap: "round", join: "round" });
   }
 }
 

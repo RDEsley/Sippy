@@ -11,6 +11,7 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
+import { drawSeal } from "./soulBody";
 import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import {
@@ -1093,6 +1094,95 @@ function poltergeist(pet: PetHandle): Activity {
   );
 }
 
+/** Wisp: paper seals whirl out of its cape, close in around the cursor and burst. */
+function sealRitual(pet: PetHandle): Activity {
+  const count = 8;
+  const seals = Array.from({ length: count }, () => {
+    const seal = drawSeal();
+    seal.position.set(0, 0);
+    seal.rotation = 0;
+    const holder = new Container();
+    holder.addChild(seal);
+    return holder;
+  });
+  let turn = 0;
+  const lift = 58;
+  const target = (): Point => pet.cursor ?? { x: pet.x, y: pet.ground - 220 * pet.scale };
+  const chest = (): Point => pet.toGlobal({ x: 0, y: -50 });
+  /** Seal `i` on a ring around the cursor, `out` of the way there from its cape. */
+  const ring = (radius: number, out: number, deltaMs: number, speed: number): void => {
+    turn += deltaMs * speed;
+    const c = target();
+    const from = chest();
+    seals.forEach((seal, i) => {
+      if (seal.destroyed) return;
+      const a = turn + (i / count) * Math.PI * 2;
+      const k = ease(clamp(out * 1.6 - (i / count) * 0.6, 0, 1));
+      const to = { x: c.x + Math.cos(a) * radius, y: c.y + Math.sin(a) * radius };
+      const arc = Math.sin(k * Math.PI) * -50 * pet.scale;
+      seal.position.set(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k + arc);
+      seal.rotation = (a + Math.PI / 2) * k;
+      seal.scale.set((0.4 + k * 1.5) * pet.scale);
+      seal.alpha = Math.min(1, k * 4);
+    });
+  };
+  return new Sequence(
+    [
+      {
+        ms: 700,
+        enter: () => {
+          pet.react({ eyes: "closed", mouth: "smirk", brows: "focused" }, 700);
+          pet.say(pick(["Seventh mystery... seal!", "You put a seal on me? Let me show you mine."]), 2200);
+          sounds.play("whoosh");
+        },
+        tick: (t) => (pet.pose.hover = ease(t) * lift * pet.scale),
+      },
+      {
+        ms: 1300,
+        enter: () => {
+          pet.react({ eyes: "normal", mouth: "smirk", brows: "angry" }, 3000);
+          for (const seal of seals) pet.effects.thing(seal, chest(), { lifeMs: 12_000, fade: "none", front: true });
+        },
+        tick: (t, deltaMs) => {
+          pet.pose.hover = lift * pet.scale;
+          ring(84 * pet.scale, t, deltaMs, 0.002);
+        },
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          castCircle(pet, target(), 84 * pet.scale, 0xd8283f, 1500, { spin: 0.004 });
+          sounds.play("sparkle");
+        },
+        tick: (t, deltaMs) => {
+          pet.pose.hover = lift * pet.scale;
+          ring((84 - easeIn(t) * 54) * pet.scale, 1, deltaMs, 0.002 + t * 0.012);
+        },
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          const at = target();
+          for (const seal of seals) {
+            pet.effects.sparkles({ x: seal.x, y: seal.y }, 3, 10, [0xd8283f, 0xffffff]);
+            pet.effects.remove(seal);
+          }
+          pet.effects.ring(at, 0xd8283f, 110 * pet.scale, 520, 5);
+          banner(pet, "封", { x: at.x, y: at.y - 70 * pet.scale }, 0xff4b5c, 1500, 64);
+          pet.pushCursor(0, -34);
+          sounds.play("boom");
+          pet.react({ eyes: "wink", mouth: "laugh", brows: "none" }, 1500);
+          pet.say(pick(["Sealed! ...Just kidding. 😜", "And that's how it's done. 👻"]), 1800);
+        },
+        tick: (t) => (pet.pose.hover = lift * pet.scale * (1 - ease(t))),
+      },
+    ],
+    () => {
+      for (const seal of seals) pet.effects.remove(seal);
+    },
+  );
+}
+
 /** A relative of Pebble's, on its way down, standing there or leaving. */
 interface Relative {
   view: Container;
@@ -1626,7 +1716,7 @@ const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   mage: grandExplosion,
   frog: megaLeap,
   penguin: iceDance,
-  ghost: poltergeist,
+  ghost: (pet) => pick([poltergeist, sealRitual])(pet),
   rock: familyReunion,
   spider: silkBungee,
   fox: toyPounce,

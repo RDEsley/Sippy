@@ -503,6 +503,25 @@ export const PT: Record<string, string> = {
   "A mischievous ghost boy still in his old school uniform. Leave it up in the air and it stays there, haunting nicely.":
     "Um menino fantasma travesso que ainda usa o uniforme da escola antiga. Solte no ar e ele fica por lá, assombrando com carinho.",
   Haunting: "Assombração",
+  "They say I show up if you knock three times. True. I also show up if you don't.":
+    "Dizem que eu apareço se você bater três vezes. É verdade. Se não bater, eu apareço também.",
+  "Every school has seven mysteries. The eighth is where all the missing pens go.":
+    "Toda escola tem sete mistérios. O oitavo é pra onde vão as canetas que somem.",
+  "I'd grant you a wish for a donut. 🍩 Two donuts and I'll do it properly.":
+    "Eu realizo um desejo seu por um donut. 🍩 Por dois, eu faço direito.",
+  "This seal on my cheek? It was supposed to hold me back. Cute, isn't it?":
+    "Esse selo na minha bochecha? Era pra me segurar. Fofo, né?",
+  "The moon looks close tonight. I'd like to go there one day. 🌙":
+    "A lua parece perto hoje. Um dia eu queria ir até lá. 🌙",
+  "Do you know the tale of the third door?": "Você conhece a lenda da terceira porta?",
+  "Knock three times. Go on. 🚪": "Bate três vezes. Vai lá. 🚪",
+  "You called? 👻": "Você chamou? 👻",
+  "Here I am! What's your wish?": "Cheguei! Qual é o seu desejo?",
+  "Who knocked? Was it you?": "Quem bateu? Foi você?",
+  "Seventh mystery... seal!": "Sétimo mistério... selar!",
+  "You put a seal on me? Let me show you mine.": "Botaram um selo em mim? Olha só os meus.",
+  "Sealed! ...Just kidding. 😜": "Selado! ...Brincadeira. 😜",
+  "And that's how it's done. 👻": "E é assim que se faz. 👻",
   "Vanishes, then pops up next to your cursor. BOO!": "Some e aparece do lado do seu cursor. BU!",
   "A rock. It doesn't walk. It doesn't do much. It believes in you.":
     "Uma pedra. Não anda. Não faz muita coisa. Acredita em você.",

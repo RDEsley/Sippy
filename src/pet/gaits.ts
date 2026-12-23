@@ -122,15 +122,19 @@ export const GAITS: Record<string, Gait> = {
       };
     },
   },
+  // Swims through the air: a push that lifts it and throws it forward, then a long, lazy drift.
   ghost: {
-    cycleMs: 1500,
-    at: (t, direction) => ({
-      lift: Math.sin(t * TAU) * 8,
-      lean: direction * 0.14 + Math.sin(t * TAU * 2) * 0.04,
-      scaleX: 1 - Math.sin(t * TAU * 2) * 0.03,
-      scaleY: 1 + Math.sin(t * TAU * 2) * 0.04,
-      pace: 1 + Math.sin(t * TAU) * 0.25,
-    }),
+    cycleMs: 1700,
+    at: (t, direction) => {
+      const push = Math.max(0, Math.sin(t * TAU));
+      return {
+        lift: 9 - Math.cos(t * TAU) * 8,
+        lean: direction * (0.09 + push * 0.13),
+        scaleX: 1 - push * 0.03,
+        scaleY: 1 + push * 0.04,
+        pace: 1 + Math.sin(t * TAU) * 0.6,
+      };
+    },
   },
 };
 

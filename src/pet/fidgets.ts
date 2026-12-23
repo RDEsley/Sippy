@@ -16,6 +16,41 @@ const wave = (t: number, times: number): number => Math.sin(t * Math.PI * 2 * ti
 const arch = (t: number): number => Math.sin(t * Math.PI);
 const staffTip = (pet: PetHandle) => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
 
+function drawDonut(): Graphics {
+  const g = new Graphics()
+    .circle(0, 0, 10)
+    .fill(0xe2a566)
+    .stroke({ width: 1.8, color: 0x7a4a24 })
+    .circle(0, -0.6, 8.2)
+    .fill(0xff9fc0)
+    .circle(0, 0, 3.2)
+    .fill(0xfff3e2)
+    .stroke({ width: 1.5, color: 0x7a4a24 });
+  const sprinkles = [0xffffff, 0xfff07a, 0x8fd3ff, 0xffffff, 0xb59cff, 0xfff07a, 0x8fe39a];
+  sprinkles.forEach((color, i) => {
+    const a = (i / sprinkles.length) * Math.PI * 2;
+    const [x, y] = [Math.cos(a) * 5.8, Math.sin(a) * 5.8 - 0.4];
+    g.moveTo(x - 0.9, y - 0.5)
+      .lineTo(x + 0.9, y + 0.5)
+      .stroke({ width: 1.3, color, cap: "round" });
+  });
+  return g;
+}
+
+function drawMoon(): Graphics {
+  return new Graphics()
+    .circle(0, 0, 30)
+    .fill({ color: 0xfff3b0, alpha: 0.22 })
+    .circle(0, 0, 21)
+    .fill(0xfff0b8)
+    .stroke({ width: 2, color: 0xe0b85a })
+    .circle(-7, -6, 4.2)
+    .circle(6, 5, 5.4)
+    .circle(8, -9, 2.6)
+    .circle(-6, 9, 2.8)
+    .fill({ color: 0xe9cc7c, alpha: 0.75 });
+}
+
 const FIDGETS: Record<string, readonly Fidget[]> = {
   droplet: [
     // A jelly wobble, for the joy of it.
@@ -232,6 +267,82 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
         ms: 1700,
         enter: () => pet.react({ eyes: "wink", mouth: "blep", brows: "none" }, 1600),
         tick: (t) => (pet.pose.alpha = 1 - arch(t) * 0.85),
+      },
+    ],
+    // A donut, its favourite. Three bites.
+    (pet) => {
+      const donut = drawDonut();
+      donut.scale.set(pet.scale);
+      let bites = 0;
+      let dropped = 0;
+      const hold = (y: number): void => {
+        dropped = 0;
+        if (!donut.destroyed) donut.position.copyFrom(pet.toGlobal({ x: 0, y }));
+      };
+      return [
+        {
+          ms: 700,
+          enter: () => {
+            pet.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 700);
+            pet.effects.thing(donut, pet.toGlobal({ x: 0, y: -30 }), {
+              lifeMs: 4000,
+              fade: "none",
+              front: true,
+              // Interrupted halfway: it doesn't leave a donut hanging in the air.
+              tick: (p, deltaMs) => {
+                dropped += deltaMs;
+                if (dropped > 150) p.lifeMs = 0;
+              },
+            });
+          },
+          tick: (t) => hold(-32 - ease(t) * 14),
+        },
+        {
+          ms: 2100,
+          enter: () => pet.react({ eyes: "happy", mouth: "full", brows: "none", puffed: true, blush: true }, 2100),
+          tick: (t) => {
+            hold(-46 - Math.abs(wave(t, 1.5)) * 5);
+            const now = Math.min(3, Math.floor(t * 3 + 0.5));
+            if (now === bites) return;
+            bites = now;
+            pet.effects.crumbs(pet.mouth(), 0xd99a5b);
+            if (bites === 3) pet.effects.remove(donut);
+            else donut.scale.set(pet.scale * (1 - bites * 0.25));
+          },
+        },
+        {
+          ms: 700,
+          enter: () => {
+            pet.effects.remove(donut);
+            pet.react({ eyes: "closed", mouth: "blep", brows: "none", blush: true }, 700);
+          },
+        },
+      ];
+    },
+    // The moon comes out, just for it. It would love to go there one day.
+    (pet) => [
+      {
+        ms: 3000,
+        enter: () => {
+          pet.react({ eyes: "sparkle", mouth: "o", brows: "raised" }, 2900);
+          const moon = drawMoon();
+          const at = pet.toGlobal({ x: 80, y: -138 });
+          pet.effects.thing(moon, at, {
+            lifeMs: 3000,
+            fade: "none",
+            tick: (p) => {
+              const t = 1 - p.lifeMs / p.maxLifeMs;
+              moon.alpha = Math.min(1, arch(t) * 2.2);
+              moon.scale.set(pet.scale * (0.8 + arch(t) * 0.2));
+              moon.position.set(at.x, at.y + (1 - Math.min(1, arch(t) * 1.6)) * 26 * pet.scale);
+            },
+          });
+        },
+        tick: (t) => {
+          pet.pose.hover = arch(t) * 20 * pet.scale;
+          pet.pose.lean = arch(t) * 0.09;
+          if (Math.random() < 0.05) pet.effects.sparkles(pet.toGlobal({ x: 80, y: -138 }), 1, 34, [0xfff3b0, 0xffffff]);
+        },
       },
     ],
   ],
