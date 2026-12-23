@@ -128,6 +128,12 @@ impl Wallet {
         owned
     }
 
+    /// Takes back drops paid by mistake (a glass undone).
+    pub fn take_back(&mut self, drops: u64) {
+        self.drops = self.drops.saturating_sub(drops);
+        self.earned = self.earned.saturating_sub(drops);
+    }
+
     pub fn credit(&mut self, drops: u64) {
         self.drops += drops;
         self.earned += drops;

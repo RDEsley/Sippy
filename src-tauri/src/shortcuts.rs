@@ -18,20 +18,23 @@ pub const DEFAULT_DRINK_SHORTCUT: &str = "ctrl+alt+shift+d";
 /// The drink shortcut currently registered.
 static DRINK: Mutex<Option<Shortcut>> = Mutex::new(None);
 
-pub fn register(app: &AppHandle) -> tauri::Result<()> {
-    app.global_shortcut()
+/// Another app may already use one of them: the pet still works without it.
+pub fn register(app: &AppHandle) {
+    let panic = app
+        .global_shortcut()
         .on_shortcut(PANIC_SHORTCUT, |app, _shortcut, event| {
             if event.state() == ShortcutState::Pressed {
                 hydration::snooze(app);
             }
-        })
-        .map_err(|error| tauri::Error::Anyhow(error.into()))?;
+        });
+    if let Err(error) = panic {
+        eprintln!("Could not set the panic shortcut: {error}");
+    }
     let wanted = saved_drink(app).unwrap_or_else(|| DEFAULT_DRINK_SHORTCUT.to_string());
     if set_drink(app, &wanted).is_err() {
         // Taken by another app: fall back to the default.
         let _ = set_drink(app, DEFAULT_DRINK_SHORTCUT);
     }
-    Ok(())
 }
 
 /// "ctrl+alt+shift+d" as people write it: "Ctrl+Alt+Shift+D".

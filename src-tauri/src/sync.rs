@@ -41,6 +41,7 @@ fn with_this_computer(cloud: Settings, here: &Settings) -> Settings {
 fn merge_history(local: &mut History, cloud: History) {
     let History {
         drinks,
+        undone,
         reminders,
         swallows,
         snoozes,
@@ -56,6 +57,9 @@ fn merge_history(local: &mut History, cloud: History) {
         pet_time,
     } = cloud;
     union(&mut local.drinks, drinks);
+    union(&mut local.undone, undone);
+    let undone = &local.undone;
+    local.drinks.retain(|at| undone.binary_search(at).is_err());
     union(&mut local.reminders, reminders);
     union(&mut local.swallows, swallows);
     union(&mut local.snoozes, snoozes);
@@ -149,6 +153,16 @@ mod tests {
             started: true,
             ..Wallet::default()
         }
+    }
+
+    #[test]
+    fn a_glass_taken_back_stays_taken_back() {
+        let mut here = save(&[1, 5], &[], wallet(10, 10, &[]));
+        here.history.undone = vec![9];
+        let cloud = save(&[1, 5, 9], &[], wallet(15, 15, &[]));
+        merge(&mut here, cloud, false);
+        assert_eq!(here.history.drinks, vec![1, 5]);
+        assert_eq!(here.history.undone, vec![9]);
     }
 
     #[test]

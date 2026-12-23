@@ -3,7 +3,8 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -19,8 +20,14 @@ pub const SETTINGS_CHANGED: &str = "settings:changed";
 /// Sent after a drink is recorded, so stats can refresh.
 pub const STATS_CHANGED: &str = "stats:changed";
 
-/// How many entries each history keeps (a few months' worth).
-const HISTORY_LIMIT: usize = 2000;
+/// How many entries each history keeps: years of heavy use. Levels, trophies
+/// and lifetime totals are worked out from it, so trimming it too early would
+/// take progress away.
+const HISTORY_LIMIT: usize = 20_000;
+/// A glass can be taken back this long after it was logged.
+pub const UNDO_WITHIN_MS: u64 = 10 * 60 * 1000;
+/// The last minute of a day, counted from midnight.
+const LAST_MINUTE: u32 = 24 * 60 - 1;
 /// Two activity samples further apart than this start a new session.
 const SESSION_GAP_MS: u64 = 3 * 60 * 1000;
 
@@ -225,6 +232,31 @@ impl Settings {
         }
     }
 
+    /// Every value within what the app can work with, whatever was asked for
+    /// (a slip while typing, a file edited by hand).
+    pub fn within_limits(mut self) -> Self {
+        self.scale = self.scale.clamp(0.6, 1.6);
+        self.reminder_minutes = self.reminder_minutes.clamp(1, LAST_MINUTE);
+        self.escalation_minutes = self.escalation_minutes.clamp(1, 60);
+        self.daily_goal = self.daily_goal.clamp(1, 500);
+        self.sound_volume = self.sound_volume.min(100);
+        self.message_seconds = self.message_seconds.clamp(1, 60);
+        self.postpone_minutes = self.postpone_minutes.clamp(1, 240);
+        self.quiet_start = self.quiet_start.min(LAST_MINUTE);
+        self.quiet_end = self.quiet_end.min(LAST_MINUTE);
+        self.glass_ml = self.glass_ml.clamp(25, 1000);
+        self.goal_ml = self.goal_ml.clamp(250, 12_000);
+        self.hobbies = self.hobbies.min(2);
+        self.profile.weight_kg = self.profile.weight_kg.min(300);
+        for reminder in &mut self.reminders {
+            reminder.minutes = match reminder.kind.as_str() {
+                "daily" => reminder.minutes.min(LAST_MINUTE),
+                _ => reminder.minutes.clamp(1, LAST_MINUTE),
+            };
+        }
+        self
+    }
+
     /// Whether the pet steps off the screen while something is full screen.
     pub fn hides_in_full_screen(&self) -> bool {
         !self.show_in_full_screen
@@ -323,6 +355,8 @@ pub struct SavedData {
 #[serde(default)]
 pub struct History {
     pub drinks: Vec<u64>,
+    /// Glasses taken back: kept so a cloud copy can't bring them back.
+    pub undone: Vec<u64>,
     pub reminders: Vec<u64>,
     pub swallows: Vec<u64>,
     pub snoozes: Vec<u64>,
@@ -347,6 +381,8 @@ pub struct History {
 pub struct Store {
     path: Option<PathBuf>,
     data: Mutex<SavedData>,
+    /// Held while writing: saves come from several threads and share a file.
+    writing: Mutex<()>,
     /// True when there was no saved data yet: this is the first launch.
     pub first_run: bool,
 }
@@ -358,17 +394,10 @@ impl Store {
             .app_config_dir()
             .ok()
             .map(|dir| dir.join("data.json"));
-        let json = path.as_ref().and_then(|path| fs::read_to_string(path).ok());
-        let saved = json
-            .as_deref()
-            .and_then(|json| serde_json::from_str::<SavedData>(json).ok());
-        // A file that exists but can't be read is kept aside, never
-        // overwritten: the progress in it can still be recovered by hand.
-        if let (Some(path), Some(_), None) = (&path, &json, &saved) {
-            let _ = fs::copy(path, path.with_extension("json.unreadable"));
-        }
-        let first_run = json.is_none();
-        let mut data = saved.unwrap_or_default();
+        let (found, damaged) = path.as_deref().map_or((None, false), read_save);
+        let first_run = found.is_none() && !damaged;
+        let mut data = found.unwrap_or_default();
+        data.settings = data.settings.within_limits();
         data.settings.replace_retired_pet();
         // The first run of a version with drops: keep the user's pets and progress.
         let opening = !data.wallet.started;
@@ -382,8 +411,10 @@ impl Store {
         let store = Self {
             first_run,
             data: Mutex::new(data),
+            writing: Mutex::new(()),
             path,
         };
+        store.back_up();
         if opening {
             store.save();
         }
@@ -472,6 +503,29 @@ impl Store {
         drop(data);
         self.save();
     }
+
+    /// Takes back the last glass, if it was logged by mistake just now, along
+    /// with the drops it paid. Returns whether there was one to take back.
+    pub fn undo_drink(&self) -> bool {
+        let now = now_ms();
+        let mut data = self.data.lock().unwrap();
+        let recent = |at: &u64| now.saturating_sub(*at) <= UNDO_WITHIN_MS;
+        let Some(at) = data.history.drinks.last().copied().filter(recent) else {
+            return false;
+        };
+        data.history.drinks.pop();
+        data.history.undone.push(at);
+        trim(&mut data.history.undone);
+        let start = day_start_ms(at);
+        let before = data.history.drinks.iter().filter(|&&d| d >= start).count();
+        if pays_drops(before, data.settings.daily_goal) {
+            data.wallet.take_back(DROPS_PER_GLASS);
+        }
+        drop(data);
+        self.save();
+        true
+    }
+
     pub fn paused(&self) -> bool {
         self.data.lock().unwrap().paused
     }
@@ -520,19 +574,70 @@ impl Store {
         self.save();
     }
 
-    /// Writes a temporary file and swaps it in, so a crash or a power cut
-    /// mid-save can never leave a half-written, unreadable `data.json`.
+    /// Writes everything to disk. One save at a time, each with the newest data.
     fn save(&self) {
         let Some(path) = &self.path else { return };
-        let json = serde_json::to_string_pretty(&*self.data.lock().unwrap());
-        if let (Some(dir), Ok(json)) = (path.parent(), json) {
-            let _ = fs::create_dir_all(dir);
-            let temp = path.with_extension("json.tmp");
-            if fs::write(&temp, json).is_ok() {
-                let _ = fs::rename(&temp, path);
-            }
+        let _writing = self.writing.lock().unwrap();
+        let json = serde_json::to_string(&*self.data.lock().unwrap());
+        let written = json
+            .map_err(std::io::Error::from)
+            .and_then(|json| write_whole(path, &json));
+        if let Err(error) = written {
+            eprintln!("Could not save: {error}");
         }
     }
+
+    /// Keeps a second copy of the save that just loaded fine, for the day the
+    /// main one is damaged.
+    fn back_up(&self) {
+        let Some(path) = &self.path else { return };
+        let _writing = self.writing.lock().unwrap();
+        if let Some(json) = fs::read_to_string(path)
+            .ok()
+            .filter(|json| parse(json).is_some())
+        {
+            let _ = write_whole(&path.with_extension("json.bak"), &json);
+        }
+    }
+}
+
+fn parse(json: &str) -> Option<SavedData> {
+    serde_json::from_str(json).ok()
+}
+
+/// The save at `path`, or its backup when it's missing or damaged. Also tells
+/// whether there was a damaged one: it's kept aside, never just overwritten,
+/// so the progress in it can still be recovered by hand.
+fn read_save(path: &Path) -> (Option<SavedData>, bool) {
+    let bytes = fs::read(path).ok();
+    let saved = bytes
+        .as_deref()
+        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        .and_then(parse);
+    if saved.is_some() {
+        return (saved, false);
+    }
+    let damaged = bytes.is_some();
+    if damaged {
+        let _ = fs::copy(path, path.with_extension("json.unreadable"));
+    }
+    let backup = fs::read_to_string(path.with_extension("json.bak")).ok();
+    (backup.as_deref().and_then(parse), damaged)
+}
+
+/// Writes a temporary file, makes sure it reached the disk and swaps it in, so
+/// a crash or a power cut can never leave a half-written file.
+pub(crate) fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let mut temp = path.as_os_str().to_owned();
+    temp.push(".tmp");
+    let mut file = fs::File::create(&temp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(&temp, path)
 }
 
 /// Applies settings that live outside the UI: schedule and autostart.
@@ -568,7 +673,7 @@ pub fn get_settings(store: State<'_, Store>) -> Settings {
 /// (outside tester mode) is swapped back for the one they had.
 #[tauri::command]
 pub fn save_settings(app: AppHandle, store: State<'_, Store>, settings: Settings) -> Settings {
-    let mut settings = settings;
+    let mut settings = settings.within_limits();
     {
         let mut data = store.data.lock().unwrap();
         if !settings.tester_mode && !data.wallet.owns(&settings.character) {
@@ -694,6 +799,7 @@ mod tests {
         let store = Store {
             path: Some(path.clone()),
             data: Mutex::new(SavedData::default()),
+            writing: Mutex::new(()),
             first_run: false,
         };
         store.record(Event::Drink);
@@ -706,6 +812,97 @@ mod tests {
             "no temporary file left"
         );
         let _ = fs::remove_dir_all(dir);
+    }
+
+    fn store_at(path: PathBuf) -> Store {
+        Store {
+            path: Some(path),
+            data: Mutex::new(SavedData::default()),
+            writing: Mutex::new(()),
+            first_run: false,
+        }
+    }
+
+    fn test_dir(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("sippy-{name}-{}", std::process::id()))
+    }
+
+    #[test]
+    fn saves_from_many_threads_never_clash() {
+        let dir = test_dir("threads");
+        let store = store_at(dir.join("data.json"));
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| (0..10).for_each(|_| store.record(Event::Pet)));
+            }
+        });
+        let (saved, damaged) = read_save(&dir.join("data.json"));
+        assert!(!damaged);
+        assert_eq!(saved.unwrap().history.pets.len(), 80);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_damaged_save_comes_back_from_its_backup() {
+        let dir = test_dir("backup");
+        let path = dir.join("data.json");
+        let store = store_at(path.clone());
+        store.record(Event::Drink);
+        store.back_up();
+        // What a power cut can leave behind: not even text.
+        fs::write(&path, [0u8, 255, 0, 255]).unwrap();
+
+        let (saved, damaged) = read_save(&path);
+        assert!(damaged);
+        assert_eq!(saved.unwrap().history.drinks.len(), 1);
+        assert!(path.with_extension("json.unreadable").exists());
+        // A damaged save never replaces the good backup.
+        store.back_up();
+        assert!(read_save(&path).0.is_some());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_glass_logged_by_mistake_can_be_taken_back_with_its_drops() {
+        let dir = test_dir("undo");
+        let store = store_at(dir.join("data.json"));
+        assert!(!store.undo_drink(), "nothing to take back");
+        store.record(Event::Drink);
+        assert!(store.undo_drink());
+        let data = store.snapshot();
+        assert!(data.history.drinks.is_empty());
+        assert_eq!((data.wallet.drops, data.wallet.earned), (0, 0));
+
+        // An old glass stays.
+        store.data.lock().unwrap().history.drinks = vec![now_ms() - UNDO_WITHIN_MS - 1000];
+        assert!(!store.undo_drink());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn years_of_glasses_keep_counting() {
+        let mut drinks: Vec<u64> = (0..15_000).collect();
+        trim(&mut drinks);
+        assert_eq!(drinks.len(), 15_000);
+    }
+
+    #[test]
+    fn odd_settings_are_brought_within_limits() {
+        let odd = Settings {
+            scale: 90.0,
+            daily_goal: 0,
+            glass_ml: 0,
+            sound_volume: 900,
+            quiet_start: 9999,
+            ..Settings::default()
+        };
+        let fixed = odd.within_limits();
+        assert_eq!(fixed.scale, 1.6);
+        assert_eq!((fixed.daily_goal, fixed.glass_ml), (1, 25));
+        assert_eq!((fixed.sound_volume, fixed.quiet_start), (100, 1439));
+        // Ordinary ones are left alone.
+        let usual = Settings::default();
+        assert_eq!(usual.clone().within_limits(), usual);
     }
 
     #[test]
@@ -763,6 +960,7 @@ mod tests {
         let store = Store {
             path: None,
             data: Mutex::new(data),
+            writing: Mutex::new(()),
             first_run: false,
         };
         assert_eq!(store.last_drink_or_snooze(), Some(9));
