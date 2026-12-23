@@ -436,7 +436,7 @@ async function main(): Promise<void> {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
     $("#preview").classList.toggle("is-special", SPECIAL_PETS.includes(character.id));
-    $("#cape-row").hidden = !character.dress;
+    $("#cape-row").hidden = !character.dress && !character.form?.dress;
     field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
     $("#preview-name").textContent = character.name;
     renderPetImage();
@@ -563,6 +563,7 @@ async function main(): Promise<void> {
         break;
       case "cape":
         update({ accessories: { ...settings.accessories, capeless: !(input as HTMLInputElement).checked } });
+        preview.showForm();
         break;
       case "soundOn":
         update({ soundVolume: (input as HTMLInputElement).checked ? lastVolume : 0 });
