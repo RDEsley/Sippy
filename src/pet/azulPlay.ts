@@ -45,7 +45,7 @@ function roomySide(pet: PetHandle): number {
   return pet.x < area.x + area.width / 2 ? 1 : -1;
 }
 
-function cottonCandy(pet: PetHandle): Activity {
+export function cottonCandy(pet: PetHandle): Activity {
   const candy = drawCandy(new Graphics(), 0);
   const side = roomySide(pet);
   let size = 0;
@@ -128,7 +128,7 @@ function cottonCandy(pet: PetHandle): Activity {
 }
 
 /** A duckling comes in for a check-up. */
-function checkUp(pet: PetHandle): Activity {
+export function checkUp(pet: PetHandle): Activity {
   const s = pet.scale;
   const side = roomySide(pet);
   const duck = drawDuckling();
@@ -220,7 +220,7 @@ function checkUp(pet: PetHandle): Activity {
 }
 
 /** Grass and flowers grow around it, and it lies down in them. */
-function grassNap(pet: PetHandle): Activity {
+export function grassNap(pet: PetHandle): Activity {
   const s = pet.scale;
   const drawn = pet.body instanceof AzulBody;
   const facing = roomySide(pet);
@@ -312,8 +312,6 @@ function discard(pet: PetHandle, prop: Container): void {
   if (prop.parent) pet.effects.remove(prop);
   else prop.destroy({ children: true });
 }
-
-export const azulHobby = (pet: PetHandle): Activity => pick([cottonCandy, checkUp, grassNap])(pet);
 
 /** Swallows a golden ball, and for a few seconds it's enormous. And still very polite. */
 export function gentleGiant(pet: PetHandle): Activity {

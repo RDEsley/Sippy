@@ -1,7 +1,8 @@
 /**
- * Hobbies: what each pet does for fun when it is left alone (or asked to
- * show a trick). Each one is a short scripted sequence that drives the
- * pet's pose and the effects, and may poke at the cursor.
+ * Hobbies: what each pet does for fun when it is left alone. Each one is a
+ * short scripted sequence that drives the pet's pose and the effects, and may
+ * poke at the cursor. More of them live in pastimes.ts, and moves.ts lists
+ * which pet does what.
  */
 import { Container, Graphics, Text } from "pixi.js";
 
@@ -12,7 +13,6 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
-import { azulHobby } from "./azulPlay";
 import { PALETTE } from "./palette";
 import { drawBurrow, drawPeek, HOLE, raiseBurrow, earthBurst, throughTheHole } from "./burrow";
 import { drawWeb, hangThread, type Thread } from "./silk";
@@ -140,7 +140,7 @@ export const ease = (t: number): number => t * t * (3 - 2 * t);
 
 // --- The hobbies -------------------------------------------------------------
 
-function bubbles(pet: PetHandle): Activity {
+export function bubbles(pet: PetHandle): Activity {
   let side = 1;
   return new Sequence([
     {
@@ -164,7 +164,7 @@ function bubbles(pet: PetHandle): Activity {
 }
 
 /** Drip blows a bubble around itself, floats up in it, and it pops. Of course it pops. */
-function bubbleRide(pet: PetHandle): Activity {
+export function bubbleRide(pet: PetHandle): Activity {
   const radius = pet.character.height * 0.66;
   const bubble = new Graphics()
     .circle(0, 0, radius)
@@ -241,7 +241,7 @@ function bubbleRide(pet: PetHandle): Activity {
   );
 }
 
-function snack(pet: PetHandle): Activity {
+export function snack(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const side = Math.random() < 0.5 ? -1 : 1;
   let target = pet.x + side * randomBetween(140, 260);
@@ -335,7 +335,7 @@ function snack(pet: PetHandle): Activity {
   );
 }
 
-function thunderstorm(pet: PetHandle): Activity {
+export function thunderstorm(pet: PetHandle): Activity {
   const rain = every(40, () => pet.effects.rain(pet.toGlobal({ x: 0, y: -8 }), 66 * pet.scale));
   let targetX = pet.x;
   // It storms from above the cursor, so the lightning has somewhere to go.
@@ -393,7 +393,7 @@ function thunderstorm(pet: PetHandle): Activity {
   ]);
 }
 
-function arcaneBlast(pet: PetHandle): Activity {
+export function arcaneBlast(pet: PetHandle): Activity {
   const staffTip = (): Point => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
   const violet = 0xb48cff;
   let target: Point = { x: pet.x, y: pet.ground - 200 };
@@ -471,7 +471,7 @@ function arcaneBlast(pet: PetHandle): Activity {
  * The best spell ever: warms up a cup of tea. A cup appears out of the
  * staff, floats to her, steams, and she takes a long, satisfied sip.
  */
-function teaTime(pet: PetHandle): Activity {
+export function teaTime(pet: PetHandle): Activity {
   const gold = 0xf2c14e;
   const ink = 0x4a4f6a;
   const cup = new Container();
@@ -602,7 +602,7 @@ function teaTime(pet: PetHandle): Activity {
  * Defensive magic: a dome of light with a honeycomb pattern. A cursor
  * that gets too close bounces off it.
  */
-function barrier(pet: PetHandle): Activity {
+export function barrier(pet: PetHandle): Activity {
   const blue = 0x9fd8ff;
   const dome = new Graphics();
   const radius = (): number => pet.character.height * 1.08 * pet.scale;
@@ -698,7 +698,7 @@ function barrier(pet: PetHandle): Activity {
 }
 
 /** A useless spell from her collection: it makes your cursor sparkle for a while. */
-function shinyCursor(pet: PetHandle): Activity {
+export function shinyCursor(pet: PetHandle): Activity {
   const colors = [0xffffff, 0xfff1a8, 0xbfe9ff, 0xffd6e8] as const;
   const where = (): Point => pet.cursor ?? pet.headTop();
   return new Sequence([
@@ -733,7 +733,7 @@ function shinyCursor(pet: PetHandle): Activity {
 }
 
 /** Lumi's favourite kind of spell: completely useless and very pretty. Flowers bloom all around her. */
-function flowerField(pet: PetHandle): Activity {
+export function flowerField(pet: PetHandle): Activity {
   const petals = [0xffffff, 0xffd6e8, 0xfff1a8, 0xd9c8ff, 0xbfe9ff] as const;
   const bloom = (x: number, delay: number): void => {
     const color = pick(petals);
@@ -809,13 +809,7 @@ function flowerField(pet: PetHandle): Activity {
   ]);
 }
 
-/** Lumi tries something from her collection of spells. */
-function spellCollection(pet: PetHandle): Activity {
-  const spell = pick([flowerField, flowerField, arcaneBlast, arcaneBlast, teaTime, barrier, shinyCursor]);
-  return spell(pet);
-}
-
-function flyCatcher(pet: PetHandle): Activity {
+export function flyCatcher(pet: PetHandle): Activity {
   const head = pet.headTop();
   // It buzzes beside the frog, so it never crosses the speech bubble.
   const area = pet.screens.areaAt(pet.x);
@@ -928,7 +922,7 @@ function flyCatcher(pet: PetHandle): Activity {
 /** How high Waddle's middle is when it lies down to slide, at scale 1. */
 export const SLIDE_HEIGHT = 22;
 
-function bellySlide(pet: PetHandle): Activity {
+export function bellySlide(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const direction = pet.x - area.x < area.x + area.width - pet.x ? 1 : -1;
   let speed = 0.75;
@@ -969,7 +963,7 @@ function bellySlide(pet: PetHandle): Activity {
   ]);
 }
 
-function mitosis(pet: PetHandle): Activity {
+export function mitosis(pet: PetHandle): Activity {
   const color = pet.character.traits.goo ?? 0xa7c8ec;
   const minis: Container[] = [];
   const makeMini = (): Graphics =>
@@ -1049,7 +1043,7 @@ function mitosis(pet: PetHandle): Activity {
   );
 }
 
-function haunt(pet: PetHandle): Activity {
+export function haunt(pet: PetHandle): Activity {
   return new Sequence([
     {
       ms: 600,
@@ -1127,7 +1121,7 @@ function drawSchoolDoor(): { frame: Container; leaf: Container } {
 }
 
 /** The old school tale: knock three times on the third door, and somebody answers. */
-function threeKnocks(pet: PetHandle): Activity {
+export function threeKnocks(pet: PetHandle): Activity {
   const { frame, leaf } = drawSchoolDoor();
   let knocks = 0;
   const place = (rise: number, alpha: number): void => {
@@ -1214,7 +1208,7 @@ function threeKnocks(pet: PetHandle): Activity {
 }
 
 /** Meditation: stones rise and circle around it, then balance on its head. For a moment. */
-function zenStones(pet: PetHandle): Activity {
+export function zenStones(pet: PetHandle): Activity {
   const count = 5;
   const lift = 30;
   const stones = Array.from({ length: count }, (_, i) => {
@@ -1413,7 +1407,7 @@ const backOut = (t: number): number => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math
  * up and flings it, and the stone hops along the floor leaving ripples until
  * it runs out of speed and sinks with a plop.
  */
-function skipStone(pet: PetHandle): Activity {
+export function skipStone(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const direction = pet.x < area.x + area.width / 2 ? 1 : -1;
   const s = pet.scale;
@@ -1555,11 +1549,6 @@ function skipStone(pet: PetHandle): Activity {
       if (!sunk) pet.effects.remove(stone);
     },
   );
-}
-
-/** Pebble's garden: a quiet moment with stones, or a stone with somewhere to go. */
-function zenGarden(pet: PetHandle): Activity {
-  return Math.random() < 0.5 ? zenStones(pet) : skipStone(pet);
 }
 
 const CHAIR_LINE = 0xb4553a;
@@ -1839,7 +1828,7 @@ export function focusMode(pet: PetHandle): Activity {
   );
 }
 /** Kaboo: a small practice spell. It goes off. Mostly where she aimed. */
-function practiceSpell(pet: PetHandle): Activity {
+export function practiceSpell(pet: PetHandle): Activity {
   const wandTip = (): Point => pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
   let target: Point = { x: pet.x, y: pet.ground - 100 };
   let backfire = false;
@@ -1900,7 +1889,7 @@ function practiceSpell(pet: PetHandle): Activity {
  * Aracnídeo climbs a thread, turns upside down as spiders do, and weaves a
  * web beside it that catches the morning dew.
  */
-function dewCatcher(pet: PetHandle): Activity {
+export function dewCatcher(pet: PetHandle): Activity {
   const height = 150 * pet.scale;
   const area = pet.screens.areaAt(pet.x);
   const side = pet.x < area.x + area.width / 2 ? 1 : -1;
@@ -1979,7 +1968,7 @@ function dewCatcher(pet: PetHandle): Activity {
 }
 
 /** Nix digs a burrow in the ground and hides in it: only two eyes in the dark give it away. */
-function denInTheGround(pet: PetHandle): Activity {
+export function denInTheGround(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const home = pet.x;
   const side = home < area.x + area.width / 2 ? 1 : -1;
@@ -2064,24 +2053,4 @@ function denInTheGround(pet: PetHandle): Activity {
       pet.effects.remove(eyes);
     },
   );
-}
-
-const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
-  mage: practiceSpell,
-  droplet: (pet) => pick([bubbles, bubbleRide])(pet),
-  mochi: snack,
-  cloud: thunderstorm,
-  elf: spellCollection,
-  frog: flyCatcher,
-  penguin: bellySlide,
-  slime: mitosis,
-  ghost: (pet) => pick([haunt, threeKnocks])(pet),
-  rock: zenGarden,
-  spider: dewCatcher,
-  fox: denInTheGround,
-  reindeer: azulHobby,
-};
-
-export function startHobby(pet: PetHandle): Activity {
-  return (HOBBIES[pet.character.id] ?? bubbles)(pet);
 }

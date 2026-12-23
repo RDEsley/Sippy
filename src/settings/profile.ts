@@ -121,7 +121,7 @@ export function renderProfile(history: History, settings: Settings): void {
   // Showcase: the three most recent... well, the three rarest unlocked trophies.
   const unlocked = achievements(history, goal).filter((achievement) => achievement.unlocked);
   text("showcase-label", `${unlocked.length} ${plural(unlocked.length, "trophy", "trophies", "troféu", "troféus")}`);
-  const shown = unlocked.slice(-3).reverse();
+  const shown = unlocked.slice(-6).reverse();
   $("showcase").replaceChildren(
     ...(shown.length
       ? shown.map((achievement) => {

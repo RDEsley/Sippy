@@ -57,7 +57,7 @@ import { MAX_PET_LEVEL, petLevel } from "../shared/petLevel";
 import { newRewards } from "../shared/wallet";
 import { achievements, dailyQuests, weeklyQuests } from "../shared/progress";
 import { feel } from "../pet/feelings";
-import type { RewardParty } from "../pet/Pet";
+import type { RewardParty, TestMove } from "../pet/Pet";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -284,6 +284,7 @@ async function main(): Promise<void> {
     sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
+    pet.setTester(!!next.testerMode);
     pet.setAutoSpecials(next.autoSpecials ?? false);
     pet.setPersonality(next.personality);
     pet.setServing(next.glassMl);
@@ -397,7 +398,7 @@ async function main(): Promise<void> {
   );
   await onMischief((mischief) => pet.onMischief(mischief));
   await onStatusChanged((status) => pet.setPaused(status.paused));
-  await listen<"trick" | "special" | "dance" | "finale" | "levelUp">("pet:test", (event) => {
+  await listen<TestMove>("pet:test", (event) => {
     if (settings.testerMode) pet.test(event.payload);
   });
   startReminders(() => settings.reminders, {

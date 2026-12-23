@@ -1,6 +1,6 @@
 /**
- * Moves pets learn as they level up: a special move of their own (level
- * 10) and a happy dance (level 25). Like hobbies, each one is a short
+ * Moves pets learn as they level up: an ultimate of their own (level 10, see
+ * moves.ts for whose is whose) and a happy dance (level 25). Like hobbies, each one is a short
  * scripted sequence. The grand finale (level 99) lives in finale.ts.
  */
 import { Container, Graphics, Text } from "pixi.js";
@@ -9,7 +9,6 @@ import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
-import { gentleGiant } from "./azulPlay";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
 import { drawSeal } from "./soulBody";
@@ -108,7 +107,7 @@ function leap(pet: PetHandle, toX: () => number, height: number, ms: number, onL
 
 type Step = ConstructorParameters<typeof Sequence>[0][number];
 
-// --- Specials (level 10) -----------------------------------------------------
+// --- Ultimates (level 10) -----------------------------------------------------
 
 /** A soft rainbow arc over `at`, for water in the sun. */
 function rainbow(pet: PetHandle, at: Point): void {
@@ -133,7 +132,7 @@ function rainbow(pet: PetHandle, at: Point): void {
 }
 
 /** Drip: rides a geyser of its own water straight up, then splashes down. */
-function geyser(pet: PetHandle): Activity {
+export function geyser(pet: PetHandle): Activity {
   const height = 230;
   return new Sequence([
     {
@@ -193,7 +192,7 @@ function geyser(pet: PetHandle): Activity {
 }
 
 /** Mochi and Gloop: three bounces, each higher than the last. */
-function megaBounce(pet: PetHandle): Activity {
+export function megaBounce(pet: PetHandle): Activity {
   const goo = pet.character.traits.goo;
   const steps: Step[] = [
     {
@@ -234,7 +233,7 @@ function megaBounce(pet: PetHandle): Activity {
 }
 
 /** Nimbus: flies up to the top of the screen, crosses it raining, and comes back down somewhere else. */
-function joyride(pet: PetHandle): Activity {
+export function joyride(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const height = pet.character.height * pet.scale;
   const top = (): number => Math.max(60, pet.ground - (area.y + height + 74));
@@ -355,7 +354,7 @@ function aimPoint(pet: PetHandle, minDistance: number, height: number): Point {
  * in front of her staff and a fan of small ones around her, lets them fire
  * one after another, and ends with one big beam. All very calmly.
  */
-function arcaneBarrage(pet: PetHandle): Activity {
+export function arcaneBarrage(pet: PetHandle): Activity {
   const light = 0xf2f9ff;
   const blue = 0x9fd8ff;
   const colors = [0xffffff, 0xe3f4ff, 0x9fd8ff, 0xc9d6ff] as const;
@@ -904,7 +903,7 @@ function lilyPad(pet: PetHandle): void {
 }
 
 /** Ribbit: three giant frog leaps across the screen, lily pad to lily pad, and a fly snapped out of the air. */
-function megaLeap(pet: PetHandle): Activity {
+export function megaLeap(pet: PetHandle): Activity {
   const span = pet.screens.span;
   const direction = pet.x < (span.left + span.right) / 2 ? 1 : -1;
   return new Sequence([
@@ -965,7 +964,7 @@ function megaLeap(pet: PetHandle): Activity {
 }
 
 /** Waddle: makes a little ice rink and does a triple spin. */
-function iceDance(pet: PetHandle): Activity {
+export function iceDance(pet: PetHandle): Activity {
   const ice = new Graphics();
   return new Sequence(
     [
@@ -1022,7 +1021,7 @@ function iceDance(pet: PetHandle): Activity {
 }
 
 /** Wisp: haunts the cursor with a ring of little ghosts that drag it around. */
-function poltergeist(pet: PetHandle): Activity {
+export function poltergeist(pet: PetHandle): Activity {
   const wisps: Graphics[] = [];
   let angle = 0;
   const center = (): Point => pet.cursor ?? { x: pet.x, y: pet.ground - 200 };
@@ -1096,7 +1095,7 @@ function poltergeist(pet: PetHandle): Activity {
 }
 
 /** Wisp: paper seals whirl out of its cape, close in around the cursor and burst. */
-function sealRitual(pet: PetHandle): Activity {
+export function sealRitual(pet: PetHandle): Activity {
   const count = 8;
   const seals = Array.from({ length: count }, () => {
     const seal = drawSeal();
@@ -1202,7 +1201,7 @@ interface Relative {
  * drop out of the sky and bounce into a row, the baby lands on Pebble's
  * head, and everyone holds still for a family portrait. Rocks are good at that.
  */
-function familyReunion(pet: PetHandle): Activity {
+export function familyReunion(pet: PetHandle): Activity {
   const s = pet.scale;
   const area = pet.screens.areaAt(pet.x);
   const fallMs = 620;
@@ -1450,7 +1449,7 @@ function familyReunion(pet: PetHandle): Activity {
 }
 
 /** Aracnídeo: a bungee jump on its own thread, higher every time, with a pose at the end. */
-function silkBungee(pet: PetHandle): Activity {
+export function silkBungee(pet: PetHandle): Activity {
   const area = pet.screens.areaAt(pet.x);
   const top = Math.min(420 * pet.scale, Math.max(120, pet.ground - area.y - pet.character.height * pet.scale - 60));
   let thread: Thread | null = null;
@@ -1563,7 +1562,7 @@ export function drawToyMouse(): Graphics {
  * Nix: the pounce foxes hunt with, practiced on a toy. It listens, springs
  * up, turns over at the top and dives nose first into a squeaky mouse.
  */
-function toyPounce(pet: PetHandle): Activity {
+export function toyPounce(pet: PetHandle): Activity {
   const s = pet.scale;
   const area = pet.screens.areaAt(pet.x);
   const top = Math.min(300 * s, Math.max(90, pet.ground - area.y - pet.character.height * s - 60));
@@ -1707,43 +1706,6 @@ function toyPounce(pet: PetHandle): Activity {
     () => pet.effects.remove(toy),
   );
 }
-
-const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
-  droplet: geyser,
-  mochi: megaBounce,
-  slime: megaBounce,
-  cloud: joyride,
-  elf: arcaneBarrage,
-  mage: grandExplosion,
-  frog: megaLeap,
-  penguin: iceDance,
-  ghost: (pet) => pick([poltergeist, sealRitual])(pet),
-  rock: familyReunion,
-  spider: silkBungee,
-  fox: toyPounce,
-  reindeer: gentleGiant,
-};
-
-export function startSpecial(pet: PetHandle): Activity {
-  return (SPECIALS[pet.character.id] ?? geyser)(pet);
-}
-
-/** What each special is called, for the menu and the Pet page. */
-export const SPECIAL_NAMES: Record<string, string> = {
-  droplet: "Geyser",
-  mochi: "Mega bounce",
-  slime: "Bounce house",
-  cloud: "Joyride",
-  elf: "Arcane barrage",
-  mage: "Grand explosion",
-  frog: "Mega leap",
-  penguin: "Ice dance",
-  ghost: "Poltergeist",
-  rock: "Family reunion",
-  spider: "Silk bungee",
-  fox: "Toy pounce",
-  reindeer: "Gentle giant",
-};
 
 // --- Happy dance (level 25) ------------------------------------------------------
 

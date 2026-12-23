@@ -1,0 +1,211 @@
+/**
+ * What each pet can do: three hobbies and one ultimate. Hobbies happen on
+ * their own, whenever the pet feels like it: nobody can ask for one, except
+ * in tester mode. The ultimate is learned at level 10, and is there for the
+ * asking. The Pet page and the pet itself both read this list.
+ */
+import { pick } from "../shared/math";
+import { checkUp, cottonCandy, gentleGiant, grassNap } from "./azulPlay";
+import {
+  arcaneBlast,
+  barrier,
+  bellySlide,
+  bubbleRide,
+  bubbles,
+  denInTheGround,
+  dewCatcher,
+  flowerField,
+  flyCatcher,
+  haunt,
+  mitosis,
+  practiceSpell,
+  shinyCursor,
+  skipStone,
+  snack,
+  teaTime,
+  threeKnocks,
+  thunderstorm,
+  zenStones,
+  type Activity,
+  type PetHandle,
+} from "./hobbies";
+import {
+  birdPerch,
+  butterflyChase,
+  cloudShapes,
+  dangoJuggling,
+  doughStretch,
+  iceFishing,
+  jellyShapes,
+  leafPile,
+  leafUmbrella,
+  littleGardener,
+  pebbleGift,
+  pocketFireworks,
+  pondChoir,
+  potionBrewing,
+  silkHarp,
+  silkYoyo,
+  snowDay,
+  treasureGulp,
+} from "./pastimes";
+import {
+  arcaneBarrage,
+  familyReunion,
+  geyser,
+  grandExplosion,
+  iceDance,
+  joyride,
+  megaBounce,
+  megaLeap,
+  poltergeist,
+  sealRitual,
+  silkBungee,
+  toyPounce,
+} from "./specials";
+
+export interface Move {
+  icon: string;
+  name: string;
+  description: string;
+  play(pet: PetHandle): Activity;
+}
+
+export interface MoveSet {
+  hobbies: readonly [Move, Move, Move];
+  ultimate: Move;
+}
+
+const move = (icon: string, name: string, description: string, play: Move["play"]): Move => ({
+  icon,
+  name,
+  description,
+  play,
+});
+
+/** By character id. */
+export const MOVES: Readonly<Record<string, MoveSet>> = {
+  droplet: {
+    hobbies: [
+      move("🫧", "Bubble blower", "Blows soap bubbles that float up and pop.", bubbles),
+      move("🎈", "Bubble ride", "Climbs into a giant bubble and floats away. For a while.", bubbleRide),
+      move("🌱", "Little gardener", "Waters a seed with a bit of itself until it blooms.", littleGardener),
+    ],
+    ultimate: move("⛲", "Geyser", "Rides a geyser of its own water straight up, then splashes down.", geyser),
+  },
+  mochi: {
+    hobbies: [
+      move("🍡", "Snack hunter", "Spots a snack falling from the sky and runs to eat it.", snack),
+      move("🥞", "Dough stretch", "Stretches up tall, flattens into a pancake and springs back.", doughStretch),
+      move("🤹", "Dango juggling", "Juggles three dango without hands, then eats them all.", dangoJuggling),
+    ],
+    ultimate: move("🏀", "Mega bounce", "Three bounces, each one higher than the last.", megaBounce),
+  },
+  cloud: {
+    hobbies: [
+      move("⛈️", "Thunderstorm", "Flies up, rains a little and zaps your cursor with lightning.", thunderstorm),
+      move("☁️", "Cloud art", "Puffs out little clouds shaped like a heart, a star and a fish.", cloudShapes),
+      move("⛄", "Snow day", "Snows on one spot until there's a snowman in it.", snowDay),
+    ],
+    ultimate: move("🌈", "Joyride", "Flies to the top of your screen and rains all the way across.", joyride),
+  },
+  elf: {
+    hobbies: [
+      move("🌸", "Flower field", "A useless spell that makes flowers bloom all around her.", flowerField),
+      move("🍵", "Tea time", "Her favourite spell of all: warming up a cup of tea.", teaTime),
+      move("📖", "Spell collection", "An arcane blast, a barrier or a shiny cursor. She decides.", (pet) =>
+        pick([arcaneBlast, arcaneBlast, barrier, shinyCursor])(pet),
+      ),
+    ],
+    ultimate: move("🌌", "Arcane barrage", "A thousand years of magic, all at once.", arcaneBarrage),
+  },
+  frog: {
+    hobbies: [
+      move("🪰", "Fly catcher", "Snaps flies out of the air with its tongue. Sometimes your cursor.", flyCatcher),
+      move("🎶", "Pond choir", "Sings along with a choir of tiny frogs.", pondChoir),
+      move("☔", "Leaf umbrella", "Enjoys a private rain shower under a big leaf.", leafUmbrella),
+    ],
+    ultimate: move("🪷", "Mega leap", "Three giant leaps, from lily pad to lily pad.", megaLeap),
+  },
+  penguin: {
+    hobbies: [
+      move("🛷", "Belly slide", "Takes a running start and slides across your screen. Weee!", bellySlide),
+      move("🎣", "Ice fishing", "Fishes through a hole in the ice. Not everything that bites is a fish.", iceFishing),
+      move("🎁", "Pebble gift", "Finds the prettiest pebble around and brings it to you.", pebbleGift),
+    ],
+    ultimate: move("⛸️", "Ice dance", "Makes a little ice rink and does a triple spin.", iceDance),
+  },
+  mage: {
+    hobbies: [
+      move("🔥", "Practice spell", "Tries a small spell. It goes off. Mostly where she aimed.", practiceSpell),
+      move("🎆", "Pocket fireworks", "Her explosions, small enough to share.", pocketFireworks),
+      move("🧪", "Potion brewing", "Brews a very secret recipe. The result may surprise her.", potionBrewing),
+    ],
+    ultimate: move("💥", "Grand explosion", "The biggest explosion of all. She'll need a rest after.", grandExplosion),
+  },
+  slime: {
+    hobbies: [
+      move("💧", "Mitosis", "Splits into tiny slimes that bounce around, then merges back.", mitosis),
+      move("🗝️", "Treasure gulp", "Swallows little treasures and shows them floating inside.", treasureGulp),
+      move("🧊", "Shape practice", "Turns into a cube, a star and a heart. All of them jelly.", jellyShapes),
+    ],
+    ultimate: move("🎪", "Bounce house", "Three splashy bounces, each one higher and stickier.", megaBounce),
+  },
+  ghost: {
+    hobbies: [
+      move("👻", "Haunting", "Vanishes, then pops up next to your cursor. BOO!", haunt),
+      move("🚪", "Three knocks", "Three knocks on an old school door. Somebody answers.", threeKnocks),
+      move("🧿", "Seventh seal", "Circles your cursor with paper seals. It's joking. Mostly.", sealRitual),
+    ],
+    ultimate: move("🌀", "Poltergeist", "A ring of little ghosts drags your cursor around.", poltergeist),
+  },
+  rock: {
+    hobbies: [
+      move("🧘", "Zen garden", "Meditates with stones floating around it.", zenStones),
+      move("🌊", "Stone skipping", "Skips a flat stone across your desktop, as if it were a lake.", skipStone),
+      move("🐦", "Bird perch", "Holds very still while a little bird rests on its head.", birdPerch),
+    ],
+    ultimate: move("🪨", "Family reunion", "The whole family drops in for a portrait. From the sky.", familyReunion),
+  },
+  spider: {
+    hobbies: [
+      move(
+        "🕸️",
+        "Dew catcher",
+        "Climbs a silk thread, hangs upside down and weaves a web full of dewdrops.",
+        dewCatcher,
+      ),
+      move("🪀", "Silk yo-yo", "Does yo-yo tricks on a thread of its own.", silkYoyo),
+      move("🎵", "Silk harp", "Plays a little tune on a harp strung with silk.", silkHarp),
+    ],
+    ultimate: move("🕷️", "Silk bungee", "Bungee jumps on its own silk, higher every time.", silkBungee),
+  },
+  fox: {
+    hobbies: [
+      move(
+        "🕳️",
+        "Cozy burrow",
+        "Digs a burrow in the ground, hides inside and watches you from the dark.",
+        denInTheGround,
+      ),
+      move("🦋", "Butterfly chase", "Chases a butterfly until it lands right on its nose.", butterflyChase),
+      move("🍂", "Leaf pile", "Gathers a pile of autumn leaves and jumps right in.", leafPile),
+    ],
+    ultimate: move("🐭", "Toy pounce", "Leaps up and dives nose first onto a toy mouse.", toyPounce),
+  },
+  reindeer: {
+    hobbies: [
+      move("🍭", "Cotton candy", "Eats a cotton candy, the cloud you can eat.", cottonCandy),
+      move("🩺", "Duckling check-up", "Listens to the heart of a very small patient.", checkUp),
+      move("🌼", "Grass nap", "Grows some grass and takes a nap in it.", grassNap),
+    ],
+    ultimate: move("🟡", "Gentle giant", "Swallows a golden ball and turns into a gentle giant.", gentleGiant),
+  },
+};
+
+export const movesOf = (id: string): MoveSet => MOVES[id] ?? MOVES.droplet;
+
+/** Which hobby comes next: any of the three, but never the same one twice in a row. */
+export function nextHobby(last: number): number {
+  return pick([0, 1, 2].filter((index) => index !== last));
+}
