@@ -18,6 +18,7 @@ import { sipsFor } from "../shared/plan";
 import { dressUp, NO_ACCESSORIES } from "./accessories";
 import { Recent, SubjectDeck, type Subject } from "./chatter";
 import { createSwallowedCursor, type Character } from "./characters";
+import { drinkCheer } from "./cheers";
 import { crackAt, crashFor, crashLines, type Crash, type Surface } from "./crashes";
 import { cuddleLines, startCuddle } from "./cuddle";
 import {
@@ -1299,12 +1300,7 @@ export class Pet {
         4000,
       );
     } else {
-      this.say(
-        own
-          ? pick(own.drank(today, goal))
-          : L(`Yay! Thank you! 💧 ${today}/${goal} today`, `Eba! Obrigado! 💧 ${today}/${goal} hoje`),
-        3000,
-      );
+      this.say(own ? pick(own.drank(today, goal)) : drinkCheer(today, goal), 3000);
     }
   }
 
