@@ -36,7 +36,7 @@ export type Mouth =
   | "frown"
   | "laugh"
   | "scream";
-export type Brows = "none" | "worried" | "sly" | "raised" | "confused" | "focused";
+export type Brows = "none" | "worried" | "sly" | "raised" | "confused" | "focused" | "angry";
 
 /** Everything the face can show at once. */
 export interface Expression {
@@ -334,6 +334,27 @@ export class Face extends Container {
           .moveTo(at(1, -6), y - 7)
           .quadraticCurveTo(at(1, 0), y - 11, at(1, 6), y - 7)
           .stroke(line);
+        break;
+      case "angry":
+        if (this.layout.iris === undefined) {
+          g.moveTo(at(-1, -6.5), y - 3.5)
+            .lineTo(at(-1, 5.5), y + 2.5)
+            .moveTo(at(1, 6.5), y - 3.5)
+            .lineTo(at(1, -5.5), y + 2.5)
+            .stroke(line);
+          break;
+        }
+        // Fringes and hats hide the brows of anime eyes: the lids come down in a scowl instead.
+        for (const side of [-1, 1] as const) {
+          const e = this.layout.eyeScale ?? 1;
+          const top = this.layout.eyesY;
+          const x = (dx: number): number => side * (s + dx * e);
+          g.poly([x(9), top - 6 * e, x(6), top - 9.5 * e, x(-6), top - 9.5 * e, x(-8), top - 1.5 * e])
+            .fill(this.layout.skin)
+            .moveTo(x(9), top - 6.2 * e)
+            .lineTo(x(-7.5), top - 1.6 * e)
+            .stroke({ ...line, width: line.width + 1 });
+        }
         break;
       case "focused":
         // Slanted towards the middle: concentrating on a spell.

@@ -234,8 +234,8 @@ export const LINES = {
   nudge: ["Boop!", "Oops! 😏", "Shove!", "Hehe, slippery mouse!"],
   inhale: ["Hhhhhhhhhh!! 😮", "Come here, little cursor...", "Aaaaah-"],
   swallow: [
-    "Gulp! You're in my belly now 😋\nClick me if you want it back.",
-    "Gulp! 😋 Wanna go for a ride?\n(Click me to get your mouse back.)",
+    "GULP! 😠 NOW will you look at me?\nClick me if you want it back.",
+    "You ignored me, so I ate it! 😤\n(Click me to get your mouse back.)",
   ],
   letGo: [
     "Fine, fine! Ptui! 💦\nNow go drink. I'm watching. 👀",
@@ -243,13 +243,17 @@ export const LINES = {
     "Bleh! Here. Glass. Go. 🥤",
   ],
   heavy: [
-    "Too heavy to lift now! 😝\nClick me if you want it back.",
-    "Nope. Not moving. I'm a rock now.\n(Click me to get your mouse back.)",
-    "Second helping! Can't. Move. 🤤\nClick me to free your mouse.",
+    "AGAIN! Because you're STILL ignoring me! 😡\nClick me if you want it back.",
+    "I'm not moving until you listen! 😤\n(Click me to get your mouse back.)",
+    "How many times do I have to ask?! 😠\nClick me to free your mouse.",
   ],
-  struggle: ["Nope! 😝", "Hnngh... nope!", "Too full!", "Not budging!"],
-  carried: ["Wheee! 🎈", "Faster! Faster!", "Whoa, where are we going?"],
-  spit: ["Ptui! 💦", "Bleh, tastes like procrastination.", "*burp* Here, have it back."],
+  struggle: ["No! 😤", "Hnngh... nope!", "Not until you listen!", "Not budging!"],
+  carried: ["Hey! I'm still mad! 😠", "Hmph! Shaking me won't help!", "Take me to the water, then!"],
+  spit: [
+    "Ptui! 😤 Next time, answer me!",
+    "Bleh, tastes like procrastination.",
+    "Hmph! Take it. And don't ignore me again! 😠",
+  ],
   release: ["Aww, it got away...", "Next time, cursor. Next time."],
   dizzy: ["Whoa... the room is spinning 😵‍💫", "Again! ...no wait, don't."],
   drag: { calm: "Wheee! 🎈", waiting: "Carry me to the water! 💧" },
@@ -1214,7 +1218,7 @@ export class Pet {
         this.react(
           this.binds
             ? { eyes: "half", mouth: "flat", brows: "focused" }
-            : { eyes: "squeeze", mouth: "full", brows: "none", puffed: true, sweat: true },
+            : { eyes: "squeeze", mouth: "frown", brows: "angry", puffed: true, sweat: true },
           600,
         );
         if (Math.random() < 0.5) this.say(this.line("struggle"), 1200);
@@ -1229,7 +1233,7 @@ export class Pet {
           sounds.play("spit");
           this.effects.burp(this.mouth());
         }
-        this.react({ eyes: "happy", mouth: "shout", brows: "none" }, 700);
+        this.react({ eyes: "normal", mouth: "shout", brows: "angry" }, 900);
         this.say(this.askedForCursor ? this.letGoLine() : this.line("spit"), this.askedForCursor ? 3500 : 2000);
         this.askedForCursor = false;
         this.digest();
@@ -3203,12 +3207,12 @@ export class Pet {
       // Casting, not eating: focused while pulling, smug once it's sealed.
       if (this.belly === "inhaling") return { eyes: "half", mouth: "smirk", brows: "focused" };
       if (this.reaction) return this.reaction.expression;
-      return { eyes: "half", mouth: "smirk", brows: "sly" };
+      return { eyes: "normal", mouth: "frown", brows: "angry" };
     }
-    if (this.belly === "inhaling") return { eyes: "squeeze", mouth: "inhale", brows: "none" };
+    if (this.belly === "inhaling") return { eyes: "squeeze", mouth: "inhale", brows: "focused" };
     if (this.reaction) return this.reaction.expression;
-    if (this.belly === "full") return { eyes: "happy", mouth: "full", brows: "none", puffed: true };
-    if (this.belly === "heavy") return { eyes: "half", mouth: "full", brows: "sly", puffed: true };
+    // It ate the cursor because it was ignored: cross, not pleased.
+    if (this.belly !== "empty") return { eyes: "normal", mouth: "frown", brows: "angry", puffed: true };
     const rock = this.character.id === "rock";
     if (this.mode === "dragging") {
       if (rock) return { eyes: "half", mouth: "flat", brows: "none" };
@@ -3463,7 +3467,7 @@ export class Pet {
       dy: ((at.y - from.y) / scale) * flip,
       gait: this.gait,
       lift: this.lift,
-      airborne: AIRBORNE.has(this.mode) || this.pose.hover > 2 || this.hopMs > 0,
+      airborne: AIRBORNE.has(this.mode) || this.float.isUp || this.pose.hover > 2 || this.hopMs > 0,
       asleep: this.asleep,
     });
   }

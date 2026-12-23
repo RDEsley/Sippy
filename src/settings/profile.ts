@@ -103,7 +103,7 @@ export function renderProfile(history: History, settings: Settings): void {
     ["✨", "tricks seen", history.tricks.length],
     ["🫗", "glasses spilled", history.spills.length],
     ["✅", "reminders done", history.tasks.length],
-    ["🤤", "cursors swallowed", history.swallows.length],
+    ["😠", "cursors swallowed", history.swallows.length],
     ["🕒", "screen time today", formatDuration(activeTimeOn(history.sessions))],
   ];
   $("bond").replaceChildren(

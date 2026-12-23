@@ -285,7 +285,7 @@ function renderTimeline(history: History): void {
   const events = [
     ...history.drinks.map((time) => ({ time, icon: "💧", label: "Drank a glass of water" })),
     ...history.reminders.map((time) => ({ time, icon: "🔔", label: "Reminder" })),
-    ...history.swallows.map((time) => ({ time, icon: "🤤", label: "Cursor swallowed" })),
+    ...history.swallows.map((time) => ({ time, icon: "😠", label: "Cursor swallowed" })),
     ...history.snoozes.map((time) => ({ time, icon: "🛟", label: "Panic button" })),
   ]
     .sort((a, b) => b.time - a.time)
@@ -353,7 +353,7 @@ function pillText(status: ReminderStatus): string {
     reminding: "🥤 Time to drink",
     pouting: "😗 Pouting",
     mischievous: "😏 Getting cheeky",
-    hungry: "🤤 Hungry for your cursor",
+    hungry: "😠 About to eat your cursor",
   }[status.mood];
 }
 
