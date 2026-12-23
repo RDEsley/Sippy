@@ -3541,6 +3541,7 @@ export class Pet {
       lift: this.lift,
       airborne: AIRBORNE.has(this.mode) || this.float.isUp || this.pose.hover > 2 || this.hopMs > 0,
       asleep: this.asleep,
+      casting: this.face.expression?.brows === "focused",
     });
   }
 
