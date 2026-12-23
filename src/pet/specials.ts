@@ -8,7 +8,6 @@ import { Container, Graphics, Text } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
-import { drawDrift, snowBurst } from "./burrow";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
@@ -1423,48 +1422,95 @@ function silkBungee(pet: PetHandle): Activity {
   );
 }
 
-/** An ice cube with a glint: the treasure under the snow. */
-function iceCube(): Graphics {
-  return new Graphics()
-    .roundRect(-13, -13, 26, 26, 6)
-    .fill(0xc9ecff)
-    .stroke({ width: 2.6, color: 0x5fa9d6 })
-    .roundRect(-8, -8, 16, 16, 4)
-    .fill({ color: 0xffffff, alpha: 0.45 })
-    .moveTo(-7, 3)
-    .lineTo(3, -7)
-    .stroke({ width: 2.6, color: 0xffffff, cap: "round" });
+/** A stuffed mouse with a squeaker inside, standing on (0, 0) and facing left. */
+export function drawToyMouse(): Graphics {
+  const line = { width: 3, color: 0x2f5d78, join: "round", cap: "round" } as const;
+  const thread = { width: 1.8, color: 0x2f5d78, cap: "round" } as const;
+  const g = new Graphics()
+    // A string for a tail.
+    .moveTo(40, -10)
+    .bezierCurveTo(56, -2, 58, -26, 70, -20)
+    .stroke({ width: 7, color: line.color, cap: "round" })
+    .moveTo(40, -10)
+    .bezierCurveTo(56, -2, 58, -26, 70, -20)
+    .stroke({ width: 3, color: 0xffb35c, cap: "round" })
+    .moveTo(-46, -12)
+    .bezierCurveTo(-38, -30, -20, -42, 6, -42)
+    .bezierCurveTo(34, -42, 46, -24, 44, -8)
+    .quadraticCurveTo(43, 0, 32, 0)
+    .lineTo(-34, 0)
+    .quadraticCurveTo(-46, -2, -46, -12)
+    .closePath()
+    .fill(0x86c5e0)
+    .stroke(line)
+    // A patch, sewn on.
+    .roundRect(12, -30, 18, 16, 4)
+    .fill(0xffd76a)
+    .stroke(thread);
+  for (const x of [16, 21, 26]) g.moveTo(x, -33).lineTo(x, -27);
+  for (const x of [16, 21, 26]) g.moveTo(x, -17).lineTo(x, -11);
+  return (
+    g
+      .stroke(thread)
+      .circle(-9, -38, 11)
+      .fill(0x86c5e0)
+      .stroke(line)
+      .circle(-9, -38, 5.5)
+      .fill(0xffb6c6)
+      // A button for an eye, a pompom for a nose.
+      .circle(-27, -19, 4.2)
+      .fill(0x24364a)
+      .circle(-28.3, -20.4, 1.3)
+      .fill(0xffffff)
+      .circle(-46, -13, 5)
+      .fill(0xff8fa6)
+      .stroke({ ...line, width: 2.2 })
+  );
 }
 
 /**
- * Nix: the pounce foxes use to hunt under the snow. It listens, springs
- * straight up, turns over at the top and dives in nose first.
+ * Nix: the pounce foxes hunt with, practiced on a toy. It listens, springs
+ * up, turns over at the top and dives nose first into a squeaky mouse.
  */
-function snowPounce(pet: PetHandle): Activity {
+function toyPounce(pet: PetHandle): Activity {
   const s = pet.scale;
   const area = pet.screens.areaAt(pet.x);
   const top = Math.min(300 * s, Math.max(90, pet.ground - area.y - pet.character.height * s - 60));
-  const drift = drawDrift(168, 104);
-  /** Upside down, its ears reach lower than the floor: this keeps their tips inside the snow. */
-  const buried = 27 * s;
-  const cube = iceCube();
-  const height = (k: number): void => {
-    if (!drift.destroyed) drift.scale.y = Math.max(0.001, k) * s;
+  const home = pet.x;
+  // The toy lies on the side with more room.
+  const side = home < area.x + area.width / 2 ? 1 : -1;
+  const spot = home + side * 120 * s;
+  /** Upside down, its ears reach lower than its feet did: this keeps their tips on the floor. */
+  const onEars = 27 * s;
+  const toy = drawToyMouse();
+  /** Puts the toy somewhere, `squash` flatter than it is. */
+  const place = (x: number, up: number, squash = 0, size = 1, turn = 0): void => {
+    if (toy.destroyed) return;
+    toy.position.set(x, pet.ground - up);
+    toy.scale.set(-side * size * s * (1 + squash * 0.35), size * s * (1 - squash));
+    toy.rotation = turn;
+  };
+  const squeak = (): void => {
+    sounds.play("boing");
+    pet.effects.sparkles({ x: spot, y: pet.ground - 30 * s }, 6, 46 * s, [0xffd76a, 0x86c5e0, 0xffffff]);
   };
   return new Sequence(
     [
       {
-        // Something moved down there. One side... the other...
+        // The toy drops in. Did it just move?
         ms: 2000,
         enter: () => {
-          drift.scale.set(s, 0);
-          pet.effects.thing(drift, { x: pet.x, y: pet.ground + 1 }, { lifeMs: 30_000, fade: "none", front: true });
-          pet.say(pick(["Shh... I hear something under the snow.", "Don't move. It's right below us."]), 1900);
+          pet.effects.thing(toy, { x: spot, y: pet.ground }, { lifeMs: 30_000, fade: "none", front: true });
+          place(spot, 170 * s);
+          pet.say(pick(["Shh... that toy just moved.", "Don't move. The mouse is looking at us."]), 1900);
           pet.react({ eyes: "wide", mouth: "flat", brows: "raised" }, 2000);
         },
         tick: (t) => {
-          height(ease(Math.min(1, t * 2)) * 0.28);
-          pet.pose.lean = Math.sin(t * Math.PI * 3) * 0.16 * (1 - t * t);
+          const fall = Math.min(1, t * 5);
+          const landed = Math.min(1, Math.max(0, t * 5 - 1));
+          const twitch = t > 0.6 && t < 0.75 ? Math.sin((t - 0.6) * Math.PI * 40) * 0.05 : 0;
+          place(spot, (1 - fall * fall) * 170 * s, Math.sin(landed * Math.PI) * 0.3, 1, twitch);
+          pet.pose.lean = side * 0.12 * ease(Math.min(1, t * 2)) + Math.sin(t * Math.PI * 3) * 0.05 * (1 - t);
         },
       },
       {
@@ -1482,10 +1528,11 @@ function snowPounce(pet: PetHandle): Activity {
         enter: () => {
           sounds.play("boing");
           pet.pose.lean = 0;
-          snowBurst(pet, pet.x, 6);
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 6, 30 * s);
           pet.react({ eyes: "wide", mouth: "grin", brows: "focused" }, 620);
         },
         tick: (t) => {
+          pet.setX(home + (spot - home) * t);
           pet.pose.hover = easeOut(t) * top;
           pet.pose.scaleY = 1 + (1 - t) * 0.16;
           pet.pose.scaleX = 1 - (1 - t) * 0.1;
@@ -1506,73 +1553,67 @@ function snowPounce(pet: PetHandle): Activity {
           pet.react({ eyes: "squeeze", mouth: "flat", brows: "focused" }, 380);
         },
         tick: (t) => {
-          pet.pose.hover = buried + (top - buried) * (1 - easeIn(t));
+          pet.pose.hover = onEars + (top - onEars) * (1 - easeIn(t));
           pet.pose.scaleY = 1 + Math.sin(t * Math.PI) * 0.12;
-          height(0.28 + easeIn(t) * 0.72);
         },
       },
       {
-        // Head in the snow, paws in the air.
+        // Nose in the toy, paws in the air.
         ms: 2100,
         enter: () => {
-          sounds.play("thud");
-          pet.pose.hover = buried;
+          squeak();
+          pet.pose.hover = onEars;
           pet.pose.headroom = 90 * s; // Its tails are up there.
           pet.pose.scaleX = 1;
-          snowBurst(pet, pet.x, 16);
-          pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xd6e8f7, 110 * s, 450, 4, 0.22);
+          pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 10, 50 * s);
+          pet.effects.ring({ x: pet.x, y: pet.ground - 2 }, 0xffd76a, 110 * s, 450, 4, 0.22);
           pet.say(pick(["Mmmf! Mmf mmf!", "*muffled fox noises*"]), 1700);
         },
         tick: (t) => {
           pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 6) * Math.PI) * 0.16;
           // Kicks, rests, and kicks again.
           const effort = Math.max(0, Math.sin(t * Math.PI * 4));
-          pet.pose.spin = Math.PI + Math.sin(t * Math.PI * 26) * 0.1 * effort;
+          const kick = Math.sin(t * Math.PI * 26) * effort;
+          pet.pose.spin = Math.PI + kick * 0.1;
+          place(spot, 0, 0.12 + Math.abs(kick) * 0.14 + Math.sin(Math.min(1, t * 6) * Math.PI) * 0.3, 1, kick * 0.05);
         },
       },
       {
+        // Flips back onto its feet, and the toy comes along.
         ms: 620,
         enter: () => {
-          sounds.play("pop");
-          snowBurst(pet, pet.x, 12);
+          squeak();
           pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 620);
         },
         tick: (t) => {
           pet.pose.scaleY = 1;
           pet.pose.spin = (1 + ease(t)) * Math.PI;
-          pet.pose.hover = buried * (1 - t) + Math.sin(t * Math.PI) * 90 * s;
-          height(1 - ease(t));
+          pet.pose.hover = onEars * (1 - t) + Math.sin(t * Math.PI) * 90 * s;
+          place(spot, 34 * s * t + Math.sin(t * Math.PI) * 120 * s, 0, 1 - 0.4 * t, side * t * Math.PI * 2);
         },
       },
       {
-        ms: 2000,
+        // Shakes it, held in its mouth.
+        ms: 2200,
         enter: () => {
           pet.pose.spin = 0;
           pet.pose.hover = 0;
-          pet.pose.headroom = 44 * s;
-          pet.effects.remove(drift);
-          cube.scale.set(0);
-          pet.effects.thing(cube, pet.headTop(), { lifeMs: 10_000, fade: "none", front: true });
-          sounds.play("chime");
+          pet.pose.headroom = 0;
+          squeak();
           pet.effects.dust({ x: pet.x, y: pet.ground }, 0, -1, 8, 30 * s);
-          pet.effects.sparkles(pet.headTop(), 14, 40 * s, [0xbfe9ff, 0xffb6c6, 0xffffff]);
-          pet.react({ eyes: "star", mouth: "cat", brows: "none" }, 2000);
-          pet.say(pick(["Got it! An ice cube. It's for your glass. 🧊", "Caught one! Wild ice, very rare. 🧊"]), 2400);
+          pet.react({ eyes: "happy", mouth: "cat", brows: "none" }, 2200);
+          pet.say(pick(["Got it! The mouse never stood a chance. 🧸", "Mine! Best toy in the whole forest. 🧸"]), 2400);
         },
         tick: (t) => {
           pet.pose.scaleY = 1 - Math.sin(Math.min(1, t * 5) * Math.PI) * 0.2;
-          if (cube.destroyed) return;
-          const at = pet.headTop();
-          cube.position.set(at.x, at.y - (24 + Math.sin(t * Math.PI * 4) * 4) * s);
-          cube.rotation = Math.sin(t * Math.PI * 3) * 0.2;
-          cube.scale.set(ease(Math.min(1, t * 6)) * (1 - ease(Math.max(0, t * 8 - 7))) * s);
+          const shake = t < 0.6 ? Math.sin(t * Math.PI * 20) : 0;
+          pet.pose.lean = shake * 0.06;
+          const gone = ease(Math.max(0, t * 8 - 7));
+          place(spot + shake * 5 * s, 34 * s * pet.pose.scaleY, 0, 0.6 * (1 - gone), shake * 0.22);
         },
       },
     ],
-    () => {
-      pet.effects.remove(drift);
-      pet.effects.remove(cube);
-    },
+    () => pet.effects.remove(toy),
   );
 }
 
@@ -1588,7 +1629,7 @@ const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   ghost: poltergeist,
   rock: familyReunion,
   spider: silkBungee,
-  fox: snowPounce,
+  fox: toyPounce,
 };
 
 export function startSpecial(pet: PetHandle): Activity {
@@ -1608,7 +1649,7 @@ export const SPECIAL_NAMES: Record<string, string> = {
   ghost: "Poltergeist",
   rock: "Family reunion",
   spider: "Silk bungee",
-  fox: "Snow pounce",
+  fox: "Toy pounce",
 };
 
 // --- Happy dance (level 25) ------------------------------------------------------

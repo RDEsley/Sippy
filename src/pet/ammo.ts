@@ -37,6 +37,13 @@ const ball = (radius: number, fill: number, line: number): Graphics =>
     .ellipse(-radius * 0.35, -radius * 0.42, radius * 0.26, radius * 0.16)
     .fill({ color: 0xffffff, alpha: 0.75 });
 
+/** A rubber ball with a yellow stripe. */
+const squeakyBall = (radius: number): Graphics =>
+  ball(radius, 0x4fc0c4, 0x1f6f78)
+    .moveTo(-radius * 0.92, radius * 0.1)
+    .quadraticCurveTo(0, radius * 0.5, radius * 0.92, radius * 0.1)
+    .stroke({ width: radius * 0.3, color: 0xffd76a });
+
 const round = (radius: number): number => radius;
 
 /** The soft, colourful ones: they stand out on any wallpaper, unlike grey. */
@@ -216,19 +223,16 @@ const AMMO: Record<string, () => Ammo> = {
     sounds: ["FWUMP!"],
     burst: (effects, at) => effects.sparkles(at, 8, 22, [0x7fe3d7, 0xffc45c, 0xffffff]),
   }),
-  // A snowball, rolled between two black paws.
+  // Its favorite squeaky ball.
   fox: () => ({
-    draw: (radius) => ball(radius * 0.95, 0xffffff, 0x8fb4d4),
-    light: 0xffffff,
-    line: 0x8fb4d4,
+    draw: (radius) => squeakyBall(radius * 0.95),
+    light: 0xffd76a,
+    line: 0x1f6f78,
     solid: false,
     halfHeight: round,
-    noise: ["thud"],
-    sounds: ["FLUMP!"],
-    burst: (effects, at) => {
-      for (let i = 0; i < 8; i++) effects.snow({ x: at.x + randomBetween(-24, 24), y: at.y + randomBetween(-18, 12) });
-      effects.chips(at, 0, -0.6, 6, [0xffffff, 0xeaf5ff, 0xd6e8f7], 0x8fb4d4);
-    },
+    noise: ["boing"],
+    sounds: ["SQUEAK!"],
+    burst: (effects, at) => effects.sparkles(at, 10, 24, [0x4fc0c4, 0xffd76a, 0xffffff]),
   }),
   ghost: () => spell(0xffffff, 0xb9aaff, 0x6d5ccf, ["BOO!"], "whoosh"),
 };
