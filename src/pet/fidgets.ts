@@ -245,6 +245,17 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       },
       { ms: 500, enter: () => pet.react({ eyes: "happy", mouth: "cat", brows: "none" }, 500) },
     ],
+    // Eyes shut, nose up, tongue out: catching a snowflake.
+    (pet) => [
+      {
+        ms: 1900,
+        enter: () => {
+          pet.react({ eyes: "closed", mouth: "blep", brows: "none" }, 1800);
+          pet.effects.snow(pet.headTop());
+        },
+        tick: (t) => (pet.pose.lean = -arch(t) * 0.09),
+      },
+    ],
     // A long stretch, front paws first.
     (pet) => [
       {

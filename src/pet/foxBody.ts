@@ -1,6 +1,6 @@
 /**
- * Nix's body: a small albino fox with a big head, ears that turn towards
- * every noise and a tail that lives its own life. The tail is a chain that
+ * Nix's body: a small red fox with a white muzzle, black stockings,
+ * ears that turn towards every noise and a tail that lives its own life. The tail is a chain that
  * lags behind the body. It sits facing you; to walk, it stands up sideways,
  * the body stretching out behind the head on four trotting legs.
  */
@@ -10,17 +10,28 @@ import type { Point } from "../shared/bridge";
 import { clamp, lerp, randomBetween } from "../shared/math";
 import type { BodyMotion } from "./spiderBody";
 
-export const FUR = 0xfffbfa;
-const SHADE = 0xf3e3ea;
-const LINE = 0xb0879b;
-const PINK = 0xffb6c6;
-const NOSE = 0xf07f9c;
+const FUR = 0xee7b30;
+const FUR_SHADE = 0xcf5c1e;
+/** The far legs, in the shade of the body. */
+const FUR_FAR = 0xb9501c;
+const CREAM = 0xfff6ec;
+const CREAM_SHADE = 0xd9d0cf;
+/** Stockings, ear tips and the smoky edge of the tail. */
+const SOOT = 0x3a2a2c;
+const SOOT_FAR = 0x2c2023;
+const LINE = 0x6a3222;
+/** Light enough to tell the toes apart on black paws. */
+const TOE = 0x8a6f6c;
+const PAD = 0xf59aa8;
+const NOSE = 0x241b20;
 
 const outline = { width: 3, color: LINE, join: "round", cap: "round" } as const;
 
 /** Half the tail's width along its length, from the root to the tip. */
-const TAIL = [5, 9, 13, 16, 17, 15, 10, 4] as const;
+const TAIL = [5, 10, 15, 18, 19, 17, 12, 5] as const;
 const TAIL_STEP = 11.5;
+/** Where the white tip starts along the tail. */
+const TAIL_WHITE = 5;
 /** As in the old tales: a fox grows a new tail as it gets wiser, up to nine. */
 export const MAX_TAILS = 9;
 /** Pet levels between one tail and the next. */
@@ -43,7 +54,9 @@ interface Tail {
 const sprout = (spot: number): Tail => ({ spot, size: 0, bend: TAIL.map(() => 0) });
 
 /** The distance covered by one full step of all four legs. */
-const STRIDE = 34;
+const STRIDE = 40;
+/** How high the shoulders and hips are above the floor. */
+const HIP = 34;
 
 export class FoxBody extends Container {
   private readonly tailArt = new Graphics();
@@ -78,7 +91,9 @@ export class FoxBody extends Container {
     super();
     this.rear.addChild(this.tailArt, this.standing);
     this.fitBounds();
-    this.sitting.addChild(...this.hindLegs, drawTorso(), ...this.paws);
+    const bib = new Graphics();
+    drawBib(bib, 0, -20);
+    this.sitting.addChild(...this.hindLegs, drawTorso(), ...this.paws, bib);
     this.addChild(this.rear, this.sitting, ...this.ears, drawHead());
     this.pose(0, false, false);
   }
@@ -108,8 +123,8 @@ export class FoxBody extends Container {
    * doesn't push the glass away or block clicks on what's behind it.
    */
   private fitBounds(): void {
-    const top = this.tailCount > 1 ? 122 : 100;
-    this.rear.boundsArea = new Rectangle(0, -top, 78, top);
+    const top = this.tailCount > 1 ? 140 : 100;
+    this.rear.boundsArea = new Rectangle(0, -top, 88, top);
   }
 
   private animateTails(deltaMs: number, gait: number, asleep: boolean): void {
@@ -172,18 +187,18 @@ export class FoxBody extends Container {
     this.paws.forEach((paw, i) => {
       const side = i === 0 ? -1 : 1;
       drawPaw(paw.clear(), trail !== null);
-      paw.position.set(side * 8 + (trail ? trail.x * 0.5 : 0), trail ? 2 : 0);
-      paw.rotation = trail ? clamp(-this.speed.x * 0.3 + side * 0.12, -0.6, 0.6) : 0;
+      paw.position.set(side * 7.5 + (trail ? trail.x * 0.3 : 0), -PAW_LENGTH + (trail ? 1 : 0));
+      paw.rotation = trail ? clamp(this.speed.x * 0.3 - side * 0.13, -0.6, 0.6) : 0;
     });
     this.hindLegs.forEach((leg, i) => {
       const side = i === 0 ? -1 : 1;
-      drawHindLeg(leg.clear(), side, { x: side * 24 + (trail?.x ?? 0), y: trail ? 3 + trail.y : 0 }, trail !== null);
+      drawHindLeg(leg.clear(), side, { x: side * 22 + (trail?.x ?? 0), y: trail ? 3 + trail.y : 0 }, trail !== null);
     });
   }
 
   /** Where the rump is: it slides out from behind the head as the fox stands up. */
   private get rump(): number {
-    return 12 + 28 * this.stand;
+    return 12 + 42 * this.stand;
   }
 
   /** The body from the side, walking to the left: far legs, trunk, near legs. */
@@ -200,20 +215,31 @@ export class FoxBody extends Container {
         // Planted feet stay on the floor while the body bobs.
         y: lift - swing * 7 * this.stand,
       };
-      drawWalkingLeg(g, hip, foot, swing * this.stand, hind, far ? SHADE : FUR);
+      drawWalkingLeg(g, hip, foot, swing * this.stand, hind, far);
     };
-    leg(5, 0.5, false, true);
-    leg(rump - 4, 0, true, true);
-    g.moveTo(-9, -36)
-      .lineTo(rump - 8, -35)
-      .bezierCurveTo(rump + 6, -35, rump + 9, -24, rump + 5, -14)
-      .bezierCurveTo(rump - 4, -11, rump - 12, -14, rump * 0.45, -12)
-      .quadraticCurveTo(-4, -8, -11, -15)
+    leg(4, 0.5, false, true);
+    leg(rump - 5, 0, true, true);
+    const trunk = (): Graphics =>
+      g
+        .moveTo(-12, -62)
+        .quadraticCurveTo(rump * 0.4, -53, rump - 10, -54)
+        .bezierCurveTo(rump + 6, -54, rump + 10, -42, rump + 5, -28)
+        .bezierCurveTo(rump - 4, -23, rump - 12, -30, rump * 0.45, -25)
+        .quadraticCurveTo(-4, -20, -14, -30)
+        .closePath();
+    trunk().fill(FUR);
+    // The white belly.
+    g.moveTo(-14, -30)
+      .quadraticCurveTo(-4, -20, rump * 0.45, -25)
+      .quadraticCurveTo(rump - 16, -29, rump - 10, -27)
+      .quadraticCurveTo(rump * 0.45, -34, 2, -31)
       .closePath()
-      .fill(FUR)
-      .stroke(line);
-    leg(-5, 0, false, false);
-    leg(rump - 9, 0.5, true, false);
+      .fill(CREAM);
+    trunk().stroke(line);
+    leg(rump - 10, 0.5, true, false);
+    leg(-6, 0, false, false);
+    // The ruff on its chest, under the chin.
+    drawBib(g, -9, -23);
   }
 
   private drawTails(): void {
@@ -225,21 +251,25 @@ export class FoxBody extends Container {
 
   private drawTail({ spot, size, bend }: Tail): void {
     if (size <= 0) return;
-    // Sitting, they open like a fan; walking, they stream up from the end of the back.
-    // One tail curls up beside it; the more there are, the straighter they spread.
+    // Sitting, they open like a fan; walking, they stream behind the end of the back.
+    // One tail lies curled on the floor beside it; the more there are, the straighter they spread.
     const back = (1 - spot) / 2;
     const open = clamp((this.fan - 1) / 3, 0, 1);
-    const sitCurl = lerp(-0.24, -0.13, open) * spot * Math.abs(spot);
-    let angle = lerp(-Math.PI / 2 + spot * (Math.PI / 2 - 0.12), lerp(-0.42, -0.2 - back * 1.6, open), this.stand);
-    let curl = lerp(sitCurl, lerp(-0.24, -0.08 + back * 0.09, open), this.stand);
+    const sitCurl = lerp(-0.17, -0.13, open) * spot * Math.abs(spot);
+    let angle = lerp(-Math.PI / 2 + spot * (Math.PI / 2 - 0.04), lerp(0.34, 0.2 - back * 1.7, open), this.stand);
+    let curl = lerp(sitCurl, lerp(-0.09, -0.08 + back * 0.09, open), this.stand);
     // Headfirst, the fan opens towards its feet, up in the air.
     angle = lerp(angle, Math.PI / 2 - spot * 1.15 - (spot < 0 ? Math.PI * 2 : 0), this.dive);
     curl = lerp(curl, 0.07 * spot, this.dive);
 
-    const root = { x: lerp(6 * spot, 6 + (this.rump - 12) * 0.95, this.stand), y: -11 - 15 * this.stand };
+    const root = {
+      x: lerp(6 * spot, 6 + (this.rump - 12) * 0.95, this.stand),
+      y: lerp(-16 - 8 * open, -46, this.stand),
+    };
     // Many tails are a little slimmer, so each one can be told apart.
     const width = size * (1 - 0.034 * (this.fan - 1));
-    const step = TAIL_STEP * size * (1 - 0.012 * (this.fan - 1));
+    // Longer in a fan, to show above the head.
+    const step = TAIL_STEP * size * (1 + 0.14 * open);
     let at: Point = { x: root.x + Math.cos(angle) * 2, y: root.y + Math.sin(angle) * 2 };
     const left: Point[] = [];
     const right: Point[] = [];
@@ -257,15 +287,42 @@ export class FoxBody extends Container {
     const g = this.tailArt;
     smooth(g, shape);
     g.fill(FUR);
-    // A soft shade along the outer side.
-    const outer = spot >= 0 ? right.slice(1, 7) : left.slice(1, 7).reverse();
-    const inner = spot >= 0 ? left.slice(1, 7).reverse() : right.slice(1, 7);
-    g.moveTo(outer[0].x, outer[0].y);
-    for (const point of outer.slice(1)) g.lineTo(point.x, point.y);
-    for (let i = outer.length - 1; i >= 0; i--) {
-      g.lineTo(lerp(outer[i].x, inner[i].x, 0.3), lerp(outer[i].y, inner[i].y, 0.3));
+    // Smoky fur along the outer side, darker towards the tip.
+    const upper = spot >= 0 ? left : [...right].reverse();
+    const lower = spot >= 0 ? [...right].reverse() : left;
+    g.moveTo(lower[1].x, lower[1].y);
+    for (let i = 2; i <= TAIL_WHITE; i++) g.lineTo(lower[i].x, lower[i].y);
+    for (let i = TAIL_WHITE; i > 1; i--) {
+      const depth = i === TAIL_WHITE ? 0.55 : 0.12 + i * 0.05;
+      g.lineTo(lerp(lower[i].x, upper[i].x, depth), lerp(lower[i].y, upper[i].y, depth));
     }
-    g.closePath().fill({ color: SHADE, alpha: 0.9 });
+    g.closePath().fill({ color: SOOT, alpha: 0.82 });
+    // The white tip, its edge ragged like fur.
+    const from = TAIL_WHITE - 1;
+    const across = (k: number, along: number): Point => ({
+      x: lerp(lerp(upper[from].x, lower[from].x, k), lerp(upper[from + 1].x, lower[from + 1].x, k), along),
+      y: lerp(lerp(upper[from].y, lower[from].y, k), lerp(upper[from + 1].y, lower[from + 1].y, k), along),
+    });
+    g.moveTo(upper[from + 1].x, upper[from + 1].y);
+    for (const [k, along] of [
+      [0.18, 0.2],
+      [0.34, 0.85],
+      [0.5, 0.05],
+      [0.66, 0.85],
+      [0.82, 0.2],
+    ]) {
+      const point = across(k, along);
+      g.lineTo(point.x, point.y);
+    }
+    for (let i = from + 1; i < TAIL.length; i++) g.lineTo(lower[i].x, lower[i].y);
+    g.quadraticCurveTo(
+      lerp(lower[7].x, tip.x, 0.6),
+      lerp(lower[7].y, tip.y, 0.6),
+      lerp(at.x, tip.x, 0.6),
+      lerp(at.y, tip.y, 0.6),
+    );
+    for (let i = TAIL.length - 1; i > from; i--) g.lineTo(upper[i].x, upper[i].y);
+    g.closePath().fill(CREAM);
     smooth(g, shape);
     g.stroke(outline);
   }
@@ -283,163 +340,252 @@ function smooth(g: Graphics, points: readonly Point[]): void {
   g.closePath();
 }
 
-/** One ear, turning around where it meets the head. */
+/** One ear, turning around where it meets the head: black at the tip, pale fur inside. */
 function drawEar(side: number): Graphics {
-  const g = new Graphics()
-    .moveTo(-13 * side, 6)
-    .quadraticCurveTo(-8 * side, -22, 7 * side, -36)
-    .quadraticCurveTo(15 * side, -20, 14 * side, 10)
-    .closePath()
+  const shape = (g: Graphics): Graphics =>
+    g
+      .moveTo(-14 * side, 8)
+      .quadraticCurveTo(-7 * side, -20, 8 * side, -37)
+      .quadraticCurveTo(16 * side, -20, 14 * side, 14)
+      .closePath();
+  const g = shape(new Graphics())
     .fill(FUR)
-    .stroke(outline)
-    .moveTo(-5 * side, 3)
-    .quadraticCurveTo(-2 * side, -16, 6 * side, -26)
-    .quadraticCurveTo(10 * side, -14, 9 * side, 6)
-    .closePath()
-    .fill(PINK)
-    // A tuft of fur at the base.
+    .moveTo(-3.6 * side, -19.5)
+    .quadraticCurveTo(1.5 * side, -29.5, 8 * side, -37)
+    .quadraticCurveTo(13 * side, -27, 14 * side, -14)
+    .quadraticCurveTo(7 * side, -20, -3.6 * side, -19.5)
+    .fill(SOOT)
     .moveTo(-6 * side, 6)
-    .quadraticCurveTo(-1 * side, -8, 1 * side, -10)
-    .quadraticCurveTo(2 * side, -2, 6 * side, 6)
+    .quadraticCurveTo(-1 * side, -16, 7 * side, -27)
+    .quadraticCurveTo(11 * side, -14, 10 * side, 8)
     .closePath()
-    .fill(FUR);
-  g.position.set(side * 21, -67);
+    .fill(CREAM_SHADE)
+    // Darker deep inside, with tufts of white fur in front.
+    .moveTo(1 * side, 4)
+    .quadraticCurveTo(3 * side, -12, 7 * side, -21)
+    .quadraticCurveTo(9.5 * side, -10, 9 * side, 6)
+    .closePath()
+    .fill({ color: 0x8d7476, alpha: 0.75 })
+    .moveTo(-6 * side, 8)
+    .quadraticCurveTo(-2 * side, -9, 1 * side, -14)
+    .quadraticCurveTo(1.5 * side, -7, 3 * side, -4)
+    .lineTo(5 * side, -8)
+    .quadraticCurveTo(6 * side, 0, 8 * side, 8)
+    .closePath()
+    .fill(CREAM);
+  shape(g).stroke(outline);
+  g.position.set(side * 20, -91);
   return g;
 }
 
-/** A front paw, with its toes, or its pads when the feet are off the floor. */
+/** From the shoulder, where a front leg hangs from, to the floor. */
+const PAW_LENGTH = 38;
+
+/** A front leg in its black stocking, with its toes, or its pads when the feet are off the floor. */
 function drawPaw(g: Graphics, pads: boolean): void {
-  g.moveTo(-5.5, -15)
-    .lineTo(-7, -5)
-    .quadraticCurveTo(-7.5, -1, -3, -1)
-    .lineTo(3, -1)
-    .quadraticCurveTo(7.5, -1, 7, -5)
-    .lineTo(5.5, -15)
-    .fill(FUR)
-    .stroke({ ...outline, width: 2.4 });
+  const y = PAW_LENGTH;
+  const line = { ...outline, width: 2.4 };
+  const leg = (): Graphics =>
+    g
+      .moveTo(-6.5, 4)
+      .quadraticCurveTo(-6, y - 18, -5.4, y - 8)
+      .quadraticCurveTo(-8, y - 1, -3, y - 1)
+      .lineTo(3, y - 1)
+      .quadraticCurveTo(8, y - 1, 5.4, y - 8)
+      .quadraticCurveTo(6, y - 18, 6.5, 4);
+  leg().fill(FUR);
+  // The stocking climbs up in points, like fur does.
+  g.moveTo(-5.9, y - 20)
+    .lineTo(-3, y - 24)
+    .lineTo(-1.5, y - 20)
+    .lineTo(0.8, y - 27)
+    .lineTo(3, y - 20)
+    .lineTo(5.9, y - 23)
+    .quadraticCurveTo(5.7, y - 14, 5.4, y - 8)
+    .quadraticCurveTo(8, y - 1, 3, y - 1)
+    .lineTo(-3, y - 1)
+    .quadraticCurveTo(-8, y - 1, -5.4, y - 8)
+    .closePath()
+    .fill(SOOT);
+  leg().stroke(line);
   if (pads) {
-    g.ellipse(0, -4.4, 3.1, 2.1).fill(PINK);
-    for (const [x, y] of [
-      [-3.8, -7.6],
-      [0, -8.9],
-      [3.8, -7.6],
+    g.ellipse(0, y - 4.4, 3.1, 2.1).fill(PAD);
+    for (const [x, up] of [
+      [-3.8, 7.6],
+      [0, 8.9],
+      [3.8, 7.6],
     ])
-      g.circle(x, y, 1.25).fill(PINK);
+      g.circle(x, y - up, 1.25).fill(PAD);
     return;
   }
-  for (const toe of [-2, 2]) g.moveTo(toe, -2.5).lineTo(toe, -5);
-  g.stroke({ width: 1.4, color: LINE, cap: "round" });
+  for (const toe of [-2, 2]) g.moveTo(toe, y - 2.5).lineTo(toe, y - 5);
+  g.stroke({ width: 1.3, color: TOE, cap: "round" });
 }
 
 /**
  * A leg from the side, walking to the left. `swing` (0 to 1) is how far it's
  * off the floor: the joint folds and the paw hangs.
  */
-function drawWalkingLeg(g: Graphics, hip: number, foot: Point, swing: number, hind: boolean, fur: number): void {
-  const line = { ...outline, width: 2.4 };
-  const top = -23;
+function drawWalkingLeg(g: Graphics, hip: number, foot: Point, swing: number, hind: boolean, far: boolean): void {
   const { x, y } = foot;
-  // Front legs fold forward, hind legs backward.
-  const bend = (hind ? 3.5 : -1) + swing * (hind ? 3 : -4);
-  const thigh = hind ? 8 : 6;
-  const middle = (top + y) / 2 + 3;
-  g.moveTo(hip - thigh, top)
-    .quadraticCurveTo((hip + x) / 2 + bend - 6, middle, x - 4, y - 5)
-    .quadraticCurveTo(x - 9, y - 4.5, x - 8.5, y - 1.5 + swing * 2)
-    .quadraticCurveTo(x - 7.5, y + swing, x - 4, y)
-    .lineTo(x + 2, y)
-    .quadraticCurveTo(x + 5, y, x + 4.5, y - 4)
-    .quadraticCurveTo((hip + x) / 2 + bend + 6, middle, hip + thigh, top)
-    .fill(fur)
-    .stroke(line)
+  // The leg as a chain of joints, each with half its width. Front legs fold forward, hind legs backward.
+  const joints = hind
+    ? [
+        { x: hip, y: -HIP - 6, half: 9 },
+        { x: hip - 1 - swing * 2, y: -HIP + 6, half: 9 },
+        { x: lerp(hip, x, 0.5) + 2, y: lerp(-HIP, y, 0.48), half: 5.4 },
+        { x: x + 5 + swing * 4, y: y - 11, half: 3.7 },
+        { x: x + 1.5 + swing * 2, y: y - 5, half: 3.8 },
+      ]
+    : [
+        { x: hip, y: -HIP - 6, half: 7.5 },
+        { x: hip, y: -HIP + 6, half: 6.6 },
+        { x: lerp(hip, x, 0.5) - 1 - swing * 5, y: lerp(-HIP, y, 0.5), half: 4.8 },
+        { x: x - swing * 2, y: y - 11, half: 3.8 },
+        { x: x + swing, y: y - 5, half: 3.8 },
+      ];
+  const paw = [
+    { x: x + 4.5, y: y + 0.5 },
+    { x: x - 3, y: y + 1 },
+    { x: x - 9.5, y: y + swing * 2 },
+    { x: x - 7, y: y - 5 + swing * 2 },
+  ];
+  const outlineFrom = (first: number): Point[] => [
+    ...joints.slice(first).map((joint) => ({ x: joint.x + joint.half, y: joint.y })),
+    ...paw,
+    ...joints
+      .slice(first)
+      .reverse()
+      .map((joint) => ({ x: joint.x - joint.half, y: joint.y })),
+  ];
+  smooth(g, outlineFrom(0));
+  g.fill(far ? FUR_FAR : FUR);
+  smooth(g, outlineFrom(2));
+  g.fill(far ? SOOT_FAR : SOOT);
+  // Open at the top, where it blends into the body.
+  const [first, ...rest] = outlineFrom(1);
+  g.moveTo(first.x, first.y);
+  rest.forEach((point, i) => {
+    const next = rest[i + 1];
+    if (next) g.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
+    else g.lineTo(point.x, point.y);
+  });
+  g.stroke({ ...outline, width: 2.4 })
     .moveTo(x - 5, y - 1 + swing)
     .lineTo(x - 4.6, y - 3.2 + swing)
-    .stroke({ width: 1.3, color: LINE, cap: "round" });
+    .stroke({ width: 1.3, color: TOE, cap: "round" });
 }
 
-/** A hind leg: a round thigh and a long foot with its toes, or its pads when the feet are off the floor. */
+/** A hind leg: a round thigh and a long black foot with its toes, or its pads when the feet are off the floor. */
 function drawHindLeg(g: Graphics, side: number, foot: Point, pads: boolean): void {
   const line = { ...outline, width: 2.4 };
   const { x, y } = foot;
-  g.moveTo(side * 6, -29)
-    .bezierCurveTo(side * 20, -33, x + side * 8, y - 24, x + side * 5, y - 7)
+  g.moveTo(side * 6, -38)
+    .bezierCurveTo(side * 22, -40, x + side * 11, y - 24, x + side * 6, y - 6)
     .lineTo(x - side * 9, y - 5)
-    .quadraticCurveTo(side * 8, -12, side * 6, -29)
+    .quadraticCurveTo(side * 8, -12, side * 6, -38)
     .closePath()
     .fill(FUR)
     .stroke(line)
-    .roundRect(x - 9.5, y - 10, 19, 10, 5)
-    .fill(FUR)
+    .roundRect(x - 9.5, y - 9.5, 19, 9.5, 4.8)
+    .fill(SOOT)
     .stroke(line);
   if (pads) {
-    g.ellipse(x, y - 3.6, 3.6, 2.3).fill(PINK);
-    for (const toe of [-5, 0, 5]) g.circle(x + toe, y - 7.4, 1.3).fill(PINK);
+    g.ellipse(x, y - 3.6, 3.6, 2.3).fill(PAD);
+    for (const toe of [-5, 0, 5]) g.circle(x + toe, y - 7.2, 1.3).fill(PAD);
     return;
   }
   for (const toe of [-3, 3]) g.moveTo(x + toe, y - 1.5).lineTo(x + toe, y - 5);
-  g.stroke({ width: 1.4, color: LINE, cap: "round" });
+  g.stroke({ width: 1.3, color: TOE, cap: "round" });
 }
 
-/** The body, mostly hidden behind the head. */
-function drawTorso(): Graphics {
-  return new Graphics()
-    .moveTo(-14, -34)
-    .bezierCurveTo(-17, -22, -16, -8, -11, -6)
-    .lineTo(11, -6)
-    .bezierCurveTo(16, -8, 17, -22, 14, -34)
+/** The thick pale ruff from the chin down the chest, ending in points. */
+function drawBib(g: Graphics, x: number, bottom: number): void {
+  const top = -56;
+  const tall = bottom - top;
+  g.moveTo(x - 14, top)
+    .quadraticCurveTo(x - 16, top + tall * 0.4, x - 11, top + tall * 0.55)
+    .lineTo(x - 9, top + tall * 0.5)
+    .quadraticCurveTo(x - 8, top + tall * 0.75, x - 5, top + tall * 0.82)
+    .lineTo(x - 3.5, top + tall * 0.76)
+    .quadraticCurveTo(x - 2, top + tall * 0.95, x, bottom)
+    .quadraticCurveTo(x + 2, top + tall * 0.95, x + 3.5, top + tall * 0.76)
+    .lineTo(x + 5, top + tall * 0.82)
+    .quadraticCurveTo(x + 8, top + tall * 0.75, x + 9, top + tall * 0.5)
+    .lineTo(x + 11, top + tall * 0.55)
+    .quadraticCurveTo(x + 16, top + tall * 0.4, x + 14, top)
     .closePath()
-    .fill(FUR)
-    .stroke(outline);
+    .fill(CREAM);
+  // Greyer in the middle, with a few strands.
+  g.moveTo(x - 7, top)
+    .quadraticCurveTo(x - 6, top + tall * 0.5, x, top + tall * 0.8)
+    .quadraticCurveTo(x + 6, top + tall * 0.5, x + 7, top)
+    .closePath()
+    .fill({ color: CREAM_SHADE, alpha: 0.75 });
+}
+
+/** The body, sitting up behind its front legs. */
+function drawTorso(): Graphics {
+  const shape = (g: Graphics): Graphics =>
+    g
+      .moveTo(-13, -58)
+      .bezierCurveTo(-19, -46, -19, -18, -14, -5)
+      .lineTo(14, -5)
+      .bezierCurveTo(19, -18, 19, -46, 13, -58)
+      .closePath();
+  const g = shape(new Graphics()).fill(FUR);
+  // In the shade between the legs.
+  g.moveTo(-9, -30).lineTo(9, -30).lineTo(8, -5).lineTo(-8, -5).closePath().fill(FUR_SHADE);
+  return shape(g).stroke(outline);
 }
 
 function drawHead(): Graphics {
+  // Wide cheeks with two tufts a side, narrowing to a small chin.
   const shape = (g: Graphics): Graphics =>
     g
-      .moveTo(0, -77)
-      .bezierCurveTo(20, -77, 33, -68, 35, -54)
-      // Cheek fluff: two tufts a side.
-      .quadraticCurveTo(38, -48, 45, -44)
-      .quadraticCurveTo(39, -40, 34, -39)
-      .quadraticCurveTo(34, -34, 37, -30)
-      .quadraticCurveTo(28, -29, 21, -28)
-      .quadraticCurveTo(10, -21, 0, -21)
-      .quadraticCurveTo(-10, -21, -21, -28)
-      .quadraticCurveTo(-28, -29, -37, -30)
-      .quadraticCurveTo(-34, -34, -34, -39)
-      .quadraticCurveTo(-39, -40, -45, -44)
-      .quadraticCurveTo(-38, -48, -35, -54)
-      .bezierCurveTo(-33, -68, -20, -77, 0, -77)
+      .moveTo(0, -100)
+      .bezierCurveTo(17, -100, 28, -95, 32, -82)
+      .quadraticCurveTo(35, -74, 43, -69)
+      .quadraticCurveTo(38, -65, 34, -64)
+      .quadraticCurveTo(34, -59, 36, -55)
+      .quadraticCurveTo(27, -55, 19, -52)
+      .quadraticCurveTo(9, -45, 0, -45)
+      .quadraticCurveTo(-9, -45, -19, -52)
+      .quadraticCurveTo(-27, -55, -36, -55)
+      .quadraticCurveTo(-34, -59, -34, -64)
+      .quadraticCurveTo(-38, -65, -43, -69)
+      .quadraticCurveTo(-35, -74, -32, -82)
+      .bezierCurveTo(-28, -95, -17, -100, 0, -100)
       .closePath();
-  const g = new Graphics()
-    // The chest ruff, under the chin.
-    .moveTo(-15, -27)
-    .quadraticCurveTo(-13, -17, -8, -17)
-    .quadraticCurveTo(-5, -11, 0, -9)
-    .quadraticCurveTo(5, -11, 8, -17)
-    .quadraticCurveTo(13, -17, 15, -27)
-    .closePath()
-    .fill(SHADE)
-    .stroke({ ...outline, width: 2.2 });
+  const g = shape(new Graphics()).fill(FUR);
+  for (const side of [-1, 1]) {
+    // White cheeks and muzzle, on both sides of the orange bridge of the nose.
+    g.moveTo(0, -45)
+      .quadraticCurveTo(9 * side, -45, 19 * side, -52)
+      .quadraticCurveTo(27 * side, -55, 36 * side, -55)
+      .quadraticCurveTo(34 * side, -59, 34 * side, -64)
+      .quadraticCurveTo(38 * side, -65, 43 * side, -69)
+      .quadraticCurveTo(33 * side, -74, 26 * side, -68.5)
+      .quadraticCurveTo(18 * side, -64, 12 * side, -67)
+      .quadraticCurveTo(7 * side, -71, 4 * side, -68)
+      .lineTo(0, -64)
+      .closePath()
+      .fill(CREAM);
+  }
+  // Darker fur down the middle of the forehead.
+  g.moveTo(-5, -98).quadraticCurveTo(-3, -88, 0, -83).quadraticCurveTo(3, -88, 5, -98).closePath();
+  g.fill({ color: FUR_SHADE, alpha: 0.45 });
   return (
     shape(g)
-      .fill(FUR)
       .stroke(outline)
-      // A tuft between the ears.
-      .moveTo(-6, -75)
-      .quadraticCurveTo(-5, -83, 1, -86)
-      .quadraticCurveTo(1, -81, 3, -80)
-      .quadraticCurveTo(6, -83, 9, -82)
-      .quadraticCurveTo(7, -78, 7, -75)
-      .fill(FUR)
-      .stroke({ ...outline, width: 2.4 })
       // The nose.
-      .moveTo(-4, -43.5)
-      .quadraticCurveTo(0, -45.5, 4, -43.5)
-      .quadraticCurveTo(3, -39.5, 0, -39)
-      .quadraticCurveTo(-3, -39.5, -4, -43.5)
+      .moveTo(-5, -65.5)
+      .quadraticCurveTo(0, -68.5, 5, -65.5)
+      .quadraticCurveTo(4.4, -61, 0, -60)
+      .quadraticCurveTo(-4.4, -61, -5, -65.5)
       .closePath()
       .fill(NOSE)
-      .circle(-1.2, -43, 0.9)
-      .fill({ color: 0xffffff, alpha: 0.9 })
+      .ellipse(-1.4, -65, 1.5, 0.9)
+      .fill({ color: 0xffffff, alpha: 0.85 })
   );
 }

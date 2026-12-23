@@ -1444,9 +1444,9 @@ function snowPounce(pet: PetHandle): Activity {
   const s = pet.scale;
   const area = pet.screens.areaAt(pet.x);
   const top = Math.min(300 * s, Math.max(90, pet.ground - area.y - pet.character.height * s - 60));
-  const drift = drawDrift(160, 84);
+  const drift = drawDrift(168, 104);
   /** Upside down, its ears reach lower than the floor: this keeps their tips inside the snow. */
-  const buried = 18 * s;
+  const buried = 27 * s;
   const cube = iceCube();
   const height = (k: number): void => {
     if (!drift.destroyed) drift.scale.y = Math.max(0.001, k) * s;

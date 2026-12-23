@@ -2165,8 +2165,8 @@ export const PT: Record<string, string> = {
   "Did you feel a warm chill? That was me. 👻": "Sentiu um arrepio quentinho? Fui eu. 👻",
   "*leans on you, geologically*": "*se apoia em você, geologicamente*",
   "...Warm. Like a rock in the sun.": "...Quentinho. Que nem pedra no sol.",
-  "A little albino fox, white as fresh snow. Hears a glass being filled from three rooms away.":
-    "Uma raposinha albina, branca como neve fresca. Escuta um copo enchendo a três cômodos de distância.",
+  "A little red fox, bright as a campfire in the snow. Hears a glass being filled from three rooms away.":
+    "Uma raposinha vermelha, viva como uma fogueira na neve. Escuta um copo enchendo a três cômodos de distância.",
   "Nine tails": "Nove caudas",
   "Snow burrow": "Toca de neve",
   "Digs a burrow in the snow, hides inside and watches you from the dark.":
@@ -2174,17 +2174,17 @@ export const PT: Record<string, string> = {
   "I heard that finger coming a mile away.": "Ouvi esse dedo chegando de longe.",
   "Careful, the tail is freshly brushed!": "Cuidado, acabei de escovar a cauda!",
   "Yip!": "Yip!",
-  "Shh. I'm being invisible. White on white.": "Shh. Tô invisível. Branco no branco.",
+  "Shh. I'm being invisible. ...The orange doesn't help.": "Shh. Tô invisível. ...O laranja não ajuda.",
   "Was that a poke or a snowflake?": "Isso foi um cutucão ou um floco de neve?",
   "Ears are for listening, not for flicking!": "Orelha é pra ouvir, não pra levar peteleco!",
   "*one ear turns towards your glass*": "*uma orelha vira na direção do seu copo*",
   "Foxes hear a mouse under a meter of snow. I hear your empty glass.":
     "Raposas ouvem um ratinho debaixo da neve. Eu ouço o seu copo vazio.",
-  "When it snows, I'm just two eyes and a nose.": "Quando neva, eu viro só dois olhos e um focinho.",
+  "When it snows, I'm the only spark of orange around.": "Quando neva, eu sou a única faísca laranja por perto.",
   "My tail is a scarf, a blanket and a pillow. I travel light.":
     "Minha cauda é cachecol, cobertor e travesseiro. Eu viajo leve.",
-  "Being different makes me easy to spot. Good. It means my friends always find me. 🤍":
-    "Ser diferente me faz fácil de achar. Que bom. Assim meus amigos sempre me encontram. 🤍",
+  "Being different makes me easy to spot. Good. It means my friends always find me. 🧡":
+    "Ser diferente me faz fácil de achar. Que bom. Assim meus amigos sempre me encontram. 🧡",
   "*curls up and covers its nose with its tail*": "*se enrola e cobre o focinho com a cauda*",
   "Before a big jump, I stay very still. Stopping to listen is part of the jump.":
     "Antes de um salto grande, eu fico bem quietinha. Parar pra escutar faz parte do salto.",
@@ -2193,8 +2193,8 @@ export const PT: Record<string, string> = {
   "*nuzzles you with a very cold nose* ♥": "*encosta em você um focinho bem gelado* ♥",
   "Shh... listen. Do you hear it? The sky is about to snow light. ❄️":
     "Shh... escuta. Tá ouvindo? O céu vai nevar luz. ❄️",
-  "I can hear a mouse under the snow, but my favorite sound is you coming back every day. Level 99, and I'm all ears. 🤍":
-    "Eu ouço até um ratinho debaixo da neve, mas meu som favorito é você voltando todo dia. Nível 99, e sou toda ouvidos. 🤍",
+  "I can hear a mouse under the snow, but my favorite sound is you coming back every day. Level 99, and I'm all ears. 🧡":
+    "Eu ouço até um ratinho debaixo da neve, mas meu som favorito é você voltando todo dia. Nível 99, e sou toda ouvidos. 🧡",
   "Boop accepted. Cold nose, warm heart.": "Toque no focinho aceito. Nariz gelado, coração quentinho.",
   "*tail goes poof*": "*a cauda se arrepia toda*",
   "You're lucky I didn't pounce.": "Sorte sua que eu não dei o bote.",

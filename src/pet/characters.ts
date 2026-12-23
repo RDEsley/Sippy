@@ -1565,29 +1565,29 @@ const spider: Character = {
   },
 };
 
-/** An albino fox: white fur, pink ears, garnet eyes, and a tail with a mind of its own (see foxBody.ts). */
+/** A red fox: orange fur, white muzzle, black stockings, amber eyes, and a tail with a mind of its own (see foxBody.ts). */
 const fox: Character = {
   id: "fox",
   name: "Nix",
-  tagline: "A little albino fox, white as fresh snow. Hears a glass being filled from three rooms away.",
-  height: 88,
-  crown: 104,
-  mouth: { x: 0, y: -34 },
-  belly: { x: 0, y: -16 },
+  tagline: "A little red fox, bright as a campfire in the snow. Hears a glass being filled from three rooms away.",
+  height: 104,
+  crown: 128,
+  mouth: { x: 0, y: -55 },
+  belly: { x: 0, y: -26 },
   face: {
-    eyesY: -53,
+    eyesY: -77,
     eyeSpacing: 16,
-    mouthY: -33,
-    cheekX: 26,
-    cheekY: -42,
-    skin: 0xfffbfa,
-    bead: { rx: 5.6, ry: 7.2, color: 0xa3224f },
-    mouthScale: 0.8,
+    mouthY: -54.5,
+    cheekX: 25,
+    cheekY: -63,
+    skin: 0xee7b30,
+    bead: { rx: 5, ry: 6.4, color: 0x4a2410 },
+    mouthScale: 0.7,
   },
-  color: 0xffe3ea,
-  head: { x: 0, y: -75 },
+  color: 0xffc79a,
+  head: { x: 0, y: -98 },
   hatScale: 0.85,
-  neck: { x: 0, y: -20 },
+  neck: { x: 0, y: -44 },
   traits: traits({ base: 30, gravity: 0.95, bounce: 0.35 }),
   inhale: "breath",
   hobby: {
@@ -1599,16 +1599,16 @@ const fox: Character = {
       "I heard that finger coming a mile away.",
       "Careful, the tail is freshly brushed!",
       "Yip!",
-      "Shh. I'm being invisible. White on white.",
+      "Shh. I'm being invisible. ...The orange doesn't help.",
       "Was that a poke or a snowflake?",
       "Ears are for listening, not for flicking!",
     ],
     idle: [
       "*one ear turns towards your glass*",
       "Foxes hear a mouse under a meter of snow. I hear your empty glass.",
-      "When it snows, I'm just two eyes and a nose.",
+      "When it snows, I'm the only spark of orange around.",
       "My tail is a scarf, a blanket and a pillow. I travel light.",
-      "Being different makes me easy to spot. Good. It means my friends always find me. 🤍",
+      "Being different makes me easy to spot. Good. It means my friends always find me. 🧡",
       "*curls up and covers its nose with its tail*",
       "Before a big jump, I stay very still. Stopping to listen is part of the jump.",
     ],
@@ -1617,7 +1617,7 @@ const fox: Character = {
     apply: (body, level, instantly) => {
       if (body instanceof FoxBody) body.setTails(tailsAt(level), instantly);
     },
-    reach: (level) => (tailsAt(level) > 1 ? 100 : 80),
+    reach: (level) => (tailsAt(level) > 1 ? 118 : 90),
     line: (before, after) => {
       const tails = tailsAt(after);
       if (tails <= tailsAt(before)) return null;
