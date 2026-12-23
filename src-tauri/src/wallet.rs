@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
-use crate::settings::{History, Settings, Store};
+use crate::settings::{History, Settings, Store, now_ms};
 
 /// Sent with the new [`WalletView`] after the balance or the pets change.
 pub const WALLET_CHANGED: &str = "wallet:changed";
@@ -34,6 +34,13 @@ const PRICES: [(&str, u64); 10] = [
     ("elf", 1800),
     ("mage", 2000),
 ];
+
+/// Event pets, of the Special rarity: they can only join until the event
+/// ends. Whoever has one by then keeps it for good.
+pub const EVENT_PETS: [&str; 4] = ["elf", "mage", "ghost", "slime"];
+
+/// When the event ends: the end of January 31, 2027, in Brasília.
+pub const EVENT_ENDS_MS: u64 = 1_801_450_800_000;
 
 /// Accessories sold for drops; the others come with levels and trophies.
 const ITEM_PRICES: [(&str, u64); 1] = [("heroscarf", 250)];
@@ -78,7 +85,11 @@ pub struct Paid {
 pub enum BuyError {
     NotForSale,
     AlreadyOwned,
-    NotEnoughDrops { missing: u64 },
+    /// An event pet, after its event.
+    EventOver,
+    NotEnoughDrops {
+        missing: u64,
+    },
 }
 
 impl Wallet {
@@ -123,7 +134,7 @@ impl Wallet {
     }
 
     /// Pays every reward in `ids` that wasn't paid yet and is a real reward.
-    pub fn claim(&mut self, ids: &[String]) -> Vec<Paid> {
+    pub fn claim(&mut self, ids: &[String], now_ms: u64) -> Vec<Paid> {
         let mut paid = Vec::new();
         for id in ids {
             if self.claimed.contains(id) {
@@ -132,6 +143,10 @@ impl Wallet {
             let Some(reward) = reward_for(id) else {
                 continue;
             };
+            // Not marked as claimed, so it still pays if the event comes back.
+            if matches!(&reward, Reward::Pet(pet) if event_over(pet, now_ms)) {
+                continue;
+            }
             self.claimed.push(id.clone());
             match reward {
                 Reward::Drops(drops) => {
@@ -158,10 +173,13 @@ impl Wallet {
     }
 
     /// Buys a pet from the shop, if there are enough drops.
-    pub fn buy(&mut self, pet: &str) -> Result<u64, BuyError> {
+    pub fn buy(&mut self, pet: &str, now_ms: u64) -> Result<u64, BuyError> {
         let price = price_of(pet).ok_or(BuyError::NotForSale)?;
         if self.owns(pet) {
             return Err(BuyError::AlreadyOwned);
+        }
+        if event_over(pet, now_ms) {
+            return Err(BuyError::EventOver);
         }
         self.spend(price)?;
         self.add_pet(pet);
@@ -199,6 +217,11 @@ impl Wallet {
 /// A pet this version has. Saves may still name one that was retired (Boba).
 pub fn is_pet(pet: &str) -> bool {
     STARTER_PETS.contains(&pet) || price_of(pet).is_some()
+}
+
+/// Whether a pet can't join any more, because its event ended.
+fn event_over(pet: &str, now_ms: u64) -> bool {
+    EVENT_PETS.contains(&pet) && now_ms >= EVENT_ENDS_MS
 }
 
 pub fn price_of(pet: &str) -> Option<u64> {
@@ -270,6 +293,9 @@ pub struct WalletView {
     /// Accessories bought with drops.
     pub items: Vec<String>,
     pub item_prices: Vec<PriceTag>,
+    /// Special pets, only available until `event_ends_ms`.
+    pub event_pets: Vec<String>,
+    pub event_ends_ms: u64,
     /// Rewards already paid out.
     pub claimed: Vec<String>,
 }
@@ -299,6 +325,8 @@ impl From<&Wallet> for WalletView {
             prices: price_tags(&PRICES),
             items: wallet.items.clone(),
             item_prices: price_tags(&ITEM_PRICES),
+            event_pets: EVENT_PETS.iter().map(|id| id.to_string()).collect(),
+            event_ends_ms: EVENT_ENDS_MS,
             claimed: wallet.claimed.clone(),
         }
     }
@@ -328,7 +356,7 @@ pub fn get_wallet(store: State<'_, Store>) -> WalletView {
 #[tauri::command]
 pub fn claim_rewards(app: AppHandle, store: State<'_, Store>, ids: Vec<String>) -> Claimed {
     let (paid, wallet) = store.wallet_mut(|wallet, _| {
-        let paid = wallet.claim(&ids);
+        let paid = wallet.claim(&ids, now_ms());
         (paid, WalletView::from(&*wallet))
     });
     if !paid.is_empty() {
@@ -349,7 +377,9 @@ pub fn buy_pet(app: AppHandle, store: State<'_, Store>, id: String) -> Result<Pu
                 .map(|_| (WalletView::from(&*wallet), true))
                 .ok_or(BuyError::NotForSale);
         }
-        wallet.buy(&id).map(|_| (WalletView::from(&*wallet), false))
+        wallet
+            .buy(&id, now_ms())
+            .map(|_| (WalletView::from(&*wallet), false))
     });
     finish_purchase(&app, result)
 }
@@ -383,6 +413,7 @@ fn finish_purchase(
         }
         Err(BuyError::NotForSale) => Err("not-for-sale".into()),
         Err(BuyError::AlreadyOwned) => Err("already-owned".into()),
+        Err(BuyError::EventOver) => Err("event-over".into()),
         Err(BuyError::NotEnoughDrops { missing }) => Err(format!("missing:{missing}")),
     }
 }
@@ -390,6 +421,36 @@ fn finish_purchase(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// While the event is on, and right when it ends.
+    const DURING: u64 = EVENT_ENDS_MS - 1;
+    const AFTER: u64 = EVENT_ENDS_MS;
+
+    #[test]
+    fn event_pets_can_only_join_during_the_event() {
+        for pet in EVENT_PETS {
+            let mut wallet = Wallet {
+                drops: 5000,
+                ..Wallet::default()
+            };
+            assert_eq!(wallet.buy(pet, AFTER), Err(BuyError::EventOver));
+            assert_eq!(wallet.drops, 5000, "nothing is spent");
+            let unlock = [format!("unlock:{pet}")];
+            assert!(wallet.claim(&unlock, AFTER).is_empty());
+            assert!(
+                wallet.claimed.is_empty(),
+                "it can still pay if the event returns"
+            );
+            assert_eq!(wallet.claim(&unlock, DURING).len(), 1);
+            assert!(wallet.owns(pet), "and it stays after the event");
+            assert_eq!(wallet.buy(pet, AFTER), Err(BuyError::AlreadyOwned));
+        }
+        let mut wallet = Wallet {
+            drops: 400,
+            ..Wallet::default()
+        };
+        assert_eq!(wallet.buy("frog", AFTER), Ok(400), "the others never leave");
+    }
 
     fn history(drinks: usize, pets: &[(&str, u64)]) -> History {
         History {
@@ -427,7 +488,7 @@ mod tests {
         assert_eq!(wallet.drops, 2 * DROPS_PER_GLASS, "the progress stays");
         assert!(!wallet.owns("boba"));
         assert_eq!(wallet.owned(), STARTER_PETS);
-        assert_eq!(wallet.buy("boba"), Err(BuyError::NotForSale));
+        assert_eq!(wallet.buy("boba", DURING), Err(BuyError::NotForSale));
     }
 
     #[test]
@@ -465,10 +526,10 @@ mod tests {
             "level:3".into(),
             "petlevel:droplet:10".into(),
         ];
-        let paid = wallet.claim(&ids);
+        let paid = wallet.claim(&ids, DURING);
         assert_eq!(paid.iter().map(|p| p.drops).sum::<u64>(), 20 + 40 + 15 + 60);
         assert_eq!(wallet.drops, 135);
-        assert!(wallet.claim(&ids).is_empty());
+        assert!(wallet.claim(&ids, DURING).is_empty());
         assert_eq!(wallet.drops, 135);
     }
 
@@ -499,7 +560,7 @@ mod tests {
     #[test]
     fn a_finished_mission_unlocks_its_pet() {
         let mut wallet = Wallet::default();
-        let paid = wallet.claim(&["unlock:frog".to_string()]);
+        let paid = wallet.claim(&["unlock:frog".to_string()], DURING);
         assert_eq!(paid[0].pet.as_deref(), Some("frog"));
         assert!(wallet.owns("frog"));
         assert_eq!(wallet.drops, 0);
@@ -536,14 +597,14 @@ mod tests {
         let mut wallet = Wallet::default();
         wallet.credit(450);
         assert_eq!(
-            wallet.buy("elf"),
+            wallet.buy("elf", DURING),
             Err(BuyError::NotEnoughDrops { missing: 1350 })
         );
-        assert_eq!(wallet.buy("droplet"), Err(BuyError::NotForSale));
-        assert_eq!(wallet.buy("frog"), Ok(400));
+        assert_eq!(wallet.buy("droplet", DURING), Err(BuyError::NotForSale));
+        assert_eq!(wallet.buy("frog", DURING), Ok(400));
         assert_eq!(wallet.drops, 50);
         assert_eq!(wallet.earned, 450);
         assert!(wallet.owns("frog"));
-        assert_eq!(wallet.buy("frog"), Err(BuyError::AlreadyOwned));
+        assert_eq!(wallet.buy("frog", DURING), Err(BuyError::AlreadyOwned));
     }
 }

@@ -14,6 +14,9 @@ import { bestStreak, responseTimes } from "./stats";
 /** Pets everyone has from the start. */
 export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud"];
 
+/** Event pets, shown apart from the rest (the core decides until when they can join). */
+export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime"];
+
 const QUICK_MS = 5 * 60 * 1000;
 /** Pet levels that pay drops (the core knows how many). */
 const PET_MILESTONES = [5, 10, 25, 50, 99] as const;
@@ -106,6 +109,27 @@ export function ownsPet(pet: string, wallet: Wallet | null, settings: Pick<Setti
   return !!settings.testerMode || STARTER_PETS.includes(pet) || !!wallet?.pets.includes(pet);
 }
 
+/** Special pets come with an event: they can only join until it ends. */
+export const isEventPet = (pet: string, wallet: Wallet | null): boolean => !!wallet?.eventPets.includes(pet);
+
+export function eventOver(wallet: Wallet | null, now = Date.now()): boolean {
+  return !!wallet && now >= wallet.eventEndsMs;
+}
+
+/** How long the event still lasts: "39 days left", "5 hours left". */
+export function eventTimeLeft(wallet: Wallet, now = Date.now()): string {
+  const hours = Math.max(1, Math.ceil((wallet.eventEndsMs - now) / 3_600_000));
+  if (hours === 1) return L("Last hour!", "Última hora!");
+  if (hours < 48) return L(`${hours} hours left`, `Faltam ${hours} horas`);
+  const days = Math.floor(hours / 24);
+  return L(`${days} days left`, `Faltam ${days} dias`);
+}
+
+/** The event's last day, like "January 31". */
+export function eventLastDay(wallet: Wallet): string {
+  return new Date(wallet.eventEndsMs - 1).toLocaleDateString(L("en-US", "pt-BR"), { day: "numeric", month: "long" });
+}
+
 export function priceOf(pet: string, wallet: Wallet | null): number | undefined {
   return wallet?.prices.find((tag) => tag.id === pet)?.price;
 }
@@ -166,5 +190,8 @@ export function earnedRewards(history: History, goal: number, now = new Date()):
 /** Only the rewards the core hasn't paid yet, so nothing is sent twice. */
 export function newRewards(history: History, goal: number, wallet: Wallet, now = new Date()): string[] {
   const claimed = new Set(wallet.claimed);
-  return earnedRewards(history, goal, now).filter((id) => !claimed.has(id));
+  const over = eventOver(wallet, now.getTime());
+  return earnedRewards(history, goal, now).filter(
+    (id) => !claimed.has(id) && !(over && id.startsWith("unlock:") && isEventPet(id.slice(7), wallet)),
+  );
 }
