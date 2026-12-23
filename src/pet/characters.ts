@@ -1107,6 +1107,11 @@ const ghost: Character = {
       "Fun fact: ghosts love tea. Very spooky tea.",
       "Did you hear that? ...it was me. I'm practising being mysterious. How did I do?",
       "I haunt this desktop because the rent is free.",
+      "They say I show up if you knock three times. True. I also show up if you don't.",
+      "Every school has seven mysteries. The eighth is where all the missing pens go.",
+      "I'd grant you a wish for a donut. 🍩 Two donuts and I'll do it properly.",
+      "This seal on my cheek? It was supposed to hold me back. Cute, isn't it?",
+      "The moon looks close tonight. I'd like to go there one day. 🌙",
       "I carry a lantern not because I'm afraid of the dark, but so others know someone's awake. 🏮",
     ],
   },
@@ -1137,10 +1142,8 @@ const ghost: Character = {
     const g = new Graphics();
     const h = new Graphics();
 
-    // The glow of its lantern, then short, messy hair behind the head.
+    // Short, messy hair behind the head.
     back
-      .circle(39, -16, 18)
-      .fill({ color: 0x7cecdc, alpha: 0.22 })
       .poly([
         -4, -112, -13, -107, -24, -108, -25, -101, -35, -97, -31, -90, -39, -82, -32, -78, -37, -67, -29, -66, -30, -56,
         -18, -58, 18, -58, 29, -55, 29, -65, 38, -68, 32, -77, 39, -84, 32, -90, 34, -99, 25, -101, 21, -109, 11, -107,
@@ -1172,20 +1175,22 @@ const ghost: Character = {
       return leg;
     });
 
-    // The left arm hangs at its side; the right one holds the lantern out. White cuffs, and hands.
-    g.circle(-28.4, -25.4, 4.3)
+    // The left arm hangs from the shoulder, so it can swing; the right one holds the lantern out.
+    const arm = new Graphics()
+      .circle(0, 26.5, 4.3)
       .fill(skin)
       .stroke(thin(skinLine, 1.5))
-      .moveTo(-25.6, -26)
-      .quadraticCurveTo(-24.4, -23.6, -26, -22.4)
+      .moveTo(2, 25)
+      .quadraticCurveTo(3.6, 27, 2.4, 29)
       .stroke(thin(skinLine, 1.3))
-      .poly([-31.5, -34, -21, -27.4, -22.8, -24.4, -33.2, -31])
+      .poly([-6.3, 19, 6.3, 19, 5.8, 23, -5.8, 23])
       .fill(white)
       .stroke(thin(ink, 1.6))
-      .poly([-11, -49, -20, -46, -30.4, -34.4, -20.8, -28.4, -13, -36])
+      .poly([-3.5, -3, 4, -3, 6, 19.5, -6, 19.5])
       .fill(clothShade)
-      .stroke(thin(ink))
-      .circle(34.4, -34.2, 4.4)
+      .stroke(thin(ink));
+    arm.position.set(-14, -45.5);
+    g.circle(34.4, -34.2, 4.4)
       .fill(skin)
       .stroke(thin(skinLine, 1.5))
       .poly([27.5, -42.5, 33.5, -39, 30, -28.5, 23.5, -31])
@@ -1240,28 +1245,32 @@ const ghost: Character = {
       .fill(cloth)
       .stroke(thin(ink, 1.5));
 
-    // Its paper lantern, with a ghost flame inside.
-    g.moveTo(33, -34)
-      .lineTo(39, -28)
+    // Its paper lantern, with a ghost flame inside. It swings from the hand.
+    const lantern = new Graphics()
+      .circle(5, 17, 18)
+      .fill({ color: 0x7cecdc, alpha: 0.22 })
+      .moveTo(-1, -1)
+      .lineTo(5, 5)
       .stroke(thin(ink, 1.6))
-      .ellipse(39, -16, 9, 10.5)
+      .ellipse(5, 17, 9, 10.5)
       .fill(fade([0, 0xfff8e2], [1, 0xffdf9c]))
       .stroke(thin(0x8a5a2a, 1.6))
-      .moveTo(31, -20)
-      .quadraticCurveTo(39, -17.5, 47, -20)
-      .moveTo(31, -12)
-      .quadraticCurveTo(39, -9.5, 47, -12)
+      .moveTo(-3, 13)
+      .quadraticCurveTo(5, 15.5, 13, 13)
+      .moveTo(-3, 21)
+      .quadraticCurveTo(5, 23.5, 13, 21)
       .stroke({ width: 1, color: 0x8a5a2a, alpha: 0.35 })
-      .moveTo(39, -23)
-      .bezierCurveTo(46, -15, 43, -10, 39, -10)
-      .bezierCurveTo(35, -10, 32, -15, 39, -23)
+      .moveTo(5, 10)
+      .bezierCurveTo(12, 18, 9, 23, 5, 23)
+      .bezierCurveTo(1, 23, -2, 18, 5, 10)
       .fill(0x3fcfc0)
-      .circle(39, -13, 1.8)
+      .circle(5, 20, 1.8)
       .fill(0xffffff)
-      .roundRect(34, -28, 10, 3, 1.4)
-      .roundRect(34, -7.5, 10, 3, 1.4)
+      .roundRect(0, 5, 10, 3, 1.4)
+      .roundRect(0, 25.5, 10, 3, 1.4)
       .fill(red)
       .stroke(thin(ink, 1.3));
+    lantern.position.set(34, -33);
 
     // Ears and face, with a boyish chin.
     for (const side of [-1, 1])
@@ -1319,7 +1328,7 @@ const ghost: Character = {
       .fill(0x91603f)
       .stroke(thin(hairInk, 2));
 
-    return new SoulBody(back, legs, wrap(g, h), drawSeal());
+    return new SoulBody({ back, legs, arm, front: wrap(g, h), lantern, seal: drawSeal() });
   },
   animate: (body, motion) => {
     if (body instanceof SoulBody) body.animate(motion);

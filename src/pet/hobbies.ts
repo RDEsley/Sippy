@@ -1083,6 +1083,131 @@ function haunt(pet: PetHandle): Activity {
   ]);
 }
 
+/** An old school door with a "3" on it, hinged on its left edge. */
+function drawSchoolDoor(): { frame: Container; leaf: Container } {
+  const ink = { width: 2.4, color: 0x3a2418, join: "round" } as const;
+  const inside = new Graphics()
+    .rect(-36, -138, 72, 138)
+    .fill(0x14101f)
+    .ellipse(0, -52, 25, 48)
+    .fill({ color: 0x7cecdc, alpha: 0.16 });
+  const leaf = new Container();
+  const panel = new Graphics()
+    .rect(0, -138, 72, 138)
+    .fill(0xb23a42)
+    .stroke(ink)
+    .roundRect(9, -128, 54, 50, 3)
+    .roundRect(9, -66, 54, 54, 3)
+    .fill(0x982d36)
+    .stroke({ width: 1.6, color: 0x6e1c26 })
+    .circle(63, -70, 4)
+    .fill(0xf2c14e)
+    .stroke({ width: 1.6, color: 0x7a5418 })
+    .roundRect(24, -119, 24, 28, 3)
+    .fill(0xfffaf0)
+    .stroke({ width: 1.6, color: 0x6e1c26 })
+    .moveTo(31, -112)
+    .bezierCurveTo(43, -117, 43, -105, 34, -105.5)
+    .bezierCurveTo(45, -106, 43, -93, 31, -98)
+    .stroke({ width: 3, color: 0x3a2418, cap: "round", join: "round" });
+  leaf.addChild(panel);
+  leaf.x = -36;
+  const posts = new Graphics()
+    .poly([-44, 0, -44, -147, 44, -147, 44, 0, 36, 0, 36, -138, -36, -138, -36, 0])
+    .fill(0x8a5a3a)
+    .stroke(ink);
+  const frame = new Container();
+  frame.addChild(inside, leaf, posts);
+  return { frame, leaf };
+}
+
+/** The old school tale: knock three times on the third door, and somebody answers. */
+function threeKnocks(pet: PetHandle): Activity {
+  const { frame, leaf } = drawSchoolDoor();
+  let knocks = 0;
+  const place = (rise: number, alpha: number): void => {
+    if (frame.destroyed) return;
+    frame.position.set(pet.x, pet.ground);
+    frame.scale.set(pet.scale, pet.scale * rise);
+    frame.alpha = alpha;
+  };
+  return new Sequence(
+    [
+      {
+        ms: 900,
+        enter: () => {
+          pet.react({ eyes: "wink", mouth: "smirk", brows: "sly" }, 900);
+          pet.say(pick(["Do you know the tale of the third door?", "Knock three times. Go on. 🚪"]), 2000);
+        },
+        tick: (t) => (pet.pose.alpha = 1 - ease(t)),
+      },
+      {
+        ms: 500,
+        enter: () => {
+          sounds.play("whoosh");
+          pet.effects.thing(frame, { x: pet.x, y: pet.ground }, { lifeMs: 20_000, fade: "none" });
+          place(0, 1);
+        },
+        tick: (t) => place(ease(t), 1),
+      },
+      {
+        ms: 1800,
+        tick: (t) => {
+          // Three knocks, and the door shakes with each one.
+          const beat = t * 3.6;
+          if (knocks < 3 && beat > knocks + 0.3) {
+            knocks++;
+            sounds.play("clack");
+            const at = pet.toGlobal({ x: [-26, 24, -4][knocks - 1], y: -148 });
+            pet.effects.emote(at, L("knock", "toc"), 0xd8283f);
+          }
+          const since = beat - (knocks - 1 + 0.3);
+          const shake = knocks > 0 && since < 0.35 ? Math.sin(since * 50) * 1.6 : 0;
+          if (!frame.destroyed) frame.x = pet.x + shake * pet.scale;
+        },
+      },
+      {
+        ms: 550,
+        enter: () => {
+          sounds.play("whoosh");
+          pet.react({ eyes: "wide", mouth: "laugh", brows: "raised" }, 900);
+        },
+        tick: (t) => {
+          // The leaf swings open: it narrows towards its hinge.
+          leaf.scale.x = 1 - ease(t) * 0.86;
+          leaf.skew.y = ease(t) * 0.14;
+          pet.pose.alpha = ease(t);
+          pet.pose.scaleX = pet.pose.scaleY = 0.55 + ease(t) * 0.45;
+        },
+      },
+      {
+        ms: 1900,
+        enter: () => {
+          pet.say(pick(["You called? 👻", "Here I am! What's your wish?", "Who knocked? Was it you?"]), 2200);
+          pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 1900);
+          pet.effects.sparkles(pet.toGlobal({ x: 0, y: -60 }), 12, 50, [0x7cecdc, 0xffffff, 0xf2c14e]);
+        },
+        tick: (t) => {
+          pet.pose.hover = Math.sin(t * Math.PI) * 34 * pet.scale;
+          pet.pose.lean = Math.sin(t * Math.PI * 4) * 0.08;
+        },
+      },
+      {
+        ms: 600,
+        tick: (t) => {
+          leaf.scale.x = 0.14 + ease(Math.min(1, t * 2)) * 0.86;
+          leaf.skew.y = 0.14 * (1 - Math.min(1, t * 2));
+          place(1, 1 - ease(t));
+        },
+      },
+    ],
+    () => {
+      pet.effects.remove(frame);
+      pet.pose.alpha = 1;
+    },
+  );
+}
+
 /** Meditation: stones rise and circle around it, then balance on its head. For a moment. */
 function zenStones(pet: PetHandle): Activity {
   const count = 5;
@@ -1945,7 +2070,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   frog: flyCatcher,
   penguin: bellySlide,
   slime: mitosis,
-  ghost: haunt,
+  ghost: (pet) => pick([haunt, threeKnocks])(pet),
   rock: zenGarden,
   spider: dewCatcher,
   fox: denInTheGround,
