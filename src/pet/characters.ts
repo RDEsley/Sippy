@@ -330,20 +330,22 @@ const elf: Character = {
   name: "Lumi",
   tagline: "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.",
   height: 126,
-  mouth: { x: 0, y: -57 },
+  mouth: { x: 0, y: -52.5 },
   belly: { x: 4, y: -24 },
   face: {
-    eyesY: -70,
-    eyeSpacing: 12.5,
-    mouthY: -57,
-    cheekX: 14.5,
-    cheekY: -60,
+    eyesY: -65,
+    eyeSpacing: 13.5,
+    eyeScale: 1.1,
+    mouthY: -52.5,
+    mouthScale: 0.8,
+    cheekX: 17,
+    cheekY: -55.5,
     cheekScale: 0.72,
     skin: 0xfdebe3,
     iris: 0x3fa77a,
   },
   color: 0xe9ecf5,
-  head: { x: 0, y: -110 },
+  head: { x: 0, y: -98 },
   hatScale: 0.9,
   neck: { x: 0, y: -40 },
   wand: { x: 45, y: -118 },
@@ -390,18 +392,20 @@ const elf: Character = {
     const goldLine = 0xa77d22;
     const g = new Graphics();
     // Her head and hair are traced from a drawing: x from its middle, y from its top, scaled to size.
-    const back = new Graphics();
+    const tails = new Graphics();
+    // The staff and her hands, in front of the hair that falls over her shoulders.
+    const front = new Graphics();
     const h = new Graphics();
-    for (const part of [back, h]) {
-      part.scale.set(0.086, 0.082);
-      part.y = -116.8;
+    for (const part of [tails, h]) {
+      part.scale.set(0.092, 0.068);
+      part.y = -104.2;
     }
     const outline = { width: 23, color: hairLine, join: "round", cap: "round" } as const;
     const strand = { width: 11, color: hairLine, cap: "round" } as const;
 
-    // Twin tails: a loop above each tie, then long full hair falling behind her.
+    // Twin tails: a loop above each tie, then long full hair falling over her shoulders.
     for (const s of [-1, 1]) {
-      back
+      tails
         .moveTo(s * 205, 95)
         .bezierCurveTo(s * 235, 25, s * 290, 0, s * 325, 18)
         .bezierCurveTo(s * 375, 45, s * 440, 170, s * 465, 310)
@@ -410,22 +414,20 @@ const elf: Character = {
         .quadraticCurveTo(s * 445, 1270, s * 455, 1370)
         .quadraticCurveTo(s * 395, 1345, s * 370, 1290)
         .quadraticCurveTo(s * 355, 1360, s * 305, 1410)
-        .bezierCurveTo(s * 265, 1330, s * 225, 1180, s * 265, 1000)
-        .bezierCurveTo(s * 295, 860, s * 285, 600, s * 280, 300)
+        .bezierCurveTo(s * 215, 1370, s * 150, 1220, s * 190, 1040)
+        .bezierCurveTo(s * 215, 900, s * 270, 700, s * 280, 300)
         .closePath()
         .fill(hair)
-        // The inner side is in the shade of her head.
+        // In the shade right below her head, thinning out into the lit hair over her shoulders.
         .moveTo(s * 280, 300)
-        .bezierCurveTo(s * 385, 420, s * 392, 600, s * 385, 760)
-        .bezierCurveTo(s * 350, 900, s * 300, 1080, s * 312, 1390)
-        .bezierCurveTo(s * 265, 1330, s * 225, 1180, s * 265, 1000)
-        .bezierCurveTo(s * 295, 860, s * 285, 600, s * 280, 300)
+        .bezierCurveTo(s * 385, 420, s * 392, 600, s * 372, 740)
+        .bezierCurveTo(s * 350, 880, s * 290, 960, s * 262, 1190)
+        .bezierCurveTo(s * 262, 1020, s * 300, 900, s * 312, 790)
+        .bezierCurveTo(s * 270, 900, s * 215, 1000, s * 196, 1220)
+        .bezierCurveTo(s * 172, 1150, s * 180, 1080, s * 190, 1040)
+        .bezierCurveTo(s * 215, 900, s * 270, 700, s * 280, 300)
         .fill(hairShade)
-        // A lock catching the light over the shade, and the shaded edge outside.
-        .moveTo(s * 372, 690)
-        .bezierCurveTo(s * 345, 860, s * 330, 960, s * 275, 1150)
-        .bezierCurveTo(s * 350, 1040, s * 400, 900, s * 372, 690)
-        .fill(hair)
+        // The shaded edge outside.
         .moveTo(s * 502, 860)
         .bezierCurveTo(s * 500, 1010, s * 470, 1130, s * 440, 1330)
         .bezierCurveTo(s * 460, 1180, s * 535, 1080, s * 502, 860)
@@ -439,8 +441,8 @@ const elf: Character = {
         .quadraticCurveTo(s * 445, 1270, s * 455, 1370)
         .quadraticCurveTo(s * 395, 1345, s * 370, 1290)
         .quadraticCurveTo(s * 355, 1360, s * 305, 1410)
-        .bezierCurveTo(s * 265, 1330, s * 225, 1180, s * 265, 1000)
-        .bezierCurveTo(s * 295, 860, s * 285, 600, s * 280, 300)
+        .bezierCurveTo(s * 215, 1370, s * 150, 1220, s * 190, 1040)
+        .bezierCurveTo(s * 215, 900, s * 270, 700, s * 280, 300)
         .stroke(outline)
         // Strands gathered at the tie, and long ones all the way down.
         .moveTo(s * 215, 92)
@@ -449,6 +451,10 @@ const elf: Character = {
         .bezierCurveTo(s * 330, 85, s * 410, 200, s * 440, 430)
         .moveTo(s * 445, 660)
         .bezierCurveTo(s * 450, 850, s * 425, 1050, s * 370, 1290)
+        .moveTo(s * 392, 700)
+        .bezierCurveTo(s * 385, 900, s * 300, 1050, s * 300, 1330)
+        .moveTo(s * 318, 800)
+        .bezierCurveTo(s * 280, 930, s * 215, 1050, s * 238, 1270)
         .moveTo(s * 492, 760)
         .bezierCurveTo(s * 510, 930, s * 480, 1050, s * 450, 1180)
         .stroke(strand)
@@ -457,7 +463,8 @@ const elf: Character = {
     }
 
     // Staff, held upright at her side: dark wood, a gold collar and a red gem in a ring.
-    g.moveTo(23, -2)
+    front
+      .moveTo(23, -2)
       .lineTo(42.5, -106)
       .stroke({ width: 5, color: 0x5a3b28, cap: "round" })
       .moveTo(23, -2)
@@ -526,7 +533,8 @@ const elf: Character = {
       .lineTo(-20, -26)
       .moveTo(17, -42)
       .lineTo(25, -42)
-      .stroke({ width: 1.2, color: clothLine, alpha: 0.5, cap: "round" })
+      .stroke({ width: 1.2, color: clothLine, alpha: 0.5, cap: "round" });
+    front
       .roundRect(-24.5, -28.5, 9, 5, 1.5)
       .roundRect(23.5, -46.5, 5, 9, 1.5)
       .fill(gold)
@@ -670,7 +678,7 @@ const elf: Character = {
         .stroke({ width: 15, color: goldLine });
     }
 
-    return wrap(back, g, h);
+    return wrap(g, tails, front, h);
   },
 };
 
