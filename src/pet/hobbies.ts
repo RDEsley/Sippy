@@ -12,6 +12,7 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
+import { azulHobby } from "./azulPlay";
 import { PALETTE } from "./palette";
 import { drawBurrow, drawPeek, HOLE, raiseBurrow, earthBurst, throughTheHole } from "./burrow";
 import { drawWeb, hangThread, type Thread } from "./silk";
@@ -45,6 +46,10 @@ export interface PetHandle {
   takeKeys(): number;
   /** Drawn in front of the pet, in overlay coordinates (a desk...). */
   readonly front: Container;
+  /** Its body, for a hobby that moves a part of it (Azul's arms). */
+  readonly body: Container;
+  /** A new copy of the hat it wears, placed for its own head (empty without one). */
+  drawHat(): Container;
   /** The pet's own level, from its time with you. */
   readonly level: number;
 }
@@ -2074,6 +2079,7 @@ const HOBBIES: Record<string, (pet: PetHandle) => Activity> = {
   rock: zenGarden,
   spider: dewCatcher,
   fox: denInTheGround,
+  reindeer: azulHobby,
 };
 
 export function startHobby(pet: PetHandle): Activity {

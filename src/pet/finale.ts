@@ -101,6 +101,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     message:
       "I can hear a mouse under the snow, but my favorite sound is you coming back every day. Level 99, and I'm all ears. 🧡",
   },
+  reindeer: {
+    colors: [0xffc0de, 0xd8bdf8, 0x58b8f0, 0xffd166],
+    shape: "heart",
+    opening: "Doctor's orders: tonight, just look up. 🩺",
+    message:
+      "I've listened to a lot of hearts, and yours is still my favorite. Level 99, and I'm prescribing you one more day together. Every day. 💙",
+  },
   spider: {
     colors: [0xa58be8, 0x46d3c3, 0xffc45c, 0xffffff],
     shape: "star",

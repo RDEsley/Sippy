@@ -234,6 +234,28 @@ const AMMO: Record<string, () => Ammo> = {
     sounds: ["SQUEAK!"],
     burst: (effects, at) => effects.sparkles(at, 10, 24, [0x4fc0c4, 0xffd76a, 0xffffff]),
   }),
+  // A puff of cotton candy. The sweetest way to get hit.
+  reindeer: () => ({
+    draw: (radius) => {
+      const g = new Graphics();
+      const puffs = [
+        [-0.42, 0.18, 0xd8bdf8],
+        [0.42, 0.18, 0xffc0de],
+        [0, -0.36, 0xffc0de],
+      ] as const;
+      const edge = Math.max(2, radius * 0.14);
+      for (const [x, y] of puffs) g.circle(x * radius, y * radius, radius * 0.56 + edge / 2).fill(0xb0608c);
+      for (const [x, y, color] of puffs) g.circle(x * radius, y * radius, radius * 0.56 - edge / 2).fill(color);
+      return g;
+    },
+    light: 0xffc0de,
+    line: 0xb0608c,
+    solid: false,
+    halfHeight: round,
+    noise: ["pop"],
+    sounds: ["FLOOF!"],
+    burst: (effects, at) => effects.sparkles(at, 12, 26, [0xffc0de, 0xd8bdf8, 0xffffff]),
+  }),
   ghost: () => spell(0xffffff, 0xb9aaff, 0x6d5ccf, ["BOO!"], "whoosh"),
 };
 

@@ -3819,6 +3819,10 @@ export class Pet {
       },
       pose: this.pose,
       front: this.front,
+      get body() {
+        return pet.body;
+      },
+      drawHat: () => dressUp(pet.character, { ...NO_ACCESSORIES, hat: pet.accessories.hat }),
       get level() {
         return pet.level;
       },

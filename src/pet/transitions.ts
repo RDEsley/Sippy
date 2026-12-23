@@ -44,6 +44,25 @@ function climb(pet: PetHandle, up: boolean): Step[] {
   ];
 }
 
+/** Up into the sky at a run, or back down from it: it's a reindeer, after all. */
+function skyRun(pet: PetHandle, up: boolean): Step {
+  const dust = every(90, () =>
+    pet.effects.sparkles(pet.toGlobal({ x: 0, y: -4 }), 2, 26 * pet.scale, [0xffc0de, 0xffd166, 0xffffff]),
+  );
+  return {
+    ms: 1400,
+    enter: () => {
+      pet.pose.alpha = 1;
+      if (!up) pet.pose.hover = skyHeight(pet) + 60;
+    },
+    tick: (t, deltaMs) => {
+      pet.pose.hover = (skyHeight(pet) + 60) * (up ? t * t : (1 - t) * (1 - t));
+      pet.pose.lean = Math.sin(t * Math.PI * 6) * 0.08 * (up ? 1 : 1 - t);
+      dust(t, deltaMs);
+    },
+  };
+}
+
 export function vanish(pet: PetHandle): Activity {
   const p = pet.pose;
   const rain = every(80, () => pet.effects.rain(pet.toGlobal({ x: 0, y: -8 }), 50));
@@ -252,6 +271,17 @@ export function vanish(pet: PetHandle): Activity {
         way.cleanup,
       );
     }
+    case "reindeer":
+      return new Sequence([
+        {
+          ...wave,
+          enter: () => (
+            goodbye("House call! Drink your water while I'm out! 🩺"),
+            pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 900)
+          ),
+        },
+        skyRun(pet, true),
+      ]);
     case "rock":
       return new Sequence([
         {
@@ -449,6 +479,17 @@ export function appear(pet: PetHandle): Activity {
         way.cleanup,
       );
     }
+    case "reindeer":
+      return new Sequence([
+        skyRun(pet, false),
+        {
+          ...happy,
+          enter: () => (
+            hello("The doctor is in! 🩺"),
+            pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 1200)
+          ),
+        },
+      ]);
     case "rock":
       return new Sequence([
         fallFromSky(true),

@@ -9,6 +9,7 @@ import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
+import { gentleGiant } from "./azulPlay";
 import { PALETTE } from "./palette";
 import { castCircle } from "./spellCircle";
 import { drawSeal } from "./soulBody";
@@ -1720,6 +1721,7 @@ const SPECIALS: Record<string, (pet: PetHandle) => Activity> = {
   rock: familyReunion,
   spider: silkBungee,
   fox: toyPounce,
+  reindeer: gentleGiant,
 };
 
 export function startSpecial(pet: PetHandle): Activity {
@@ -1740,6 +1742,7 @@ export const SPECIAL_NAMES: Record<string, string> = {
   rock: "Family reunion",
   spider: "Silk bungee",
   fox: "Toy pounce",
+  reindeer: "Gentle giant",
 };
 
 // --- Happy dance (level 25) ------------------------------------------------------

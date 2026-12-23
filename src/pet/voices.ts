@@ -296,6 +296,39 @@ export const VOICES: Record<string, Voice> = {
       fetching: ["I know a shortcut. It's underground.", "Going down the burrow. Be right back!"],
     },
   },
+  reindeer: {
+    poke: [
+      "Say aaah! ...Oh, it was just a poke.",
+      "The antlers are ticklish. Nobody believes me.",
+      "Yes? Where does it hurt?",
+    ],
+    idle: [
+      "I keep a bandage in my backpack for every size of sad.",
+      "*polishes the stethoscope*",
+      "Reindeer eyes change color in winter, from gold to blue. Mine just skipped to the nose.",
+      "Taking care of others is easier when somebody takes care of you too. I'm on duty for you.",
+    ],
+    moments: {
+      petted: [
+        "I-I'm not blushing! That's just my face! ♥",
+        "Stop, a doctor has to look serious... okay, a little more ♥",
+        "*happy little hoof dance* ♥",
+      ],
+      thrown: ["Reindeer CAN fly! I knew it!", "My hat! Hold on to my hat!", "No sleigh, no problem!"],
+      dizzy: ["Doctor... oh wait, that's me... 😵‍💫", "I'm seeing two of my own nose...", "Prescription: stop spinning."],
+      scared: ["Is there a doctor on board?! 😱", "I have hooves, not wings!!", "This isn't covered by the check-up!!"],
+      wakeUp: ["Mmh... next patient...", "*lifts the hat* Oh! Good morning!", "I was dreaming of pink clouds."],
+      spill: [
+        "The medicine! All over the floor! 😭",
+        "My hooves are soaked...",
+        "Nobody panic. I'll get another glass.",
+      ],
+      shaken: ["Do NOT shake the doctor!", "My antlers are rattling!", "Shake well before use?! That's not me!"],
+      carried: ["Is this an ambulance? I like it.", "Careful with the antlers on the door!", "Whee, a sleigh for one!"],
+      refilled: ["Your medicine: one glass of water. 💧", "Fresh water! Take it once an hour, with a smile."],
+      fetching: ["Emergency! Water! Coming through!", "The doctor will be right back!"],
+    },
+  },
   spider: {
     poke: ["Eight legs, and you poked the ticklish one.", "Hero hotline, how can I help?", "*fluffs up*"],
     idle: [
