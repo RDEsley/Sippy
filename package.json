@@ -1,7 +1,7 @@
 {
   "name": "please-drink-some-water",
   "private": true,
-  "version": "0.56.0",
+  "version": "0.57.0",
   "description": "A desktop pet that reminds you to drink water, and gets increasingly unhinged if you don't.",
   "license": "MIT",
   "type": "module",
