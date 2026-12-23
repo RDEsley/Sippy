@@ -458,6 +458,8 @@ export const PT: Record<string, string> = {
   "Installing…": "Instalando…",
   "You're already up to date": "Você já está atualizado",
   "The update failed. Try again later.": "A atualização falhou. Tente mais tarde.",
+  "Windows or your antivirus blocked the update. Sippy stays on this version.":
+    "O Windows ou o antivírus bloqueou a atualização. O Sippy continua nesta versão.",
   "You're on the latest version ✓": "Você está na versão mais nova ✓",
   "Couldn't check for updates": "Não deu para verificar atualizações",
   "Already counted! One glass at a time 😉": "Já contei esse! Um copo de cada vez 😉",

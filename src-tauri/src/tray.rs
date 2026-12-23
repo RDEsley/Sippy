@@ -61,6 +61,13 @@ struct Items {
     quit: MenuItem<Wry>,
 }
 
+/// Hides the icon before the app exits, or Windows leaves it behind until the mouse passes over it.
+pub fn set_visible(app: &AppHandle, visible: bool) {
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_visible(visible);
+    }
+}
+
 /// Shows "Pause" or "Bring back" in the tray menu.
 pub fn sync_pause(app: &AppHandle, paused: bool) {
     if let Some(items) = app.try_state::<Items>() {

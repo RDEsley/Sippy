@@ -4,10 +4,9 @@
  * release workflow are accepted.
  */
 import { getVersion } from "@tauri-apps/api/app";
-import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 
-import { availableUpdate, onUpdateAvailable, type Update } from "../shared/bridge";
+import { availableUpdate, installUpdate, onUpdateAvailable, type Update } from "../shared/bridge";
 import { L } from "../shared/i18n";
 
 const $ = (id: string): HTMLElement => {
@@ -44,27 +43,26 @@ export async function setUpUpdates(toast: (message: string) => void): Promise<vo
     $("update-banner").hidden = false;
   };
 
+  let installing = false;
   const install = async (): Promise<void> => {
+    if (installing) return;
+    installing = true;
     try {
-      const update = await check();
-      if (!update) {
-        toast("You're already up to date");
-        return;
-      }
-      let total = 0;
-      let downloaded = 0;
-      await update.downloadAndInstall((event) => {
-        if (event.event === "Started") total = event.data.contentLength ?? 0;
-        if (event.event === "Progress") {
-          downloaded += event.data.chunkLength;
-          if (total) text.textContent = `${L("Downloading", "Baixando")}… ${Math.round((downloaded / total) * 100)}%`;
-        }
-        if (event.event === "Finished") text.textContent = L("Installing…", "Instalando…");
+      const found = await installUpdate((percent) => {
+        text.textContent =
+          percent < 100 ? `${L("Downloading", "Baixando")}… ${percent}%` : L("Installing…", "Instalando…");
       });
-      await relaunch();
+      if (!found) toast("You're already up to date");
     } catch (error) {
       console.error(error);
-      toast("The update failed. Try again later.");
+      render();
+      toast(
+        error === "blocked"
+          ? "Windows or your antivirus blocked the update. Sippy stays on this version."
+          : "The update failed. Try again later.",
+      );
+    } finally {
+      installing = false;
     }
   };
 
