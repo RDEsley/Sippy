@@ -1740,10 +1740,6 @@ kbd {
   font-size: 15px;
 }
 
-.special-pets .characters {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .rarity {
   padding: 2px 9px;
   border: 2px solid var(--ink);
