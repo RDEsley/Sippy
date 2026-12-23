@@ -1,7 +1,7 @@
 /**
- * Wisp's body. In the air a dark cape opens behind it, a leg tucks up and its
- * two little souls circle around it; gliding along, its legs, arm and lantern
- * trail behind. Standing still, the souls bob at its sides in their own time.
+ * Wisp's body in motion. In the air its cape opens wide, its knees bend softly
+ * and its two little souls circle around it; gliding along, its legs, arm and
+ * lantern trail behind. Standing still, the souls bob at its sides in their own time.
  */
 import { Container, Graphics, Rectangle } from "pixi.js";
 
@@ -17,15 +17,32 @@ const RED = 0xd8283f;
 /** How far a soul bobs, and how far behind it falls when the pet moves. */
 const BOB = 2.6;
 const LAG = 11;
-/** How far each leg swings from the knee in the air, in radians: one tucks up, the other trails. */
-const BEND = [1.15, 0.16] as const;
+/** How far the hip and the knee of each leg bend in the air, in radians: both to the same side, or they'd look broken. */
+const BEND = [
+  { hip: 0.16, knee: 0.42 },
+  { hip: 0.1, knee: 0.2 },
+] as const;
 /** The arm hanging at its side, and how much higher it goes in the air. */
 const ARM_REST = 0.44;
 const ARM_FLYING = 0.5;
 /** The souls' path around the body in the air. */
 const ORBIT = { x: 50, y: 11, middle: -36, speed: 0.0024 };
-const CAPE = 0x1c1a27;
-const CAPE_TRIM = 0xc4283c;
+const CAPE = 0x20212c;
+const CAPE_INK = 0x12121a;
+const LINING = 0x9c2036;
+/** The torn hem of the cape at rest, from left to right. */
+const HEM = [
+  [-31, -8],
+  [-24, -11],
+  [-19, -5],
+  [-11, -9],
+  [-4, -5],
+  [4, -8],
+  [11, -5],
+  [19, -9],
+  [24, -5],
+  [31, -8],
+] as const;
 
 interface Soul {
   view: Graphics;
@@ -34,14 +51,22 @@ interface Soul {
   lag: Point;
 }
 
+/** A leg that swings from the hip and bends at the knee. */
+export interface Leg {
+  hip: Container;
+  knee: Container;
+}
+
 /** The pieces of the drawing, from back to front. */
 export interface SoulBodyParts {
   back: Container;
-  legs: readonly Container[];
+  legs: readonly Leg[];
   arm: Container;
   front: Container;
   lantern: Container;
   seal: Container;
+  /** The parts of the cape in front of the body, which come off with it. */
+  mantle: readonly Container[];
 }
 
 export class SoulBody extends Container {
@@ -55,8 +80,6 @@ export class SoulBody extends Container {
   private flight = 0;
   /** How fast it's moving sideways, from -1 to 1, smoothed. */
   private drift = 0;
-  /** 0: standing, 1: on its way somewhere. */
-  private walking = 0;
   private orbit = 0;
   private swing = 0;
   private swingSpeed = 0;
@@ -70,14 +93,20 @@ export class SoulBody extends Container {
     // Fixed, or the pet would jitter against walls as its loose parts sway.
     this.behind.boundsArea = new Rectangle(-68, -76, 137, 50);
     this.ahead.boundsArea = this.behind.boundsArea;
-    this.cape.boundsArea = new Rectangle(-44, -50, 88, 48);
+    this.cape.boundsArea = new Rectangle(-62, -53, 124, 52);
     this.behind.addChild(...this.souls.map((soul) => soul.view));
     const { back, legs, arm, front, lantern, seal } = parts;
-    this.addChild(this.behind, this.cape, back, ...legs, arm, front, lantern, this.ahead, seal);
+    this.addChild(this.behind, this.cape, back, ...legs.map((leg) => leg.hip), arm, front, lantern, this.ahead, seal);
     this.place();
   }
 
-  animate({ deltaMs, dx, dy, gait, airborne, asleep }: BodyMotion): void {
+  /** Puts the cape on, or takes it off. */
+  setCape(worn: boolean): void {
+    this.cape.visible = worn;
+    for (const part of this.parts.mantle) part.visible = worn;
+  }
+
+  animate({ deltaMs, dx, dy, airborne, asleep }: BodyMotion): void {
     if (deltaMs <= 0) return;
     this.clockMs += deltaMs * (asleep ? 0.5 : 1);
     const vx = dx / deltaMs;
@@ -89,7 +118,6 @@ export class SoulBody extends Container {
     }
     this.drift += (clamp(vx * 18, -1, 1) - this.drift) * follow;
     this.flight += (Number(airborne) - this.flight) * (1 - Math.exp(-deltaMs / 130));
-    this.walking = gait;
     // They start from their own sides every time it takes off.
     this.orbit = this.flight < 0.03 ? 0 : this.orbit + deltaMs * ORBIT.speed;
 
@@ -107,11 +135,12 @@ export class SoulBody extends Container {
     const { flight, drift, clockMs } = this;
     const { legs, arm, lantern } = this.parts;
     const glide = Math.abs(drift);
-    legs.forEach((leg, i) => {
-      const kick = Math.sin(clockMs / 260 + i * 1.8) * 0.09;
-      // Gliding, both feet trail behind; hanging in the air, one tucks up.
-      const trailing = drift * (0.55 + i * 0.15);
-      leg.rotation = trailing + kick * Math.max(flight, glide) + flight * (1 - glide) * BEND[i];
+    legs.forEach(({ hip, knee }, i) => {
+      const kick = Math.sin(clockMs / 420 + i * 0.9) * 0.05 * Math.max(flight, glide);
+      const hanging = flight * (1 - glide);
+      // Gliding, both feet trail behind; hanging in the air, both knees relax.
+      hip.rotation = drift * (0.3 + i * 0.08) + kick + hanging * BEND[i].hip;
+      knee.rotation = drift * 0.3 + kick + hanging * BEND[i].knee;
     });
     arm.rotation =
       ARM_REST +
@@ -140,40 +169,33 @@ export class SoulBody extends Container {
     this.drawCape();
   }
 
-  /** The cape weaves itself out of nothing when it takes off, and streams behind it. */
+  /** The cape hangs still on the ground, opens in the air and streams behind on the move. */
   private drawCape(): void {
     const { cape, drift, clockMs } = this;
-    const open = Math.max(this.flight, this.walking * 0.7, Math.abs(drift) * 0.85);
-    cape.clear();
-    cape.visible = open > 0.03;
     if (!cape.visible) return;
-    cape.alpha = Math.min(1, open * 1.4);
-    const wide = 17 + 25 * open;
-    const hem = -46 + 39 * open;
-    const wind = -drift * 24;
-    const flap = (i: number): number => Math.sin(clockMs / 170 + i * 1.5) * 3 * open;
-    const points = [-1, -0.5, 0, 0.5, 1].map((side, i) => ({
-      x: side * wide + wind + flap(i) * 0.6,
-      y: hem - Math.abs(side) * 4 + flap(i),
-    }));
-    const [a, b, c, d, e] = points;
-    cape
-      .moveTo(-12, -49)
-      .quadraticCurveTo(-27 + wind * 0.4, -38, a.x, a.y)
-      .quadraticCurveTo((a.x + b.x) / 2, a.y + 5, b.x, b.y)
-      .quadraticCurveTo((b.x + c.x) / 2, b.y + 5, c.x, c.y)
-      .quadraticCurveTo((c.x + d.x) / 2, c.y + 5, d.x, d.y)
-      .quadraticCurveTo((d.x + e.x) / 2, d.y + 5, e.x, e.y)
-      .quadraticCurveTo(27 + wind * 0.4, -38, 12, -49)
-      .closePath()
-      .fill(CAPE)
-      .stroke({ width: 1.8, color: 0x17161f, join: "round" })
-      .moveTo(a.x, a.y)
-      .quadraticCurveTo((a.x + b.x) / 2, a.y + 5, b.x, b.y)
-      .quadraticCurveTo((b.x + c.x) / 2, b.y + 5, c.x, c.y)
-      .quadraticCurveTo((c.x + d.x) / 2, c.y + 5, d.x, d.y)
-      .quadraticCurveTo((d.x + e.x) / 2, d.y + 5, e.x, e.y)
-      .stroke({ width: 2.4, color: CAPE_TRIM, cap: "round", join: "round" });
+    const open = Math.max(this.flight, Math.abs(drift));
+    const hem = HEM.map(([x, y], i) => {
+      const side = Math.abs(x) / 31;
+      const flap = Math.sin(clockMs / 190 + i * 0.9) * 1.6 * open;
+      return {
+        x: x * (1 + 0.25 * open) - drift * (8 + 6 * side) + flap * 0.5,
+        y: Math.min(-3, y - side * 9 * open + flap),
+      };
+    });
+    const sheet = (inset: number, top: number): void => {
+      const [first, ...rest] = hem.map(({ x, y }) => ({ x: x * (1 - inset * 0.022), y: y - inset }));
+      const last = rest[rest.length - 1];
+      cape.moveTo(-10, top).bezierCurveTo(-22, top + 8, first.x + 3, first.y - 18, first.x, first.y);
+      for (const { x, y } of rest) cape.lineTo(x, y);
+      cape.bezierCurveTo(last.x - 3, last.y - 18, 22, top + 8, 10, top).closePath();
+    };
+    cape.clear();
+    sheet(0, -52);
+    cape.fill(CAPE);
+    sheet(4, -47);
+    cape.fill(LINING);
+    sheet(0, -52);
+    cape.stroke({ width: 1.4, color: CAPE_INK, join: "round" });
   }
 }
 
@@ -243,11 +265,11 @@ function ragged(rx: number, ry: number, points: number, rough: number): number[]
 }
 
 /** The paper seal on its cheek, with the character for "seal". It was meant to hold Wisp back. It doesn't. */
-export function drawSeal(): Graphics {
+export function drawSeal(edge = { width: 1.2, color: 0x5a3a36 }): Graphics {
   const g = new Graphics()
     .poly([-4.6, -6, 4.6, -6, 4.6, 6, -4.6, 6])
     .fill(0xfffaf0)
-    .stroke({ width: 1.2, color: 0x5a3a36, join: "round" })
+    .stroke({ ...edge, join: "round" })
     // Left half: two stacked "earth" strokes.
     .moveTo(-3.5, -3.2)
     .lineTo(-0.5, -3.2)
@@ -268,8 +290,5 @@ export function drawSeal(): Graphics {
     .moveTo(0.9, 0)
     .lineTo(1.5, 1.2)
     .stroke({ width: 0.95, color: RED, cap: "round", join: "round" });
-  g.zIndex = 1; // Over the face, so the rosy cheeks stay under the paper.
-  g.position.set(20.8, -59);
-  g.rotation = 0.1;
   return g;
 }

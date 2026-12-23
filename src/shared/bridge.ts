@@ -126,6 +126,8 @@ export interface Accessories {
   hat: string;
   face: string;
   neck: string;
+  /** Wisp's cape is off. */
+  capeless?: boolean;
 }
 
 /** When things happened, in ms since the Unix epoch. */

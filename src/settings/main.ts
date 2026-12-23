@@ -431,6 +431,8 @@ async function main(): Promise<void> {
   const render = (): void => {
     const character = characterById(settings.character);
     preview.show(character, settings.accessories);
+    $("#cape-row").hidden = !character.dress;
+    field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
     $("#preview-name").textContent = character.name;
     renderPetImage();
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
@@ -553,6 +555,9 @@ async function main(): Promise<void> {
       case "adaptiveInterval":
       case "autoSpecials":
         update({ [input.name]: (input as HTMLInputElement).checked });
+        break;
+      case "cape":
+        update({ accessories: { ...settings.accessories, capeless: !(input as HTMLInputElement).checked } });
         break;
       case "soundOn":
         update({ soundVolume: (input as HTMLInputElement).checked ? lastVolume : 0 });

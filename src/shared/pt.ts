@@ -2208,6 +2208,8 @@ export const PT: Record<string, string> = {
   "A little red fox, bright as an autumn leaf. Hears a glass being filled from three rooms away.":
     "Uma raposinha vermelha, viva como uma folha de outono. Escuta um copo enchendo a três cômodos de distância.",
   "Nine tails": "Nove caudas",
+  Cape: "Capa",
+  "Wear it, or show just the uniform": "Com ela, ou só com o uniforme",
   "Cozy burrow": "Toca aconchegante",
   "Digs a burrow in the ground, hides inside and watches you from the dark.":
     "Cava uma toca na terra, se esconde lá dentro e fica te espiando do escuro.",
