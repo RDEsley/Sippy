@@ -69,7 +69,8 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
   const hint = element("span", "scene-hint");
   const left = element("span", "scene-left");
   const flash = element("span", "scene-flash");
-  scene.append(element("span", "scene-rays"), chest, canvas, slot, title, hint, left, flash);
+  const stamp = element("span", "scene-stamp");
+  scene.append(element("span", "scene-rays"), chest, canvas, slot, stamp, title, hint, left, flash);
   const news = element("p", "scene-news");
   news.setAttribute("aria-live", "polite");
   const leave = element("button", "shop-close", "✕");
@@ -91,6 +92,7 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
   };
   const go = (to: Step): void => {
     step = to;
+    if (to !== "shown") stamp.textContent = "";
     since = performance.now();
     scene.dataset.step = to;
     // Whoever takes a while gets a nudge.
@@ -119,12 +121,25 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     if (!calm()) sparks.burst(...center(), colors, count, power);
   };
 
+  const chestMouth = (): [number, number] => [scene.clientWidth / 2, scene.clientHeight * 0.48];
+
   const open = async (): Promise<void> => {
     go("opening");
     leave.remove();
-    const pause = calm() ? 0 : kind === "weekly" ? 1300 : 900;
-    for (let knock = 0; knock < 3; knock++)
-      window.setTimeout(() => dialog.open && sounds.play("clack"), (pause / 3) * knock);
+    const pause = calm() ? 0 : kind === "weekly" ? 1800 : 1350;
+    // Three knocks from inside, each one bigger than the last.
+    (["knock1", "knock2", "knock3"] as const).forEach((knock, level) =>
+      window.setTimeout(
+        () => {
+          if (!dialog.open || step !== "opening") return;
+          sounds.play(knock);
+          chest.style.setProperty("--swell", String(1 + (level + 1) * 0.07));
+          again(scene, "is-knock");
+          if (!calm()) sparks.burst(...chestMouth(), ["#ffffff", "#ffcc4d"], 10 + level * 14, 260 + level * 140);
+        },
+        (pause / 3) * level,
+      ),
+    );
     try {
       const [found] = await Promise.all([show.open(), wait(pause)]);
       if (!dialog.open) return; // Closed on the way: everything is in the bag anyway.
@@ -133,8 +148,9 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
       scene.classList.add("is-open");
       left.textContent = String(loot.length);
       again(flash, "is-on");
+      sounds.play("boom");
       sounds.play("chime");
-      sparkle(["#ffffff", "#ffcc4d"], 40, 620);
+      if (!calm()) sparks.burst(...chestMouth(), ["#ffffff", ...PAPER], 110, 900);
       later(calm() ? 0 : 420, () => bring(0));
     } catch (error) {
       show.onError(error);
@@ -180,10 +196,17 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     const card = lootCard(item, look, true);
     if (level >= rank("epic")) card.classList.add("is-great");
     if (item.rarity === "mythic") card.classList.add("is-mythic");
+    if (item.kind === "accessory" || item.kind === "pet") card.append(element("span", "found-new", L("NEW!", "NOVO!")));
+    countUp(card.querySelector("strong")!, look.name);
     slot.replaceChildren(card);
+    // A ring goes out for everything; the great ones also flash and get stamped.
+    slot.prepend(element("span", "scene-ring"));
+    stamp.textContent = "";
     if (level >= rank("epic")) {
       again(flash, "is-on");
-      slot.prepend(element("span", "scene-ring"));
+      stamp.textContent = `${rarityName(item.rarity)}!`;
+      again(stamp, "is-on");
+      sounds.play("stamp");
     }
     if (level >= rank("legendary")) again(scene, "is-quaking");
     news.textContent = `${look.name}. ${rarityName(item.rarity)}`;
@@ -206,6 +229,22 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     [...grid.children].forEach((card, order) => (card as HTMLElement).style.setProperty("--order", String(order)));
     slot.replaceChildren(grid);
     sounds.play("chime");
+    // Each card lands with its own little note.
+    loot.forEach((_, order) => window.setTimeout(() => dialog.open && sounds.play("pop"), 90 + order * 70));
+    if (!calm()) sparks.rain(PAPER, 60);
+  };
+
+  /** Numbers run up to what was won. */
+  const countUp = (label: Element, name: string): void => {
+    const amount = Number(/\d+/.exec(name)?.[0] ?? 0);
+    if (calm() || amount < 5) return;
+    const began = performance.now();
+    const tick = (now: number): void => {
+      const done = Math.min(1, (now - began) / 620);
+      label.textContent = name.replace(/\d+/, String(Math.round(amount * (1 - (1 - done) ** 3))));
+      if (done < 1 && label.isConnected) requestAnimationFrame(tick);
+    };
+    tick(began);
   };
 
   scene.addEventListener("click", () => {
@@ -225,6 +264,7 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     () => {
       window.clearTimeout(next);
       window.clearTimeout(idle);
+      window.clearInterval(glitter);
       sparks.stop();
     },
     { once: true },
@@ -232,6 +272,11 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
 
   tint("rare");
   go("closed");
+  // Closed, it already glitters: something in there wants out.
+  const glitter = window.setInterval(() => {
+    if (step !== "closed" || !dialog.open) return window.clearInterval(glitter);
+    if (!calm()) sparks.gather(scene.clientWidth / 2, scene.clientHeight * 0.5, "#ffe08a", 7, 1);
+  }, 700);
   dialog.className = "chest-show";
   dialog.replaceChildren(scene, leave, news);
   if (!dialog.open) dialog.showModal();

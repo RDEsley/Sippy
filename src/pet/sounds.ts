@@ -25,6 +25,10 @@ export type Sound =
   | "boom"
   | "bigBoom"
   | "levelUp"
+  | "knock1"
+  | "knock2"
+  | "knock3"
+  | "stamp"
   | "fanfare"
   | "click"
   | "chomp"
@@ -192,6 +196,11 @@ type Recipe = (s: Sounds, t: number) => void;
 const notes = (s: Sounds, t: number, pitches: number[], stepMs: number, type: OscillatorType, gain: number): void =>
   pitches.forEach((pitch, i) => s.tone(t + (i * stepMs) / 1000, { from: pitch, ms: stepMs * 2.2, type, gain }));
 
+const knock = (s: Sounds, t: number, level: number): void => {
+  s.tone(t, { from: 130 + level * 40, to: 55, ms: 150, gain: 0.3 + level * 0.1 });
+  s.tone(t + 0.02, { from: 392 * 2 ** (level / 4), ms: 130, type: "triangle", gain: 0.16 });
+};
+
 const RECIPES: Record<Sound, Recipe> = {
   pop: (s, t) => s.tone(t, { from: 520 + Math.random() * 200, to: 1200, ms: 70, gain: 0.35 }),
   boing: (s, t) => s.tone(t, { from: 180, to: 520, ms: 220, type: "triangle", gain: 0.4 }),
@@ -280,6 +289,16 @@ const RECIPES: Record<Sound, Recipe> = {
     s.tone(t, { from: 60, to: 25, ms: 3000, type: "triangle", gain: 0.6 });
     s.hiss(t, { ms: 3400, from: 1600, to: 60, type: "lowpass", q: 0.7, gain: 0.7 });
     s.hiss(t + 0.15, { ms: 2200, from: 400, to: 80, type: "lowpass", gain: 0.4 });
+  },
+  /** Something inside knocking to get out, higher and louder each time. */
+  knock1: (s, t) => knock(s, t, 1),
+  knock2: (s, t) => knock(s, t, 2),
+  knock3: (s, t) => knock(s, t, 3),
+  /** A rubber stamp coming down hard. */
+  stamp: (s, t) => {
+    s.tone(t, { from: 180, to: 48, ms: 240, gain: 0.6 });
+    s.hiss(t, { ms: 90, from: 3200, to: 500, q: 1, gain: 0.35 });
+    notes(s, t + 0.08, [1319, 1760], 70, "triangle", 0.14);
   },
   levelUp: (s, t) => notes(s, t, [523, 659, 784, 1047], 90, "triangle", 0.3),
   fanfare: (s, t) => {
