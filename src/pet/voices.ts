@@ -422,6 +422,54 @@ export const VOICES: Record<string, Voice> = {
       fetching: ["A quest! I'll be back with water!", "Guard the desktop while I'm gone!"],
     },
   },
+  bunny: {
+    poke: [
+      "One poke, one coin. I'll put it on your tab.",
+      "I'm 90% stuffing. Poke away.",
+      "You've unlocked: one blink.",
+    ],
+    idle: [
+      "My to-do list says: nap, snack, coin, nap. Busy day.",
+      "Zippers were invented for boots. Look how far we've come.",
+      "I keep an umbrella in my zipper. It has never rained in there. It works.",
+      "Is it pancake o'clock yet?",
+      "Saving a little every day works for coins. And for water. And for naps.",
+      "I'm sewn all around the face. It keeps the good ideas in.",
+    ],
+    moments: {
+      petted: [
+        "Mmh. Right behind the one with the bow ♥",
+        "My stuffing is getting warm ♥",
+        "Free pats? In THIS economy? ♥",
+        "*ears wiggle on their own* ♥",
+      ],
+      thrown: ["My coins! Hold the coins!", "Bunnies hop! They don't FLYYY!", "Express delivery!"],
+      dizzy: [
+        "The world is in the washing machine... 😵‍💫",
+        "I count four of you. All blurry.",
+        "My rings are spinning...",
+      ],
+      scared: ["Is there a parachute in here?! 😱", "Not on the bow!", "Stuffing, don't fail me now!"],
+      wakeUp: [
+        "Five more minutes... I'll pay you.",
+        "*the lights flicker on* Hm?",
+        "I dreamed of a pancake the size of the moon.",
+      ],
+      spill: [
+        "My shirt! It's going to take all day to dry! 😭",
+        "I'm absorbing it. All of it.",
+        "That was a perfectly good glass of water...",
+      ],
+      shaken: [
+        "Things are falling out of the zipper!",
+        "I'm not a piggy bank!",
+        "Okay! Okay! I'll give the coin back!",
+      ],
+      carried: ["Do you take coins, driver?", "Hanging by the bandana. Very elegant.", "Higher! I think I see a coin!"],
+      refilled: ["One glass of water, fresh from the zipper. 💧", "Refill delivered. Zero spills. Almost. 💧"],
+      fetching: ["I'm sure I had water in here somewhere...", "Off to the shop! Need anything else?"],
+    },
+  },
   rock: {
     poke: ["Still a rock.", "Pebble acknowledges your poke.", "*minimal reaction*"],
     idle: [

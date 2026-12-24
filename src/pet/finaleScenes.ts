@@ -7,6 +7,7 @@ import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { pick, randomBetween } from "../shared/math";
+import { drawCoin } from "./bunnyArt";
 import type { PetHandle } from "./hobbies";
 import { bodyOf, faceOf } from "./petImages";
 import { easeIn, easeOut, glow, lotus, overshoot, part, TAU } from "./showKit";
@@ -1705,6 +1706,119 @@ const dawnOfSwords: Scene = (set) => {
   );
 };
 
+// --- Zip: a concert on a hill of coins, and everybody came --------------------------------------------------------
+
+/** Someone in the crowd seen from behind: two ears, and a glow stick up in the air. */
+function fan(size: number, coat: number, light: number): { view: Container; stick: Container } {
+  const s = size;
+  const view = new Container();
+  const body = new Graphics();
+  for (const side of [-1, 1])
+    body
+      .moveTo(side * s * 0.08, -s * 0.86)
+      .bezierCurveTo(side * s * 0.06, -s * 1.2, side * s * 0.16, -s * 1.5, side * s * 0.27, -s * 1.42)
+      .bezierCurveTo(side * s * 0.38, -s * 1.34, side * s * 0.32, -s * 1.05, side * s * 0.25, -s * 0.8)
+      .closePath();
+  body
+    .moveTo(-s * 0.46, s * 0.4)
+    .bezierCurveTo(-s * 0.46, -s * 0.5, -s * 0.36, -s * 0.95, 0, -s * 0.95)
+    .bezierCurveTo(s * 0.36, -s * 0.95, s * 0.46, -s * 0.5, s * 0.46, s * 0.4)
+    .fill(coat);
+  const stick = new Container();
+  stick.position.set(s * 0.42, -s * 0.2);
+  stick.addChild(
+    new Graphics()
+      .moveTo(0, 0)
+      .lineTo(0, -s * 0.85)
+      .stroke({ width: s * 0.17, color: coat, cap: "round" })
+      .moveTo(0, -s * 0.97)
+      .lineTo(0, -s * 1.75)
+      .stroke({ width: s * 0.3, color: light, alpha: 0.22, cap: "round" })
+      .moveTo(0, -s * 0.97)
+      .lineTo(0, -s * 1.75)
+      .stroke({ width: s * 0.11, color: light, cap: "round" })
+      .moveTo(0, -s * 1.01)
+      .lineTo(0, -s * 1.71)
+      .stroke({ width: s * 0.04, color: 0xffffff, cap: "round" }),
+  );
+  view.addChild(stick, body);
+  return { view, stick };
+}
+
+const goldenConcert: Scene = (set) => {
+  const { view, w, h, u } = set;
+  const lights = [0xff6fae, 0x4ff0d8, 0xffcf4d, 0x1fd4ff];
+  const sky = stars(set, 60, 0.6, 0xffe9a8);
+  // The moon is the biggest coin of all.
+  const halo = glow(h * 0.52, 0xffcf4d, 0xffcf4d);
+  const moonCoin = drawCoin(h * 0.27);
+  view.addChild(halo, moonCoin);
+  const beams = [0.06, 0.3, 0.7, 0.94].map((x, i) => {
+    const g = new Graphics();
+    for (const [half, alpha] of [
+      [0.13, 0.1],
+      [0.08, 0.13],
+      [0.035, 0.2],
+    ])
+      g.poly([0, 0, -Math.sin(half) * h * 1.3, -h * 1.3, Math.sin(half) * h * 1.3, -h * 1.3]).fill({
+        color: lights[i],
+        alpha,
+      });
+    g.position.set(w * x, h * 0.86);
+    return view.addChild(g);
+  });
+  const hillY = (x: number): number => h * 0.86 - Math.sin((x / w) * Math.PI) * h * 0.07;
+  const hill = land(set, hillY, 0xd9962b, 0xfff0b8);
+  // Coins all over the hill, brighter where the light reaches it.
+  for (let i = 0; i < 150; i++) {
+    const x = w * ((i * 0.61803) % 1);
+    const deep = (i * 0.3819) % 1;
+    hill
+      .ellipse(x, hillY(x) + (8 + deep * 190) * u, 17 * u, 7.5 * u)
+      .fill(deep < 0.4 ? 0xffdf7d : 0xf2b63c)
+      .stroke({ width: 2 * u, color: 0xa56a14 });
+  }
+  view.addChild(hill);
+  const rain = drift(set, 34, (i) => drawCoin((7 + (i % 4) * 2.5) * u), { vy: 0.11, sway: 12 * u, spin: 0.7 });
+  const crowd = [0, 1].map((row) => {
+    const line = new Container();
+    const size = (62 + row * 26) * u;
+    const count = Math.ceil(w / (size * 1.35)) + 1;
+    const fans = Array.from({ length: count }, (_, i) => {
+      const one = fan(size * (0.9 + ((i * 37) % 5) * 0.05), row ? 0x1a1530 : 0x3a2a4d, lights[(i * 3 + row) % 4]);
+      one.view.position.set((i - row * 0.5) * size * 1.35, h * (0.96 + row * 0.05));
+      line.addChild(one.view);
+      return { ...one, y: one.view.y, late: (i % 3) * 0.12 };
+    });
+    view.addChild(line);
+    return { line, fans, size };
+  });
+  return together(
+    sky,
+    rain,
+    rising(hill, h * 0.35),
+    ...crowd.map(({ line }, i) => rising(line, h * 0.4, 1800, 700 + i * 300)),
+    (ms) => {
+      const up = easeOut(ms / 3600);
+      moonCoin.position.set(w / 2, h * (1.1 - 0.72 * up));
+      moonCoin.rotation = Math.sin(ms / 1700) * 0.05;
+      halo.position.copyFrom(moonCoin.position);
+      halo.alpha = 0.75 + 0.2 * Math.sin(ms / 640);
+      beams.forEach((beam, i) => {
+        beam.rotation = Math.sin(ms / 1300 + i * 1.7) * 0.42;
+        beam.alpha = part(ms, 1200 + i * 200, 2200 + i * 200);
+      });
+      // Everybody on the same beat, more or less.
+      const beat = (ms / 520) * Math.PI;
+      for (const { fans, size } of crowd)
+        for (const { view: one, stick, y, late } of fans) {
+          stick.rotation = 0.12 + Math.sin(beat - late) * 0.5;
+          one.y = y - Math.abs(Math.sin(beat - late)) * size * 0.13;
+        }
+    },
+  );
+};
+
 export const SCENES: Record<string, Scene> = {
   droplet: ocean,
   mochi: cherryNight,
@@ -1720,4 +1834,5 @@ export const SCENES: Record<string, Scene> = {
   fox: foxesOfLight,
   reindeer: pinkSnow,
   knight: dawnOfSwords,
+  bunny: goldenConcert,
 };

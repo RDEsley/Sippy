@@ -29,6 +29,7 @@ const SEATS: Readonly<Record<string, Seat>> = {
   person: { drop: 1, half: 46, spread: 0 },
   reindeer: { drop: -2, half: 40, spread: 0 },
   knight: { drop: -2, half: 42, spread: 0 },
+  bunny: { drop: -4, half: 42, spread: 0.04 },
 };
 
 export const seatOf = (character: Character): Seat =>
@@ -95,6 +96,7 @@ export const SIT_LINES: Readonly<Record<string, string>> = {
   fox: "Tail around the paws. Now we're proper. 🦊",
   reindeer: "Sitting is medicine too. Dose: ten minutes. 🩺",
   knight: "At ease. An order I accept, for once. 🛡️",
+  bunny: "Plush on plush. We're basically cousins. 🐰",
 };
 
 export const STAND_LINES: readonly string[] = [

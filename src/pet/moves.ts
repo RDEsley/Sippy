@@ -48,6 +48,7 @@ import {
   snowDay,
   treasureGulp,
 } from "./pastimes";
+import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { humanLessons, tinyCircus, waterFish } from "./personPlay";
 import {
@@ -327,6 +328,14 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       "The runes light up, and five blows follow, each one bigger.",
       GREATSWORD_STORM,
     ),
+  },
+  bunny: {
+    hobbies: [
+      move("🥞", "Room service", "Offers you pancakes and a cup of tea on a tray.", roomService),
+      move("📡", "Treasure hunt", "Sweeps the floor with a metal detector until it finds a coin.", treasureHunt),
+      move("🎶", "Front row", "Waves two glow sticks at a concert only it can hear.", frontRow),
+    ],
+    ultimate: move("🪙", "Coin rush", "Runs from side to side dropping coins everywhere. Just for show!", coinRush),
   },
 };
 

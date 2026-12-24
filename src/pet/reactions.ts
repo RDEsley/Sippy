@@ -438,6 +438,35 @@ export const REACTIONS: Readonly<Record<string, Reactions>> = {
       nagApp: ["You may change battlefields. The glass follows."],
     },
   },
+  bunny: {
+    cheers: [
+      "Cha-ching! One glass in the bank! 🪙",
+      "You're saving up nicely. In water.",
+      "*ears wiggle* That's my happy dance. Half of it.",
+      "Best customer of the day! ☕",
+      "I'd join you, but plush takes ages to dry. 🧸",
+    ],
+    moods: {
+      reminding: [
+        "Room service! One glass of water for the person in the chair. 🥤",
+        "My detector is beeping. It says: thirsty human.",
+        "I'll trade you a coin for a sip. Fair?",
+      ],
+      pouting: [
+        "The order is getting cold. Well, it was already cold.",
+        "*both ears down* ...I'm fine.",
+        "I even wore the bow for this.",
+      ],
+      mischievous: ["That arrow would look great in my zipper. 😏", "No sip, no pointer. House rules!"],
+      hungry: ["Today's special: cursor with syrup. 😠"],
+    },
+    moments: {
+      wall: ["The wall didn't leave a tip.", "*pof* Stitches: all there. I checked."],
+      nudge: ["Beep beep! Tray coming through!"],
+      sniff: ["Hmm. Not a coin."],
+      nagApp: ["New window! The water is still on the menu. 🥤"],
+    },
+  },
   reindeer: {
     cheers: [
       "Patient cured! I'm a genius! ...I mean, it was nothing. 🩺",

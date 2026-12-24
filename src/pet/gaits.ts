@@ -129,6 +129,15 @@ export const GAITS: Record<string, Gait> = {
   },
   // Seen from the side, heel to toe: the legs do it all (knightBody.ts).
   knight: { cycleMs: 640, at: () => ({ ...STILL }) },
+  // Short plush legs in a hurry (bunnyBody.ts), with a bounce in every step.
+  bunny: {
+    cycleMs: 440,
+    at: (t, direction) => ({
+      ...STILL,
+      lift: Math.abs(Math.sin(t * TAU)) * 2.5,
+      lean: direction * 0.04 + Math.sin(t * TAU) * 0.035,
+    }),
+  },
   // Stretches out, then pulls its back end in.
   slime: {
     cycleMs: 900,

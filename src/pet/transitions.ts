@@ -4,6 +4,7 @@
  * pet hides itself once its exit is over.
  */
 import { pick } from "../shared/math";
+import { unzip, zipAway } from "./bunnyPlay";
 import { burrowWay } from "./burrow";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle, type Step } from "./hobbies";
 import { atEase, dropIn, walkOff } from "./knightPlay";
@@ -288,6 +289,8 @@ export function vanish(pet: PetHandle): Activity {
         walkOff(pet, () => goodbye("My watch is over. Drink your water! ⚔️")),
         () => atEase(pet),
       );
+    case "bunny":
+      return zipAway(pet, () => goodbye("Zipping off! Drink some water! 👋"));
     case "rock":
       return new Sequence([
         {
@@ -500,6 +503,10 @@ export function appear(pet: PetHandle): Activity {
       return new Sequence(
         dropIn(pet, skyHeight(pet), () => hello(pick(["Your knight has landed! ⚔️", "I took the direct route. ⚔️"]))),
         () => atEase(pet),
+      );
+    case "bunny":
+      return unzip(pet, () =>
+        hello(pick(["Found you! You were on the other side of the zipper. 🐰", "Zip! I'm here. 🐰"])),
       );
     case "rock":
       return new Sequence([

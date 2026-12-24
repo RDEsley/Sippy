@@ -116,6 +116,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     message:
       "I've knelt before kings and none of them drank enough water. You, I'd follow anywhere. Level 99, and my sword is still yours. ❤️",
   },
+  bunny: {
+    colors: [0xffcf4d, 0xcf2433, 0xff6fae, 0xffffff],
+    shape: "star",
+    opening: "I've been saving this one at the back of the zipper. 🌟",
+    message:
+      "All this time I was hunting for treasure, and it was sitting right there, drinking its water. Level 99. I wouldn't trade you for all the coins in the world. 💛",
+  },
   spider: {
     colors: [0xa58be8, 0x46d3c3, 0xffc45c, 0xffffff],
     shape: "star",
