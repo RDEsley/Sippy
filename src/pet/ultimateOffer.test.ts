@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { CHARACTERS } from "./characters";
-import { OFFERS, UltimateOffer } from "./ultimateOffer";
+import { OFFERS, REFUSED, UltimateOffer } from "./ultimateOffer";
 
 const HOUR = 3_600_000;
 const STEP = 10_000;
@@ -20,6 +20,7 @@ describe("offering the ultimate", () => {
     for (let ms = 0; ms < hours * HOUR; ms += STEP) {
       if (!it.due(STEP, present)) continue;
       it.asked();
+      it.answered();
       asks += 1;
     }
     return asks;
@@ -35,6 +36,22 @@ describe("offering the ultimate", () => {
       saved.clear();
       expect(live(offer(), 0.9)).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it("stays open until it gets an answer, and only then counts the time to the next one", () => {
+    const pet = offer();
+    let waited = 0;
+    while (!pet.due(STEP, true)) expect((waited += STEP)).toBeLessThan(HOUR);
+    pet.asked();
+    // Something more urgent put it away: it comes back, without counting as another question.
+    for (let i = 0; i < 9; i++) {
+      expect(pet.due(STEP, true)).toBe(true);
+      expect(pet.due(STEP, false)).toBe(false);
+      pet.asked();
+    }
+    pet.answered();
+    expect(pet.due(STEP, true)).toBe(false);
+    expect(live(pet, 1)).toBeGreaterThanOrEqual(1);
   });
 
   it("doesn't nag: a few times a day at most", () => {
@@ -67,6 +84,9 @@ describe("offering the ultimate", () => {
   });
 
   it("has a question of its own for every pet", () => {
-    for (const { id } of CHARACTERS) expect(OFFERS[id], id).toBeDefined();
+    for (const { id } of CHARACTERS) {
+      expect(OFFERS[id], id).toBeDefined();
+      expect(REFUSED[id], id).toBeDefined();
+    }
   });
 });
