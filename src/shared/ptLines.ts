@@ -132,38 +132,6 @@ export const PT_LINES: Record<string, string> = {
   "Walls: 1. Bones: 0.": "Parede 1 x 0 Ossos.",
   "And just like that, no more knees.": "E foi assim que eu fiquei sem joelho.",
   "Liquid again! I'd missed not having a back to hurt.": "Líquido de novo! Que saudade de não ter costas pra doer.",
-  "Tiny circus": "Minicirco",
-  "Throws the tiny slime into triple somersaults. It has almost never missed.":
-    "Joga o mini slime em saltos mortais triplos. Quase nunca errou.",
-  "Water fish": "Peixe d'água",
-  "Shapes a fish out of water that swims around it.": "Molda um peixe de água que nada em volta dele.",
-  "Human lessons": "Aulas de humano",
-  "Reads a book on how to be a person, and has a few comments.":
-    "Lê um livro sobre como ser pessoa, e tem uns comentários.",
-  "Ladies, gentlemen and cursors...": "Senhoras, senhores e cursores...",
-  "No net. No fear. No bones. 🎪": "Sem rede. Sem medo. Sem ossos. 🎪",
-  "TA-DA! It takes after me. 🎪": "TCHARAM! Puxou a mim. 🎪",
-  "Perfect landing! Applause is accepted in water.": "Pouso perfeito! Aceito aplausos em forma de água.",
-  "Watch the water. No, not the glass. 🐟": "Olha a água. Não, a do copo não. 🐟",
-  "One drop, a bit of patience, and...": "Uma gota, um pouco de paciência e...",
-  "And back to being rain. No fish were harmed. 💧": "E voltou a ser chuva. Nenhum peixe se machucou. 💧",
-  "It never says goodbye. Typical fish.": "Ele nunca dá tchau. Típico de peixe.",
-  "He'll be back. He lives in your glass.": "Ele volta. Ele mora no seu copo.",
-  "Chapter 1: 'I'm on my way' means still in the shower. Noted. 📖":
-    "Capítulo 1: 'tô chegando' quer dizer que ainda tá no banho. Anotado. 📖",
-  "It says here people pay to run without going anywhere. A treadmill. Unbelievable. 📖":
-    "Aqui diz que as pessoas pagam pra correr sem sair do lugar. Esteira. Inacreditável. 📖",
-  "'Let's meet up sometime.' Translation: never. Got it. 📖": "'Vamos marcar!' Tradução: nunca. Entendi. 📖",
-  "They put water in little bottles... and forget to drink it. This chapter is about you. 📖":
-    "Eles põem água em garrafinhas... e esquecem de beber. Esse capítulo é sobre você. 📖",
-  "Small talk: name today's weather to someone standing in it. 📖":
-    "Conversa de elevador: contar como tá o tempo pra quem tá no mesmo tempo. 📖",
-  "People say 'no worries' when there are, in fact, worries. 📖": "Quando dizem 'não foi nada', foi alguma coisa. 📖",
-  "Humans are 60% water. So we're practically cousins! 📖": "Humanos são 60% água. Somos praticamente primos! 📖",
-  "'How to Be a Person', volume one.": "'Como Ser Pessoa', volume um.",
-  "Homework time. Being human is complicated.": "Hora da lição de casa. Ser humano é complicado.",
-  "Being a slime came with fewer instructions.": "Ser slime vinha com menos instruções.",
-  "I give it four stars. Too many knees.": "Dou quatro estrelas. Joelho demais.",
   Mask: "Máscara",
   "Done!": "Feita!",
   Undo: "Desfazer",

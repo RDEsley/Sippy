@@ -29,10 +29,12 @@ import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
 import { formHobbies, MOVES } from "./moves";
+import { offerQuestion } from "./ultimateOffer";
 import pastimesSource from "./pastimes.ts?raw";
 import bunnySource from "./bunnyPlay.ts?raw";
 import knightSource from "./knightPlay.ts?raw";
-import personSource from "./personPlay.ts?raw";
+import companionSource from "./companion.ts?raw";
+import slimeSource from "./slimeLife.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
 import { SIT_LINES, STAND_LINES } from "./sitting";
@@ -108,7 +110,7 @@ describe("Portuguese translations", () => {
   });
 
   it("cover questions, chatter and app comments", () => {
-    const questions = QUESTIONS.flatMap((q) => [
+    const questions = [...QUESTIONS, ...CHARACTERS.map(({ id }) => offerQuestion(id))].flatMap((q) => [
       q.text,
       ...q.choices.flatMap((choice) => [choice.label, ...(typeof choice.reply === "string" ? [choice.reply] : [])]),
     ]);
@@ -188,7 +190,8 @@ describe("Portuguese translations", () => {
     const sources = [
       hobbiesSource,
       pastimesSource,
-      personSource,
+      companionSource,
+      slimeSource,
       azulSource,
       eventSource,
       kabooSource,

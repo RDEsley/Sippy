@@ -18,16 +18,13 @@ import {
   drawCloudShape,
   drawDango,
   drawIceHole,
-  drawJelly,
   drawLeaf,
   drawLeafPile,
   drawLeafUmbrella,
   drawPlant,
   drawSnowman,
   drawTinyFrog,
-  drawTreasure,
   type CloudShape,
-  type JellyShape,
 } from "./pastimeProps";
 import { sounds } from "./sounds";
 import { drawStone, ROSE } from "./stones";
@@ -879,179 +876,6 @@ export function potionBrewing(pet: PetHandle): Activity {
       },
     ],
     () => clear(pet, cauldron),
-  );
-}
-
-// --- Gloop ---------------------------------------------------------------------
-
-/** Gloop swallows a few treasures and shows them off, floating inside. */
-export function treasureGulp(pet: PetHandle): Activity {
-  const side = roomySide(pet);
-  const items = (["coin", "key", "button"] as const).map(drawTreasure);
-  const inside: Point[] = [
-    { x: -27, y: -15 },
-    { x: 26, y: -14 },
-    { x: -2, y: -55 },
-  ];
-  const floating = (clock: number, up: number): void => {
-    items.slice(0, up).forEach((item, i) => {
-      if (item.destroyed) return;
-      const at = inside[i];
-      item.position.copyFrom(
-        pet.toGlobal({ x: at.x + Math.sin(clock * 2 + i) * 2.5, y: at.y + Math.cos(clock * 2.6 + i * 2) * 2 }),
-      );
-      item.rotation = Math.sin(clock * 1.5 + i * 2) * 0.5;
-      item.scale.set(0.8 * pet.scale);
-      item.alpha = 0.72; // Seen through the jelly.
-    });
-  };
-  const gulp = (i: number): Step => {
-    let from: Point = { x: 0, y: 0 };
-    return {
-      ms: 720,
-      enter: () => {
-        from = beside(pet, side * (74 + i * 14), -12);
-        place(pet, items[i], from, true);
-        items[i].scale.set(pet.scale);
-        sounds.play("pop");
-      },
-      tick: (t) => {
-        floating(t, i);
-        if (items[i].destroyed) return;
-        const to = pet.toGlobal(inside[i]);
-        const k = ease(clamp(t * 1.5 - 0.3, 0, 1));
-        items[i].position.set(mix(from.x, to.x, k), mix(from.y, to.y, k) - Math.sin(k * Math.PI) * 34 * pet.scale);
-        items[i].rotation = side * -k * 3;
-        const wobble = Math.sin(clamp(t * 2.4 - 1.4, 0, 1) * Math.PI * 2) * 0.12;
-        pet.pose.scaleX = 1 + wobble;
-        pet.pose.scaleY = 1 - wobble;
-      },
-    };
-  };
-  return new Sequence(
-    [
-      {
-        ms: 800,
-        enter: () => {
-          pet.react({ eyes: "wide", mouth: "smile", brows: "raised" }, 800);
-          pet.say(pick(["Interesting. Mine now.", "Let me hold on to these for a moment."]), 1900);
-        },
-      },
-      gulp(0),
-      gulp(1),
-      gulp(2),
-      {
-        ms: 3000,
-        enter: () => {
-          pet.react({ eyes: "closed", mouth: "smile", brows: "none", blush: true }, 3000);
-          pet.say(pick(["My museum. Entry is free.", "Everything has its place. Inside me."]), 2600);
-        },
-        tick: (t) => {
-          floating(t * 3, 3);
-          pet.pose.scaleX = 1 + Math.sin(t * Math.PI * 4) * 0.03;
-          pet.pose.scaleY = 1 - Math.sin(t * Math.PI * 4) * 0.03;
-        },
-      },
-      {
-        ms: 1700,
-        enter: () => {
-          const from = pet.toGlobal({ x: 0, y: -40 });
-          items.forEach((item, i) => {
-            if (item.destroyed) return;
-            // Out they go: hand each over to a flight of its own.
-            pet.effects.release(item);
-            item.alpha = 1;
-            pet.effects.thing(
-              item,
-              { x: from.x, y: from.y },
-              {
-                vx: (i - 1) * 0.16 + 0.03,
-                vy: -0.62,
-                gravity: 0.0018,
-                spin: 0.01,
-                lifeMs: 1600,
-                bounce: 0.45,
-                radius: 9 * pet.scale,
-                front: true,
-              },
-            );
-          });
-          pet.effects.splash(from, 0, -0.8, pet.character.traits.goo ?? 0xa7c8ec, 8);
-          sounds.play("spit");
-          pet.react({ eyes: "squeeze", mouth: "o", brows: "none" }, 500);
-          pet.say(pick(["Ptoo! Returned, slightly sticky.", "There. Cleaner than before. Probably."]), 2200);
-        },
-        tick: (t) => {
-          pet.pose.scaleY = 1 + Math.sin(t * Math.PI * 5) * 0.16 * (1 - t);
-          pet.pose.scaleX = 1 - Math.sin(t * Math.PI * 5) * 0.1 * (1 - t);
-        },
-      },
-    ],
-    () => clear(pet, ...items),
-  );
-}
-
-/** Gloop practises other shapes. All of them are still Gloop. */
-export function jellyShapes(pet: PetHandle): Activity {
-  const names: JellyShape[] = ["cube", "star", "heart"];
-  const color = pet.character.traits.goo ?? 0xa7c8ec;
-  const shapes = names.map((name) => drawJelly(name, color, 0x4f7fb5));
-  const captions = ["Cube. Very stable.", "Star. Very ambitious.", "Heart. That one's for you."];
-  const become = (i: number): Step => ({
-    ms: 1650,
-    enter: () => {
-      pet.pose.alpha = 0;
-      if (i > 0) clear(pet, shapes[i - 1]);
-      place(pet, shapes[i], { x: pet.x, y: pet.ground }, true);
-      pet.effects.splash({ x: pet.x, y: pet.ground - 20 }, 0, -0.6, color, 6);
-      sounds.play("pop");
-      pet.say(captions[i], 1500);
-    },
-    tick: (t) => {
-      const shape = shapes[i];
-      if (shape.destroyed) return;
-      const settle = Math.exp(-t * 6) * Math.cos(t * 26) * 0.4;
-      const leaving = t > 0.9 ? (t - 0.9) * 3 : 0;
-      shape.scale.set((1 + settle + leaving) * pet.scale, (1 - settle - leaving) * pet.scale);
-    },
-  });
-  return new Sequence(
-    [
-      {
-        ms: 1100,
-        enter: () => {
-          pet.react({ eyes: "closed", mouth: "flat", brows: "focused" }, 1100);
-          pet.say(pick(["Shape practice. Please hold your applause.", "Today I feel... geometric."]), 1900);
-        },
-        tick: (t) => {
-          pet.pose.scaleX = 1 + Math.sin(t * Math.PI * 6) * 0.12 * t;
-          pet.pose.scaleY = 1 - Math.sin(t * Math.PI * 6) * 0.12 * t;
-        },
-      },
-      become(0),
-      become(1),
-      become(2),
-      {
-        ms: 1500,
-        enter: () => {
-          clear(pet, shapes[2]);
-          pet.pose.alpha = 1;
-          pet.effects.splash({ x: pet.x, y: pet.ground - 20 }, 0, -0.6, color, 8);
-          sounds.play("pop");
-          pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 1500);
-          pet.say(pick(["And slime. The classic.", "Back to the best shape."]), 1900);
-        },
-        tick: (t) => {
-          const settle = Math.exp(-t * 5) * Math.cos(t * 22) * 0.35;
-          pet.pose.scaleX = 1 + settle;
-          pet.pose.scaleY = 1 - settle;
-        },
-      },
-    ],
-    () => {
-      clear(pet, ...shapes);
-      pet.pose.alpha = 1;
-    },
   );
 }
 

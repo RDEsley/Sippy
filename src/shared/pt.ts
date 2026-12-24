@@ -10,9 +10,13 @@ import { PT_SHOW } from "./ptShow";
 import { PT_REACTIONS } from "./ptReactions";
 import { PT_MAGIC } from "./ptMagic";
 import { PT_LESSONS } from "./ptLessons";
+import { PT_OFFER } from "./ptOffer";
+import { PT_SLIME } from "./ptSlime";
 
 export const PT: Record<string, string> = {
   ...PT_LESSONS,
+  ...PT_OFFER,
+  ...PT_SLIME,
   ...PT_HOBBIES,
   ...PT_LINES,
   ...PT_SHOW,
@@ -488,8 +492,6 @@ export const PT: Record<string, string> = {
   "A wobbly slime. Splats when thrown, sticks to walls, regrets nothing.":
     "Um slime molenga. Esparrama quando é jogado, gruda nas paredes e não se arrepende de nada.",
   Mitosis: "Mitose",
-  "Splits into tiny slimes that bounce around, then merges back.":
-    "Se divide em slimes pequeninos que quicam por aí, depois se junta de novo.",
   "A mischievous ghost boy still in his old school uniform. Leave it up in the air and it stays there, haunting nicely.":
     "Um menino fantasma travesso que ainda usa o uniforme da escola antiga. Solte no ar e ele fica por lá, assombrando com carinho.",
   Haunting: "Assombração",
@@ -685,11 +687,8 @@ export const PT: Record<string, string> = {
   "😊 Great": "😊 Ótimo",
   "😐 Meh": "😐 Mais ou menos",
   "😫 Tired": "😫 Cansado",
-  "Want to see a trick? ✨": "Quer ver um truque? ✨",
   "Yes!": "Quero!",
-  "Okay, watch closely...": "Tá bom, presta atenção...",
   Later: "Depois",
-  "Aww, okay. It's a really good trick though.": "Aaah, tá. Mas é um truque muito bom, viu.",
   "Do you like me? 🥺": "Você gosta de mim? 🥺",
   "♥ Of course": "♥ Claro",
   "Hehe... ♥ I like you too!": "Hehe... ♥ Eu também gosto de você!",
@@ -867,7 +866,6 @@ export const PT: Record<string, string> = {
     "Tenta um feitiço pequeno. Ele explode. Quase sempre onde ela mirou.",
   "Careful! I'm full of fire! 🔥": "Cuidado! Eu tô cheia de fogo! 🔥",
   "Hey! I'm concentrating!": "Ei! Eu tô me concentrando!",
-  "Do you want to see a BIG spell?": "Quer ver um feitiço GRANDE?",
   "*practises wand twirls*": "*treina giros de varinha*",
   "Arcane... BLAST! ✨": "Rajada... ARCANA! ✨",
   "Practice spell, take one!": "Feitiço de treino, tomada um!",
@@ -1276,10 +1274,7 @@ export const PT: Record<string, string> = {
   "Evening. Another day, gone in a blink.": "Anoitecendo. Mais um dia, passou num piscar.",
   "The sun is setting. It does that every day. Still pretty.":
     "O sol está se pondo. Faz isso todo dia. Continua bonito.",
-  "Want to see a useless spell? ✨": "Quer ver um feitiço inútil? ✨",
-  "Very well. Watch closely.": "Muito bem. Presta atenção.",
   "Not now": "Agora não",
-  "Your loss. It's a very useless spell.": "Você que perde. É um feitiço muito inútil.",
   "How long have we known each other?": "Faz quanto tempo que a gente se conhece?",
   Forever: "Desde sempre",
   "Not quite. But it already feels important.": "Nem tanto. Mas já parece importante.",
@@ -1414,9 +1409,7 @@ export const PT: Record<string, string> = {
   "3 pm. Peak explosion hour.": "Três da tarde. Horário nobre das explosões.",
   "Evening! The sky is perfect for fireworks. 🎆": "Anoitecendo! O céu está perfeito pra fogos. 🎆",
   "A sunset is just the sky exploding very slowly.": "Um pôr do sol é só o céu explodindo bem devagar.",
-  "Want to see my power? 🔥": "Quer ver meu poder? 🔥",
   "Stand back! WAY back!": "Para trás! BEM pra trás!",
-  "You'll regret this! ...later.": "Você vai se arrepender! ...depois.",
   "Rate my last spell!": "Dá uma nota pro meu último feitiço!",
   "Correct answer! You have great taste.": "Resposta certa! Você tem ótimo gosto.",
   "SEVEN?! The next one will be a hundred!": "SETE?! O próximo vai ser cem!",
@@ -1492,10 +1485,7 @@ export const PT: Record<string, string> = {
   "YEAH! 🙌 Best hand ever.": "ISSO! 🙌 Melhor mão do mundo.",
   "🙅 Leave you hanging": "🙅 Te deixar no vácuo",
   "...My hand is still up. Forever. 😢": "...Minha mão continua levantada. Pra sempre. 😢",
-  "Want to see my special move? ✨": "Quer ver meu golpe especial? ✨",
   "Show me!": "Mostra!",
-  "Stand back... this is the big one!": "Pra trás... esse é dos grandes!",
-  "Fine. I'll save it for a special occasion.": "Tá bom. Vou guardar pra uma ocasião especial.",
   "Would you rather live on a cloud or under the sea?": "Você prefere morar numa nuvem ou no fundo do mar?",
   "☁️ Cloud": "☁️ Nuvem",
   "🌊 Sea": "🌊 Mar",
