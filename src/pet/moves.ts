@@ -65,6 +65,20 @@ import {
   silkBungee,
   toyPounce,
 } from "./specials";
+import {
+  announced,
+  foxfires,
+  lotusFall,
+  meteor,
+  mountain,
+  sage,
+  seals,
+  starWeb,
+  thunder,
+  tsunami,
+  winter,
+  withSpears,
+} from "./ultimates";
 
 export interface Move {
   icon: string;
@@ -76,6 +90,8 @@ export interface Move {
 export interface MoveSet {
   hobbies: readonly [Move, Move, Move];
   ultimate: Move;
+  /** Something bigger than a hobby that it does once in a while, unannounced: a nice surprise. */
+  encore?: Move["play"];
 }
 
 const move = (icon: string, name: string, description: string, play: Move["play"]): Move => ({
@@ -86,6 +102,25 @@ const move = (icon: string, name: string, description: string, play: Move["play"
 });
 
 /** By character id. */
+const GRAND_EXPLOSION = announced(
+  "Grand explosion",
+  [0x4a0f16, 0xe0402f, 0xffd36b],
+  { eyes: "normal", mouth: "grin", brows: "focused" },
+  grandExplosion,
+);
+const GENTLE_GIANT = announced(
+  "Gentle giant",
+  [0x3a2350, 0xf07fb0, 0xffe08a],
+  { eyes: "sparkle", mouth: "grin", brows: "focused" },
+  gentleGiant,
+);
+const GREATSWORD_STORM = announced(
+  "Greatsword storm",
+  [0x1c1f2c, 0xc9283a, 0xf1f5fb],
+  { eyes: "normal", mouth: "flat", brows: "angry" },
+  thousandCuts,
+);
+
 export const MOVES: Readonly<Record<string, MoveSet>> = {
   droplet: {
     hobbies: [
@@ -93,7 +128,8 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🎈", "Bubble ride", "Climbs into a giant bubble and floats away. For a while.", bubbleRide),
       move("🌱", "Little gardener", "Waters a seed with a bit of itself until it blooms.", littleGardener),
     ],
-    ultimate: move("⛲", "Geyser", "Rides a geyser of its own water straight up, then splashes down.", geyser),
+    ultimate: move("🌊", "Tidal wave", "Calls the whole sea to your screen, and surfs it.", tsunami),
+    encore: geyser,
   },
   mochi: {
     hobbies: [
@@ -101,7 +137,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🥞", "Dough stretch", "Stretches up tall, flattens into a pancake and springs back.", doughStretch),
       move("🤹", "Dango juggling", "Juggles three dango without hands, then eats them all.", dangoJuggling),
     ],
-    ultimate: move("🏀", "Mega bounce", "Three bounces, each one higher than the last.", megaBounce),
+    ultimate: move(
+      "☄️",
+      "Mochi meteor",
+      "Jumps out of the sky and comes back as the biggest, softest meteor ever.",
+      meteor,
+    ),
+    encore: megaBounce,
   },
   cloud: {
     hobbies: [
@@ -109,7 +151,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("☁️", "Cloud art", "Puffs out little clouds shaped like a heart, a star and a fish.", cloudShapes),
       move("⛄", "Snow day", "Snows on one spot until there's a snowman in it.", snowDay),
     ],
-    ultimate: move("🌈", "Joyride", "Flies to the top of your screen and rains all the way across.", joyride),
+    ultimate: move(
+      "⛈️",
+      "King of thunder",
+      "Gathers every cloud there is, lets the lightning loose, and leaves a rainbow.",
+      thunder,
+    ),
+    encore: joyride,
   },
   elf: {
     hobbies: [
@@ -119,7 +167,12 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
         pick([arcaneBlast, arcaneBlast, barrier, shinyCursor])(pet),
       ),
     ],
-    ultimate: move("🌌", "Arcane barrage", "A thousand years of magic, all at once.", arcaneBarrage),
+    ultimate: move(
+      "🌌",
+      "Arcane barrage",
+      "A thousand years of magic, a sky full of spears, and then flowers. The flowers are the point.",
+      withSpears(arcaneBarrage),
+    ),
   },
   frog: {
     hobbies: [
@@ -127,7 +180,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🎶", "Pond choir", "Sings along with a choir of tiny frogs.", pondChoir),
       move("☔", "Leaf umbrella", "Enjoys a private rain shower under a big leaf.", leafUmbrella),
     ],
-    ultimate: move("🪷", "Mega leap", "Three giant leaps, from lily pad to lily pad.", megaLeap),
+    ultimate: move(
+      "🪷",
+      "Lotus storm",
+      "Climbs the sky on lily pads, dives, and a giant lotus blooms from the splash.",
+      lotusFall,
+    ),
+    encore: megaLeap,
   },
   penguin: {
     hobbies: [
@@ -135,7 +194,8 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🎣", "Ice fishing", "Fishes through a hole in the ice. Not everything that bites is a fish.", iceFishing),
       move("🎁", "Pebble gift", "Finds the prettiest pebble around and brings it to you.", pebbleGift),
     ],
-    ultimate: move("⛸️", "Ice dance", "Makes a little ice rink and does a triple spin.", iceDance),
+    ultimate: move("❄️", "Absolute winter", "One pirouette and your whole screen freezes over.", winter),
+    encore: iceDance,
   },
   mage: {
     hobbies: [
@@ -143,7 +203,7 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🎆", "Pocket fireworks", "Her explosions, small enough to share.", pocketFireworks),
       move("🧪", "Potion brewing", "Brews a very secret recipe. The result may surprise her.", potionBrewing),
     ],
-    ultimate: move("💥", "Grand explosion", "The biggest explosion of all. She'll need a rest after.", grandExplosion),
+    ultimate: move("💥", "Grand explosion", "The biggest explosion of all. She'll need a rest after.", GRAND_EXPLOSION),
   },
   slime: {
     hobbies: [
@@ -151,7 +211,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🗝️", "Treasure gulp", "Swallows little treasures and shows them floating inside.", treasureGulp),
       move("🧊", "Shape practice", "Turns into a cube, a star and a heart. All of them jelly.", jellyShapes),
     ],
-    ultimate: move("🎪", "Bounce house", "Three splashy bounces, each one higher and stickier.", megaBounce),
+    ultimate: move(
+      "👁️",
+      "Great sage",
+      "Water blades, black lightning, sunlight bent through drops of water... and then it eats the sky.",
+      sage,
+    ),
+    encore: megaBounce,
   },
   ghost: {
     hobbies: [
@@ -159,7 +225,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🚪", "Three knocks", "Three knocks on an old school door. Somebody answers.", threeKnocks),
       move("🧿", "Seventh seal", "Circles your cursor with paper seals. It's joking. Mostly.", sealRitual),
     ],
-    ultimate: move("🌀", "Poltergeist", "A ring of little ghosts drags your cursor around.", poltergeist),
+    ultimate: move(
+      "🌕",
+      "A hundred seals",
+      "The moon comes up, a hundred paper seals spin around him, and the biggest one falls.",
+      seals,
+    ),
+    encore: poltergeist,
   },
   rock: {
     hobbies: [
@@ -167,7 +239,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🌊", "Stone skipping", "Skips a flat stone across your desktop, as if it were a lake.", skipStone),
       move("🐦", "Bird perch", "Holds very still while a little bird rests on its head.", birdPerch),
     ],
-    ultimate: move("🪨", "Family reunion", "The whole family drops in for a portrait. From the sky.", familyReunion),
+    ultimate: move(
+      "⛰️",
+      "Born a mountain",
+      "Raises a mountain from under your taskbar. Sits on top. Says nothing.",
+      mountain,
+    ),
+    encore: familyReunion,
   },
   spider: {
     hobbies: [
@@ -180,7 +258,8 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🪀", "Silk yo-yo", "Does yo-yo tricks on a thread of its own.", silkYoyo),
       move("🎵", "Silk harp", "Plays a little tune on a harp strung with silk.", silkHarp),
     ],
-    ultimate: move("🕷️", "Silk bungee", "Bungee jumps on its own silk, higher every time.", silkBungee),
+    ultimate: move("🌟", "Web of stars", "Weaves a web as big as your screen and catches a night sky in it.", starWeb),
+    encore: silkBungee,
   },
   fox: {
     hobbies: [
@@ -193,7 +272,13 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🦋", "Butterfly chase", "Chases a butterfly until it lands right on its nose.", butterflyChase),
       move("🍂", "Leaf pile", "Gathers a pile of autumn leaves and jumps right in.", leafPile),
     ],
-    ultimate: move("🐭", "Toy pounce", "Leaps up and dives nose first onto a toy mouse.", toyPounce),
+    ultimate: move(
+      "🔥",
+      "Nine foxfires",
+      "Nine flames, one for each tail, and something very old standing behind them.",
+      foxfires,
+    ),
+    encore: toyPounce,
   },
   reindeer: {
     hobbies: [
@@ -201,7 +286,7 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🩺", "Duckling check-up", "Listens to the heart of a very small patient.", checkUp),
       move("🌼", "Grass nap", "Grows some grass and takes a nap in it.", grassNap),
     ],
-    ultimate: move("🟡", "Gentle giant", "Swallows a golden ball and turns into a gentle giant.", gentleGiant),
+    ultimate: move("🟡", "Gentle giant", "Swallows a golden ball and turns into a gentle giant.", GENTLE_GIANT),
   },
   knight: {
     hobbies: [
@@ -213,7 +298,7 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       "🗡️",
       "Greatsword storm",
       "The runes light up, and five blows follow, each one bigger.",
-      thousandCuts,
+      GREATSWORD_STORM,
     ),
   },
 };

@@ -70,6 +70,7 @@ export class Effects extends Container {
   private flashMs = 0;
   private flashStrength = 0.3;
   private flashMaxMs = 1;
+  private quake = { ms: 0, forMs: 1, px: 0 };
 
   /** Where the floor is at `x`, for particles that land. */
   floorAt: (x: number) => number = () => Infinity;
@@ -87,7 +88,16 @@ export class Effects extends Container {
     return this.particles.length;
   }
 
+  /** Shakes everything drawn here, for a heavy hit. */
+  shake(px: number, forMs: number): void {
+    this.quake = { ms: forMs, forMs, px };
+  }
+
   update(deltaMs: number): void {
+    this.quake.ms = Math.max(0, this.quake.ms - deltaMs);
+    const jolt = this.quake.px * (this.quake.ms / this.quake.forMs);
+    this.position.set(randomBetween(-jolt, jolt), randomBetween(-jolt, jolt));
+    this.front.position.copyFrom(this.position);
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.lifeMs -= deltaMs;
