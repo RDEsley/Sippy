@@ -3029,11 +3029,15 @@ export class Pet {
     this.enterIdle();
     // Each shape has its own hobbies: a tester asking for one gets the shape it needs.
     if (asked !== undefined) {
-      const other = asked >= 3 && !!this.chosen.form;
+      const other = !!this.chosen.form && asked >= movesOf(this.chosen.id).hobbies.length;
       if (other !== this.shifted) this.shift(other);
     }
-    this.lastHobby = asked === undefined ? nextHobby(this.lastHobby) : asked % 3;
-    const hobbies = (this.shifted && formHobbies(this.character.id)) || movesOf(this.character.id).hobbies;
+    const own = movesOf(this.character.id).hobbies;
+    const hobbies = (this.shifted && formHobbies(this.character.id)) || own;
+    this.lastHobby =
+      asked === undefined
+        ? nextHobby(this.lastHobby, hobbies.length)
+        : (this.shifted ? asked - own.length + hobbies.length : asked) % hobbies.length;
     // Once in a while, something bigger than a hobby.
     const { encore } = movesOf(this.character.id);
     const surprise = asked === undefined && !this.shifted && encore && Math.random() < ENCORE_CHANCE;

@@ -699,115 +699,337 @@ const thunderKing: Attack = ({ pet, stage, props }) => {
 
 // --- Lumi: the sky full of spears ------------------------------------------------------
 
-/** After the barrage, the whole sky opens. Then, flowers: she can't help it. */
+/** The four of them, on a hill, looking up. Only their shapes: she'd know them anywhere. */
+function oldParty(u: number): Container {
+  const dark = 0x0b1030;
+  const rim = { width: 1.6, color: 0x9fb8ff, alpha: 0.7, join: "round" } as const;
+  const g = new Graphics()
+    .moveTo(-360, 6)
+    .bezierCurveTo(-200, -20, -110, -62, 0, -62)
+    .bezierCurveTo(110, -62, 200, -20, 360, 6)
+    .closePath()
+    .fill(dark)
+    .stroke(rim);
+  // The hero, hand on his hip, cape in the wind.
+  g.circle(-52, -122, 11)
+    .poly([-62, -112, -42, -112, -38, -60, -66, -60])
+    .poly([-60, -112, -92, -72, -84, -62, -62, -66])
+    .poly([-42, -106, -28, -92, -40, -84, -43, -88, -36, -92, -44, -98])
+    .fill(dark)
+    .stroke(rim);
+  // The elf: two long tails of hair, a staff taller than she is.
+  g.circle(-12, -106, 10)
+    .poly([-20, -97, -4, -97, 0, -60, -24, -60])
+    .poly([-22, -110, -30, -84, -24, -76, -18, -98])
+    .poly([-2, -110, 6, -84, 0, -76, -6, -98])
+    .poly([-22, -104, -31, -108, -21, -108])
+    .poly([-2, -104, 7, -108, -3, -108])
+    .fill(dark)
+    .stroke(rim)
+    .moveTo(12, -60)
+    .lineTo(12, -126)
+    .stroke({ width: 3.4, color: dark })
+    .circle(12, -130, 5)
+    .fill(0xd8445a);
+  // The priest, tall, with a bottle he'd rather you didn't mention.
+  g.circle(36, -124, 10)
+    .poly([26, -114, 46, -114, 51, -58, 21, -58])
+    .poly([25, -130, 28, -140, 44, -140, 47, -130])
+    .poly([46, -106, 58, -98, 58, -108, 62, -108, 62, -92, 54, -90, 45, -96])
+    .fill(dark)
+    .stroke(rim);
+  // The dwarf, helmet and horns and axe.
+  g.circle(82, -84, 11)
+    .poly([68, -76, 96, -76, 98, -48, 66, -48])
+    .poly([72, -88, 62, -100, 66, -84])
+    .poly([92, -88, 102, -100, 98, -84])
+    .poly([74, -78, 90, -78, 82, -62])
+    .fill(dark)
+    .stroke(rim)
+    .moveTo(108, -46)
+    .lineTo(108, -96)
+    .stroke({ width: 3.4, color: dark })
+    .poly([108, -98, 124, -104, 126, -80, 108, -86])
+    .fill(dark)
+    .stroke(rim);
+  const view = new Container();
+  view.addChild(g);
+  view.scale.set(1.15 * u);
+  return view;
+}
+
+/** One of the meteors that only come every fifty years. It crosses the whole sky, in no hurry. */
+function eraMeteor(pet: PetHandle, stage: Stage, big: boolean): void {
+  const size = (big ? 1.7 : randomBetween(0.6, 1.1)) * stage.unit;
+  const view = new Container();
+  const tail = new Graphics();
+  for (const [w, long, color, alpha] of [
+    [15, 520, 0x7fa8ff, 0.22],
+    [9, 400, 0xb9d2ff, 0.45],
+    [4, 270, 0xffffff, 0.95],
+  ] as const)
+    tail.poly([0, -w, -long, 0, 0, w]).fill({ color, alpha });
+  view.addChild(tail, glow(26, 0x9fc4ff));
+  view.scale.set(size);
+  view.rotation = 0.3;
+  const lifeMs = big ? 3600 : randomBetween(1500, 2400);
+  const from = { x: stage.left - 100, y: stage.top + stage.height * (big ? 0.06 : randomBetween(-0.16, 0.3)) };
+  const reach = stage.width * 1.35;
+  pet.effects.thing(view, from, {
+    vx: reach / lifeMs,
+    vy: (reach * Math.tan(0.3)) / lifeMs,
+    lifeMs,
+    fade: "end",
+    tick: () => {
+      if (Math.random() < 0.35) pet.effects.sparkles({ x: view.x - 40 * size, y: view.y }, 1, 12, [0xffffff, 0xb9d2ff]);
+    },
+  });
+}
+
+/**
+ * Lumi's ultimate: the sky opens, circle by circle, and rains spears of light
+ * for as long as she feels like it. Then one more, as tall as the screen. And
+ * when it's quiet again, the meteors: the reason she remembers this sky.
+ */
 const skyOfSpears: Attack = ({ pet, stage, props }) => {
+  const u = stage.unit;
   const pale = 0xe9f6ff;
   const blue = 0x9fd8ff;
+  const violet = 0x7d74ff;
+  const high = 96 * pet.scale;
   const gates: Point[] = [];
-  const flowers: { view: Container; at: number }[] = [];
+  const count = 74;
+  const night = new Graphics().rect(0, 0, stage.width, stage.height).fill(0x070a22);
+  const stars = new Container();
+  const party = oldParty(u);
+  // They stand where she isn't.
+  const partyX = pet.x < stage.middle ? 0.76 : 0.24;
   let thrown = 0;
-  const count = 26;
+  let clock = 0;
+  const drawSpear = (length: number): Graphics =>
+    new Graphics()
+      .poly([0, 6, -17, -length * 0.24, 0, -length * 1.25, 17, -length * 0.24])
+      .fill({ color: violet, alpha: 0.24 })
+      .poly([0, 0, -10, -length * 0.24, 0, -length, 10, -length * 0.24])
+      .fill(blue)
+      .stroke({ width: 2, color: 0x4a59c9, alpha: 0.8 })
+      .poly([0, -3, -4.4, -length * 0.25, 0, -length * 0.94, 4.4, -length * 0.25])
+      .fill(0xffffff)
+      // The guard, like wings.
+      .poly([-3, -length * 0.3, -21, -length * 0.4, -6, -length * 0.36])
+      .poly([3, -length * 0.3, 21, -length * 0.4, 6, -length * 0.36])
+      .fill(pale);
+  /** It stays in the floor for a moment, then breaks like glass. */
+  const stick = (at: Point, angle: number, length: number): void => {
+    const shard = drawSpear(length);
+    shard.rotation = angle;
+    pet.effects.thing(
+      shard,
+      { x: at.x, y: at.y + 10 },
+      {
+        lifeMs: 620,
+        fade: "end",
+        tick: (p) => (shard.rotation = angle + Math.sin(p.lifeMs / 14) * 0.05 * (p.lifeMs / p.maxLifeMs)),
+        onEnd: () => pet.effects.sparkles({ x: at.x, y: at.y - length * 0.4 }, 4, 30, [0xffffff, pale, blue]),
+      },
+    );
+  };
   const throwSpear = (): void => {
-    const gate = gates[thrown % gates.length];
-    const to = { x: gate.x + randomBetween(-70, 70), y: stage.floor };
+    let gate = gates[(thrown * 5) % gates.length];
+    // Now and then, one falls where you are pointing.
+    const cursor = thrown % 9 === 4 ? pet.cursor : null;
+    if (cursor)
+      gate = gates.reduce((best, one) => (Math.abs(one.x - cursor.x) < Math.abs(best.x - cursor.x) ? one : best));
+    const x = clamp(cursor ? cursor.x : gate.x + randomBetween(-150, 150) * u, stage.left + 20, stage.right - 20);
+    const to = { x, y: stage.floor - randomBetween(0, 6) };
     thrown += 1;
-    const length = 120 * stage.unit;
-    const spear = new Graphics()
-      .poly([0, 0, -9, -length * 0.26, 0, -length, 9, -length * 0.26])
-      .fill({ color: blue, alpha: 0.5 })
-      .poly([0, -4, -4, -length * 0.26, 0, -length * 0.94, 4, -length * 0.26])
-      .fill(0xffffff);
-    spear.rotation = Math.atan2(gate.x - to.x, to.y - gate.y);
-    const flight = 260;
+    const length = randomBetween(120, 190) * u;
+    const spear = drawSpear(length);
+    const angle = Math.atan2(gate.x - to.x, to.y - gate.y);
+    spear.rotation = angle;
+    const flight = 250;
+    pet.effects.ring(gate, 0xffffff, 40 * u, 200, 3, 0.4);
+    lightBeam(pet, gate, to, 5 * u, violet, 420, blue);
     pet.effects.thing(spear, gate, {
       vx: (to.x - gate.x) / flight,
       vy: (to.y - gate.y) / flight,
       lifeMs: flight,
       fade: "none",
       onEnd: () => {
-        pet.effects.ring(to, pale, 80 * stage.unit, 420, 3, 0.28);
-        lightBeam(pet, to, { x: to.x, y: to.y - 190 * stage.unit }, 10, blue, 380);
-        pet.effects.sparkles({ x: to.x, y: to.y - 10 }, 4, 22, [0xffffff, pale, blue]);
+        stick(to, angle, length);
+        pet.effects.ring(to, pale, 110 * u, 460, 4, 0.26);
+        pet.effects.ring(to, violet, 170 * u, 640, 2, 0.26);
+        if (thrown % 2) pet.effects.dust(to, 0, -1, 2, 34);
+        for (let i = 0; i < 3; i++) {
+          const chip = new Graphics().poly([0, -7, 3.4, 0, 0, 7, -3.4, 0]).fill(pick([0xffffff, pale, blue]));
+          pet.effects.thing(chip, to, {
+            vx: randomBetween(-0.4, 0.4),
+            vy: randomBetween(-0.75, -0.3),
+            gravity: 0.0016,
+            spin: 0.02,
+            lifeMs: 620,
+            fade: "end",
+          });
+        }
       },
     });
     if (thrown % 3 === 0) sounds.play("zap");
+    if (thrown % 8 === 0) sounds.play("thud");
   };
+  const twinkle = (deltaMs: number): void => {
+    clock += deltaMs;
+    stars.children.forEach((star, i) => (star.alpha = 0.45 + Math.sin(clock / 380 + i * 1.7) * 0.4));
+  };
+  const end = at(stage, 0.5, 1);
+  const last = drawSpear(stage.height * 0.62);
   return [
     {
-      ms: 1500,
+      ms: 2200,
       enter: () => {
-        pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 1400);
-        pet.say(pick(["...One more. This one is a thousand years old.", "Fine. I'll be thorough."]), 1900);
-        castCircle(pet, at(stage, 0.5, 0.2), stage.width * 0.27, blue, 5200, { flatten: 0.3, spin: 0.0006 });
-        castCircle(pet, at(stage, 0.5, 0.2), stage.width * 0.16, pale, 5000, { flatten: 0.3, spin: -0.0014 });
+        night.alpha = 0;
+        props.add(night, { x: stage.left, y: stage.top });
+        for (let i = 0; i < 90; i++) {
+          const star = new Graphics()
+            .circle(0, 0, randomBetween(0.9, 2.5) * u)
+            .fill(pick([0xffffff, 0xcfe0ff, 0xffeec4]));
+          star.position.set(Math.random() * stage.width, Math.pow(Math.random(), 1.4) * stage.height * 0.8);
+          stars.addChild(star);
+        }
+        props.add(stars, { x: stage.left, y: stage.top });
+        pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 2100);
+        pet.say(pick(["This one is a thousand years old.", "Fine. I'll be thorough."]), 2200);
+        castCircle(pet, at(stage, 0.5, 0.17), stage.width * 0.4, violet, 11_400, { flatten: 0.22, spin: 0.0003 });
+        castCircle(pet, at(stage, 0.5, 0.17), stage.width * 0.27, blue, 11_200, { flatten: 0.24, spin: -0.0006 });
+        castCircle(pet, at(stage, 0.5, 0.17), stage.width * 0.14, pale, 11_000, { flatten: 0.26, spin: 0.0014 });
+        castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 110 * pet.scale, blue, 10_500, { flatten: 0.24 });
         sounds.play("beam");
       },
-      tick: (t) => {
-        pet.pose.hover = ease(t) * 90;
-        while (gates.length < Math.min(9, Math.floor(t * 11))) {
+      tick: (t, deltaMs) => {
+        twinkle(deltaMs);
+        night.alpha = 0.42 * ease(t);
+        pet.pose.hover = ease(t) * high;
+        while (gates.length < Math.min(13, Math.floor(t * 14))) {
           const i = gates.length;
-          const gate = at(stage, 0.08 + ((i * 5) % 9) * 0.105, 0.17 + (i % 3) * 0.07);
+          const gate = at(stage, 0.05 + ((i * 5) % 13) * 0.075, 0.12 + (i % 3) * 0.075);
           gates.push(gate);
-          castCircle(pet, gate, 46 * stage.unit, pale, 4300 - i * 60, {
+          castCircle(pet, gate, (42 + (i % 3) * 12) * u, i % 2 ? pale : 0xb3abff, 9000 - i * 70, {
             flatten: 0.36,
             spin: 0.004 * (i % 2 ? 1 : -1),
           });
+          pet.effects.charge(gate, 60 * u);
           sounds.play("sparkle");
         }
       },
     },
     {
-      ms: 2100,
+      // A drizzle first, then a storm, then all of it.
+      ms: 6600,
       enter: () => {
-        pet.react({ eyes: "half", mouth: "flat", brows: "focused" }, 2100);
+        pet.react({ eyes: "half", mouth: "flat", brows: "focused" }, 6600);
         pet.effects.flash(300, 0xeaf6ff, 0.25);
-        pet.effects.shake(4, 2000);
+        pet.effects.shake(5, 6400);
       },
-      tick: (t) => {
-        pet.pose.hover = 90 + Math.sin(t * 9) * 5;
-        while (thrown < Math.min(count, Math.floor(t * (count + 2)))) throwSpear();
+      tick: (t, deltaMs) => {
+        twinkle(deltaMs);
+        pet.pose.hover = high + Math.sin(clock / 260) * 5;
+        while (thrown < Math.min(count, Math.floor(Math.pow(t, 1.5) * (count + 2)))) throwSpear();
+        if (t > 0.5 && t - deltaMs / 6600 <= 0.5) {
+          pet.say(pick(["Rain, with a chance of more rain.", "Did you bring an umbrella? No? Pity."]), 2200);
+          pet.effects.flash(200, 0xeaf6ff, 0.2);
+        }
       },
     },
     {
-      // Where the spears fell, a field of flowers. Completely useless. Her favourite.
-      ms: 3000,
+      // It stops. And something very big leans out of the middle circle.
+      ms: 1700,
       enter: () => {
-        pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 3000);
-        pet.say(pick(["And now, the important part. 🌼", "The attack was just an excuse for the flowers."]), 2600);
-        sounds.play("chime");
-        for (let i = 0; i < 46; i++) {
-          const x = stage.left + ((i + 0.5) / 46) * stage.width + randomBetween(-14, 14);
-          const tall = randomBetween(16, 44) * stage.unit;
-          const lean = randomBetween(-7, 7);
-          const color = pick([0xffffff, 0xd8e6ff, 0xc3b4ff, 0xffe9a8]);
-          const view = new Container();
-          const g = new Graphics()
-            .moveTo(0, 0)
-            .quadraticCurveTo(0, -tall * 0.5, lean, -tall)
-            .stroke({ width: 2.6, color: 0x7fc08f, cap: "round" })
-            .ellipse(lean * 0.4 + 5, -tall * 0.4, 6, 2.6)
-            .fill(0x8fd09d);
-          for (let k = 0; k < 5; k++) {
-            const a = (k / 5) * TAU - Math.PI / 2;
-            g.circle(lean + Math.cos(a) * 6, -tall + Math.sin(a) * 6, 5.2);
-          }
-          g.fill(color).circle(lean, -tall, 3.6).fill(0xffd166);
-          view.addChild(g);
-          view.scale.set(0);
-          flowers.push({ view: props.add(view, { x, y: stage.floor + 2 }), at: Math.abs(x - pet.x) / stage.width });
-        }
+        pet.react({ eyes: "normal", mouth: "flat", brows: "focused" }, 1700);
+        pet.say(pick(["...One more.", "...And the full stop."]), 1500);
+        last.scale.set(0);
+        props.add(last, at(stage, 0.5, 0.42));
+        sounds.play("beam");
       },
-      tick: (t) => {
-        pet.pose.hover = 90 * (1 - ease(part(t, 0, 0.5)));
-        for (const { view, at: delay } of flowers) {
-          const grown = overshoot(part(t, delay * 0.45, delay * 0.45 + 0.16)) * (1 - easeIn(part(t, 0.88, 1)));
-          view.scale.set(Math.max(0, grown));
-          view.rotation = Math.sin(t * 9 + view.x / 90) * 0.06;
-        }
-        if (Math.random() < 0.3)
-          pet.effects.petals(at(stage, randomBetween(0, 1), 0.7), 1, 40, [0xffffff, 0xd8e6ff, 0xc3b4ff]);
+      tick: (t, deltaMs) => {
+        twinkle(deltaMs);
+        pet.pose.hover = high + Math.sin(clock / 260) * 5;
+        night.alpha = 0.42 + 0.22 * ease(t);
+        const k = easeOut(part(t, 0, 0.7));
+        last.scale.set(k * 1.6, k);
+        last.position.set(end.x + randomBetween(-2, 2) * t, stage.top + stage.height * (0.52 - 0.08 * easeIn(t)));
+        if (Math.random() < 0.6) pet.effects.charge({ x: last.x, y: last.y - stage.height * 0.18 }, 150 * u);
       },
     },
+    {
+      ms: 1500,
+      enter: () => {
+        pet.react({ eyes: "wide", mouth: "flat", brows: "angry" }, 1000);
+        pet.effects.flash(420, 0xf0f4ff, 0.7);
+        sounds.play("bigBoom");
+        groundHit(pet, end.x, 2.6, blue);
+        lightBeam(pet, { x: end.x, y: stage.floor }, { x: end.x, y: stage.top - 40 }, 120 * u, violet, 1300, pale);
+        pet.effects.shake(17, 1100);
+        for (let i = 0; i < 12; i++) {
+          const side = i % 2 ? 1 : -1;
+          const x = end.x + side * (70 + i * 34) * u;
+          const tall = randomBetween(110, 230) * u * (1 - i * 0.05);
+          const crystal = new Container();
+          const point = drawSpear(tall);
+          // A spear is drawn point down: these come out of the floor point first.
+          point.scale.y = -1;
+          point.y = -tall;
+          crystal.addChild(point);
+          crystal.rotation = side * 0.3;
+          crystal.scale.set(0);
+          pet.effects.thing(
+            crystal,
+            { x, y: stage.floor + 4 },
+            {
+              lifeMs: 1300,
+              fade: "end",
+              tick: (p) => crystal.scale.set(overshoot((p.maxLifeMs - p.lifeMs - i * 26) / 240)),
+            },
+          );
+        }
+      },
+      tick: (t, deltaMs) => {
+        twinkle(deltaMs);
+        last.scale.set(1.6, 1);
+        last.y = stage.floor + 14 * u;
+        last.alpha = 1 - easeIn(part(t, 0.35, 1));
+        pet.pose.hover = high;
+      },
+    },
+    {
+      // Silence. And then the ones she actually wanted you to see.
+      ms: 6400,
+      enter: () => {
+        props.remove(last);
+        party.alpha = 0;
+        props.add(party, { x: stage.left + stage.width * partyX, y: stage.floor + 4 });
+        pet.react({ eyes: "normal", mouth: "smile", brows: "none" }, 6400);
+        pet.say(
+          pick(["They only come every fifty years. Look up.", "We watched these together once. All four of us."]),
+          3600,
+        );
+        eraMeteor(pet, stage, true);
+        sounds.play("chime");
+      },
+      tick: (t, deltaMs) => {
+        twinkle(deltaMs);
+        pet.pose.hover = high * (1 - 0.7 * ease(t)) + Math.sin(clock / 420) * 4;
+        party.alpha = part(t, 0.05, 0.22) * (1 - part(t, 0.82, 1));
+        night.alpha = 0.64 * (1 - ease(part(t, 0.78, 1)));
+        for (const star of stars.children) star.alpha *= 1 - part(t, 0.8, 1);
+        if (t < 0.66 && Math.random() < deltaMs / 210) eraMeteor(pet, stage, false);
+      },
+    },
+    comeDown(pet, 1700, () => {
+      props.remove(party);
+      props.remove(night);
+      props.remove(stars);
+      pet.react({ eyes: "half", mouth: "smirk", brows: "none", blush: true }, 1700);
+      pet.say(pick(["See you in fifty years, then.", "Mm. Still pretty."]), 2100);
+    }),
   ];
 };
 
@@ -2077,17 +2299,16 @@ export const foxfires = ultimate(
   nineFoxfires,
 );
 
+export const spears = ultimate(
+  {
+    name: "Rain of spears",
+    colors: [0x1c2450, 0x7f9fe8, 0xf0f8ff],
+    face: { eyes: "half", mouth: "flat", brows: "focused" },
+  },
+  skyOfSpears,
+);
+
 type Play = (pet: PetHandle) => Activity;
-export const withSpears = (play: Play): Play =>
-  ultimate(
-    {
-      name: "Arcane barrage",
-      colors: [0x1c2450, 0x7f9fe8, 0xf0f8ff],
-      face: { eyes: "half", mouth: "flat", brows: "focused" },
-    },
-    { play },
-    skyOfSpears,
-  );
 /** The opening alone, for attacks that already are a whole show. */
 export const announced = (name: string, colors: Style["colors"], face: Expression, play: Play): Play =>
   ultimate({ name, colors, face }, { play });

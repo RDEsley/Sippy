@@ -100,11 +100,17 @@ const hobbies = Object.entries(MOVES).flatMap(([id, set]) =>
   [...set.hobbies, ...(formHobbies(id) ?? [])].map((hobby) => ({ id, ...hobby })),
 );
 
+/** The ones that are only around for an event come with more to do. */
+const EVENT_PETS = ["elf", "mage", "ghost", "slime", "reindeer"];
+
 describe("Pets' moves", () => {
-  it("are three different hobbies and an ultimate for every pet", () => {
+  it("are three hobbies and an ultimate for every pet, and six hobbies for the event ones", () => {
     expect(Object.keys(MOVES).sort()).toEqual(CHARACTERS.map(({ id }) => id).sort());
-    for (const { hobbies, ultimate } of Object.values(MOVES))
-      expect(new Set([...hobbies, ultimate].map(({ name }) => name)).size).toBe(4);
+    for (const [id, { hobbies, ultimate }] of Object.entries(MOVES)) {
+      const all = [...hobbies, ...(formHobbies(id) ?? [])];
+      expect(all.length, id).toBe(EVENT_PETS.includes(id) ? 6 : 3);
+      expect(new Set([...all, ultimate].map(({ name }) => name)).size, id).toBe(all.length + 1);
+    }
   });
 
   it.each(hobbies)("$id: $name ends on its own, back to normal and with nothing left on screen", ({ id, play }) => {
@@ -151,14 +157,14 @@ describe("Pets' moves", () => {
     expect(new Set(worlds).size).toBe(CHARACTERS.length);
   });
 
-  it("never repeat a hobby twice in a row", () => {
+  it.each([3, 6])("never repeat one of %i hobbies twice in a row", (count) => {
     let last = -1;
     const seen = new Set<number>();
-    for (let i = 0; i < 200; i++) {
-      const next = nextHobby(last);
+    for (let i = 0; i < 400; i++) {
+      const next = nextHobby(last, count);
       expect(next).not.toBe(last);
       seen.add((last = next));
     }
-    expect([...seen].sort()).toEqual([0, 1, 2]);
+    expect([...seen].sort()).toEqual(Array.from({ length: count }, (_, index) => index));
   });
 });

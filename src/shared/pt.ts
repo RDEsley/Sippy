@@ -7,6 +7,7 @@ import { PT_HOBBIES } from "./ptHobbies";
 import { PT_LINES } from "./ptLines";
 import { PT_SHOW } from "./ptShow";
 import { PT_REACTIONS } from "./ptReactions";
+import { PT_MAGIC } from "./ptMagic";
 import { PT_LESSONS } from "./ptLessons";
 
 export const PT: Record<string, string> = {
@@ -16,6 +17,7 @@ export const PT: Record<string, string> = {
   ...PT_SHOW,
   ...PT_REACTIONS,
   ...PT_KNIGHT,
+  ...PT_MAGIC,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
   Sippy: "Sippy",
@@ -953,8 +955,6 @@ export const PT: Record<string, string> = {
   "Home sweet desk.": "Lar, doce mesa.",
   "Forecast: back to normal.": "Previsão: tudo normal de novo.",
   "That was refreshing. ☁️": "Isso foi refrescante. ☁️",
-  "Elegant, wasn't it? ✨": "Elegante, não foi? ✨",
-  "Mm. Adequate.": "Hm. Aceitável.",
   "And that's how it's done.": "E é assim que se faz.",
   "Beautiful. Simply beautiful. 🥹": "Lindo. Simplesmente lindo. 🥹",
   "Did you see that?! DID YOU?!": "Você viu isso?! VIU?!",
@@ -1008,7 +1008,6 @@ export const PT: Record<string, string> = {
   "Feeling a little cloudy today. Normal for me.": "Meio nublado hoje. Normal pra mim.",
   "An elf mage over a thousand years old. Collects odd spells, naps a lot and still forgets to drink water.":
     "Uma maga elfa com mais de mil anos. Coleciona feitiços estranhos, cochila muito e ainda esquece de beber água.",
-  "Spell collection": "Coleção de feitiços",
   "Poke me again and I'll turn your cursor into a flower.": "Cutuca de novo e eu transformo seu cursor numa flor.",
   "Careful. I know a lot of spells. Some are even useful.": "Cuidado. Eu sei muitos feitiços. Alguns até são úteis.",
   "That tickles. Mildly.": "Isso faz cócegas. Um pouquinho.",
@@ -1081,20 +1080,12 @@ export const PT: Record<string, string> = {
     "Um feitiço que faz flores desabrocharem. Inútil. Meu favorito.",
   "Found this one in an old grimoire.": "Achei esse num grimório antigo.",
   "Watch. This one's important.": "Olha só. Esse é importante.",
-  "See? Beautiful.": "Viu? Lindo.",
-  "Someone I knew loved this spell.": "Alguém que eu conheci adorava esse feitiço.",
   "Now you have a garden. You're welcome.": "Agora você tem um jardim. De nada.",
-  "Stay still.": "Fica parado.",
-  "This will only take a moment.": "Isso só vai levar um instante.",
-  "Let's see... this one.": "Vejamos... esse aqui.",
-  "Basic offensive magic. Nothing special.": "Magia ofensiva básica. Nada de especial.",
-  "I've had a thousand years of practice.": "Tive mil anos de prática.",
   "Out of mana... can't... move... 🫠": "Sem mana... não consigo... me mexer... 🫠",
   "Worth it. Totally worth it.": "Valeu a pena. Valeu muito a pena.",
   "Someone... carry me home...": "Alguém... me leva pra casa...",
   "Perfect score. 💯": "Nota máxima. 💯",
   "Same time tomorrow? 💥": "Mesmo horário amanhã? 💥",
-  "Arcane barrage": "Rajada arcana",
   "Snack check! What did you eat last?": "Hora da checagem! O que você comeu por último?",
   "🍎 Something healthy": "🍎 Algo saudável",
   "🍫 Something sweet": "🍫 Um docinho",

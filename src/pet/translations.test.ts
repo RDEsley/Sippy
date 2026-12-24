@@ -14,6 +14,9 @@ import { CHARACTERS } from "./characters";
 import { CATEGORIES, IDLE_LINES, QUESTIONS, timeLines, DOING_FINE, TALK_OPENERS } from "./dialogue";
 import { MOOD_STYLES, TASK_LET_GO, TASK_NAGS } from "./moods";
 import azulSource from "./azulPlay.ts?raw";
+import eventSource from "./eventPlay.ts?raw";
+import kabooSource from "./kabooMagic.ts?raw";
+import lumiSource from "./lumiMagic.ts?raw";
 import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { CRASH_LINES } from "./crashes";
@@ -186,6 +189,9 @@ describe("Portuguese translations", () => {
       pastimesSource,
       personSource,
       azulSource,
+      eventSource,
+      kabooSource,
+      lumiSource,
       knightSource,
       specialsSource,
       ultimatesSource,
