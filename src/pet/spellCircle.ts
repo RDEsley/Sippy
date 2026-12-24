@@ -12,7 +12,7 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
 /**
  * A spell circle: rings, a six-pointed star, rune ticks and glyphs.
  */
-function spellCircle(radius: number, color: number): Graphics {
+export function spellCircle(radius: number, color: number): Graphics {
   const g = new Graphics();
   // A soft glow behind the lines, so the circle reads as light.
   g.circle(0, 0, radius).fill({ color, alpha: 0.07 });

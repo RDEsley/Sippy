@@ -1,15 +1,16 @@
 /**
  * The grand finale of a mastered pet (level 99): night falls over the
- * screen, rockets go up, the pet's giant spirit rises and gets crowned, the
+ * screen, a world of its own rises (finaleScenes.ts), rockets go up, the pet's giant spirit rises and gets crowned, the
  * sky fills with fireworks in the pet's own colors and shape, and it ends
  * with something only that pet would say to you.
  */
-import { AlphaFilter, Container, Graphics } from "pixi.js";
+import { AlphaFilter, Container, Graphics, Rectangle } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { pick, randomBetween } from "../shared/math";
 import { ACCESSORIES } from "./accessories";
+import { SCENES } from "./finaleScenes";
 import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { bodyOf, faceOf } from "./petImages";
 import { sounds } from "./sounds";
@@ -123,6 +124,9 @@ export const FINALES: Record<string, FinaleStyle> = {
       "I've tied a thousand threads in my life, and the strongest one goes from me to you. Level 99, little hero. 💜",
   },
 };
+
+/** How dark the night gets, so each world stands out over any window. */
+const DARK = 0.78;
 
 const styleOf = (pet: PetHandle): FinaleStyle => FINALES[pet.character.id] ?? FINALES.droplet;
 
@@ -323,6 +327,18 @@ export function grandFinale(pet: PetHandle): Activity {
   const night = new Graphics().rect(0, 0, area.width, area.height).fill(NIGHT);
   night.alpha = 0;
 
+  // The pet's own world, between the night and its spirit.
+  const world = new Container();
+  const scene = SCENES[pet.character.id] ?? SCENES.droplet;
+  const animate = scene({ pet, view: world, w: area.width, h: area.height, u: area.height / 1000 });
+  // Its own screen only: not the taskbar, nor the monitor next to it.
+  const frame = new Graphics().rect(0, 0, area.width, area.height).fill(NIGHT);
+  world.addChild(frame);
+  world.mask = frame;
+  world.alpha = 0;
+  let clock = 0;
+  const live = (deltaMs: number): void => animate((clock += deltaMs), deltaMs);
+
   // The spirit is drawn whole and then made see-through, so its parts don't show through each other.
   const spirit = new Container();
   const veil = new AlphaFilter({ alpha: 0 });
@@ -357,12 +373,15 @@ export function grandFinale(pet: PetHandle): Activity {
         ms: 1800,
         enter: () => {
           effects.thing(night, { x: area.x, y: area.y }, { lifeMs: 60_000, fade: "none" });
+          effects.thing(world, { x: area.x, y: area.y }, { lifeMs: 60_000, fade: "none" });
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 2400);
           pet.say(opening, 2800);
           sounds.play("chime");
         },
         tick: (t, deltaMs) => {
-          night.alpha = 0.62 * ease(t);
+          night.alpha = DARK * ease(t);
+          world.alpha = Math.min(1, t * 3);
+          live(deltaMs);
           pet.pose.hover = ease(t) * 20;
           gather(t, deltaMs);
         },
@@ -376,6 +395,7 @@ export function grandFinale(pet: PetHandle): Activity {
             launch(pet, at, own, 165 * unit, colors);
           }
         },
+        tick: (_t, deltaMs) => live(deltaMs),
       },
       {
         ms: 2000,
@@ -383,11 +403,14 @@ export function grandFinale(pet: PetHandle): Activity {
           sounds.play("fanfare");
           const face = faceOf(pet.character);
           face.show({ eyes: "happy", mouth: "smile", brows: "none", blush: true });
-          spirit.addChild(bodyOf(pet.character), face, crown);
+          const body = bodyOf(pet.character);
+          pet.character.growth?.apply(body, 99, true);
+          spirit.addChild(body, face, crown);
           crown.position.set(head.x, head.y - 300);
           crown.scale.set(pet.character.hatScale);
           crown.visible = false;
           spirit.filters = [veil];
+          spirit.filterArea = new Rectangle(-400, -500, 800, 700);
           spirit.scale.set(spiritScale * 0.6);
           effects.thing(spirit, { x: middle.x, y: middle.floor + 200 }, { lifeMs: 60_000, fade: "none" });
           const title = { x: middle.x, y: area.y + area.height * 0.12 };
@@ -395,8 +418,9 @@ export function grandFinale(pet: PetHandle): Activity {
           const name = `${pet.character.name} · ${L("Lv", "Nv")} 99`;
           banner(pet, name, { x: title.x, y: title.y + 52 }, 0xffffff, 7400, 24);
         },
-        tick: (t) => {
-          veil.alpha = 0.8 * ease(t);
+        tick: (t, deltaMs) => {
+          live(deltaMs);
+          veil.alpha = 0.92 * ease(t);
           spirit.y = middle.floor + 200 * (1 - easeOut(t));
           spirit.scale.set(spiritScale * (0.6 + 0.4 * easeOut(t)));
         },
@@ -404,6 +428,7 @@ export function grandFinale(pet: PetHandle): Activity {
       {
         ms: 4200,
         tick: (t, deltaMs) => {
+          live(deltaMs);
           // The crown drops out of the sky, bounces once and stays.
           crown.visible = true;
           const drop = Math.min(1, t / 0.2);
@@ -427,6 +452,7 @@ export function grandFinale(pet: PetHandle): Activity {
         ms: 2200,
         enter: () => pet.react({ eyes: "star", mouth: "laugh", brows: "raised" }, 3800),
         tick: (t, deltaMs) => {
+          live(deltaMs);
           spirit.rotation *= 0.95;
           pet.pose.lean *= 0.95;
           if (t < 0.85) barrage(t, deltaMs);
@@ -454,10 +480,12 @@ export function grandFinale(pet: PetHandle): Activity {
             });
           }
         },
-        tick: (t) => {
-          veil.alpha = 0.8 * (1 - ease(t));
+        tick: (t, deltaMs) => {
+          live(deltaMs);
+          world.alpha = 1 - ease(t);
+          veil.alpha = 0.92 * (1 - ease(t));
           spirit.scale.set(spiritScale * (1 + ease(t) * 0.12));
-          night.alpha = 0.62 - 0.27 * ease(t);
+          night.alpha = DARK - (DARK - 0.35) * ease(t);
         },
       },
       {
@@ -480,6 +508,7 @@ export function grandFinale(pet: PetHandle): Activity {
     ],
     () => {
       effects.remove(night);
+      effects.remove(world);
       effects.remove(spirit);
     },
   );

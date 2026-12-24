@@ -3,8 +3,27 @@ import { Container } from "pixi.js";
 
 import { CHARACTERS } from "./characters";
 import type { Effects } from "./Effects";
+import { grandFinale } from "./finale";
+import { SCENES } from "./finaleScenes";
 import { NEUTRAL_POSE, type Activity, type PetHandle } from "./hobbies";
 import { formHobbies, MOVES, nextHobby } from "./moves";
+
+// Text and filters need a browser; here they only have to take up a place.
+vi.mock("pixi.js", async (original) => {
+  const pixi = await original<typeof import("pixi.js")>();
+  class Text extends pixi.Container {
+    text = "";
+    style = {};
+    anchor = { set: vi.fn() };
+    override get width(): number {
+      return 100;
+    }
+  }
+  class AlphaFilter {
+    alpha = 1;
+  }
+  return { ...pixi, Text, AlphaFilter };
+});
 
 /** A pet on an empty stage that keeps track of the props still on it. */
 function stage(id: string, x = 400) {
@@ -14,6 +33,7 @@ function stage(id: string, x = 400) {
   const effects = new Proxy({} as Effects, {
     get: (_, name) => {
       if (name === "front") return front;
+      if (name === "position") return layer.position;
       if (name === "addChildAt") return (view: Container) => layer.addChild(view);
       if (name === "thing")
         return (view: Container, at: { x: number; y: number }, motion: { lifeMs: number }) => {
@@ -41,7 +61,11 @@ function stage(id: string, x = 400) {
     front: new Container(),
     body: new Container(),
     character: CHARACTERS.find((character) => character.id === id)!,
-    screens: { areaAt: () => ({ x: 0, y: 0, width: 1600, height: 900 }), span: { left: 0, right: 1600 } },
+    screens: {
+      areaAt: () => ({ x: 0, y: 0, width: 1600, height: 900 }),
+      groundAt: () => 900,
+      span: { left: 0, right: 1600 },
+    },
     toGlobal: (at: { x: number; y: number }) => ({ x: pet.x + at.x, y: 900 + at.y - pose.hover }),
     mouth: () => ({ x: pet.x, y: 870 }),
     headTop: () => ({ x: pet.x, y: 820 }),
@@ -64,6 +88,13 @@ function finish(activity: Activity): boolean {
   for (let ms = 0; ms < 40_000; ms += 16) if (!activity.update(16)) return true;
   return false;
 }
+
+/** The big ones: every ultimate, its rare surprise and every grand finale. */
+const shows = Object.entries(MOVES).flatMap(([id, { ultimate, encore }]) => [
+  { id, name: "ultimate", play: ultimate.play },
+  ...(encore ? [{ id, name: "surprise", play: encore }] : []),
+  { id, name: "grand finale", play: grandFinale },
+]);
 
 const hobbies = Object.entries(MOVES).flatMap(([id, set]) =>
   [...set.hobbies, ...(formHobbies(id) ?? [])].map((hobby) => ({ id, ...hobby })),
@@ -95,6 +126,29 @@ describe("Pets' moves", () => {
       activity.cancel();
       expect(props.size).toBe(0);
     }
+  });
+
+  it.each(shows)("$id: its $name ends on its own and leaves nothing on screen", ({ id, play }) => {
+    const { pet, props } = stage(id);
+    expect(finish(play(pet))).toBe(true);
+    expect(props.size).toBe(0);
+    expect(pet.pose.alpha).toBe(1);
+  });
+
+  it.each(shows)("$id: its $name can be interrupted at any moment", ({ id, play }) => {
+    for (let after = 0; after < 18_000; after += 1500) {
+      const { pet, props } = stage(id);
+      const activity = play(pet);
+      for (let ms = 0; ms < after; ms += 32) activity.update(32);
+      activity.cancel();
+      expect(props.size).toBe(0);
+    }
+  });
+
+  it("give every pet a world of its own for the grand finale", () => {
+    const worlds = CHARACTERS.map(({ id }) => SCENES[id]);
+    expect(worlds).not.toContain(undefined);
+    expect(new Set(worlds).size).toBe(CHARACTERS.length);
   });
 
   it("never repeat a hobby twice in a row", () => {
