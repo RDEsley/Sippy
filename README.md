@@ -26,7 +26,7 @@ Free · Open source · Windows 10 and 11
 ## Why you'll like it
 
 - 💧 **Reminders you can't ignore.** It asks nicely, then pouts and follows you around. Dare it, and it shoves your cursor and even swallows it. One glass of water and it's sweet again.
-- 🐾 **Fourteen pets**, each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.
+- 🐾 **Fifteen pets**, each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.
 - 🏆 **A small game**: XP, daily quests, streaks, trophies and drops to unlock new friends.
 - 🎯 **A plan that fits your day**: set your goal and hours, and Sippy works out when and how much to drink.
 - 🔒 **Private**: no ads, no tracking, no account needed.
@@ -73,7 +73,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 ### 🐾 A pet with personality
 
-- **Fourteen characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the blue slime (it bursts against walls like water, and every 10 minutes bounces twice and turns into a person for a while; throw it against a side wall to see that sooner, and against one again to get the slime back), Wisp the brown-haired ghost boy in an old school uniform and cap, carrying a paper lantern, with two little souls for company and a dark cape that opens when it takes off (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down), Pebble the rock (it doesn't walk; it's a rock), Aracnídeo, a fluffy little spider whose eight legs each take their own steps, Nix, a red fox that hides in a burrow and pounces nose first on its squeaky toy mouse, and grows a new tail every 10 levels until it has nine (you can turn that off) Azul, a shy little reindeer doctor with a blue nose that swallows a golden ball and turns into a gentle giant, and Ferris, a very small knight with a very big sword, who drops in from the sky, turns sideways to walk and shows everything he feels with two lights in the dark of his visor. Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
+- **Fifteen characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the blue slime (it bursts against walls like water, and every 10 minutes bounces twice and turns into a person for a while; throw it against a side wall to see that sooner, and against one again to get the slime back), Wisp the brown-haired ghost boy in an old school uniform and cap, carrying a paper lantern, with two little souls for company and a dark cape that opens when it takes off (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down), Pebble the rock (it doesn't walk; it's a rock), Aracnídeo, a fluffy little spider whose eight legs each take their own steps, Nix, a red fox that hides in a burrow and pounces nose first on its squeaky toy mouse, and grows a new tail every 10 levels until it has nine (you can turn that off) Azul, a shy little reindeer doctor with a blue nose that swallows a golden ball and turns into a gentle giant, Ferris, a very small knight with a very big sword, who drops in from the sky, turns sideways to walk and shows everything he feels with two lights in the dark of his visor, and Zip, a white plush bunny in a red shirt and a yellow bandana who comes and goes through a zipper in the air, and keeps breakfast, a metal detector and far too many coins in another one. Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
 - **Lumi and Kaboo, the stars**: they speak in their own voice. Lumi is a calm, ancient elf, fondly ironic, who loves useless spells; Kaboo is a proud, dramatic arch witch who lives for explosions. Each has her own lines for reminders and every mood, petting, throws, walls, the app you're in, the time of day, levelling up and double-click questions, plus her own little effects (flowers for Lumi, smoke puffs and fireworks for Kaboo).
 - **Three hobbies and an ultimate for each one, and six hobbies for the event pets**: they happen on their own, whenever your pet feels like it, and the ultimate is learned at level 10 ("Ultimate on its own" in Behavior turns it on or off). Lumi aims a wall of spell circles at your cursor, or fills the whole screen with flowers, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop splits into mini slimes, Wisp says BOO next to your cursor, Kaboo blows up a castle a day and takes her broom for a spin, Azul hides behind a post (on the wrong side of it).
 - **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi opens the night sky and rains spears of light; Kaboo chants while circles stack up into the sky before a grand explosion and a mushroom cloud, then collapses out of mana; Nimbus takes a joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale**: night falls, fireworks burst in the pet's own colors and shape, its giant spirit gets crowned, and it says something only that pet would say.
@@ -117,7 +117,7 @@ Drops are the currency for new pets. The balance lives in the Rust core and ever
 | Reaching player level _n_          | 5 × _n_                    |
 | A pet reaching level 5/10/25/50/99 | 30 / 60 / 150 / 300 / 1000 |
 
-Each locked pet can be unlocked for free with its own challenge, or bought with drops (Ferris only takes drops):
+Each locked pet can be unlocked for free with its own challenge, or bought with drops (Ferris and Zip are only for sale):
 
 | Pet       | Challenge                                      | Price |
 | --------- | ---------------------------------------------- | ----- |
@@ -129,6 +129,7 @@ Each locked pet can be unlocked for free with its own challenge, or bought with 
 | Nix       | Pet your pet 40 times                          | 700   |
 | Azul      | Reach your goal 7 days in a row                | 750   |
 | Aracnídeo | Reach your goal 5 days in a row                | 800   |
+| Zip       | None, only for sale                            | 850   |
 | Ferris    | None, only for sale                            | 900   |
 | Lumi      | Get any pet to level 25                        | 1800  |
 | Kaboo     | Reach your goal 10 days in a row               | 2000  |
@@ -183,7 +184,7 @@ How it works under the hood, how to build and release, and the project structure
 ## Roadmap
 
 - [x] Transparent click-through overlay, physics and escalation with cursor mischief
-- [x] Fourteen characters, hobbies, accessories and conversations
+- [x] Fifteen characters, hobbies, accessories and conversations
 - [x] Drops, challenges and a pet shop
 - [x] Water plan, custom reminders, XP, quests and trophies
 - [x] Installer, signed auto-updates and one-command releases
