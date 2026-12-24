@@ -6,6 +6,7 @@ import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { clamp, pick, randomBetween } from "../shared/math";
+import { BLUES, heroStatue, scenery } from "./flowerScene";
 import { ease, every, NEUTRAL_POSE, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { easeIn, easeOut, overshoot, part, Props, stageFor, TAU } from "./showKit";
 import { sounds } from "./sounds";
@@ -356,8 +357,10 @@ export function piercingLights(pet: PetHandle): Activity {
 
 // --- The field ----------------------------------------------------------------------
 
-const BLUES = [0x5f8dff, 0x7fa8ff, 0x9cc4ff, 0x6f7bf2] as const;
 const OTHERS = [0xffffff, 0xe6dcff, 0xfff0b0] as const;
+
+/** How much bigger than it was drawn the statue stands. */
+const STATUE = 1.12;
 
 /** A flower on its stem, its foot on (0, 0). Mostly blue ones: she has her reasons. */
 function meadowFlower(tall: number, size: number, faded: number): Graphics {
@@ -388,127 +391,18 @@ function meadowFlower(tall: number, size: number, faded: number): Graphics {
   return g;
 }
 
-/** The far part of the field: two low rolls of meadow, dotted with flowers too small to pick. */
-function farMeadow(width: number, height: number): Graphics {
-  const g = new Graphics();
-  const roll = (k: number, base: number, color: number, alpha: number, dots: number): void => {
-    const top = (x: number): number =>
-      -height * (base + 0.13 * Math.sin((x / width) * 7 + k) + 0.07 * Math.sin((x / width) * 17 + k * 3));
-    g.moveTo(0, 4);
-    for (let x = 0; x <= width; x += 24) g.lineTo(x, top(x));
-    g.lineTo(width, top(width)).lineTo(width, 4).closePath().fill({ color, alpha });
-    for (let i = 0; i < dots; i++) {
-      const x = Math.random() * width;
-      const y = top(x) * randomBetween(0.1, 0.98);
-      g.circle(x, y, randomBetween(1.6, 3.4)).fill({ color: Math.random() < 0.75 ? pick(BLUES) : 0xffffff, alpha });
-    }
-  };
-  roll(0.4, 0.78, 0xa9d9c4, 0.75, Math.round(width / 9));
-  roll(2.6, 0.5, 0x86c79c, 0.9, Math.round(width / 6));
-  return g;
-}
-
-/** An old stone hero, sword down, forgotten by everyone but her. Somebody left him a crown of flowers. */
-function heroStatue(): { view: Container; crown: Graphics } {
-  const stone = 0xb9c0cc;
-  const shade = 0x949dad;
-  const line = { width: 2.4, color: 0x5d6678, join: "round", cap: "round" } as const;
-  const g = new Graphics()
-    // The plinth, and the moss that has been climbing it for eighty years.
-    .roundRect(-38, -20, 76, 22, 3)
-    .fill(shade)
-    .stroke(line)
-    .roundRect(-31, -30, 62, 11, 2)
-    .fill(stone)
-    .stroke(line)
-    .rect(-15, -14, 30, 8)
-    .fill(0x7c8596)
-    // The cape behind him.
-    .moveTo(-13, -92)
-    .bezierCurveTo(-32, -72, -30, -46, -27, -31)
-    .lineTo(25, -31)
-    .bezierCurveTo(27, -52, 24, -76, 13, -92)
-    .closePath()
-    .fill(shade)
-    .stroke(line)
-    // Legs and tunic.
-    .roundRect(-11, -52, 9, 22, 2)
-    .roundRect(2, -52, 9, 22, 2)
-    .fill(stone)
-    .stroke(line)
-    .moveTo(-13, -91)
-    .lineTo(13, -91)
-    .lineTo(16, -50)
-    .lineTo(-16, -50)
-    .closePath()
-    .fill(stone)
-    .stroke(line)
-    .moveTo(-15, -64)
-    .lineTo(15, -64)
-    .stroke(line)
-    // Both hands resting on the sword.
-    .poly([-2.6, -70, 2.6, -70, 2, -33, 0, -29, -2, -33])
-    .fill(0xd5dae3)
-    .stroke(line)
-    .roundRect(-9, -74, 18, 4, 2)
-    .fill(shade)
-    .stroke(line)
-    .circle(-4, -78, 4.4)
-    .circle(4, -78, 4.4)
-    .fill(stone)
-    .stroke(line)
-    // The head, with that hair and the smile he practised.
-    .circle(0, -104, 13)
-    .fill(stone)
-    .stroke(line)
-    .moveTo(-14, -100)
-    .bezierCurveTo(-19, -120, -6, -124, 1, -121)
-    .bezierCurveTo(14, -124, 18, -111, 14, -99)
-    .lineTo(9, -109)
-    .lineTo(2, -104)
-    .lineTo(-3, -111)
-    .lineTo(-9, -104)
-    .closePath()
-    .fill(shade)
-    .stroke(line)
-    .moveTo(-4, -97)
-    .quadraticCurveTo(0, -94, 4, -97)
-    .stroke({ width: 1.8, color: 0x5d6678, cap: "round" });
-  for (const [x, y, r] of [
-    [-34, -18, 6],
-    [-26, -20, 5],
-    [30, -3, 6],
-    [22, -29, 4],
-    [-22, -46, 4],
-  ])
-    g.circle(x, y, r).fill({ color: 0x79b884, alpha: 0.9 });
-  const crown = new Graphics();
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI + (i / 6) * Math.PI;
-    const x = Math.cos(a) * 14;
-    const y = -112 + Math.sin(a) * 6;
-    for (let k = 0; k < 5; k++) crown.circle(x + Math.cos((k / 5) * TAU) * 2.6, y + Math.sin((k / 5) * TAU) * 2.6, 2.2);
-    crown.fill(pick(BLUES)).circle(x, y, 1.6).fill(0xffdf7a);
-  }
-  const view = new Container();
-  view.addChild(g, crown);
-  return { view, crown };
-}
-
 /** Her favourite spell of all: a whole field of flowers, from one edge of the screen to the other. */
 export function flowerField(pet: PetHandle): Activity {
   const stage = stageFor(pet);
   const props = new Props(pet);
   const u = stage.unit;
-  const far = farMeadow(stage.width, 118 * u);
-  const mask = new Graphics().rect(0, -150 * u, stage.width, 156 * u).fill(0xffffff);
-  const meadow = new Container();
-  meadow.addChild(far, mask);
-  meadow.mask = mask;
   const flowers: { view: Graphics; delay: number; phase: number }[] = [];
   const { view: statue, crown } = heroStatue();
   const statueX =
     pet.x < stage.middle ? stage.right - stage.width * 0.17 : stage.left + stage.width * randomBetween(0.15, 0.2);
+  // The sun is low, on the statue's bright side: the middle of the screen.
+  const facing = statueX > stage.middle ? 1 : -1;
+  const land = scenery(stage.width, u, statueX - stage.left - facing * 215 * u);
   const farthest = Math.max(pet.x - stage.left, stage.right - pet.x);
   let clock = 0;
   const plant = (rows: number, tall: [number, number], size: number, y: number, faded: number, front: boolean) => {
@@ -517,16 +411,19 @@ export function flowerField(pet: PetHandle): Activity {
       const x = stage.left + ((i + 0.5) / count) * stage.width + randomBetween(-rows, rows) * 0.4;
       // Nothing tall right in front of her.
       if (front && Math.abs(x - pet.x) < 60 * pet.scale) continue;
-      const view = meadowFlower(randomBetween(...tall) * u, size * u * randomBetween(0.85, 1.2), faded);
-      view.scale.set(0);
-      props.add(view, { x, y: stage.floor + y }, { front });
-      flowers.push({ view, delay: Math.abs(x - pet.x) / farthest, phase: x / 130 });
+      // Only short ones by the statue, so its carving can be seen.
+      const short = Math.abs(x - statueX) < 62 * u ? 0.42 : 1;
+      const flower = meadowFlower(randomBetween(...tall) * u * short, size * u * randomBetween(0.85, 1.2), faded);
+      flower.scale.set(0);
+      props.add(flower, { x, y: stage.floor + y }, { front });
+      flowers.push({ view: flower, delay: Math.abs(x - pet.x) / farthest, phase: x / 130 });
     }
   };
   const sway = (deltaMs: number): void => {
     clock += deltaMs;
     // A slow gust travels along the field.
     for (const { view, phase } of flowers) view.rotation = Math.sin(clock / 620 - phase) * 0.085;
+    land.drift(clock);
   };
   const petalsInTheWind = every(240, () => {
     pet.effects.petals(
@@ -539,11 +436,9 @@ export function flowerField(pet: PetHandle): Activity {
   const grow = (amount: number): void => {
     for (const { view, delay } of flowers)
       view.scale.set(Math.max(0, overshoot(part(amount, delay * 0.72, delay * 0.72 + 0.26))));
-    const up = easeOut(part(amount, 0.12, 0.9));
-    meadow.scale.set(1, Math.max(0.001, up));
-    meadow.alpha = up;
+    land.grow(easeOut(part(amount, 0.05, 0.85)));
     const risen = overshoot(part(amount, 0.55, 0.95));
-    statue.scale.set(1.15 * u, Math.max(0.001, 1.15 * u * risen));
+    statue.scale.set(facing * STATUE * u, Math.max(0.001, STATUE * u * risen));
   };
   return new Sequence(
     [
@@ -566,11 +461,11 @@ export function flowerField(pet: PetHandle): Activity {
       {
         ms: 2600,
         enter: () => {
-          meadow.scale.y = 0.001;
-          props.add(meadow, { x: stage.left, y: stage.floor });
+          land.grow(0);
+          props.add(land.view, { x: stage.left, y: stage.floor });
           statue.scale.set(1, 0.001);
           crown.alpha = 0;
-          props.add(statue, { x: statueX, y: stage.floor - 6 * u });
+          props.add(statue, { x: statueX, y: stage.floor - 14 * u });
           plant(30, [40, 66], 8, 1, 0.92, false);
           plant(24, [24, 44], 9.5, 3, 1, false);
           plant(44, [12, 24], 10, 5, 1, true);
@@ -612,7 +507,7 @@ export function flowerField(pet: PetHandle): Activity {
           crown.alpha = placed;
           crown.y = -26 * (1 - easeOut(placed));
           if (crown.alpha > 0 && crown.alpha < 0.2)
-            pet.effects.sparkles({ x: statueX, y: stage.floor - 130 * u }, 2, 20, [0xffffff, 0x9cc4ff]);
+            pet.effects.sparkles({ x: statueX, y: stage.floor - (14 + 196 * STATUE) * u }, 2, 20, [0xffffff, 0x9cc4ff]);
         },
       },
       {
@@ -631,7 +526,7 @@ export function flowerField(pet: PetHandle): Activity {
           sway(deltaMs);
           const gone = 1 - ease(t);
           for (const { view, delay } of flowers) view.alpha = 1 - ease(part(t, delay * 0.4, delay * 0.4 + 0.6));
-          meadow.alpha = gone;
+          land.view.alpha = gone;
           statue.alpha = gone;
         },
       },
