@@ -1,6 +1,19 @@
 /** Renders the game layer: player level, daily quests and trophies. */
-import type { History, Settings } from "../shared/bridge";
-import { achievements, dailyQuests, experience, levelFor, weeklyQuests, type Quest } from "../shared/progress";
+import type { Bag, History, Settings, Wallet } from "../shared/bridge";
+import {
+  achievements,
+  dailyQuests,
+  experience,
+  levelFor,
+  trophyRarity,
+  weeklyQuests,
+  type Quest,
+  type TrophyRarity,
+} from "../shared/progress";
+import { rarityName } from "../shared/rarity";
+import { waitingChest } from "./bag";
+import { chestArt, type ChestKind } from "./chestArt";
+import { element } from "./dom";
 import { drinksToday } from "../shared/stats";
 import { L, num, tr } from "../shared/i18n";
 
@@ -9,9 +22,9 @@ const SEEN_KEY = "pdsw.seen-achievements";
 const LEVEL_KEY = "pdsw.level";
 
 const $ = (id: string): HTMLElement => {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element: #${id}`);
-  return element;
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element: #${id}`);
+  return found;
 };
 
 export interface GameState {
@@ -20,12 +33,22 @@ export interface GameState {
   trophies: Set<string>;
 }
 
-export function renderGame(history: History, settings: Settings, toast: (message: string) => void): GameState {
+const trophyRarityName = (rarity: TrophyRarity): string =>
+  rarity === "impossible" ? L("Impossible", "Impossível") : rarityName(rarity);
+
+export function renderGame(
+  history: History,
+  settings: Settings,
+  toast: (message: string) => void,
+  wallet?: Wallet | null,
+): GameState {
   const goal = settings.dailyGoal;
   // Player card.
   const level = levelFor(experience(history, goal));
   const name = settings.profile.name.trim();
-  $("player-name").textContent = name ? `${settings.profile.avatar} ${name}` : `${L("Level", "Nível")} ${level.level}`;
+  const avatar = element("span", "", name ? `${settings.profile.avatar} ` : "");
+  avatar.dataset.emoji = ""; // Theirs, as they picked it.
+  $("player-name").replaceChildren(avatar, name || `${L("Level", "Nível")} ${level.level}`);
   const badge = $("level-badge");
   badge.textContent = String(level.level);
   $("level-title").textContent = tr(level.title);
@@ -53,16 +76,18 @@ export function renderGame(history: History, settings: Settings, toast: (message
   renderBoard("weekly", weeklyQuests(history, goal), monday, { xp: 300, drops: 150 }, () => 50);
 
   // Trophies.
-  const list = achievements(history, goal);
+  // From the ones almost everybody has to the one almost nobody will.
+  const list = achievements(history, goal, wallet).sort((a, b) => b.rate - a.rate);
   const unlocked = list.filter((achievement) => achievement.unlocked);
   $("trophies-label").textContent = L(
-    `${unlocked.length} of ${list.length} unlocked`,
-    `${unlocked.length} de ${list.length} desbloqueados`,
+    `${unlocked.length} of ${list.length} unlocked. The percentages are our estimate of how many players get each one.`,
+    `${unlocked.length} de ${list.length} desbloqueados. As porcentagens são uma estimativa nossa de quantos jogadores conseguem cada um.`,
   );
   $("trophies").replaceChildren(
     ...list.map((achievement) => {
       const card = document.createElement("article");
-      card.className = `trophy ${achievement.unlocked ? "unlocked" : "locked"}`;
+      const rarity = trophyRarity(achievement.rate);
+      card.className = `trophy rarity-${rarity} ${achievement.unlocked ? "unlocked" : "locked"}`;
       card.innerHTML = `<div class="medal"></div><strong></strong><span class="muted"></span>`;
       card.querySelector(".medal")!.textContent = achievement.unlocked ? achievement.icon : "🔒";
       card.querySelector("strong")!.textContent = tr(achievement.name);
@@ -73,6 +98,9 @@ export function renderGame(history: History, settings: Settings, toast: (message
         bar.innerHTML = `<span style="width: ${achievement.progress * 100}%"></span>`;
         card.append(bar);
       }
+      const odds = element("div", "trophy-odds");
+      odds.append(element("b", "", trophyRarityName(rarity)), element("span", "", `${num(achievement.rate, 2)}%`));
+      card.append(odds);
       return card;
     }),
   );
@@ -84,7 +112,10 @@ export function renderGame(history: History, settings: Settings, toast: (message
   if (localStorage.getItem(SEEN_KEY) !== null && fresh.length > 0) {
     toast(`🏆 ${L("Trophy unlocked", "Troféu desbloqueado")}: ${tr(fresh[0].name)}!`);
   }
-  localStorage.setItem(SEEN_KEY, JSON.stringify(unlocked.map((achievement) => achievement.id)));
+  localStorage.setItem(
+    SEEN_KEY,
+    JSON.stringify([...new Set([...seen, ...unlocked.map((achievement) => achievement.id)])]),
+  );
 
   return { level: level.level, trophies: new Set(unlocked.map((achievement) => achievement.id)) };
 }
@@ -103,6 +134,33 @@ interface Prize {
 /** Quests that were done the last time each board was drawn: new ones pop. */
 const doneBefore = new Map<string, Set<string>>();
 
+/** The chests waiting, and how to open one: the shop knows it a bit later than the quests. */
+let chests: { bag?: Bag; open?: (kind: ChestKind) => void } = {};
+export function setChests(bag: Bag | undefined, open: (kind: ChestKind) => void): void {
+  chests = { bag, open };
+  for (const id of ["quests", "weekly"]) drawChest(id);
+}
+
+/** The chest at the end of a board: closed, waiting for a click, or already opened. */
+function drawChest(id: string): void {
+  const chest = document.querySelector<HTMLButtonElement>(`#${id}-track .chest`);
+  if (!chest) return;
+  const kind: ChestKind = id === "weekly" ? "weekly" : "daily";
+  const earned = $(`${id}-track`).classList.contains("open");
+  const ready = earned && !!waitingChest(chests.bag, kind);
+  chest.disabled = !ready;
+  chest.classList.toggle("is-ready", ready);
+  chest.querySelector(".chest-word")!.textContent = ready
+    ? L("Open!", "Abrir!")
+    : earned
+      ? L("Opened ✓", "Aberto ✓")
+      : "";
+  if (earned)
+    $(`${id}-label`).textContent = ready
+      ? tr("Your chest is here! Open it.")
+      : tr("All done! Come back for new quests.");
+}
+
 /**
  * A board of quests: how long is left, the way to the chest (one step per
  * quest) and a card for each. The rewards are paid on their own (shop.ts);
@@ -119,18 +177,20 @@ function renderBoard(id: string, quests: Quest[], ends: Date, chest: Prize, drop
   $(`${id}-left`).textContent = `⏳ ${timeLeft(ends.getTime() - Date.now())}`;
   $(`${id}-label`).textContent =
     left === 0
-      ? tr("Chest open! Come back for new quests.")
+      ? tr("Your chest is here! Open it.")
       : left === 1
         ? tr("Just one more to open the chest!")
         : L(`Finish ${left} more to open the chest`, `Termine mais ${left} pra abrir o baú`);
 
   const track = $(`${id}-track`);
   track.classList.toggle("open", left === 0);
-  track.setAttribute(
-    "aria-label",
-    L(`${done.length} of ${quests.length} done`, `${done.length} de ${quests.length} feitas`),
-  );
-  track.innerHTML = `<div class="track-steps"></div><div class="chest"><span class="chest-icon"></span><span class="prizes"></span></div>`;
+  track.innerHTML = `<div class="track-steps" role="img"></div><button type="button" class="chest"><span class="chest-icon"></span><span class="chest-word"></span><span class="prizes"></span></button>`;
+  track
+    .querySelector(".track-steps")!
+    .setAttribute(
+      "aria-label",
+      L(`${done.length} of ${quests.length} done`, `${done.length} de ${quests.length} feitas`),
+    );
   track.querySelector(".track-steps")!.replaceChildren(
     ...quests.map((_, step) => {
       const mark = document.createElement("i");
@@ -138,9 +198,14 @@ function renderBoard(id: string, quests: Quest[], ends: Date, chest: Prize, drop
       return mark;
     }),
   );
-  track.querySelector(".chest-icon")!.textContent = left === 0 ? "🎉" : "🎁";
+  const kind: ChestKind = id === "weekly" ? "weekly" : "daily";
+  track.querySelector(".chest-icon")!.innerHTML = chestArt(kind);
+  const box = track.querySelector(".chest")!;
+  box.setAttribute("aria-label", kind === "weekly" ? L("Weekly chest", "Baú semanal") : L("Daily chest", "Baú diário"));
+  box.addEventListener("click", () => chests.open?.(kind));
   track.querySelector(".prizes")!.replaceChildren(...prizeChips(chest));
   track.querySelector(".chest")!.classList.toggle("pop", left === 0 && quests.some(isNew));
+  drawChest(id);
   $(id).replaceChildren(...quests.map((quest) => questItem(quest, drops(quest), isNew(quest))));
 }
 

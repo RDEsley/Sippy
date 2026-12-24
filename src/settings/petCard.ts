@@ -1,15 +1,17 @@
 /** The Pet page's cards about the chosen pet: its mood, its level and what it unlocks, its hobbies and its ultimate. */
 import type { History, Mood, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
+import { PASSIVES } from "../shared/passives";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether, type PetUnlock } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
 import { formHobbies, movesOf, type Move } from "../pet/moves";
+import { element } from "./dom";
 import { LEVELS_PER_TAIL, MAX_TAILS, tailsAt } from "../pet/foxBody";
 
 const $ = (id: string): HTMLElement => {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element: #${id}`);
-  return element;
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element: #${id}`);
+  return found;
 };
 
 /** The grand finale isn't mentioned anywhere until the pet can do it. */
@@ -21,12 +23,14 @@ export function renderPetLevel(history: History, settings: Settings): void {
   const level = petLevel(history.petTime?.[pet.id]);
 
   const badge = $("pet-level-badge");
-  badge.textContent = level.mastered ? "👑" : String(level.level);
+  badge.textContent = String(level.level);
   badge.classList.toggle("master", level.mastered);
 
-  $("pet-level-name").textContent = level.mastered
-    ? L(`${pet.name} · Master`, `${pet.name} · Mestre`)
-    : `${pet.name} · ${L("Level", "Nível")} ${level.level}`;
+  // A mastered pet's name shines, like a legendary card.
+  const name = element("span", level.mastered ? "legendary" : "", pet.name);
+  const rank = level.mastered ? L("Master", "Mestre") : `${L("Level", "Nível")} ${level.level}`;
+  $("pet-level-name").replaceChildren(name, ` · ${rank}`);
+  $("preview-name").classList.toggle("legendary", level.mastered);
   $("pet-level-progress").style.width = `${level.mastered ? 100 : (level.into / level.needed) * 100}%`;
   const together = timeTogether(level.minutes);
   $("pet-level-time").textContent = level.mastered
@@ -87,21 +91,31 @@ function describe(move: Move, className: string): HTMLElement {
   return text;
 }
 
-function icon(move: Move): HTMLElement {
-  const element = document.createElement("span");
-  element.className = "move-icon";
-  element.textContent = move.icon;
-  element.setAttribute("aria-hidden", "true");
-  return element;
+function icon(move: { icon: string }): HTMLElement {
+  const picture = element("span", "move-icon", move.icon);
+  picture.setAttribute("aria-hidden", "true");
+  return picture;
+}
+
+/** What the pet does for you just by being there. */
+function renderPassive(id: string): void {
+  const passive = PASSIVES[id];
+  const box = $("pet-passive");
+  box.hidden = !passive;
+  if (!passive) return;
+  const text = element("div", "move-text");
+  text.append(
+    element("strong", "", `${L("Passive", "Passiva")}: ${tr(passive.name)}`),
+    element("small", "", tr(passive.description)),
+  );
+  box.replaceChildren(icon(passive), text);
 }
 
 function button(label: string, className: string, onClick: () => void): HTMLButtonElement {
-  const element = document.createElement("button");
-  element.type = "button";
-  element.className = className;
-  element.textContent = label;
-  element.addEventListener("click", onClick);
-  return element;
+  const node = element("button", className, label);
+  node.type = "button";
+  node.addEventListener("click", onClick);
+  return node;
 }
 
 const HOBBY_PACE = [
@@ -131,7 +145,7 @@ export function renderMoves(
   history: History,
   settings: Settings,
   /** Tester mode: a click also plays it on the desktop. */
-  play: (move: "special" | { hobby: number }) => void,
+  play: (move: "special" | "finale" | { hobby: number }) => void,
 ): void {
   if (openMovePet !== settings.character) openMove = null;
   openMovePet = settings.character;
@@ -147,6 +161,7 @@ export function renderMoves(
       ? tr("Your pet asks you a couple of times a day whether you want to see it.")
       : tr("Turn on speech bubbles, and your pet will ask whether you want to see it.");
 
+  renderPassive(settings.character);
   const about = $("move-about");
   const buttons = [...hobbies, ultimate].map((move, index) => {
     const isUltimate = index === hobbies.length;
@@ -184,12 +199,21 @@ export function renderMoves(
     const move = [...hobbies, ultimate][openMove];
     about.textContent = `${tr(move.description)} ${openMove === hobbies.length ? ultimatePace : hobbyPace}`;
   };
+  // The grand finale is only here for testers: a mastered pet has it in its own menu.
+  const finale = button("", "move is-ultimate plays", () => play("finale"));
+  finale.append(
+    icon({ icon: "👑" }),
+    element("strong", "", tr("Grand finale")),
+    element("small", "", L("Tester", "Teste")),
+  );
+  finale.title = L("Tester mode: plays it on your desktop", "Modo teste: faz na sua área de trabalho");
   // The page refreshes by itself: whoever is on one of these with the keyboard stays there.
   const box = $("pet-moves");
   const focused = [...box.children].indexOf(document.activeElement as Element);
-  box.replaceChildren(...buttons);
+  const shown = settings.testerMode ? [...buttons, finale] : buttons;
+  box.replaceChildren(...shown);
   box.classList.toggle("many", hobbies.length > 3);
-  buttons[focused]?.focus({ preventScroll: true });
+  shown[focused]?.focus({ preventScroll: true });
   show();
 }
 

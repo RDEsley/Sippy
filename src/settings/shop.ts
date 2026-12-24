@@ -15,10 +15,12 @@ import {
   type Wallet,
 } from "../shared/bridge";
 import type { Accessory } from "../pet/accessories";
+import { rarityName, type Rarity } from "../shared/rarity";
 import { characterById } from "../pet/characters";
 import { L, num, plural, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
-import { clampPage, pageOf, pagesFor, setUpPager } from "./pager";
+import { confetti } from "./bag";
+import { element } from "./dom";
 import {
   eventLastDay,
   eventOver,
@@ -42,6 +44,10 @@ export interface ShopContext {
   wear: (accessory: Accessory) => void;
   /** An accessory was bought. */
   onItemBought: () => void;
+  /** The balance, the bag or the pets may have changed. */
+  onChange: () => void;
+  /** Whether something else is on stage, that shows new pets itself. */
+  busy: () => boolean;
   toast: (message: string) => void;
 }
 
@@ -54,6 +60,10 @@ export interface Shop {
   /** Accessories bought with drops. */
   items: () => readonly string[];
   itemPrice: (id: string) => number | undefined;
+  coinPrice: (id: string) => number | undefined;
+  wallet: () => Wallet | null;
+  /** The wallet changed outside of the shop. */
+  setWallet: (wallet: Wallet) => void;
   /** Opens the shop on an accessory. */
   openItem: (accessory: Accessory, image: string) => void;
 }
@@ -65,14 +75,16 @@ interface Ware {
   tagline: string;
   image: string;
   price: number | undefined;
-  buy: () => Promise<{ wallet: Wallet; simulated: boolean }>;
+  /** What it costs in rare coins, if it can be traded for them. */
+  coins?: number;
+  rarity?: Rarity;
+  /** How to get it besides buying. */
+  source?: string;
+  buy: (coins: boolean) => Promise<{ wallet: Wallet; simulated: boolean }>;
   /** After buying it. */
   bought: () => void;
   use: () => void;
 }
-
-/** Pets on each page of "Your pets": two rows of three, at any window size. */
-const PETS_PER_PAGE = 6;
 
 /** How this window last sorted your pets. */
 const SORT_KEY = "pdsw:pet-sort";
@@ -87,19 +99,6 @@ function savedSort(): PetSort {
   }
   return { by: "rarity", descending: false };
 }
-
-const CONFETTI_COLORS = ["#45b4f0", "#ffcc4d", "#ff7b5c", "#4fd39a", "#a98dff", "#ff8fb1"];
-
-const element = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] => {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 export async function setUpShop(context: ShopContext): Promise<Shop> {
   const { picker, toast } = context;
@@ -167,24 +166,15 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
   };
   const tiles = [...picker.querySelectorAll<HTMLButtonElement>(".character")];
 
-  let page = 0;
-  /** The pet whose page was last opened: picking another one goes to its page. */
+  /** The pet last chosen: a new one scrolls into view. */
   let shownPet = "";
-  const showPager = setUpPager(document.querySelector<HTMLElement>("#pets-pager")!, (to) => turnPage(to));
-
-  /** Shows one page of your pets, with arrows and numbers when there's more than one. */
-  const turnPage = (to = page): void => {
-    const owned = [...shelves.owned.children] as HTMLElement[];
-    const pages = pagesFor(owned.length, PETS_PER_PAGE);
+  const showChosen = (): void => {
     const chosen = context.settings().character;
-    if (chosen !== shownPet) {
-      const at = owned.findIndex((tile) => tile.dataset.id === chosen);
-      if (at >= 0) to = pageOf(at, PETS_PER_PAGE);
-      shownPet = chosen;
-    }
-    page = clampPage(to, pages);
-    owned.forEach((tile, index) => (tile.hidden = pageOf(index, PETS_PER_PAGE) !== page));
-    showPager(page, pages);
+    if (chosen === shownPet) return;
+    const tile = shelves.owned.querySelector<HTMLElement>(`[data-id="${chosen}"]`);
+    if (!tile?.offsetParent) return; // Not on screen yet.
+    shownPet = chosen;
+    tile.scrollIntoView({ block: "nearest" });
   };
 
   let sort = savedSort();
@@ -208,15 +198,15 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       // A new order starts with the best ones; the same one again flips it.
       sort = { by, descending: sort.by === by ? !sort.descending : true };
       localStorage.setItem(SORT_KEY, JSON.stringify(sort));
-      page = 0;
       arrange();
+      shelves.owned.scrollTop = 0;
     });
   }
 
-  /** Your pets on one side; the ones still to unlock wait in the shop (testers included). */
+  /** Your pets on one side; the ones still to unlock wait in the shop. Testers have them all, new ones included. */
   const arrange = (): void => {
     const shelfOf = (id: string): HTMLElement =>
-      reallyOwns(id) ? shelves.owned : SPECIAL_PETS.includes(id) ? shelves.special : shelves.locked;
+      owns(id) ? shelves.owned : SPECIAL_PETS.includes(id) ? shelves.special : shelves.locked;
     // Only when something changed, so nobody loses their place with the keyboard.
     if (tiles.some((tile) => tile.parentElement !== shelfOf(tile.dataset.id ?? ""))) {
       for (const tile of tiles) shelfOf(tile.dataset.id ?? "").append(tile);
@@ -236,10 +226,9 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       if (tile.parentElement === shelves.owned) tile.setAttribute("role", "radio");
       else {
         tile.removeAttribute("role");
-        tile.hidden = false;
       }
     }
-    turnPage();
+    showChosen();
     const locked = shelves.locked.childElementCount;
     const special = shelves.special.childElementCount;
     shelves.locked.hidden = locked === 0;
@@ -256,6 +245,14 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       label.textContent = L("drops", "gotas");
     }
     renderEvent();
+    // Something new can be bought right now: an exclamation mark on the way there.
+    const canBuy = tiles.some(({ dataset: { id = "" } }) => {
+      const price = priceOf(id, wallet);
+      return !owns(id) && !gone(id) && price !== undefined && price <= (wallet?.drops ?? 0);
+    });
+    for (const button of document.querySelectorAll<HTMLElement>("#shop-toggle, [data-panel='pets']")) {
+      button.classList.toggle("has-news", canBuy);
+    }
     const tester = !!context.settings().testerMode;
     for (const button of tiles) {
       const id = button.dataset.id ?? "";
@@ -265,9 +262,12 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       button.classList.toggle("is-gone", !owned && gone(id));
       button.querySelector(".char-tag")?.remove();
       const level = button.querySelector<HTMLElement>(".char-level")!;
+      button
+        .querySelector(".char-name")!
+        .classList.toggle("legendary", owned && petLevel(history?.petTime?.[id]).mastered);
       if (owned) {
         const pet = petLevel(history?.petTime?.[id]);
-        level.textContent = pet.mastered ? "👑" : `${L("Lv", "Nv")} ${pet.level}`;
+        level.textContent = `${L("Lv", "Nv")} ${pet.level}`;
         button.title = tr(character.tagline);
       } else {
         const price = priceOf(id, wallet);
@@ -286,6 +286,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         button.append(tag);
       }
     }
+    context.onChange();
   };
 
   // --- Rewards ----------------------------------------------------------------
@@ -295,7 +296,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     if (!wallet) return;
     const fresh = wallet.pets.filter((id) => !known.has(id));
     for (const id of fresh) known.add(id);
-    if (fresh.length > 0) celebrate(petWare(fresh[0]), "mission");
+    if (fresh.length > 0 && !context.busy()) celebrate(petWare(fresh[0]), "mission");
   };
 
   const sync = async (next: History): Promise<void> => {
@@ -356,13 +357,25 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     };
   };
   const itemPrice = (id: string): number | undefined => wallet?.itemPrices?.find((tag) => tag.id === id)?.price;
+  const coinPrice = (id: string): number | undefined => wallet?.coinPrices?.find((tag) => tag.id === id)?.price;
   const itemWare = (accessory: Accessory, image: string): Ware => ({
     id: accessory.id,
     name: tr(accessory.name),
     tagline: "shop" in accessory.unlock ? tr(accessory.unlock.description) : "",
     image,
     price: itemPrice(accessory.id),
-    buy: () => buyItem(accessory.id),
+    coins: coinPrice(accessory.id),
+    rarity: accessory.rarity,
+    source:
+      "chest" in accessory.unlock
+        ? L("Comes in chests", "Vem nos baús")
+        : "level" in accessory.unlock
+          ? L(
+              `Unlocks at level ${accessory.unlock.level}. It can come in a chest too`,
+              `Libera no nível ${accessory.unlock.level}. Também pode vir num baú`,
+            )
+          : undefined,
+    buy: (coins) => buyItem(accessory.id, coins),
     bought: context.onItemBought,
     use: () => context.wear(accessory),
   });
@@ -382,7 +395,9 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       art,
       element("span", "eyebrow", eyebrow),
       title,
-      element("p", "shop-tagline", ware.tagline),
+      ware.rarity
+        ? element("span", `rarity-tag rarity-${ware.rarity}`, rarityName(ware.rarity))
+        : element("p", "shop-tagline", ware.tagline),
     );
     head.querySelector<HTMLButtonElement>(".shop-close")!.type = "button";
     head.querySelector<HTMLButtonElement>(".shop-close")!.setAttribute("aria-label", tr("Close"));
@@ -393,7 +408,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
   const open = (id: string): void => openWare(petWare(id));
 
   const openWare = (ware: Ware): void => {
-    const { price } = ware;
+    const { price, coins } = ware;
     const mission = missionFor(ware.id);
     const tester = !!context.settings().testerMode;
     const balance = wallet?.drops ?? 0;
@@ -462,6 +477,35 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       );
       body.append(actions);
     }
+    if (ware.source) {
+      const box = element("div", "shop-source");
+      box.append(element("span", "", "🧰"), element("strong", "", ware.source));
+      body.append(box);
+    }
+    if (coins !== undefined) {
+      if (price !== undefined || ware.source) body.append(element("div", "shop-or", L("or", "ou")));
+      const have = wallet?.bag.coins ?? 0;
+      const actions = element("div", "shop-actions");
+      const trade = element(
+        "button",
+        "btn secondary full",
+        have < coins && !tester
+          ? L(`You need 🪙 ${coins - have} more`, `Faltam 🪙 ${coins - have}`)
+          : L(`Trade for 🪙 ${coins}`, `Trocar por 🪙 ${coins}`),
+      );
+      trade.type = "button";
+      trade.disabled = have < coins && !tester;
+      trade.addEventListener("click", () => confirm(ware, coins, actions, true));
+      actions.append(
+        trade,
+        element(
+          "small",
+          "muted",
+          L(`You have 🪙 ${have}. Rare coins come in chests.`, `Você tem 🪙 ${have}. Moedas raras vêm nos baús.`),
+        ),
+      );
+      body.append(actions);
+    }
     dialog.replaceChildren(body);
     dialog.classList.remove("celebrating");
     dialog.setAttribute("aria-label", ware.name);
@@ -469,12 +513,13 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
   };
 
   /** Buying asks once more, in place, before spending anything. */
-  const confirm = (ware: Ware, price: number, actions: HTMLElement): void => {
+  const confirm = (ware: Ware, price: number, actions: HTMLElement, coins = false): void => {
     const { name } = ware;
+    const icon = coins ? "🪙" : "💧";
     const question = element(
       "p",
       "shop-confirm",
-      L(`Spend 💧 ${num(price)} on ${name}?`, `Gastar 💧 ${num(price)} com ${name}?`),
+      L(`Spend ${icon} ${num(price)} on ${name}?`, `Gastar ${icon} ${num(price)} com ${name}?`),
     );
     const yes = element("button", "btn primary", L("Yes, unlock! ✨", "Sim, desbloquear! ✨"));
     const no = element("button", "btn ghost", L("Cancel", "Cancelar"));
@@ -485,7 +530,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       yes.disabled = true;
       no.disabled = true;
       try {
-        const purchase = await ware.buy();
+        const purchase = await ware.buy(coins);
         wallet = purchase.wallet;
         ware.bought();
         render();
@@ -526,17 +571,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     actions.append(later, use);
     body.append(actions);
 
-    const confetti = element("div", "shop-confetti");
-    for (let i = 0; i < 36; i++) {
-      const piece = element("i", "");
-      piece.style.setProperty("--x", `${Math.random() * 100}%`);
-      piece.style.setProperty("--delay", `${Math.random() * 0.5}s`);
-      piece.style.setProperty("--spin", `${Math.random() * 720 - 360}deg`);
-      piece.style.setProperty("--drift", `${Math.random() * 80 - 40}px`);
-      piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-      confetti.append(piece);
-    }
-    dialog.replaceChildren(body, confetti);
+    dialog.replaceChildren(body, confetti());
     dialog.classList.add("celebrating");
     if (!dialog.open) dialog.showModal();
     use.focus();
@@ -554,6 +589,13 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     render,
     items: () => wallet?.items ?? [],
     itemPrice,
+    coinPrice,
+    wallet: () => wallet,
+    setWallet: (next) => {
+      wallet = next;
+      for (const id of next.pets) known.add(id); // The chest already celebrated it.
+      render();
+    },
     openItem: (accessory, image) => openWare(itemWare(accessory, image)),
   };
 }

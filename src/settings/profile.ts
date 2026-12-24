@@ -1,8 +1,8 @@
 /** Renders the profile page: who you are, your level and how you get along with your pet. */
-import type { History, Settings } from "../shared/bridge";
+import type { History, Settings, Wallet } from "../shared/bridge";
 import { characterById } from "../pet/characters";
 import { goalFromWeight } from "../shared/plan";
-import { achievements, experience, levelFor, xpBreakdown } from "../shared/progress";
+import { achievements, experience, levelFor, xpBreakdown, trophyRarity } from "../shared/progress";
 import { activeTimeOn, bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
 import { formatDuration, formatVolume } from "./dashboard";
 import { L, num, plural, tr } from "../shared/i18n";
@@ -53,7 +53,7 @@ function friendship(points: number): string {
   return "👋 Acquaintances";
 }
 
-export function renderProfile(history: History, settings: Settings): void {
+export function renderProfile(history: History, settings: Settings, wallet?: Wallet | null): void {
   const goal = settings.dailyGoal;
   const xp = experience(history, goal);
   const level = levelFor(xp);
@@ -119,15 +119,15 @@ export function renderProfile(history: History, settings: Settings): void {
   );
   $("bond").title = `${L("With", "Com")} ${pet.name}`;
 
-  // Showcase: the three most recent... well, the three rarest unlocked trophies.
-  const unlocked = achievements(history, goal).filter((achievement) => achievement.unlocked);
+  // Showcase: the rarest trophies.
+  const unlocked = achievements(history, goal, wallet).filter((achievement) => achievement.unlocked);
   text("showcase-label", `${unlocked.length} ${plural(unlocked.length, "trophy", "trophies", "troféu", "troféus")}`);
-  const shown = unlocked.slice(-6).reverse();
+  const shown = unlocked.sort((a, b) => a.rate - b.rate).slice(0, 6);
   $("showcase").replaceChildren(
     ...(shown.length
       ? shown.map((achievement) => {
           const card = document.createElement("article");
-          card.className = "trophy unlocked";
+          card.className = `trophy unlocked rarity-${trophyRarity(achievement.rate)}`;
           card.innerHTML = `<div class="medal"></div><strong></strong>`;
           card.querySelector(".medal")!.textContent = achievement.icon;
           card.querySelector("strong")!.textContent = tr(achievement.name);

@@ -42,6 +42,16 @@
             ></span>
             Pet
           </button>
+          <button role="tab" class="tab" data-tab="bag" aria-selected="false">
+            <span class="icon"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12V9.500C3 6.500 5.500 4 8.500 4h7C18.500 4 21 6.500 21 9.500V12z" />
+                <path d="M3 12h18v7a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 19z" />
+                <rect x="9.500" y="10" width="5" height="5.500" rx="1.200" /></svg
+            ></span>
+            Bag
+            <b class="tab-badge" id="bag-badge" hidden></b>
+          </button>
           <button role="tab" class="tab" data-tab="behavior" aria-selected="false">
             <span class="icon"
               ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z" /></svg
@@ -217,7 +227,7 @@
                 </div>
                 <span class="chip time-left" id="quests-left" title="Until new quests arrive"></span>
               </div>
-              <div class="track" id="quests-track" role="img"></div>
+              <div class="track" id="quests-track"></div>
               <ol class="quests" id="quests"></ol>
             </article>
 
@@ -230,7 +240,7 @@
                 </div>
                 <span class="chip time-left" id="weekly-left" title="Until new quests arrive"></span>
               </div>
-              <div class="track" id="weekly-track" role="img"></div>
+              <div class="track" id="weekly-track"></div>
               <ol class="quests weekly" id="weekly"></ol>
             </article>
 
@@ -286,7 +296,7 @@
           </header>
 
           <article class="card profile-hero">
-            <button type="button" class="avatar" id="avatar-button" aria-label="Change avatar"></button>
+            <button type="button" class="avatar" id="avatar-button" data-emoji aria-label="Change avatar"></button>
             <div class="profile-main">
               <input
                 class="name-input"
@@ -559,6 +569,7 @@
                   <h2>Hobbies and ultimate</h2>
                   <div class="moves" id="pet-moves"></div>
                   <p class="move-about" id="move-about" aria-live="polite"></p>
+                  <div class="passive" id="pet-passive"></div>
                 </article>
               </div>
 
@@ -566,10 +577,9 @@
                 <article class="card">
                   <div class="card-header">
                     <h2>Accessories</h2>
-                    <span class="muted">Unlock more by levelling up and winning trophies, or with drops</span>
+                    <span class="muted">Found in chests, by levelling up, with trophies or drops</span>
                   </div>
                   <div class="slots" id="accessories"></div>
-                  <nav class="pager" id="accessories-pager" aria-label="Pages of accessories"></nav>
                 </article>
               </div>
 
@@ -587,7 +597,6 @@
                     <button type="button" class="btn ghost small" id="shop-toggle"></button>
                   </div>
                   <div class="characters" id="characters" role="radiogroup" aria-label="Choose your pet"></div>
-                  <nav class="pager" id="pets-pager" aria-label="Pages of pets" hidden></nav>
                   <div class="pet-shop" id="pet-shop" hidden>
                     <div class="shop-empty" id="shop-empty" hidden>
                       <span aria-hidden="true">🍲</span>
@@ -691,6 +700,38 @@
               </div>
             </article>
           </div>
+        </section>
+
+        <!-- Bag ------------------------------------------------------------->
+        <section class="page" data-page="bag" role="tabpanel" hidden>
+          <header class="page-header">
+            <div>
+              <h1>Your bag</h1>
+              <p class="muted" id="bag-line"></p>
+            </div>
+            <button type="button" class="btn ghost" id="chest-odds">🎲 See the odds</button>
+          </header>
+          <article class="card">
+            <div class="card-header">
+              <h2>Chests</h2>
+              <div class="chest-promise" id="chest-promise"></div>
+            </div>
+            <div class="chest-shelf" id="chest-shelf"></div>
+          </article>
+          <article class="card">
+            <div class="card-header">
+              <h2>Items</h2>
+              <span class="muted">They're in your pet's menu too: double-click it</span>
+            </div>
+            <div class="bag-items" id="bag-items"></div>
+          </article>
+          <article class="card">
+            <div class="card-header">
+              <h2>What you've found</h2>
+              <span class="muted" id="bag-opened"></span>
+            </div>
+            <ul class="bag-found" id="bag-found"></ul>
+          </article>
         </section>
 
         <!-- Reminders ------------------------------------------------------->
@@ -1178,7 +1219,9 @@
         </section>
       </main>
     </div>
+    <div class="tester-pill" id="tester-pill" hidden>🧪 Tester mode on</div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <dialog class="shop-dialog" id="shop-dialog" aria-labelledby="shop-title"></dialog>
+    <dialog class="shop-dialog" id="chest-dialog" aria-labelledby="chest-title"></dialog>
   </body>
 </html>
