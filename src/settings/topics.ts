@@ -85,7 +85,31 @@ export function renderBond(history: History): void {
   $("bond-face").textContent = look.face;
   $("bond-name").textContent = tr(look.name);
   $("bond-face").title = tr(look.hint);
-  $("bond-meter").style.left = `${(feelings.score + 100) / 2}%`;
+  const { next, today } = feelings;
+  const goal = next.bond ? BOND_LOOK[next.bond] : null;
+  const percent = Math.round(next.progress * 100);
+  $("bond-fill").style.width = `${Math.max(3, percent)}%`;
+  $("bond-card").dataset.bond = feelings.bond;
+  const meter = $("bond-meter");
+  meter.setAttribute("aria-valuenow", String(percent));
+  meter.setAttribute("aria-valuetext", `${tr(look.name)}, ${percent}%`);
+  $("bond-goal").textContent = goal ? goal.face : "💖";
+  $("bond-percent").textContent = `${percent}%`;
+  $("bond-next").textContent = goal
+    ? L(
+        `${next.missing} ${next.missing === 1 ? "point" : "points"} to "${goal.name}"`,
+        `${next.missing === 1 ? "Falta 1 ponto" : `Faltam ${next.missing} pontos`} pra "${tr(goal.name)}"`,
+      )
+    : next.missing > 0
+      ? L(`${next.missing} points to a full heart`, `Faltam ${next.missing} pontos pro coração cheio`)
+      : L("Its heart is full. 💖", "O coração dele tá cheio. 💖");
+  const trend = $("bond-today");
+  trend.className = `bond-today ${today > 0 ? "up" : today < 0 ? "down" : ""}`;
+  trend.textContent =
+    today === 0
+      ? L("No points today yet", "Nenhum ponto hoje ainda")
+      : `${today > 0 ? "▲ +" : "▼ −"}${Math.abs(today)} ${L("today", "hoje")}`;
+  $("bond-hint").textContent = tr(look.hint);
   const m = feelings.memory;
   // Short on the chip; hovering tells the whole thing.
   const facts: [string, string][] = [

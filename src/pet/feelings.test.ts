@@ -58,6 +58,38 @@ describe("feelings", () => {
     expect(feel(lots, NOW).score).toBe(feel(some, NOW).score);
   });
 
+  it("don't let any one thing fill the bar on its own", () => {
+    const history = empty();
+    for (let day = 0; day < 14; day++) history.tricks.push(...times(300, NOW - day * DAY - 9 * HOUR, 1000));
+    expect(feel(history, NOW).bond).toBe("neutral");
+  });
+
+  it("show how far the next bond is, and what today brought", () => {
+    const history = empty();
+    history.pets = times(12, NOW - 2 * HOUR);
+    const before = feel(history, NOW);
+    expect(before.today).toBeGreaterThan(0);
+    expect(before.next.bond).toBe("fond");
+    history.chats = times(4, NOW - HOUR);
+    const after = feel(history, NOW);
+    expect(after.next.progress).toBeGreaterThan(before.next.progress);
+    expect(after.next.missing).toBeLessThan(before.next.missing);
+  });
+
+  it("drop the bond and the bar together on a rough day", () => {
+    const history = empty();
+    for (let day = 1; day < 8; day++) {
+      history.pets.push(...times(12, NOW - day * DAY));
+      history.drinks.push(...times(8, NOW - day * DAY));
+      history.chats.push(...times(6, NOW - day * DAY));
+    }
+    expect(feel(history, NOW).bond).toBe("devoted");
+    history.hurts = times(6, NOW - HOUR);
+    const { bond, next } = feel(history, NOW);
+    expect(bond).toBe("fond");
+    expect(next.progress).toBeLessThan(1);
+  });
+
   it("remember the day in numbers", () => {
     const history = empty();
     history.throws = times(9, NOW - HOUR);
