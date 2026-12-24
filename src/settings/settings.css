@@ -304,7 +304,8 @@ body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-
   flex: none;
   place-items: center;
   border-radius: 10px;
-  background: #34446a;
+  /* A light tile, so the drawing stands out on the dark sidebar. */
+  background: var(--tone-soft, var(--water-soft));
   transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
@@ -312,7 +313,7 @@ body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-
   width: 22px;
   height: 22px;
   fill: var(--tone, var(--water));
-  stroke: var(--side-ink);
+  stroke: var(--ink);
   stroke-width: 1.6;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -335,10 +336,6 @@ body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-
 .tab[aria-selected="true"] .icon {
   background: var(--tone-soft, var(--water-soft));
   box-shadow: inset 0 0 0 2px var(--ink);
-}
-
-.tab[aria-selected="true"] svg {
-  stroke: var(--ink);
 }
 
 .tab[aria-selected="true"]::before,
