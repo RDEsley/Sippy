@@ -22,7 +22,11 @@ vi.mock("pixi.js", async (original) => {
   class AlphaFilter {
     alpha = 1;
   }
-  return { ...pixi, Text, AlphaFilter };
+  // Gradients are painted on a canvas: a plain color will do here.
+  const FillGradient = function () {
+    return { color: 0xffffff };
+  };
+  return { ...pixi, Text, AlphaFilter, FillGradient };
 });
 
 /** A pet on an empty stage that keeps track of the props still on it. */
