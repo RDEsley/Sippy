@@ -43,6 +43,11 @@ const ATTRIBUTES = ["placeholder", "title", "aria-label"] as const;
 const originalText = new WeakMap<Text, string>();
 const originalAttributes = new WeakMap<Element, Partial<Record<(typeof ATTRIBUTES)[number], string>>>();
 
+/** Keeps a text's English before something else changes it (the icons, that split it in pieces). */
+export function rememberText(node: Text): void {
+  if (!originalText.has(node)) originalText.set(node, node.data);
+}
+
 /**
  * Translates the static text of a page (text nodes and a few attributes),
  * remembering the English so the language can be switched back and forth.
