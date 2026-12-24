@@ -5,17 +5,18 @@ export const PT_HOBBIES: Record<string, string> = {
   Ultimate: "Ultimate",
   "Three favourite pastimes, whenever it feels like it.": "Três passatempos favoritos, quando der vontade nele.",
   "A special move only this pet knows.": "Uma habilidade especial que só esse pet tem.",
-  "Ultimate on its own": "Ultimate por conta própria",
-  "Now and then your pet uses its ultimate by itself, less often than its hobbies":
-    "De vez em quando o pet usa a ultimate sozinho, menos que os hobbies",
+  "Surprise ultimate": "Ultimate surpresa",
+  "Very rarely, your pet uses its ultimate without asking. Off, it always asks you first":
+    "Bem raramente, o pet usa a ultimate sem perguntar. Desligado, ele sempre pergunta antes",
   "How often your pet does one of its hobbies, on its own":
     "Com que frequência seu pet faz um dos hobbies dele, por conta própria",
   "Hobbies are off. Turn them on in Behavior.": "Os hobbies estão desligados. Ligue em Comportamento.",
   "It happens on its own, now and then.": "Acontece sozinho, de vez em quando.",
   "It happens on its own, quite often.": "Acontece sozinho, com frequência.",
-  "It happens on its own, once in a while.": "Acontece sozinha, de vez em quando.",
-  'To see it, turn on hobbies and "Ultimate on its own" in Behavior.':
-    'Pra ver, ligue os hobbies e "Ultimate por conta própria" em Comportamento.',
+  "Your pet asks you a couple of times a day whether you want to see it.":
+    "Seu pet pergunta algumas vezes por dia se você quer ver.",
+  "Turn on speech bubbles, and your pet will ask whether you want to see it.":
+    "Ligue os balões de fala, e o pet vai perguntar se você quer ver.",
   Bond: "Vínculo",
   "Click one to see what it is.": "Clique em um pra ver o que é.",
   "Your pets": "Seus pets",
@@ -86,10 +87,6 @@ export const PT_HOBBIES: Record<string, string> = {
   "Brews a very secret recipe. The result may surprise her.":
     "Prepara uma receita muito secreta. O resultado surpreende até ela.",
   "The biggest explosion of all. She'll need a rest after.": "A maior explosão de todas. Depois ela precisa descansar.",
-  "Treasure gulp": "Engole-tesouros",
-  "Swallows little treasures and shows them floating inside.": "Engole tesourinhos e mostra eles boiando lá dentro.",
-  "Shape practice": "Treino de formas",
-  "Turns into a cube, a star and a heart. All of them jelly.": "Vira cubo, estrela e coração. Tudo de gelatina.",
   "Three splashy bounces, each one higher and stickier.": "Três quiques melequentos, um mais alto que o outro.",
   "Three knocks": "Três batidas",
   "Three knocks on an old school door. Somebody answers.": "Três batidas na porta de uma escola antiga. Alguém atende.",
@@ -181,19 +178,6 @@ export const PT_HOBBIES: Record<string, string> = {
     "...É água. A poção mais poderosa de todas! Eu já sabia! 💧",
   "Water?! ...Of course. Exactly as planned. Drink it. 💧": "Água?! ...Claro. Exatamente como planejado. Bebe. 💧",
   // --- Gloop ---------------------------------------------------------------------
-  "Interesting. Mine now.": "Interessante. Agora é meu.",
-  "Let me hold on to these for a moment.": "Vou guardar isso aqui um instante.",
-  "My museum. Entry is free.": "Meu museu. A entrada é grátis.",
-  "Everything has its place. Inside me.": "Cada coisa no seu lugar. Dentro de mim.",
-  "Ptoo! Returned, slightly sticky.": "Ptu! Devolvido, só um pouco grudento.",
-  "There. Cleaner than before. Probably.": "Pronto. Mais limpo que antes. Provavelmente.",
-  "Shape practice. Please hold your applause.": "Treino de formas. Guardem os aplausos.",
-  "Today I feel... geometric.": "Hoje eu tô me sentindo... geométrico.",
-  "Cube. Very stable.": "Cubo. Muito estável.",
-  "Star. Very ambitious.": "Estrela. Muito ambiciosa.",
-  "Heart. That one's for you.": "Coração. Esse é pra você.",
-  "And slime. The classic.": "E slime. O clássico.",
-  "Back to the best shape.": "De volta à melhor forma.",
   // --- Pebble --------------------------------------------------------------------
   "Oh. A visitor. Nobody move.": "Ah. Uma visita. Ninguém se mexe.",
   "Here it comes. Be a rock. Be a rock.": "Lá vem ele. Seja uma pedra. Seja uma pedra.",

@@ -35,7 +35,6 @@ import {
   dangoJuggling,
   doughStretch,
   iceFishing,
-  jellyShapes,
   leafPile,
   leafUmbrella,
   littleGardener,
@@ -46,11 +45,10 @@ import {
   silkHarp,
   silkYoyo,
   snowDay,
-  treasureGulp,
 } from "./pastimes";
 import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
-import { humanLessons, tinyCircus, waterFish } from "./personPlay";
+import { blackFlame, caveTaster, demonWings, littleTown, shadowWolf, stormFriend } from "./slimeLife";
 import {
   familyReunion,
   geyser,
@@ -225,9 +223,19 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
   },
   slime: {
     hobbies: [
-      move("💧", "Mitosis", "Splits into tiny slimes that bounce around, then merges back.", mitosis),
-      move("🗝️", "Treasure gulp", "Swallows little treasures and shows them floating inside.", treasureGulp),
-      move("🧊", "Shape practice", "Turns into a cube, a star and a heart. All of them jelly.", jellyShapes),
+      move(
+        "💎",
+        "Cave tasting",
+        "Grows a crystal cave around itself, and eats it one careful analysis at a time.",
+        caveTaster,
+      ),
+      move(
+        "🐉",
+        "Storm roommate",
+        "Its best friend is a tiny storm dragon. Very loud, until somebody hands him a comic.",
+        stormFriend,
+      ),
+      move("🏘️", "Little town", "Founds a town of tiny slimes, with lanterns, a flag and a festival.", littleTown),
     ],
     ultimate: move(
       "👁️",
@@ -235,7 +243,7 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       "Water blades, black lightning, sunlight bent through drops of water... and then it eats the sky.",
       sage,
     ),
-    encore: megaBounce,
+    encore: mitosis,
   },
   ghost: {
     hobbies: [
@@ -342,9 +350,9 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
 /** What a pet does for fun in its other shape, by character id. */
 const FORM_HOBBIES: Readonly<Record<string, MoveSet["hobbies"]>> = {
   slime: [
-    move("🎪", "Tiny circus", "Throws the tiny slime into triple somersaults. It has almost never missed.", tinyCircus),
-    move("🐟", "Water fish", "Shapes a fish out of water that swims around it.", waterFish),
-    move("📖", "Human lessons", "Reads a book on how to be a person, and has a few comments.", humanLessons),
+    move("🐺", "Shadow wolf", "A fearsome wolf lives in its shadow. Mind the tail.", shadowWolf),
+    move("⚫", "Black flame", "Target practice with a flame that doesn't do 'a little'.", blackFlame),
+    move("🌙", "Demon wings", "Wings, a moon and a very serious face, for as long as it lasts.", demonWings),
   ],
 };
 
