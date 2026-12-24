@@ -77,11 +77,11 @@ export const FINALES: Record<string, FinaleStyle> = {
       "Penguins cross all that ice to get back to the one they picked. I picked you. Level 99 and I'd waddle it again. 🐧",
   },
   slime: {
-    colors: [0xa7c8ec, 0x6f9fd0, 0xe4f5fb, 0xffffff],
+    colors: [0x7fd4ff, 0x9a7cff, 0xffd35c, 0xffffff],
     shape: "drop",
-    opening: "I've been absorbing sparkles all week. Watch! 💧",
+    opening: "The whole town closed early. Tonight is the Harvest Festival, and I'm the harvest! 🏮",
     message:
-      "I absorb everything I touch, and the best thing I ever absorbed was time with you. I'm never giving it back. 💚",
+      "I woke up alone in a dark cave. Now I have a town, a wolf, a dragon who borrows my comics... and you. Level 99, and still not a bad slime. 💧",
   },
   ghost: {
     colors: [0x8df0e4, 0xb9aaff, 0xffd36b, 0xffffff],
@@ -197,7 +197,7 @@ const SPARK_DRAG = 0.9965;
 const speedFor = (px: number): number => px * -Math.log(SPARK_DRAG);
 
 /** One spark, dragging a `tail` of light behind it. */
-function spark(
+export function spark(
   pet: PetHandle,
   at: Point,
   to: Point,
@@ -233,7 +233,7 @@ function spark(
 }
 
 /** A soft flash of light where a shell opens. */
-function bloom(pet: PetHandle, at: Point, color: number, radius: number): void {
+export function bloom(pet: PetHandle, at: Point, color: number, radius: number): void {
   const view = new Graphics()
     .circle(0, 0, radius)
     .fill({ color, alpha: 0.12 })
@@ -242,10 +242,10 @@ function bloom(pet: PetHandle, at: Point, color: number, radius: number): void {
   pet.effects.thing(view, at, { lifeMs: 260, fade: "linear", grow: 0.0015 });
 }
 
-type Shell = (pet: PetHandle, at: Point, size: number, colors: readonly number[]) => void;
+export type Shell = (pet: PetHandle, at: Point, size: number, colors: readonly number[]) => void;
 
 /** A full ball of sparks, with a core in another color. */
-const peony: Shell = (pet, at, size, colors) => {
+export const peony: Shell = (pet, at, size, colors) => {
   const [outer, inner] = [pick(colors), pick(colors)];
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * TAU + randomBetween(-0.08, 0.08);
@@ -269,7 +269,7 @@ const peony: Shell = (pet, at, size, colors) => {
 };
 
 /** Golden branches that hang in the air and droop like a willow. */
-const willow: Shell = (pet, at, size) => {
+export const willow: Shell = (pet, at, size) => {
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * TAU;
     for (let k = 0; k < 3; k++) {
@@ -281,7 +281,7 @@ const willow: Shell = (pet, at, size) => {
 };
 
 /** The pet's own shape, drawn in sparks. */
-const signature =
+export const signature =
   (shape: ShellShape): Shell =>
   (pet, at, size, colors) => {
     const color = pick(colors);
@@ -291,7 +291,7 @@ const signature =
   };
 
 /** A rocket from the floor to `at`, where the shell opens. */
-function launch(pet: PetHandle, at: Point, shell: Shell, size: number, colors: readonly number[]): void {
+export function launch(pet: PetHandle, at: Point, shell: Shell, size: number, colors: readonly number[]): void {
   const from = { x: at.x + randomBetween(-50, 50), y: pet.screens.groundAt(at.x) };
   const flight = 620;
   const rocket = new Graphics()
