@@ -192,9 +192,9 @@ export function shapePoints(shape: ShellShape, count = 40): Point[] {
   }
 }
 
-const SPARK_DRAG = 0.9965;
+export const SPARK_DRAG = 0.9965;
 /** How fast a spark has to leave to end up `px` away, with that drag. */
-const speedFor = (px: number): number => px * -Math.log(SPARK_DRAG);
+export const speedFor = (px: number): number => px * -Math.log(SPARK_DRAG);
 
 /** One spark, dragging a `tail` of light behind it. */
 export function spark(
