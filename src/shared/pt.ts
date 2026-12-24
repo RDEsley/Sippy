@@ -9,11 +9,13 @@ import { PT_LINES } from "./ptLines";
 import { PT_SHOW } from "./ptShow";
 import { PT_REACTIONS } from "./ptReactions";
 import { PT_MAGIC } from "./ptMagic";
+import { PT_CHESTS } from "./ptChests";
 import { PT_LESSONS } from "./ptLessons";
 import { PT_OFFER } from "./ptOffer";
 import { PT_SLIME } from "./ptSlime";
 
 export const PT: Record<string, string> = {
+  ...PT_CHESTS,
   ...PT_LESSONS,
   ...PT_OFFER,
   ...PT_SLIME,
@@ -776,7 +778,7 @@ export const PT: Record<string, string> = {
   "*flaps angrily*": "*bate as asinhas bravo*",
   "Is it hot in here or is it just your CPU?": "Tá calor aqui ou é só sua CPU?",
   "*squelch*": "*splosh*",
-  "Hey, you'll get goo on your finger!": "Ei, vai sujar seu dedo de gosma!",
+  "Hey, you'll get goo on your finger!": "Ei, vai sujar seu dedo de slime!",
   "Bloop! 💧": "Blup! 💧",
   "*jiggles*": "*treme*",
   "Your finger went right through me! 👻": "Seu dedo me atravessou! 👻",
@@ -925,9 +927,11 @@ export const PT: Record<string, string> = {
   "Dressed for the occasion. As always. 🐧": "Traje a rigor. Como sempre. 🐧",
   "Penguins cross all that ice to get back to the one they picked. I picked you. Level 99 and I'd waddle it again. 🐧":
     "Pinguins cruzam o gelo todo pra voltar pra quem escolheram. Eu escolhi você. Nível 99, e eu faria tudo de novo. 🐧",
-  "I've been absorbing sparkles all week. Watch! 💧": "Passei a semana absorvendo brilhos. Olha só! 💧",
-  "I absorb everything I touch, and the best thing I ever absorbed was time with you. I'm never giving it back. 💚":
-    "Eu absorvo tudo que toco, e a melhor coisa que já absorvi foi o tempo com você. Não devolvo nunca mais. 💚",
+  "The whole town closed early. Tonight is the Harvest Festival, and I'm the harvest! 🏮":
+    "A cidade inteira fechou mais cedo. Hoje é o Festival da Colheita, e a colheita sou eu! 🏮",
+  "I woke up alone in a dark cave. Now I have a town, a wolf, a dragon who borrows my comics... and you. Level 99, and still not a bad slime. 💧":
+    "Eu acordei sozinho numa caverna escura. Hoje tenho uma cidade, um lobo, um dragão que pega meus gibis... e você. Nível 99, e continuo não sendo um slime mau. 💧",
+  "So it's the 99%.": "Então era o 99%.",
   "Lanterns up. The night shift begins. 🏮": "Lanternas acesas. Começou o turno da noite. 🏮",
   "They say ghosts leave once their business is done. Mine is done... and I'm staying anyway. For you. 👻":
     "Dizem que fantasmas vão embora quando terminam o que têm a fazer. Eu já terminei... e vou ficar mesmo assim. Por você. 👻",
@@ -1041,7 +1045,7 @@ export const PT: Record<string, string> = {
     "Meus olhos brilham quando fico animada. Estão brilhando agora.",
   "Rate my last explosion. Out of ten. Be honest. It was ten.":
     "Dá nota pra minha última explosão. De zero a dez. Seja sincero. Foi dez.",
-  "Now you have slime on your cursor. Sorry, not sorry.": "Agora tem gosma no seu cursor. Foi mal, só que não.",
+  "Now you have slime on your cursor. Sorry, not sorry.": "Agora tem slime no seu cursor. Foi mal, só que não.",
   "Jiggle level: maximum.": "Nível de balanço: máximo.",
   "Poke harder, I dare you. Splat.": "Cutuca mais forte, duvido. Splat.",
   "I split in two to get more done. Now there are two of me putting it off. One thing at a time.":
@@ -1635,7 +1639,7 @@ export const PT: Record<string, string> = {
   "We are many now!": "Agora somos muitos!",
   "Gloop-gloop-gloop!": "Glup-glup-glup!",
   "Gloop reassembled! 💧": "Gloop remontado! 💧",
-  "Back in one blob!": "De volta numa gosma só!",
+  "Back in one blob!": "De volta num slime só!",
   "Did you count us? All here!": "Contou a gente? Tá todo mundo aqui!",
   "Hey, that's my wet spot!": "Ei, esse é meu lado molhado!",
   "Poke-a-drop! 💧": "Cutucou a gota! 💧",
@@ -1805,15 +1809,15 @@ export const PT: Record<string, string> = {
   "Squish me, I dare you. 💧": "Me aperta, duvido. 💧",
   "Bloop ♥": "Bloop ♥",
   "*happy jiggle*": "*tremidinha feliz*",
-  "Your hand is all gooey now. Worth it ♥": "Sua mão tá toda gosmenta agora. Valeu a pena ♥",
+  "Your hand is all gooey now. Worth it ♥": "Sua mão tá cheia de slime agora. Valeu a pena ♥",
   "Splat incoming! 💧": "Lá vem splat! 💧",
   "Wobble launch!": "Lançamento gelatinoso!",
-  "I'm a goo rocket!": "Eu sou um foguete de gosma!",
+  "I'm a goo rocket!": "Eu sou um foguete de slime!",
   "I'm a smoothie now...": "Agora eu sou uma vitamina...",
   "Everything's jiggly 😵‍💫": "Tá tudo balançando 😵‍💫",
   "Which side is up? I'm all sides.": "Qual lado é pra cima? Eu sou todos os lados.",
   "I'll splat! I'll splat!! 😱": "Vou esborrachar! Vou esborrachar!! 😱",
-  "Goo can't fly!": "Gosma não voa!",
+  "Goo can't fly!": "Slime não voa!",
   "Too high for jelly!": "Alto demais pra gelatina!",
   "Bloop? I was melting peacefully.": "Bloop? Eu tava derretendo em paz.",
   "*sleepy squelch*": "*squelch sonolento*",
@@ -1823,8 +1827,8 @@ export const PT: Record<string, string> = {
   "Now I'm crusty. Thanks.": "Agora fiquei casquento. Obrigado.",
   "Stop, I'll fall apart!": "Para, vou me desmanchar!",
   "Jiggle overload!": "Sobrecarga de tremedeira!",
-  "Goo on the move! 💧": "Gosma em movimento! 💧",
-  "Wheee, slimy ride!": "Uhuu, passeio gosmento!",
+  "Goo on the move! 💧": "Slime em movimento! 💧",
+  "Wheee, slimy ride!": "Uhuu, passeio de slime!",
   "Don't drop me, I'll splat!": "Não me derruba, vou esborrachar!",
   "Fresh water! Back to full jiggle. 💧": "Água fresca! Tremedeira no máximo de novo. 💧",
   "Got water! Only absorbed a little.": "Peguei água! Só absorvi um pouquinho.",

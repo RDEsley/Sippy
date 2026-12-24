@@ -126,7 +126,7 @@ export const PT_LINES: Record<string, string> = {
     "Em algum universo, você é famoso por aquilo que faz quando ninguém tá olhando. Eu comprava ingresso. 🎟️",
   "They've found jars of honey in ancient Egyptian tombs. Your yoghurt won't make it to Friday. Go and check. 🍯":
     "Já acharam potes de mel em tumbas do Egito antigo. O seu iogurte não chega até sexta. Vai lá ver. 🍯",
-  "Blob goes in, gentleman comes out.": "Entrou gosma, saiu um cavalheiro.",
+  "Blob goes in, gentleman comes out.": "Entrou slime, saiu um cavalheiro.",
   "Did it hurt? Yes. Did I look cool? Also yes. 😎": "Doeu? Doeu. Fiquei estiloso? Também. 😎",
   "Blorp! There go my legs. 💧": "Blorp! Lá se foram minhas pernas. 💧",
   "Walls: 1. Bones: 0.": "Parede 1 x 0 Ossos.",

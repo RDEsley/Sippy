@@ -6,11 +6,13 @@
 import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
+import { L } from "../shared/i18n";
 import { pick, randomBetween } from "../shared/math";
 import { drawCoin } from "./bunnyArt";
 import type { PetHandle } from "./hobbies";
 import { bodyOf, faceOf } from "./petImages";
-import { easeIn, easeOut, glow, lotus, overshoot, part, TAU } from "./showKit";
+import { caption, easeIn, easeOut, glow, lotus, overshoot, part, TAU } from "./showKit";
+import { drawCitizen, drawDragon, drawFlag, drawHouse, drawLantern, drawWing, drawWolf, waveFlag } from "./slimeArt";
 import { spellCircle } from "./spellCircle";
 
 /** The empty stage a world is built on. (0, 0) is the screen's top left corner. */
@@ -870,140 +872,274 @@ const familyOnIce: Scene = (set) => {
   );
 };
 
-// --- Gloop: the storm dragon over the town it looks after -----------------------------------------
+// --- Gloop: the festival of the town it founded, on the night it evolves -------------------------------
 
-function dragonHead(s: number): Container {
-  const view = new Container();
-  const jaw = new Graphics()
-    .moveTo(-s * 0.2, s * 0.12)
-    .quadraticCurveTo(s * 0.6, s * 0.7, s * 1.35, s * 0.42)
-    .lineTo(s * 1.2, s * 0.14)
+/** The oldest tree of the forest, taller than any house, full of lights. */
+function elderTree(s: number): Container {
+  const trunk = new Graphics()
+    .moveTo(-s * 0.13, 0)
+    .bezierCurveTo(-s * 0.05, -s * 0.2, -s * 0.07, -s * 0.36, -s * 0.2, -s * 0.52)
+    .lineTo(-s * 0.13, -s * 0.55)
+    .quadraticCurveTo(-s * 0.03, -s * 0.46, 0, -s * 0.38)
+    .quadraticCurveTo(s * 0.05, -s * 0.47, s * 0.17, -s * 0.55)
+    .lineTo(s * 0.22, -s * 0.5)
+    .bezierCurveTo(s * 0.08, -s * 0.36, s * 0.05, -s * 0.2, s * 0.15, 0)
     .closePath()
-    .fill(0x2a5fb8)
-    .stroke({ width: s * 0.06, color: 0x122b5e, join: "round" });
-  jaw.label = "jaw";
-  const horns = new Graphics();
-  for (const y of [-0.5, -0.22])
-    horns
-      .moveTo(-s * 0.1, s * y)
-      .quadraticCurveTo(-s * 0.9, s * (y - 0.55), -s * 1.6, s * (y - 0.3))
-      .quadraticCurveTo(-s * 0.9, s * (y - 0.15), -s * 0.3, s * (y + 0.26))
-      .fill(0xffe2a0)
-      .stroke({ width: s * 0.05, color: 0x122b5e, join: "round" });
-  const skull = new Graphics()
-    .moveTo(-s * 0.6, s * 0.3)
-    .bezierCurveTo(-s * 0.8, -s * 0.6, s * 0.1, -s * 0.85, s * 0.6, -s * 0.36)
-    .bezierCurveTo(s, -s * 0.3, s * 1.5, -s * 0.24, s * 1.6, s * 0.06)
-    .bezierCurveTo(s * 1.5, s * 0.28, s * 0.9, s * 0.2, s * 0.4, s * 0.36)
-    .bezierCurveTo(0, s * 0.5, -s * 0.5, s * 0.5, -s * 0.6, s * 0.3)
-    .fill(0x4a93ea)
-    .stroke({ width: s * 0.06, color: 0x122b5e, join: "round" });
-  skull.circle(s * 1.36, -s * 0.06, s * 0.06).fill(0x122b5e);
-  skull
-    .poly([s * 0.2, -s * 0.24, s * 0.66, -s * 0.12, s * 0.28, s * 0.02])
-    .fill(0xffe56b)
-    .ellipse(s * 0.42, -s * 0.12, s * 0.045, s * 0.09)
-    .fill(0x122b5e)
-    .moveTo(s * 0.08, -s * 0.42)
-    .lineTo(s * 0.72, -s * 0.2)
-    .stroke({ width: s * 0.09, color: 0x122b5e, cap: "round" });
-  for (const x of [0.6, 0.86, 1.12]) skull.poly([s * x, s * 0.2, s * (x + 0.1), s * 0.44, s * (x + 0.18), s * 0.18]);
-  skull.fill(0xffffff);
-  const whiskers = new Graphics();
-  for (const dy of [0, 0.3])
-    whiskers
-      .moveTo(s * 1.3, s * 0.1)
-      .bezierCurveTo(s * 0.9, s * (0.7 + dy), s * 0.2, s * (0.4 + dy), -s * 0.7, s * (0.9 + dy));
-  whiskers.stroke({ width: s * 0.06, color: 0xbfe6ff, cap: "round" });
-  view.addChild(horns, jaw, skull, whiskers);
-  return view;
+    .fill(0x2b2348);
+  const crowns: [number, number, number][] = [
+    [-0.27, -0.55, 0.17],
+    [0.28, -0.54, 0.18],
+    [-0.13, -0.68, 0.19],
+    [0.15, -0.69, 0.18],
+    [0, -0.82, 0.17],
+    [0, -0.58, 0.2],
+  ];
+  const leaves = new Graphics();
+  for (const [x, y, r] of crowns) leaves.circle(x * s, y * s, r * s);
+  leaves.fill(0x1c5a5c);
+  for (const [x, y, r] of crowns) leaves.circle((x - r * 0.16) * s, (y - r * 0.22) * s, r * 0.76 * s);
+  leaves.fill(0x2a8076);
+  for (const [x, y, r] of crowns) leaves.circle((x - r * 0.3) * s, (y - r * 0.42) * s, r * 0.42 * s);
+  leaves.fill({ color: 0x4fb89a, alpha: 0.8 });
+  const lights = new Graphics();
+  for (let i = 0; i < 44; i++) {
+    const [x, y, r] = crowns[i % crowns.length];
+    const a = i * 2.4;
+    const far = r * (0.25 + ((i * 37) % 60) / 85);
+    lights.circle((x + Math.cos(a) * far) * s, (y + Math.sin(a) * far) * s, s * (i % 4 ? 0.006 : 0.01));
+  }
+  lights.fill(0xd6fff0);
+  return new Container({ children: [trunk, leaves, lights] });
 }
 
-const stormDragon: Scene = (set) => {
-  const { view, w, h, u } = set;
-  const sky = stars(set, 60, 0.6);
-  const size = 46 * u;
-  const count = 34;
-  const dragon = new Container();
-  const bones = Array.from({ length: count }, (_, i) => {
-    const k = Math.min(1, 0.72 + i * 0.05) * Math.pow(1 - i / count, 0.62) + 0.06;
-    const s = size * k;
-    const g = new Graphics()
-      .poly([s * 0.4, -s * 0.7, -s * 0.5, -s * 1.7, -s * 0.6, -s * 0.6])
-      .fill(0xbfe6ff)
-      .ellipse(0, 0, s * 1.1, s)
-      .fill(0x3f84e0)
-      .ellipse(0, s * 0.42, s * 0.95, s * 0.52)
-      .fill(0xd6efff)
-      .moveTo(-s * 0.1, -s * 0.8)
-      .quadraticCurveTo(-s * 0.7, 0, -s * 0.1, s * 0.8)
-      .stroke({ width: s * 0.1, color: 0x1d4a94, alpha: 0.55 });
-    return g;
+/** The cave where it woke up, with its blue crystals. */
+function firstCave(s: number): Graphics {
+  const g = new Graphics()
+    .poly([-s, 0, -s * 0.86, -s * 0.6, -s * 0.42, -s * 1.02, s * 0.1, -s * 1.2, s * 0.62, -s * 0.8, s, 0])
+    .fill(0x262c58)
+    .poly([-s * 0.42, -s * 1.02, s * 0.1, -s * 1.2, s * 0.62, -s * 0.8, s * 0.2, -s * 0.86, -s * 0.12, -s * 0.74])
+    .fill(0x363e74)
+    .moveTo(-s * 0.46, 0)
+    .bezierCurveTo(-s * 0.5, -s * 0.5, -s * 0.24, -s * 0.66, 0, -s * 0.64)
+    .bezierCurveTo(s * 0.28, -s * 0.66, s * 0.5, -s * 0.46, s * 0.46, 0)
+    .closePath()
+    .fill(0x0b0e28);
+  g.ellipse(0, -s * 0.04, s * 0.4, s * 0.3).fill({ color: 0x59c8ff, alpha: 0.25 });
+  for (const [x, tall, lean, color] of [
+    [-0.3, 0.3, -0.05, 0x4f8fe0],
+    [-0.18, 0.44, -0.02, 0x7fd4ff],
+    [0.24, 0.36, 0.05, 0x7fd4ff],
+    [0.35, 0.22, 0.07, 0x4f8fe0],
+  ])
+    g.poly([(x - 0.05) * s, 0, (x - 0.05 + lean) * s, -tall * 0.75 * s, (x + lean) * s, -tall * s, (x + 0.05) * s, 0])
+      .fill(color)
+      .poly([(x - 0.03) * s, 0, (x - 0.03 + lean) * s, -tall * 0.7 * s, (x + lean) * s, -tall * s, x * s, 0])
+      .fill({ color: 0xffffff, alpha: 0.4 });
+  return g;
+}
+
+/** Eight seats round a table in the sky: eight stars, one for each of the great ones. */
+const SEATS = [0xff6b6b, 0xffa94d, 0xffe066, 0x8ce99a, 0x66e0d8, 0x74b9ff, 0xb197fc, 0xf783ac] as const;
+
+const harvestFestival: Scene = (set) => {
+  const { view, w, h, u, pet } = set;
+  const sky = stars(set, 90, 0.6);
+  const heart = { x: w / 2, y: h * 0.5 };
+
+  // The great circle of the ceremony. Each star that lights up is one more seat taken.
+  const reach = h * 0.4;
+  const circle = view.addChild(new Container());
+  circle.position.copyFrom(heart);
+  const dial = spellCircle(reach, 0x8f7bff);
+  const inner = spellCircle(reach * 0.66, 0x7fd4ff);
+  const figure = new Graphics();
+  for (const turn of [0, Math.PI / 4])
+    figure.poly(
+      [0, 1, 2, 3].flatMap((i) => {
+        const a = turn + (i / 4) * TAU;
+        return [Math.cos(a) * reach, Math.sin(a) * reach];
+      }),
+    );
+  figure.stroke({ width: 3 * u, color: 0xcfc2ff, alpha: 0.7, join: "round" });
+  circle.addChild(dial, inner, figure);
+  const seats = SEATS.map((color, i) => {
+    const a = (i / SEATS.length) * TAU - Math.PI / 2;
+    const seat = new Container({
+      children: [glow(46 * u, color), new Graphics().star(0, 0, 8, 17 * u, 7 * u).fill(0xffffff)],
+    });
+    seat.position.set(Math.cos(a) * reach, Math.sin(a) * reach);
+    circle.addChild(seat);
+    return seat;
   });
-  const wing = (far: boolean): Graphics => {
-    const s = size * 4.4;
-    const g = new Graphics()
-      .moveTo(0, 0)
-      .quadraticCurveTo(-s * 0.1, -s * 0.8, -s * 0.5, -s * 1.15)
-      .quadraticCurveTo(-s * 0.6, -s * 0.8, -s * 0.86, -s * 0.72)
-      .quadraticCurveTo(-s * 0.76, -s * 0.5, -s * 0.98, -s * 0.3)
-      .quadraticCurveTo(-s * 0.6, -s * 0.2, -s * 0.3, s * 0.05)
-      .closePath()
-      .fill(far ? 0x1f4c98 : 0x2c69c6)
-      .stroke({ width: size * 0.12, color: 0x9fd3ff, join: "round" });
-    for (const [x, y] of [
-      [-0.5, -1.15],
-      [-0.86, -0.72],
-      [-0.98, -0.3],
-    ])
-      g.moveTo(0, 0).lineTo(s * x, s * y);
-    return g.stroke({ width: size * 0.09, color: 0x9fd3ff, alpha: 0.8, cap: "round" });
-  };
-  const [far, near] = [wing(true), wing(false)];
-  const head = dragonHead(size * 1.15);
-  dragon.addChild(far);
-  for (let i = count - 1; i >= 0; i--) dragon.addChild(bones[i]);
-  dragon.addChild(near, head);
-  view.addChild(dragon);
-  const jaw = head.getChildByLabel("jaw")!;
-  const mist = [0, 1].map((i) => {
-    const g = new Graphics();
-    for (let x = -w * 0.1; x < w * 1.1; x += 70 * u)
-      g.circle(x, h * (0.86 + i * 0.05), (44 + 16 * Math.sin(x + i)) * u);
-    return view.addChild(g.fill({ color: i ? 0x5d7fc0 : 0x42609f, alpha: 0.55 }));
+
+  // The wings of what it is becoming, behind its spirit.
+  const span = h / 215;
+  const wings = [-1, 1].map((side) => {
+    const holder = view.addChild(new Container());
+    holder.position.set(heart.x + side * h * 0.12, h * 0.66);
+    const light = drawWing();
+    light.scale.set(1.06);
+    light.tint = 0x9a7cff;
+    light.alpha = 0.35;
+    holder.addChild(light, drawWing());
+    return { holder, side };
   });
-  const town = view.addChild(skyline(set, 0x16264f, 0xffdf8c, 0.24));
-  const sparks = drift(set, 24, (i) => glow(randomBetween(6, 12) * u, i % 2 ? 0x7fd4ff : 0xb9a0ff), {
-    vy: -0.04,
-    sway: 26 * u,
-    blink: true,
+
+  // The forest, with the tree on one side and the cave on the other.
+  const far = view.addChild(land(set, (x) => h * (0.8 - 0.05 * Math.sin(x / (w * 0.13)) - 0.03), 0x1b2450, 0x3d4a8c));
+  const pines = new Graphics();
+  for (let i = 0; i < 46; i++) {
+    const x = (i / 45) * w;
+    const tall = (46 + ((i * 29) % 44)) * u;
+    const y = h * (0.79 - 0.05 * Math.sin(x / (w * 0.13)));
+    for (const k of [1, 0.72, 0.44])
+      pines.poly([
+        x - tall * 0.3 * k,
+        y - tall * (1 - k),
+        x,
+        y - tall * (1.5 - k),
+        x + tall * 0.3 * k,
+        y - tall * (1 - k),
+      ]);
+  }
+  pines.fill(0x141b40);
+  const tree = view.addChild(elderTree(h * 0.62));
+  tree.position.set(w * 0.13, h * 0.86);
+  view.addChild(pines);
+  const cave = view.addChild(new Container());
+  const den = firstCave(h * 0.2);
+  den.position.set(w * 0.93, h * 0.82);
+  cave.addChild(den);
+
+  // The town, on the hill it was built on.
+  const hill = (x: number): number => h * (0.93 - 0.05 * Math.pow((x / w - 0.5) * 2, 2));
+  const town = view.addChild(new Container());
+  town.addChild(land(set, hill, 0x24305f, 0x5d6cc0));
+  const roofs = [0xc9505a, 0x4d7fd0, 0xd98a3c, 0x5b9a6a, 0x8a63c8, 0xc9505a] as const;
+  const posts: Point[] = [];
+  [0.05, 0.155, 0.26, 0.74, 0.845, 0.95].forEach((at, i) => {
+    const x = at * w;
+    const house = drawHouse(roofs[i], 74 + (i % 3) * 10, 50 + ((i * 7) % 3) * 9, i % 2 === 1);
+    house.scale.set(1.65 * u * (i % 2 ? 1 : 1.12));
+    house.position.set(x, hill(x) + 6 * u);
+    town.addChild(house);
+    posts.push({ x: x + w * 0.052, y: hill(x) - 128 * u });
   });
-  const path = (p: number): Point => ({
-    x: w * (0.5 + Math.cos(p) * 0.4),
-    y: h * (0.36 + Math.sin(p * 2) * 0.17),
+  const flag = drawFlag();
+  flag.view.scale.set(1.7 * u);
+  flag.view.position.set(w * 0.325, hill(w * 0.325) + 4 * u);
+  town.addChild(flag.view);
+
+  // Strings of lanterns from post to post, leaving the middle to the spirit.
+  const lanterns: Container[] = [];
+  const cord = new Graphics();
+  for (const [a, b] of [
+    [{ x: -20 * u, y: h * 0.7 }, posts[0]],
+    [posts[0], posts[1]],
+    [posts[1], { x: w * 0.325, y: hill(w * 0.325) - 190 * u }],
+    [{ x: w * 0.68, y: hill(w * 0.68) - 190 * u }, posts[3]],
+    [posts[3], posts[4]],
+    [posts[4], { x: w + 20 * u, y: h * 0.7 }],
+  ]) {
+    const low = { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) + 34 * u };
+    cord.moveTo(a.x, a.y).quadraticCurveTo(low.x, low.y, b.x, b.y);
+    for (const t of [0.2, 0.5, 0.8]) {
+      const one = drawLantern([0xffc65c, 0xff8a6b, 0x9fe0ff][lanterns.length % 3]);
+      const k = 1 - t;
+      one.scale.set(1.5 * u);
+      one.position.set(k * k * a.x + 2 * k * t * low.x + t * t * b.x, k * k * a.y + 2 * k * t * low.y + t * t * b.y);
+      lanterns.push(one);
+    }
+  }
+  cord.moveTo(w * 0.68, hill(w * 0.68) - 190 * u).lineTo(w * 0.68, hill(w * 0.68));
+  town.addChild(cord.stroke({ width: 2.4 * u, color: 0x10142e }), ...lanterns);
+
+  // Everybody came: the wolf, the citizens, and somebody who says it's only here for the food.
+  const wolf = drawWolf();
+  wolf.view.scale.set(-1.25 * u, 1.25 * u);
+  wolf.view.position.set(w * 0.7, hill(w * 0.7) + 14 * u);
+  wolf.mood(true);
+  town.addChild(wolf.view);
+  const dragon = drawDragon();
+  dragon.view.scale.set(1.5 * u);
+  dragon.view.position.set(w * 0.845, hill(w * 0.845) - 176 * u);
+  dragon.book.visible = true;
+  town.addChild(dragon.view);
+  const crowd = Array.from({ length: 18 }, (_, i) => {
+    const one = drawCitizen(i);
+    const side = i % 2 ? 1 : 0;
+    const x = w * (0.03 + (side ? 0.66 : 0) + ((i >> 1) / 8) * 0.29);
+    one.scale.set((i % 3 ? 1.75 : 2.1) * u);
+    town.addChild(one);
+    return { one, x, y: h * (0.965 + (i % 3) * 0.012) };
   });
-  const heading = (p: number): number => {
-    const [a, b] = [path(p - 0.01), path(p + 0.01)];
-    return Math.atan2(b.y - a.y, b.x - a.x);
-  };
-  /** Turned the way it flies, never upside down. */
-  const place = (g: Container, p: number, tilt = 0): void => {
-    const angle = heading(p);
-    const back = Math.cos(angle) < 0 ? -1 : 1;
-    g.position.copyFrom(path(p));
-    g.scale.y = back;
-    g.rotation = angle + tilt * back;
-  };
-  return together(sky, sparks, rising(town, h * 0.4), (ms) => {
-    const p = ms / 1500 - 3.6;
-    dragon.alpha = part(ms, 900, 2200);
-    bones.forEach((g, i) => place(g, p - 0.07 - i * 0.034));
-    place(head, p, 0.08 * Math.sin(ms / 400));
-    jaw.rotation = 0.1 + 0.14 * Math.sin(ms / 520);
-    const flap = Math.sin(ms / 230) * 0.38;
-    place(near, p - 0.3, flap);
-    place(far, p - 0.26, flap - 0.35);
-    mist.forEach((g, i) => (g.x = Math.sin(ms / (2100 - i * 500)) * w * 0.05));
+
+  // Little lights leave the town and join the circle.
+  const souls = Array.from({ length: 34 }, (_, i) => {
+    const one = view.addChild(glow(randomBetween(9, 17) * u, i % 3 ? 0x7fd4ff : 0xb9a0ff));
+    const x = i % 2 ? randomBetween(0.66, 1) * w : randomBetween(0, 0.34) * w;
+    return { one, x, late: randomBetween(0, 1), pace: randomBetween(2600, 4200) };
+  });
+
+  const notices: [number, string, number][] = [
+    [2300, L("« Notice: the Harvest Festival has begun. »", "« Aviso: o Festival da Colheita começou. »"), 0x9a7cff],
+    [5600, L("« Evolution complete: Great Slime. »", "« Evolução completa: Grande Slime. »"), 0x7fd4ff],
+    [
+      8700,
+      L("« Answer: strongest skill found. It is you. »", "« Resposta: habilidade mais forte encontrada. É você. »"),
+      0xffd35c,
+    ],
+  ];
+  let told = 0;
+  const area = pet.screens.areaAt(pet.x);
+
+  return together(sky, rising(town, h * 0.35), rising(cave, h * 0.3), (ms) => {
+    if (told < notices.length && ms >= notices[told][0]) {
+      const [, text, color] = notices[told++];
+      caption(pet, text, { x: area.x + w / 2, y: area.y + h * 0.245 }, color, 2600);
+    }
+    tree.y = h * 0.86 + h * 0.4 * (1 - easeOut(ms / 2600));
+    far.y = h * 0.25 * (1 - easeOut(ms / 2200));
+    pines.y = far.y;
+    circle.alpha = part(ms, 1200, 2600);
+    circle.scale.set(0.7 + 0.3 * easeOut((ms - 1200) / 1600));
+    circle.rotation = ms / 9000;
+    inner.rotation = -ms / 3600;
+    seats.forEach((seat, i) => {
+      const lit = part(ms, 2300 + i * 380, 2700 + i * 380);
+      seat.scale.set(overshoot(lit) * (1 + 0.1 * Math.sin(ms / 260 + i)));
+      seat.visible = lit > 0;
+    });
+    // The wings unfold as the evolution ends, then beat slowly.
+    const spread = overshoot(part(ms, 5000, 6100));
+    for (const { holder, side } of wings) {
+      holder.visible = spread > 0;
+      const beat = Math.sin(ms / 520) * 0.07;
+      holder.scale.set(side * span * Math.max(0.01, spread) * (1 - beat * 0.6), span * (0.55 + 0.45 * spread));
+      holder.rotation = side * (0.24 * (1 - spread) + beat);
+    }
+    waveFlag(flag.cloth, ms);
+    lanterns.forEach((one, i) => (one.rotation = Math.sin(ms / 640 + i * 1.3) * 0.13));
+    wolf.tail.rotation = Math.sin(ms / 120) * 0.16;
+    wolf.head.rotation = -0.14 + Math.sin(ms / 700) * 0.06;
+    // It looks up from the comic once the wings are out, then pretends it didn't.
+    const amazed = ms > 5200 && ms < 7600;
+    dragon.book.visible = !amazed;
+    dragon.jaw.y = amazed ? 4 : 0;
+    dragon.view.rotation = Math.sin(ms / 800) * 0.04;
+    dragon.wings.forEach((wing, i) => (wing.rotation = (i ? 1 : -1) * Math.sin(ms / (amazed ? 90 : 420)) * 0.16));
+    crowd.forEach(({ one, x, y }, i) => {
+      const jump = Math.abs(Math.sin(ms / 210 + i * 1.7)) * (ms > 5000 ? 26 : 11) * u;
+      one.position.set(x, y - jump);
+      one.rotation = Math.sin(ms / 300 + i) * 0.08;
+    });
+    for (const { one, x, late, pace } of souls) {
+      const t = (ms / pace + late) % 1;
+      const k = easeIn(t);
+      one.position.set(x + (heart.x - x) * k + Math.sin(t * 9 + late * 9) * 22 * u, h * 0.9 + (heart.y - h * 0.9) * t);
+      one.alpha = Math.sin(t * Math.PI) * part(ms, 1500, 2800);
+      one.scale.set(1 - t * 0.5);
+    }
   });
 };
 
@@ -1827,7 +1963,7 @@ export const SCENES: Record<string, Scene> = {
   mage: explosionNight,
   frog: moonPond,
   penguin: familyOnIce,
-  slime: stormDragon,
+  slime: harvestFestival,
   ghost: lanternFestival,
   rock: crystalMountain,
   spider: webOfStars,
