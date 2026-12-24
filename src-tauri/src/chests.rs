@@ -12,6 +12,7 @@
 //!
 //! Chests are only ever earned by drinking water. They can't be bought.
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::hash::{BuildHasher, Hasher, RandomState};
 
@@ -242,10 +243,19 @@ impl Bag {
                 }
             }
         };
+        // The luck of whoever opened more chests is the newest. Keeping the
+        // higher count instead would bring back luck that was already spent.
+        let newer = |mine: u32, theirs: u32| match self.opened.len().cmp(&other.opened.len()) {
+            Ordering::Less => theirs,
+            Ordering::Equal => mine.min(theirs),
+            Ordering::Greater => mine,
+        };
+        let since_epic = newer(self.since_epic, other.since_epic);
+        let since_legendary = newer(self.since_legendary, other.since_legendary);
+        self.since_epic = since_epic;
+        self.since_legendary = since_legendary;
         union(&mut self.chests, &other.chests);
         union(&mut self.opened, &other.opened);
-        self.since_epic = self.since_epic.max(other.since_epic);
-        self.since_legendary = self.since_legendary.max(other.since_legendary);
     }
 }
 
@@ -705,6 +715,27 @@ mod tests {
         let once = here.clone();
         here.merge(&there);
         assert_eq!(here, once);
+    }
+
+    #[test]
+    fn luck_that_was_spent_doesnt_come_back_from_the_cloud() {
+        let mut here = Bag {
+            since_epic: 9,
+            since_legendary: 24,
+            opened: vec!["daily:a".into()],
+            ..Bag::default()
+        };
+        let cloud = here.clone();
+        here.opened.push("daily:b".into());
+        (here.since_epic, here.since_legendary) = (0, 0);
+        here.merge(&cloud);
+        assert_eq!((here.since_epic, here.since_legendary), (0, 0));
+        // The other computer catches up, and merging again changes nothing.
+        let mut there = cloud;
+        there.merge(&here);
+        assert_eq!(there, here);
+        there.merge(&here);
+        assert_eq!(there, here);
     }
 
     #[test]
