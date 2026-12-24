@@ -15,7 +15,7 @@ vi.mock("pixi.js", async (original) => ({
 }));
 
 function setUp() {
-  const pose = { hover: 0, headroom: 0, lean: 0, spin: 0, scaleX: 1, scaleY: 1, alpha: 1 };
+  const pose = { hover: 0, headroom: 0, lean: 0, spin: 0, scaleX: 1, scaleY: 1, alpha: 1, sit: 0 };
   const effects = { splash: vi.fn(), puddle: vi.fn() };
   const pet = { pose, effects, x: 0, ground: 0, scale: 1, say: vi.fn(), react: vi.fn() } as unknown as PetHandle;
   const become = vi.fn();
