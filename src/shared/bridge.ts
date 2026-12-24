@@ -2,6 +2,7 @@
  * Typed wrappers around the commands and events exposed by the Rust core,
  * so the rest of the UI never deals with raw command or event names.
  */
+import type { Rarity } from "./rarity";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
@@ -127,6 +128,8 @@ export interface Accessories {
   hat: string;
   face: string;
   neck: string;
+  /** Capes, wings and backpacks. */
+  back?: string;
   /** The cape is off (Wisp, Gloop as a person). */
   capeless?: boolean;
   /** Gloop wears its mask as a person. */
@@ -442,6 +445,58 @@ export interface Wallet {
   eventEndsMs: number;
   /** Rewards already paid out. */
   claimed: string[];
+  /** What the best accessories cost in coins. */
+  coinPrices: { id: string; price: number }[];
+  bag: Bag;
+}
+
+/** Things to use later, and the chests that bring them. */
+export interface Bag {
+  ultimate: number;
+  hobby: number;
+  firework: number;
+  coins: number;
+  mostUltimates: number;
+  /** Chests waiting to be opened, oldest first: "daily:<day>" or "weekly:<monday>". */
+  chests: string[];
+  /** How many were opened so far. */
+  opened: number;
+  /** Items found so far, by rarity. */
+  found: Partial<Record<Rarity, number>>;
+  /** An epic, and a legendary, come in this many chests at most. */
+  epicWithin: number;
+  legendaryWithin: number;
+  daily: ChestOdds;
+  weekly: ChestOdds;
+}
+
+export interface ChestOdds {
+  fewest: number;
+  most: number;
+  /** Percentage of chests whose best item is of each rarity, common first. */
+  best: number[];
+  /** Percentage of chests with a special pet, while their event is on. */
+  special: number;
+}
+
+/** Items the pet can use, from the bag or from its own menu. */
+export type BagItem = "ultimate" | "hobby" | "firework";
+
+export interface Found {
+  kind: "drops" | "coin" | "accessory" | "pet" | BagItem;
+  id: string | null;
+  amount: number;
+  rarity: Rarity;
+}
+
+/** Opens a chest. Rejects if it isn't there. In tester mode "test:daily" and "test:weekly" are just for show. */
+export function openChest(id: string): Promise<{ wallet: Wallet; found: Found[] }> {
+  return invoke("open_chest", { id });
+}
+
+/** Takes an item out of the bag, right before the pet uses it. False if there was none. */
+export function useItem(item: BagItem): Promise<boolean> {
+  return invoke("use_item", { item });
 }
 
 export interface PaidReward {
@@ -449,6 +504,8 @@ export interface PaidReward {
   drops: number;
   /** A pet unlocked by its mission. */
   pet: string | null;
+  /** A chest that came along, waiting to be opened. */
+  chest?: string | null;
 }
 
 export function getWallet(): Promise<Wallet> {
@@ -465,9 +522,9 @@ export function buyPet(id: string): Promise<{ wallet: Wallet; simulated: boolean
   return invoke("buy_pet", { id });
 }
 
-/** Buys an accessory with drops. Rejects like `buyPet`. */
-export function buyItem(id: string): Promise<{ wallet: Wallet; simulated: boolean }> {
-  return invoke("buy_item", { id });
+/** Buys an accessory with drops, or with coins. Rejects like `buyPet`. */
+export function buyItem(id: string, coins = false): Promise<{ wallet: Wallet; simulated: boolean }> {
+  return invoke("buy_item", { id, coins });
 }
 
 /** Rewards the core just paid, whichever window claimed them. */

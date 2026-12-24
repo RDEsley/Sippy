@@ -163,7 +163,12 @@ function dayId(time: number | Date): string {
  * trophies, player levels, pet level milestones and finished missions.
  * Older quests aren't listed: they were paid back then, or never will be.
  */
-export function earnedRewards(history: History, goal: number, now = new Date()): string[] {
+export function earnedRewards(
+  history: History,
+  goal: number,
+  now = new Date(),
+  wallet: Wallet | null = null,
+): string[] {
   const ids: string[] = [];
 
   const perDay = new Map<string, number>();
@@ -186,7 +191,7 @@ export function earnedRewards(history: History, goal: number, now = new Date()):
     if (quests.every((quest) => quest.value >= quest.target)) ids.push(`weeklies:${monday}`);
   }
 
-  for (const trophy of achievements(history, goal)) if (trophy.unlocked) ids.push(`trophy:${trophy.id}`);
+  for (const trophy of achievements(history, goal, wallet)) if (trophy.unlocked) ids.push(`trophy:${trophy.id}`);
 
   const level = levelFor(experience(history, goal)).level;
   for (let n = 2; n <= level; n++) ids.push(`level:${n}`);
@@ -207,7 +212,7 @@ export function earnedRewards(history: History, goal: number, now = new Date()):
 export function newRewards(history: History, goal: number, wallet: Wallet, now = new Date()): string[] {
   const claimed = new Set(wallet.claimed);
   const over = eventOver(wallet, now.getTime());
-  return earnedRewards(history, goal, now).filter(
+  return earnedRewards(history, goal, now, wallet).filter(
     (id) => !claimed.has(id) && !(over && id.startsWith("unlock:") && isEventPet(id.slice(7), wallet)),
   );
 }
