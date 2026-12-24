@@ -25,6 +25,7 @@ export const PT_CHESTS: Record<string, string> = {
   "Do a hobby": "Fazer um hobby",
   "Light a firework": "Soltar fogos",
   "Stop watching": "Parar de assistir",
+  "Watch with me": "Assista comigo",
   "One thing at a time! Ask me again in a second.": "Uma coisa de cada vez! Pede de novo já já.",
   "Stand back! Well, not too far back. 🎆": "Se afasta! Mas não muito. 🎆",
   "Lighting it! Look up! 🎆": "Acendendo! Olha pra cima! 🎆",
