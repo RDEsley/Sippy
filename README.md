@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="Sippy: the desktop pet that won't let you forget to drink water, with its fourteen pets lined up" width="100%" />
+<img src="docs/banner.png" alt="Sippy: the desktop pet that won't let you forget to drink water, with its fifteen pets lined up" width="100%" />
 
 <br />
 
@@ -27,7 +27,7 @@ Free · Open source · Windows 10 and 11
 
 - 💧 **Reminders you can't ignore.** It asks nicely, then pouts and follows you around. Dare it, and it shoves your cursor and even swallows it. One glass of water and it's sweet again.
 - 🐾 **Fifteen pets**, each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.
-- 🏆 **A small game**: XP, daily quests, streaks, trophies and drops to unlock new friends.
+- 🏆 **A small game**: XP, daily quests, streaks, trophies, and chests with accessories and surprises. Chests are earned by drinking water, never sold.
 - 🎯 **A plan that fits your day**: set your goal and hours, and Sippy works out when and how much to drink.
 - 🔒 **Private**: no ads, no tracking, no account needed.
 
@@ -75,8 +75,10 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 - **Fifteen characters**: Drip, Mochi, Nimbus, Lumi the elf mage, Kaboo the crimson-eyed witch, Ribbit the frog, Waddle the penguin, Gloop the blue slime (it bursts against walls like water, and every 10 minutes bounces twice and turns into a person for a while; throw it against a side wall to see that sooner, and against one again to get the slime back), Wisp the brown-haired ghost boy in an old school uniform and cap, carrying a paper lantern, with two little souls for company and a dark cape that opens when it takes off (it goes see-through under your cursor; drop it in mid-air and it hangs there for a while before drifting down), Pebble the rock (it doesn't walk; it's a rock), Aracnídeo, a fluffy little spider whose eight legs each take their own steps, Nix, a red fox that hides in a burrow and pounces nose first on its squeaky toy mouse, and grows a new tail every 10 levels until it has nine (you can turn that off) Azul, a shy little reindeer doctor with a blue nose that swallows a golden ball and turns into a gentle giant, Ferris, a very small knight with a very big sword, who drops in from the sky, turns sideways to walk and shows everything he feels with two lights in the dark of his visor, and Zip, a white plush bunny in a red shirt and a yellow bandana who comes and goes through a zipper in the air, and keeps breakfast, a metal detector and far too many coins in another one. Drip, Mochi and Nimbus are yours from the start; the others are unlocked one by one (see [Drops and the pet shop](#-drops-and-the-pet-shop)).
 - **Lumi and Kaboo, the stars**: they speak in their own voice. Lumi is a calm, ancient elf, fondly ironic, who loves useless spells; Kaboo is a proud, dramatic arch witch who lives for explosions. Each has her own lines for reminders and every mood, petting, throws, walls, the app you're in, the time of day, levelling up and double-click questions, plus her own little effects (flowers for Lumi, smoke puffs and fireworks for Kaboo).
-- **Three hobbies and an ultimate for each one, and six hobbies for the event pets**: they happen on their own, whenever your pet feels like it. The ultimate is learned at level 10, and your pet offers it a few times a day: say yes and enjoy the show ("Surprise ultimate" in Behavior also lets it happen, rarely, without asking). Lumi aims a wall of spell circles at your cursor, or fills the whole screen with flowers, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop founds a town of tiny slimes and keeps a storm dragon as a roommate, Wisp says BOO next to your cursor, Kaboo blows up a castle a day and takes her broom for a spin, with a black cat from her hat that walks beside her for a while, Azul hides behind a post (on the wrong side of it).
-- **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi opens the night sky and rains spears of light; Kaboo chants while circles stack up into the sky before a grand explosion and a mushroom cloud, then collapses out of mana; Nimbus takes a joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale**: night falls, fireworks burst in the pet's own colors and shape, its giant spirit gets crowned, and it says something only that pet would say.
+- **Three hobbies and an ultimate for each one, and six hobbies for the event pets**: they happen on their own, whenever your pet feels like it. The ultimate is learned at level 10, and your pet offers it a few times a day: say yes and enjoy the show, or spend an Ultimate item from your bag ("Surprise ultimate" in Behavior also lets it happen, rarely, without asking). Lumi aims a wall of spell circles at your cursor, or fills the whole screen with flowers, Nimbus zaps your cursor with lightning, Ribbit catches flies with its tongue, Gloop founds a town of tiny slimes and keeps a storm dragon as a roommate, Wisp says BOO next to your cursor, Kaboo blows up a castle a day and takes her broom for a spin, with a black cat from her hat that walks beside her for a while, Azul hides behind a post (on the wrong side of it).
+- **Pet levels**: each pet levels up (1 to 99) with the time it spends on your desktop. Levels unlock a **special move** (Lumi opens the night sky and rains spears of light; Kaboo chants while circles stack up into the sky before a grand explosion and a mushroom cloud, then collapses out of mana; Nimbus takes a joyride across the screen...), a happy dance when you hit your goal, a stardust trail and, at level 99, a full-screen **grand finale**: night falls, fireworks burst in the pet's own colors and shape, its giant spirit gets crowned, and it says something only that pet would say. A mastered pet also gets a throne of its own and a name that shines.
+- **A passive for each pet**: a small bonus that fits who it is, like Lumi levelling up faster or Gloop turning a common chest item into a rare one.
+- **Movie nights**: when you watch a video, your pet can sit down with popcorn and comment on it.
 - **Typing buddy**: ask it to work with you and it pulls up a desk, a monitor and a keyboard and codes along with every key you press.
 - **Throw it**: let go mid-swing and it keeps its momentum, bounces off the screen edges, splats on walls (Pebble doesn't: the wall cracks), screams on the way down and spills its glass, then goes to fetch a new one. Lumi refuses: she stops herself in mid-air with magic and looks very pleased with herself.
 - **Talk to it**: double-click for a small menu: ask how it's doing, have it teach you something, answer its questions, play rock-paper-scissors, or ask for a cuddle (each pet hugs its own way). It's curious about the app you're in and tells you when you've been staring at it for an hour.
@@ -99,7 +101,8 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 - **XP** for time together (1 per active minute), glasses, goals, streaks and play. Petting your pet quietly gives 10 XP, at most once every two hours.
 - **Daily and weekly quests**, levels with titles and trophies.
-- **Accessories** to unlock: hats, glasses, scarves, bells and a crown. The hero's scarf is sold for drops.
+- **Chests**: finish the daily quests for a chest with 3 to 5 items, and the weekly ones for a bigger one with 5 to 8. Inside: Ultimates, hobbies, fireworks, drops, rare coins and accessories. The odds are in the app, and bad luck has a limit: something epic within 10 chests, something legendary within 25. Chests and coins can't be bought.
+- **Accessories** for the head, face, neck and back, from common to mythic. They come from chests, levels, trophies, drops or rare coins.
 - **Profile** with your avatar, friendship level, trophy showcase and where your XP came from.
 - **Share your stats**: one button draws a card with your level, litres, streak, trophies and pet, and copies it to the clipboard, ready to paste anywhere.
 
@@ -134,7 +137,7 @@ Each locked pet can be unlocked for free with its own challenge, or bought with 
 | Lumi      | Get any pet to level 25                        | 1800  |
 | Kaboo     | Reach your goal 10 days in a row               | 2000  |
 
-Locked pets wait in the pet shop (Pet → Pets → 🛍️) with their challenge and price, and buying asks first and ends in confetti; the desktop pet throws a welcome party for every new friend. Updating from an older version keeps the pet you use and every pet you've spent time with, and starts you with 5 drops for each glass you already drank, plus the rewards you had already earned. In tester mode every pet is unlocked and purchases are only simulated.
+Locked pets wait in the pet shop (Pet → Pets → Shop) with their challenge and price, and buying asks first and ends in confetti; the desktop pet throws a welcome party for every new friend. Updating from an older version keeps the pet you use and every pet you've spent time with, and starts you with 5 drops for each glass you already drank, plus the rewards you had already earned. In tester mode every pet is unlocked and purchases are only simulated.
 
 ### 🖥️ A good desktop citizen
 
