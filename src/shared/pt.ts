@@ -5,6 +5,7 @@
 import { PT_KNIGHT } from "./ptKnight";
 import { PT_HOBBIES } from "./ptHobbies";
 import { PT_LINES } from "./ptLines";
+import { PT_SHOW } from "./ptShow";
 import { PT_REACTIONS } from "./ptReactions";
 import { PT_LESSONS } from "./ptLessons";
 
@@ -12,6 +13,7 @@ export const PT: Record<string, string> = {
   ...PT_LESSONS,
   ...PT_HOBBIES,
   ...PT_LINES,
+  ...PT_SHOW,
   ...PT_REACTIONS,
   ...PT_KNIGHT,
   // --- App window: navigation and dashboard ---------------------------------

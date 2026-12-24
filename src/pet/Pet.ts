@@ -48,6 +48,7 @@ import { grandFinale } from "./finale";
 import { bodyOf, faceOf, hasPetImage } from "./petImages";
 import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
+import { drawCushion, seatOf, SIT_LINES, STAND_LINES } from "./sitting";
 import { sounds } from "./sounds";
 import { happyDance, levelUpBurst } from "./specials";
 import { formHobbies, movesOf, nextHobby } from "./moves";
@@ -160,6 +161,8 @@ export function isScaryFall(peak: number, height: number, vy: number): boolean {
 }
 const GLASS_OFFSET_X = 18; // px between the body's edge and the glass
 const HOP_MS = 450;
+/** How long it takes to sit down or get up. */
+const SEAT_MS = 320;
 const SQUASH_MS = 260;
 const SLIME_SPLAT_MS = 1800;
 const BUMP_SPLAT = { x: 0.55, y: 1.15 };
@@ -208,6 +211,8 @@ export type TestMove = "trick" | "special" | "dance" | "finale" | "levelUp" | { 
 
 /** With ultimates on their own, the share of hobby turns that become one. */
 const AUTO_SPECIAL_CHANCE = 0.25;
+/** The share of hobbies that turn into the pet's encore (see moves.ts). */
+const ENCORE_CHANCE = 0.15;
 
 /**
  * One switch for how much the pet bothers you between reminders. `pace`
@@ -323,6 +328,11 @@ export class Pet {
   private body = new Container();
   private face!: Face;
   private outfit: Container = new Container();
+  /** The user asked it to sit: it stays put until told otherwise. */
+  private sitting = false;
+  /** 0: up, 1: settled on its cushion. */
+  private seat = 0;
+  private cushion = new Graphics();
   private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
   /** The user clicked to get the cursor back: the next spit says so. */
@@ -680,7 +690,11 @@ export class Pet {
     this.body.addChild(this.face, this.outfit, this.swallowed);
     const held = character.inhale === "bind" && character.wand ? character.wand : character.belly;
     this.swallowed.position.set(held.x, held.y);
-    this.figure.addChildAt(this.body, 0);
+    this.cushion.destroy();
+    this.cushion = drawCushion(seatOf(character).half, character.color);
+    this.cushion.visible = false;
+    this.figure.addChildAt(this.cushion, 0);
+    this.figure.addChildAt(this.body, 1);
     this.resize();
 
     this.body.eventMode = "static";
@@ -1983,6 +1997,7 @@ export class Pet {
     if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity || this.menu.isOpen) return;
     if (this.stone) return; // Taking aim.
     if (this.float.isUp) return; // Hanging around where it was let go.
+    if (this.seated) return;
 
     if (this.typingMs > 0 && this.stepAside()) return;
     if (this.maybeWander(deltaMs)) return;
@@ -2973,6 +2988,8 @@ export class Pet {
     this.updateFidget(deltaMs);
 
     this.hobbyInMs -= deltaMs;
+    // Told to sit, it sits: tricks wait until it's up again.
+    if (this.sitting) this.hobbyInMs = Math.max(this.hobbyInMs, 5000);
     // Never in the middle of a sentence: it waits until you've read it.
     if (this.hobbyInMs <= 0 && this.bubble.busy) this.hobbyInMs = 4000;
     if (this.hobbyInMs <= 0) {
@@ -3017,7 +3034,10 @@ export class Pet {
     }
     this.lastHobby = asked === undefined ? nextHobby(this.lastHobby) : asked % 3;
     const hobbies = (this.shifted && formHobbies(this.character.id)) || movesOf(this.character.id).hobbies;
-    this.activity = hobbies[this.lastHobby].play(this.handle);
+    // Once in a while, something bigger than a hobby.
+    const { encore } = movesOf(this.character.id);
+    const surprise = asked === undefined && !this.shifted && encore && Math.random() < ENCORE_CHANCE;
+    this.activity = (surprise ? encore : hobbies[this.lastHobby].play)(this.handle);
     this.focusing = false;
     if (record) this.options.record("trick");
   }
@@ -3101,6 +3121,7 @@ export class Pet {
       this.focusing
         ? { icon: "💤", label: "Stop working", onPick: () => this.stopFocus() }
         : { icon: "💻", label: "Work with me", onPick: unlessBusy(() => this.startFocus()) },
+      { icon: "🛋️", label: this.sitting ? "Stand up" : "Sit down", onPick: unlessBusy(() => this.toggleSit()) },
     ];
     if (this.tester && hasUnlocked(this.level, "special"))
       items.push({
@@ -3489,6 +3510,47 @@ export class Pet {
   }
 
   /** Combines breathing, walking, squash, hop, leaning and hobby poses into one. */
+  /**
+   * Whether it's on its cushion right now. It gets up for anything that needs
+   * its legs (a trick, a ride in your hand, a reminder you keep ignoring) and
+   * sits back down after.
+   */
+  private get seated(): boolean {
+    return (
+      this.sitting &&
+      this.mode === "idle" &&
+      this.belly === "empty" &&
+      (this.mood === "calm" || this.mood === "reminding") &&
+      (!this.activity || this.fidgeting) &&
+      !this.float.isUp &&
+      !this.stone
+    );
+  }
+
+  /** Sits down, or gets back up. */
+  private toggleSit(): void {
+    this.sitting = !this.sitting;
+    this.hop();
+    sounds.play("pop");
+    if (!this.sitting) {
+      this.react({ eyes: "wide", mouth: "smile", brows: "raised" }, 1400);
+      this.say(pick(this.fresh(STAND_LINES)), 2200);
+      return;
+    }
+    if (this.mode === "walking") this.enterIdle();
+    this.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 1800);
+    this.say(SIT_LINES[this.character.id] ?? SIT_LINES.mochi, 2800);
+  }
+
+  private updateSeat(deltaMs: number): void {
+    const goal = this.seated ? 1 : 0;
+    this.seat += clamp(goal - this.seat, -deltaMs / SEAT_MS, deltaMs / SEAT_MS);
+    this.cushion.visible = this.seat > 0;
+    // It pops up under the pet, and squashes a little under its weight.
+    const pop = Math.min(1, this.seat * 1.6);
+    this.cushion.scale.set(pop * (1 + Math.sin(this.seat * Math.PI) * 0.12), pop);
+  }
+
   private updatePose(deltaMs: number): void {
     let scaleX = 1;
     let scaleY = 1;
@@ -3584,6 +3646,14 @@ export class Pet {
       if (this.hopMs === 0) this.squashNow("y", 0.5); // Landing.
     }
 
+    this.updateSeat(deltaMs);
+    if (this.seat > 0) {
+      const { drop, spread } = seatOf(this.character);
+      offsetY += drop * this.seat;
+      scaleX += spread * this.seat;
+      scaleY -= spread * this.seat;
+    }
+
     // Hobby poses on top.
     scaleX *= this.pose.scaleX;
     scaleY *= this.pose.scaleY;
@@ -3659,6 +3729,7 @@ export class Pet {
       step: strideStep(this.character.gait ?? this.character.id, this.strideMs),
       feeling: this.mood !== "calm" || !!this.reaction || AIRBORNE.has(this.mode),
       casting: this.face.expression?.brows === "focused",
+      seat: this.seat,
     });
   }
 

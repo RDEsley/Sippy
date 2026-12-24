@@ -108,6 +108,20 @@ export const STAND: KnightPose = {
   sword: { x: 24, y: -30, turn: 0.6 },
 };
 
+/** On a cushion, hands on his knees, at ease for once. */
+const SEATED: KnightPose = {
+  view: "front",
+  y: 9,
+  lift: 0.5,
+  feet: [flat(-17), flat(17)],
+  hands: [
+    { x: -15, y: -25 },
+    { x: 15, y: -25 },
+  ],
+  elbows: [0.5, -0.5],
+  sword: null,
+};
+
 /** On guard: the sword's tip in the ground, both hands on the grip. */
 export const GUARD: KnightPose = {
   view: "front",
@@ -482,6 +496,7 @@ export class KnightBody extends Container {
         lift: clamp(0.3 + this.speed.y * 1.4, 0, 1.5),
       };
     }
+    if ((motion.seat ?? 0) > 0.5) return SEATED;
     // Naps on its feet, leaning on the sword.
     if (motion.asleep) return { ...GUARD, y: 2, head: Math.sin(this.clockMs / 900) * 0.03 + 0.09 };
     return STAND;

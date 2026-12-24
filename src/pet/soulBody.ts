@@ -7,6 +7,7 @@ import { Container, Graphics, Rectangle } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { clamp } from "../shared/math";
+import { FOLD } from "./sitting";
 import type { BodyMotion } from "./spiderBody";
 
 const WHITE = 0xffffff;
@@ -81,6 +82,7 @@ export class SoulBody extends Container {
   /** How fast it's moving sideways, from -1 to 1, smoothed. */
   private drift = 0;
   private orbit = 0;
+  private seat = 0;
   private swing = 0;
   private swingSpeed = 0;
 
@@ -106,9 +108,10 @@ export class SoulBody extends Container {
     for (const part of this.parts.mantle) part.visible = worn;
   }
 
-  animate({ deltaMs, dx, dy, airborne, asleep }: BodyMotion): void {
+  animate({ deltaMs, dx, dy, airborne, asleep, seat = 0 }: BodyMotion): void {
     if (deltaMs <= 0) return;
     this.clockMs += deltaMs * (asleep ? 0.5 : 1);
+    this.seat = seat;
     const vx = dx / deltaMs;
     const vy = dy / deltaMs;
     const follow = 1 - Math.exp(-deltaMs / 160);
@@ -141,6 +144,11 @@ export class SoulBody extends Container {
       // Gliding, both feet trail behind; hanging in the air, both knees relax.
       hip.rotation = drift * (0.3 + i * 0.08) + kick + hanging * BEND[i].hip;
       knee.rotation = drift * 0.3 + kick + hanging * BEND[i].knee;
+      // Sitting, the feet swing over the edge of the cushion.
+      const side = i === 0 ? 1 : -1;
+      hip.rotation += (side * FOLD.turn - hip.rotation) * this.seat;
+      hip.scale.y = 1 - (1 - FOLD.length) * this.seat;
+      knee.rotation += (Math.sin(clockMs / 520 + i * 2.2) * 0.14 - side * 0.2 - knee.rotation) * this.seat;
     });
     arm.rotation =
       ARM_REST +

@@ -31,6 +31,8 @@ import knightSource from "./knightPlay.ts?raw";
 import personSource from "./personPlay.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
+import { SIT_LINES, STAND_LINES } from "./sitting";
+import ultimatesSource from "./ultimates.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
 
 const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -50,7 +52,7 @@ describe("Portuguese translations", () => {
       ...c.lines.idle,
       ...(c.form?.lines ? [...c.form.lines.poke, ...c.form.lines.idle] : []),
     ]);
-    texts.push(...Object.values(SHIFT_LINES).flat());
+    texts.push(...Object.values(SHIFT_LINES).flat(), ...Object.values(SIT_LINES), ...STAND_LINES);
     expect(missing(texts)).toEqual([]);
   });
 
@@ -186,6 +188,7 @@ describe("Portuguese translations", () => {
       azulSource,
       knightSource,
       specialsSource,
+      ultimatesSource,
       transitionsSource,
     ].map((source) =>
       source
