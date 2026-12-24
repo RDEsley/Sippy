@@ -1,8 +1,8 @@
 /**
  * Ultimates: the big attack every pet learns at level 10. They all open the
  * same way, like in an anime: the screen dims, a band slams across it with
- * the pet and the name of the move, and then each pet does something nobody
- * else can. Lumi, Kaboo, Azul and Ferris bring theirs from specials.ts,
+ * the pet and the name of the move (not for the common ones), and then each
+ * pet does something nobody else can. Lumi, Kaboo, Azul and Ferris bring theirs from specials.ts,
  * azulPlay.ts and knightPlay.ts.
  */
 import { AlphaFilter, Container, Graphics, Rectangle, Text } from "pixi.js";
@@ -10,6 +10,7 @@ import { AlphaFilter, Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
+import { petRarity } from "../shared/wallet";
 import type { Expression } from "./Face";
 import { ease, every, NEUTRAL_POSE, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
 import { bodyOf, faceOf } from "./petImages";
@@ -182,6 +183,22 @@ function cutIn({ pet, stage, props }: Scene, { name, colors, face }: Style, veil
   };
 }
 
+/** How the common pets start: the world dims, they focus, and off they go. */
+function plainStart({ pet, stage, props }: Scene, { face }: Style, veil: Graphics): Step {
+  return {
+    ms: 650,
+    enter: () => {
+      props.add(veil, { x: stage.left, y: stage.top });
+      pet.react({ ...face }, 1300);
+      sounds.play("whoosh");
+    },
+    tick: (t) => {
+      veil.alpha = 0.55 * part(t, 0, 0.7);
+      pet.pose.scaleY = 1 - Math.sin(t * Math.PI) * 0.12;
+    },
+  };
+}
+
 /** One activity after another, as if they were one. */
 class Chain implements Activity {
   private index = 0;
@@ -218,10 +235,11 @@ function ultimate(style: Style, ...acts: (Attack | { play: (pet: PetHandle) => A
     const { width, height } = scene.stage;
     const veil = new Graphics().rect(0, 0, width, height).fill(style.colors[0]);
     veil.alpha = 0;
+    const common = petRarity(pet.character.id) === "common";
     const steps = (attack: Attack) => (): Activity => new Sequence(attack(scene));
     return new Chain(
       [
-        () => new Sequence([cutIn(scene, style, veil)]),
+        () => new Sequence([(common ? plainStart : cutIn)(scene, style, veil)]),
         ...acts.map((act) => (typeof act === "function" ? steps(act) : () => act.play(pet))),
         () => new Sequence([{ ms: 500, tick: (t) => (veil.alpha = 0.55 * (1 - t)) }]),
       ],

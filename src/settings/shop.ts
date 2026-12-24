@@ -39,6 +39,10 @@ import {
 export interface ShopContext {
   picker: HTMLElement;
   settings: () => Settings;
+  /** Puts a locked pet on the Pet page, to see what it can do before getting it. `null` goes back to the shop. */
+  visit: (id: string | null) => void;
+  /** The locked pet on the Pet page, if there is one. */
+  visiting: () => string | null;
   /** Makes a pet the one on the desktop. */
   choose: (id: string) => void;
   /** Puts an accessory on the pet. */
@@ -82,6 +86,8 @@ interface Ware {
   /** How to get it besides buying. */
   source?: string;
   buy: (coins: boolean) => Promise<{ wallet: Wallet; simulated: boolean }>;
+  /** Shows it for sale again, after changing your mind. */
+  show: () => void;
   /** After buying it. */
   bought: () => void;
   use: () => void;
@@ -251,6 +257,10 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     chip.setAttribute("aria-label", chip.title);
     document.querySelector<HTMLElement>("#shop-wallet")!.title = balance;
     renderEvent();
+    const visited = context.visiting();
+    // Its challenge was just finished: it isn't a visit any more.
+    if (visited && reallyOwns(visited)) context.visit(null);
+    else showOffer();
     // Something new can be bought right now: an exclamation mark on the way there.
     const canBuy = tiles.some(({ dataset: { id = "" } }) => {
       const affordable =
@@ -366,7 +376,11 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       price: priceOf(id, wallet),
       coins: coinPriceOf(id, wallet),
       buy: (coins) => buyPet(id, coins),
-      bought: () => known.add(id),
+      show: () => showOffer(true),
+      bought: () => {
+        known.add(id);
+        context.visit(null);
+      },
       use: () => context.choose(id),
     };
   };
@@ -390,6 +404,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
             )
           : undefined,
     buy: (coins) => buyItem(accessory.id, coins),
+    show: () => openWare(itemWare(accessory, image)),
     bought: context.onItemBought,
     use: () => context.wear(accessory),
   });
@@ -419,36 +434,75 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     return head;
   };
 
-  const open = (id: string): void => openWare(petWare(id));
+  const open = (id: string): void => {
+    context.visit(id);
+    showOffer(true);
+  };
 
-  const openWare = (ware: Ware): void => {
-    const { price, coins } = ware;
-    const mission = missionFor(ware.id);
+  /** A button that buys something with drops, or with coins. */
+  const payButton = (ware: Ware, price: number, coins: boolean, actions: HTMLElement): HTMLButtonElement => {
     const tester = !!context.settings().testerMode;
-    const balance = wallet?.drops ?? 0;
-    const body = element("div", "shop-body");
-    body.append(header(ware, tester ? L("🧪 Tester mode", "🧪 Modo teste") : L("🔒 Locked", "🔒 Bloqueado")));
+    const icon = coins ? "🪙" : "💧";
+    const missing = tester ? 0 : Math.max(0, price - ((coins ? wallet?.bag.coins : wallet?.drops) ?? 0));
+    const label =
+      missing > 0
+        ? L(`You need ${icon} ${num(missing)} more`, `Faltam ${icon} ${num(missing)}`)
+        : coins
+          ? L(`Trade for 🪙 ${num(price)}`, `Trocar por 🪙 ${num(price)}`)
+          : L(`Unlock for 💧 ${num(price)}`, `Desbloquear por 💧 ${num(price)}`);
+    const button = element("button", `btn ${coins ? "secondary" : "primary"} full`, label);
+    button.type = "button";
+    button.disabled = missing > 0;
+    button.addEventListener("click", () => confirm(ware, price, actions, coins));
+    return button;
+  };
+  const balanceNote = (coins: boolean): string =>
+    context.settings().testerMode
+      ? L("Tester mode: nothing real is spent.", "Modo teste: nada de verdade é gasto.")
+      : coins
+        ? L(
+            `You have 🪙 ${wallet?.bag.coins ?? 0}. Rare coins come in chests.`,
+            `Você tem 🪙 ${wallet?.bag.coins ?? 0}. Moedas raras vêm nos baús.`,
+          )
+        : L(`You have 💧 ${num(wallet?.drops ?? 0)}`, `Você tem 💧 ${num(wallet?.drops ?? 0)}`);
 
-    if (gone(ware.id)) {
-      body.append(
-        element(
-          "p",
-          "shop-event",
-          L("This event pet can't be unlocked any more.", "Este pet de evento não pode mais ser desbloqueado."),
-        ),
+  /** What the offer on the Pet page says now: it's only drawn again when that changes. */
+  let offered = "";
+
+  /** How to get the locked pet that's on the Pet page: its challenge and its prices. */
+  const showOffer = (redraw = false): void => {
+    const id = context.visiting();
+    if (!id) return;
+    const ware = petWare(id);
+    const mission = missionFor(id);
+    const done = mission && history ? mission.progress(history, goal()) : null;
+    const now = JSON.stringify([id, gone(id), done, wallet?.drops, wallet?.bag.coins, !!context.settings().testerMode]);
+    if (now === offered && !redraw) return;
+    offered = now;
+    const card = document.querySelector<HTMLElement>("#pet-offer")!;
+    const head = element("div", "offer-head");
+    head.append(element("h2", "", L("How to unlock it", "Como desbloquear")));
+    card.replaceChildren(head);
+    if (gone(id)) {
+      const note = L(
+        "This event pet can't be unlocked any more.",
+        "Este pet de evento não pode mais ser desbloqueado.",
       );
-    } else if (wallet && isEventPet(ware.id, wallet) && !eventOver(wallet)) {
-      const day = eventLastDay(wallet);
-      body.append(element("p", "shop-event", L(`✦ Special · only until ${day}`, `✦ Especial · só até ${day}`)));
+      card.append(element("p", "shop-event", note));
+      return;
     }
-
-    if (mission && history && !gone(ware.id)) {
-      const { value, target } = mission.progress(history, goal());
+    if (wallet && isEventPet(id, wallet)) {
+      const day = eventLastDay(wallet);
+      head.append(element("span", "offer-until", L(`Only until ${day}`, `Só até ${day}`)));
+    }
+    if (mission && done) {
+      const { value, target } = done;
       const box = element("div", "shop-mission");
       const bar = element("div", "quest-bar");
       const fill = element("span", "");
       fill.style.width = `${Math.min(1, value / target) * 100}%`;
       bar.append(fill);
+      const count = Math.min(value, target);
       box.append(
         element("span", "shop-mission-icon", mission.icon),
         element("strong", "", mission.text()),
@@ -456,69 +510,39 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         element(
           "small",
           "muted",
-          L(
-            `${Math.min(value, target)} / ${target} · free when done`,
-            `${Math.min(value, target)} / ${target} · grátis ao completar`,
-          ),
+          L(`${count} / ${target} · free when done`, `${count} / ${target} · grátis ao completar`),
         ),
       );
-      body.append(element("span", "eyebrow shop-label", L("Challenge", "Desafio")), box);
+      card.append(box, element("div", "shop-or", L("or", "ou")));
     }
+    const actions = element("div", "shop-actions");
+    const prices = element("div", "offer-prices");
+    if (ware.price !== undefined) prices.append(payButton(ware, ware.price, false, actions));
+    if (ware.coins !== undefined) prices.append(payButton(ware, ware.coins, true, actions));
+    actions.append(prices);
+    if (context.settings().testerMode) actions.append(element("small", "muted", balanceNote(false)));
+    card.append(actions);
+  };
 
-    if (price !== undefined && !gone(ware.id)) {
-      if (mission) body.append(element("div", "shop-or", L("or", "ou")));
+  const openWare = (ware: Ware): void => {
+    const { price, coins } = ware;
+    const body = element("div", "shop-body");
+    const tester = !!context.settings().testerMode;
+    body.append(header(ware, tester ? L("🧪 Tester mode", "🧪 Modo teste") : L("🔒 Locked", "🔒 Bloqueado")));
+    const pay = (amount: number, withCoins: boolean): void => {
       const actions = element("div", "shop-actions");
-      const missing = Math.max(0, price - balance);
-      const buy = element(
-        "button",
-        "btn primary full",
-        missing > 0 && !tester
-          ? L(`You need 💧 ${num(missing)} more`, `Faltam 💧 ${num(missing)}`)
-          : L(`Unlock for 💧 ${num(price)}`, `Desbloquear por 💧 ${num(price)}`),
-      );
-      buy.type = "button";
-      buy.disabled = missing > 0 && !tester;
-      buy.addEventListener("click", () => confirm(ware, price, actions));
-      actions.append(
-        buy,
-        element(
-          "small",
-          "muted",
-          tester
-            ? L("Tester mode: no real drops are spent.", "Modo teste: nenhuma gota de verdade é gasta.")
-            : L(`You have 💧 ${num(balance)}`, `Você tem 💧 ${num(balance)}`),
-        ),
-      );
+      actions.append(payButton(ware, amount, withCoins, actions), element("small", "muted", balanceNote(withCoins)));
       body.append(actions);
-    }
+    };
+    if (price !== undefined) pay(price, false);
     if (ware.source) {
       const box = element("div", "shop-source");
       box.append(element("span", "", "🧰"), element("strong", "", ware.source));
       body.append(box);
     }
-    if (coins !== undefined && !gone(ware.id)) {
+    if (coins !== undefined) {
       if (price !== undefined || ware.source) body.append(element("div", "shop-or", L("or", "ou")));
-      const have = wallet?.bag.coins ?? 0;
-      const actions = element("div", "shop-actions");
-      const trade = element(
-        "button",
-        "btn secondary full",
-        have < coins && !tester
-          ? L(`You need 🪙 ${coins - have} more`, `Faltam 🪙 ${coins - have}`)
-          : L(`Trade for 🪙 ${coins}`, `Trocar por 🪙 ${coins}`),
-      );
-      trade.type = "button";
-      trade.disabled = have < coins && !tester;
-      trade.addEventListener("click", () => confirm(ware, coins, actions, true));
-      actions.append(
-        trade,
-        element(
-          "small",
-          "muted",
-          L(`You have 🪙 ${have}. Rare coins come in chests.`, `Você tem 🪙 ${have}. Moedas raras vêm nos baús.`),
-        ),
-      );
-      body.append(actions);
+      pay(coins, true);
     }
     dialog.replaceChildren(body);
     dialog.classList.remove("celebrating");
@@ -539,7 +563,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const no = element("button", "btn ghost", L("Cancel", "Cancelar"));
     yes.type = "button";
     no.type = "button";
-    no.addEventListener("click", () => openWare(ware));
+    no.addEventListener("click", () => ware.show());
     yes.addEventListener("click", async () => {
       yes.disabled = true;
       no.disabled = true;
@@ -552,7 +576,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       } catch (error) {
         console.error("Could not buy it:", error);
         toast(L("Could not unlock it. Try again?", "Não deu pra desbloquear. Tentar de novo?"));
-        openWare(ware);
+        ware.show();
       }
     });
     const row = element("div", "shop-confirm-row");

@@ -17,6 +17,18 @@ export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud"];
 /** Event pets, shown apart from the rest (the core decides until when they can join). */
 export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime", "reindeer"];
 
+const COMMON_PETS: readonly string[] = ["bunny", "penguin", "spider"];
+
+export type PetRarity = "common" | "rare" | "special";
+
+/** How rare a pet is. Only the rare ones and up get the band across the screen in their ultimate. */
+export function petRarity(pet: string): PetRarity {
+  return SPECIAL_PETS.includes(pet) ? "special" : COMMON_PETS.includes(pet) ? "common" : "rare";
+}
+
+export const petRarityName = (rarity: PetRarity): string =>
+  ({ common: L("Common", "Comum"), rare: L("Rare", "Raro"), special: L("Special", "Especial") })[rarity];
+
 const QUICK_MS = 5 * 60 * 1000;
 /** Pet levels that pay drops (the core knows how many). */
 const PET_MILESTONES = [5, 10, 25, 50, 99] as const;
@@ -138,10 +150,10 @@ export function coinPriceOf(pet: string, wallet: Wallet | null): number | undefi
 
 export type PetSort = { by: "level" | "rarity"; descending: boolean };
 
-/** How rare a pet is: starters first, then by price, and the Special ones above all. */
+/** Where a pet goes by rarity. Between two as rare as each other, starters first, then by price. */
 function rarity(pet: string, wallet: Wallet | null): number {
-  if (STARTER_PETS.includes(pet)) return 0;
-  return (priceOf(pet, wallet) ?? 1) + (SPECIAL_PETS.includes(pet) ? 1_000_000 : 0);
+  const group = { common: 0, rare: 1_000_000, special: 2_000_000 }[petRarity(pet)];
+  return group + (STARTER_PETS.includes(pet) ? 0 : (priceOf(pet, wallet) ?? 1));
 }
 
 /** Pets in the chosen order. Ties keep the order they came in. */

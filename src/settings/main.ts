@@ -22,7 +22,6 @@ import {
   onStatusChanged,
   onMoodChanged,
   pauseReminders,
-  quitApp,
   reminderStatus,
   remindMeNow,
   resumeReminders,
@@ -38,7 +37,7 @@ import {
 } from "../shared/bridge";
 import { hasPetImage, loadPetImages } from "../pet/petImages";
 import { sounds } from "../pet/sounds";
-import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
+import { ACCESSORIES, isUnlocked, NO_ACCESSORIES, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
 import { L, rememberText, setLang, tr, translatePage } from "../shared/i18n";
 import { drawIcons } from "../shared/icons";
@@ -56,7 +55,7 @@ import { AVATARS, renderProfile } from "./profile";
 import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
 import { setUpArrowKeys } from "./roving";
-import { SPECIAL_PETS } from "../shared/wallet";
+import { petRarity, petRarityName } from "../shared/wallet";
 import { setUpShop, type Shop } from "./shop";
 import { drawShareCard, shareCard } from "./shareCard";
 import type { Toast } from "./toast";
@@ -101,10 +100,13 @@ async function main(): Promise<void> {
   // --- Tabs ------------------------------------------------------------
 
   let preview: Preview | undefined;
+  /** A locked pet from the shop, being looked at on the Pet page. */
+  let visiting: string | null = null;
   const tabs = document.querySelectorAll<HTMLButtonElement>(".tab");
   const showTab = (name: string): void => {
     for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
     for (const page of document.querySelectorAll<HTMLElement>(".page")) page.hidden = page.dataset.page !== name;
+    if (name !== "pet" && visiting) visit(null);
     if (name === "pet") preview?.resize();
     preview?.setActive(name === "pet");
     $(".content").scrollTop = 0;
@@ -149,6 +151,20 @@ async function main(): Promise<void> {
     showShop(true);
   };
   $("#drops-chip").addEventListener("click", openShop);
+
+  const visit = (id: string | null): void => {
+    visiting = id;
+    $(".pet-layout").classList.toggle("is-visiting", id !== null);
+    showPanel(id ? "bond" : "pets");
+    if (!id) showShop(true);
+    render();
+    void refresh();
+    $(".content").scrollTop = 0;
+  };
+  $("#visit-back").addEventListener("click", () => visit(null));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && visiting && !document.querySelector("dialog[open]")) visit(null);
+  });
 
   // --- Toast -----------------------------------------------------------
 
@@ -210,13 +226,16 @@ async function main(): Promise<void> {
       const wallet = shop?.wallet();
       game = renderGame(history, settings, toast, wallet);
       renderProfile(history, settings, wallet);
-      renderPetLevel(history, settings);
-      renderMoves(history, settings, (move) => void askForMove("pet:test", move));
+      // A pet you're only looking at does nothing on the desktop, not even for testers.
+      const shown = visiting ? { ...settings, character: visiting, testerMode: false } : settings;
+      renderPetLevel(history, shown);
+      renderMoves(history, shown, (move) => void askForMove("pet:test", move));
       renderLab(settings, (hobby) => void askForMove("pet:test", { hobby }));
-      preview?.setLevel(renderGrowth(history, settings));
+      const growth = renderGrowth(history, settings);
+      preview?.setLevel(visiting ? 0 : growth);
       renderBond(history);
       renderMood(status.mood);
-      preview?.setMood(status.mood);
+      preview?.setMood(visiting ? "calm" : status.mood);
       renderAccessories();
       translatePage(document.body);
     } catch (error) {
@@ -267,7 +286,6 @@ async function main(): Promise<void> {
     }
     await refresh();
   });
-  $("#quit").addEventListener("click", () => void quitApp());
 
   // The glass on the dashboard is a button too: click it when you drink one.
   const glass = $("#today-glass");
@@ -367,7 +385,7 @@ async function main(): Promise<void> {
     level.className = "char-level";
     button.append(image, name, level);
     button.addEventListener("click", () => shop?.pick(character.id));
-    button.classList.toggle("is-special", SPECIAL_PETS.includes(character.id));
+    button.classList.add(`is-${petRarity(character.id)}`);
     $("#characters").append(button); // The shop moves the locked ones to its shelves.
   }
   // Locked pets open the shop; owned ones are picked right away.
@@ -377,6 +395,8 @@ async function main(): Promise<void> {
   shop = await setUpShop({
     picker,
     settings: () => settings,
+    visit,
+    visiting: () => visiting,
     choose: (id) => {
       update({ character: id });
       // Just unlocked: back to your pets, where it is now.
@@ -581,13 +601,20 @@ async function main(): Promise<void> {
 
   const render = (): void => {
     const character = characterById(settings.character);
-    preview.show(character, settings.accessories);
-    $("#preview").classList.toggle("is-special", SPECIAL_PETS.includes(character.id));
+    const shown = visiting ? characterById(visiting) : character;
+    preview.show(shown, visiting ? NO_ACCESSORIES : settings.accessories);
+    const rarity = petRarity(shown.id);
+    $("#preview").classList.toggle("is-special", rarity === "special");
+    $("#preview").classList.toggle("is-common", rarity === "common");
+    $("#preview-eyebrow").textContent = visiting ? L("Locked", "Bloqueado") : L("Your companion", "Seu companheiro");
+    $("#preview-rarity").textContent = petRarityName(rarity);
+    $("#preview-rarity").className = `rarity-tag rarity-${rarity}`;
+    $("#visit-tagline").textContent = tr(shown.tagline);
     $("#cape-row").hidden = !character.dress && !character.form?.dress;
     field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
     $("#mask-row").hidden = !character.form?.masked;
     field<HTMLInputElement>("mask").checked = !!settings.accessories.masked;
-    $("#preview-name").textContent = character.name;
+    $("#preview-name").textContent = shown.name;
     renderPetImage();
     for (const button of picker.querySelectorAll<HTMLButtonElement>(".character")) {
       button.setAttribute("aria-checked", String(button.dataset.id === character.id));
