@@ -198,7 +198,7 @@ async function main(): Promise<void> {
       game = renderGame(history, settings, toast);
       renderProfile(history, settings);
       renderPetLevel(history, settings);
-      renderMoves(history, settings);
+      renderMoves(history, settings, (move) => void askForMove("pet:test", move));
       renderLab(settings, (hobby) => void askForMove("pet:test", { hobby }));
       preview?.setLevel(renderGrowth(history, settings));
       renderBond(history);
