@@ -423,6 +423,11 @@ export function openSettings(): Promise<void> {
   return invoke("open_settings");
 }
 
+/** Closes Sippy for good, pet included, until it's opened again. */
+export function quitApp(): Promise<void> {
+  return invoke("quit_app");
+}
+
 // --- Drops and the pet shop ---------------------------------------------------
 
 export interface Wallet {
