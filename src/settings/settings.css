@@ -5555,3 +5555,83 @@ kbd {
 .file-backup .control {
   gap: 10px;
 }
+
+/* --- Opening a chest: the knocks, the stamp and the "new" ribbon ------------ */
+
+/* It swells with every knock. */
+[data-step="opening"] .scene-chest {
+  scale: var(--swell, 1);
+  transition: scale 260ms cubic-bezier(0.3, 2, 0.5, 1);
+}
+
+.chest-scene.is-knock .scene-glow {
+  animation: knock-glow 320ms ease-out;
+}
+
+@keyframes knock-glow {
+  30% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+
+.scene-stamp {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  width: 100%;
+  color: #fff;
+  font-family: var(--display);
+  font-size: 58px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+  text-shadow:
+    0 6px 0 var(--ink),
+    0 0 30px var(--rarity);
+  text-transform: uppercase;
+}
+
+.scene-stamp.is-on {
+  opacity: 1;
+  animation: stamp-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    rotate: -14deg;
+    scale: 3;
+  }
+}
+
+.found-new {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: #ff5d73;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  z-index: 2;
+  rotate: 12deg;
+  animation: new-beat 900ms ease-in-out infinite;
+}
+
+@keyframes new-beat {
+  50% {
+    scale: 1.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-stamp.is-on,
+  .found-new {
+    animation: none;
+  }
+}
