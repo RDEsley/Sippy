@@ -421,10 +421,6 @@ export function openSettings(): Promise<void> {
   return invoke("open_settings");
 }
 
-export function quitApp(): Promise<void> {
-  return invoke("quit_app");
-}
-
 // --- Drops and the pet shop ---------------------------------------------------
 
 export interface Wallet {

@@ -163,11 +163,11 @@ describe("sortPets", () => {
   } as Wallet;
   const pets = ["droplet", "slime", "mochi", "spider", "rock"];
 
-  it("goes from the starters to the Special ones by rarity, whatever their price", () => {
+  it("goes from the common ones to the Special ones by rarity, whatever their price", () => {
     const up = sortPets(pets, { by: "rarity", descending: false }, wallet, {});
-    expect(up).toEqual(["droplet", "mochi", "rock", "spider", "slime"]);
+    expect(up).toEqual(["spider", "droplet", "mochi", "rock", "slime"]);
     const down = sortPets(pets, { by: "rarity", descending: true }, wallet, {});
-    expect(down).toEqual(["slime", "spider", "rock", "droplet", "mochi"]);
+    expect(down).toEqual(["slime", "rock", "droplet", "mochi", "spider"]);
   });
 
   it("goes by the time together for the level, and new pets count as zero", () => {

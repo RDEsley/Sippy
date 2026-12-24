@@ -529,9 +529,14 @@
                 </div>
               </div>
               <div class="stage-title">
-                <span class="eyebrow">Your companion</span>
-                <h2 id="preview-name"></h2>
+                <span class="eyebrow" id="preview-eyebrow"></span>
+                <div class="stage-name">
+                  <h2 id="preview-name"></h2>
+                  <span id="preview-rarity"></span>
+                </div>
+                <p class="visit-tagline muted" id="visit-tagline"></p>
               </div>
+              <button type="button" class="btn ghost visit-back" id="visit-back">← Back to the shop</button>
               <div class="panel-buttons" role="tablist" aria-label="What to see about your pet">
                 <button type="button" role="tab" data-panel="bond" aria-selected="true" aria-controls="panel-bond">
                   <span aria-hidden="true">💗</span><small>Bond</small>
@@ -550,6 +555,7 @@
 
             <div class="pet-panels">
               <div class="pet-panel" id="panel-bond" role="tabpanel" aria-label="Bond">
+                <article class="card compact pet-offer" id="pet-offer"></article>
                 <article class="card compact bond-card" id="bond-card">
                   <h2 title="Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.">
                     How your pet feels
@@ -1189,7 +1195,6 @@
               <strong>Sippy</strong>
               <span class="muted" id="about-version">Made by Richard Oliveira · MIT license</span>
             </div>
-            <button type="button" class="btn danger" id="quit">Quit pet</button>
           </article>
         </section>
 

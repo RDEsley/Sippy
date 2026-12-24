@@ -459,7 +459,6 @@ export const PT: Record<string, string> = {
   "You're on the latest version.": "Você está na versão mais nova.",
   "Check now": "Verificar agora",
   "Made by Richard Oliveira · MIT license": "Feito por Richard Oliveira · licença MIT",
-  "Quit pet": "Fechar o pet",
   "Installing…": "Instalando…",
   "You're already up to date": "Você já está atualizado",
   "The update failed. Try again later.": "A atualização falhou. Tente mais tarde.",
@@ -866,6 +865,7 @@ export const PT: Record<string, string> = {
   "Boo! Did you miss me? 👻": "Bu! Sentiu minha falta? 👻",
   // --- v0.5: pet levels, moves, Kaboo, shortcut, glass ----------------------
   "Click the glass when you drink one": "Clique no copo quando beber um",
+  "← Back to the shop": "← Voltar pra loja",
   "Pet level": "Nível do pet",
   "Pets level up with the time they spend with you": "Os pets sobem de nível com o tempo que passam com você",
   "Works anywhere, even in games. Click to change it.": "Funciona em qualquer lugar, até em jogos. Clique pra trocar.",
