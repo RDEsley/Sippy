@@ -8,7 +8,6 @@ import { pick } from "../shared/math";
 import { checkUp, cottonCandy, gentleGiant, grassNap } from "./azulPlay";
 import {
   arcaneBlast,
-  barrier,
   bellySlide,
   bubbleRide,
   bubbles,
@@ -78,7 +77,8 @@ import {
 
 import { badHiding, fluffGuard, lanternGoldfish, paperCranes, pinkSnow } from "./eventPlay";
 import { broomRide, dailyCastle, grandExplosion, hatFamiliar } from "./kabooMagic";
-import { flowerField, mimicChest, piercingLights } from "./lumiMagic";
+import { flowerField, piercingLights } from "./lumiMagic";
+import { barrier, mimicChest } from "./lumiWards";
 
 export interface Move {
   icon: string;
