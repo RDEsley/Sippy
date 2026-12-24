@@ -22,6 +22,7 @@ import { petLevel } from "../shared/petLevel";
 import { confetti } from "./bag";
 import { element } from "./dom";
 import {
+  coinPriceOf,
   eventLastDay,
   eventOver,
   eventTimeLeft,
@@ -241,14 +242,21 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const drops = num(wallet?.drops ?? 0);
     document.querySelector("#drops-count")!.textContent = drops;
     document.querySelector("#wallet-drops")!.textContent = drops;
-    for (const label of document.querySelectorAll(".drops-label, .wallet-pill span")) {
-      label.textContent = L("drops", "gotas");
-    }
+    const coins = num(wallet?.bag.coins ?? 0);
+    document.querySelector("#coins-count")!.textContent = coins;
+    document.querySelector("#wallet-coins")!.textContent = coins;
+    const balance = L(`${drops} drops and ${coins} rare coins`, `${drops} gotas e ${coins} moedas raras`);
+    const chip = document.querySelector<HTMLElement>("#drops-chip")!;
+    chip.title = L(`${balance}: spend them on new pets`, `${balance}: gaste com pets novos`);
+    chip.setAttribute("aria-label", chip.title);
+    document.querySelector<HTMLElement>("#shop-wallet")!.title = balance;
     renderEvent();
     // Something new can be bought right now: an exclamation mark on the way there.
     const canBuy = tiles.some(({ dataset: { id = "" } }) => {
-      const price = priceOf(id, wallet);
-      return !owns(id) && !gone(id) && price !== undefined && price <= (wallet?.drops ?? 0);
+      const affordable =
+        (priceOf(id, wallet) ?? Infinity) <= (wallet?.drops ?? 0) ||
+        (coinPriceOf(id, wallet) ?? Infinity) <= (wallet?.bag.coins ?? 0);
+      return affordable && !owns(id) && !gone(id);
     });
     for (const button of document.querySelectorAll<HTMLElement>("#shop-toggle, [data-panel='pets']")) {
       button.classList.toggle("has-news", canBuy);
@@ -271,7 +279,12 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
         button.title = tr(character.tagline);
       } else {
         const price = priceOf(id, wallet);
-        level.textContent = gone(id) ? L("Unavailable", "Indisponível") : price !== undefined ? `💧 ${num(price)}` : "";
+        const coins = coinPriceOf(id, wallet);
+        level.textContent = gone(id)
+          ? L("Unavailable", "Indisponível")
+          : [price !== undefined && `💧 ${num(price)}`, coins !== undefined && `🪙 ${coins}`]
+              .filter(Boolean)
+              .join("  ");
         const mission = missionFor(id);
         button.title = mission ? `${character.name} · ${mission.text()}` : character.name;
       }
@@ -351,7 +364,8 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       tagline: tr(character.tagline),
       image: thumbnail(id),
       price: priceOf(id, wallet),
-      buy: () => buyPet(id),
+      coins: coinPriceOf(id, wallet),
+      buy: (coins) => buyPet(id, coins),
       bought: () => known.add(id),
       use: () => context.choose(id),
     };
@@ -482,7 +496,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       box.append(element("span", "", "🧰"), element("strong", "", ware.source));
       body.append(box);
     }
-    if (coins !== undefined) {
+    if (coins !== undefined && !gone(ware.id)) {
       if (price !== undefined || ware.source) body.append(element("div", "shop-or", L("or", "ou")));
       const have = wallet?.bag.coins ?? 0;
       const actions = element("div", "shop-actions");

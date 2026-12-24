@@ -41,6 +41,7 @@ const wallet = (claimed: string[] = [], pets: string[] = [...STARTER_PETS]): Wal
   items: [],
   itemPrices: [],
   coinPrices: [],
+  petCoinPrices: [],
   bag: {
     ultimate: 0,
     hobby: 0,

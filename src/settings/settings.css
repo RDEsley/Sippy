@@ -2127,9 +2127,12 @@ kbd {
 }
 
 /* The chosen pet, on a pedestal. */
+/* As tall as what's beside it, with its buttons at the bottom. */
 .stage {
   display: flex;
+  align-self: stretch;
   flex-direction: column;
+  justify-content: space-between;
   gap: 12px;
   padding: 0 0 18px;
   overflow: hidden;
@@ -2334,6 +2337,14 @@ kbd {
   font-size: 11px;
   text-align: center;
   white-space: nowrap;
+}
+
+/* Both prices still fit on the narrowest cards. */
+@media (max-width: 1060px) {
+  .character.is-locked .char-level {
+    font-size: 10px;
+    letter-spacing: -0.3px;
+  }
 }
 
 .character[aria-checked="true"] .char-level {
@@ -3693,12 +3704,23 @@ kbd {
   font-size: 16px;
 }
 
-.drops-label {
-  font-size: 12px;
+.drops-chip .is-coins {
+  color: var(--sun);
+}
+
+.coins-icon {
+  margin-left: 8px;
 }
 
 .drops-go {
   margin-left: auto;
+}
+
+.wallet-pill i {
+  width: 2px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--line);
 }
 
 .wallet-pill {
@@ -4538,22 +4560,44 @@ kbd {
 
 /* --- The passive, under the moves ------------------------------------------ */
 
-.passive {
+/* A strip across the page, between what the pet does and its level. */
+.pet-layout .passive-card {
   display: flex;
-  gap: 10px;
+  grid-column: 1 / -1;
+  gap: 14px;
   align-items: center;
-  margin-top: 8px;
-  padding: 7px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
+  padding: 12px 18px;
   background: var(--mint-soft);
 }
 
-.passive .move-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+.passive-card .move-icon {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  font-size: 21px;
+}
+
+.passive-card .move-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.passive-card strong {
+  font-family: var(--display);
   font-size: 16px;
+}
+
+.passive-tag {
+  flex: none;
+  padding: 3px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 800;
 }
 
 /* --- Accessories by rarity ------------------------------------------------- */

@@ -447,6 +447,8 @@ export interface Wallet {
   claimed: string[];
   /** What the best accessories cost in coins. */
   coinPrices: { id: string; price: number }[];
+  /** What each locked pet costs in rare coins. */
+  petCoinPrices: { id: string; price: number }[];
   bag: Bag;
 }
 
@@ -518,8 +520,8 @@ export function claimRewards(ids: string[]): Promise<{ wallet: Wallet; paid: Pai
 }
 
 /** Buys a pet with drops. Rejects with "missing:<n>", "already-owned" or "not-for-sale". */
-export function buyPet(id: string): Promise<{ wallet: Wallet; simulated: boolean }> {
-  return invoke("buy_pet", { id });
+export function buyPet(id: string, coins = false): Promise<{ wallet: Wallet; simulated: boolean }> {
+  return invoke("buy_pet", { id, coins });
 }
 
 /** Buys an accessory with drops, or with coins. Rejects like `buyPet`. */

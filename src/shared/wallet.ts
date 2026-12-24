@@ -131,6 +131,11 @@ export function priceOf(pet: string, wallet: Wallet | null): number | undefined 
   return wallet?.prices.find((tag) => tag.id === pet)?.price;
 }
 
+/** What a pet costs in rare coins. */
+export function coinPriceOf(pet: string, wallet: Wallet | null): number | undefined {
+  return wallet?.petCoinPrices?.find((tag) => tag.id === pet)?.price;
+}
+
 export type PetSort = { by: "level" | "rarity"; descending: boolean };
 
 /** How rare a pet is: starters first, then by price, and the Special ones above all. */
