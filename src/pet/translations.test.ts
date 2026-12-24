@@ -30,6 +30,7 @@ import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
 import { formHobbies, MOVES } from "./moves";
 import pastimesSource from "./pastimes.ts?raw";
+import bunnySource from "./bunnyPlay.ts?raw";
 import knightSource from "./knightPlay.ts?raw";
 import personSource from "./personPlay.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
@@ -193,6 +194,7 @@ describe("Portuguese translations", () => {
       kabooSource,
       lumiSource,
       knightSource,
+      bunnySource,
       specialsSource,
       ultimatesSource,
       transitionsSource,

@@ -109,6 +109,8 @@ export interface FaceLayout {
   beak?: Beak;
   /** Two lights in the dark of a helmet, and nothing else (Ferris; see VisorFace.ts). */
   visor?: boolean;
+  /** Makes those lights rings of this color (Zip). */
+  rings?: number;
 }
 
 const BLINK_MS = 140;

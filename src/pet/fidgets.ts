@@ -6,6 +6,8 @@
 import { Graphics } from "pixi.js";
 
 import { pick } from "../shared/math";
+import { BunnyBody } from "./bunnyBody";
+import { checkStash, packUp } from "./bunnyPlay";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
 import { ADMIRE, atEase, SALUTE } from "./knightPlay";
 import { KnightBody } from "./knightBody";
@@ -560,6 +562,36 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       },
     ],
   ],
+  bunny: [
+    // Its ears stand up straight: it hears something. Never mind.
+    (pet) => [
+      {
+        ms: 1300,
+        enter: () => {
+          if (pet.body instanceof BunnyBody) pet.body.perk(1);
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1300);
+        },
+      },
+      {
+        ms: 700,
+        enter: () => {
+          if (pet.body instanceof BunnyBody) pet.body.perk(0);
+          pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 700);
+        },
+      },
+    ],
+    // Checks that everything is still in the zipper.
+    (pet) => checkStash(pet),
+    // Looks one way, then the other. All clear.
+    (pet) =>
+      [-1, 1].map((side) => ({
+        ms: 800,
+        enter: () => {
+          if (pet.body instanceof BunnyBody) pet.body.lookTo(side * 0.7);
+          pet.react({ eyes: "normal", mouth: "flat", brows: "none" }, 800);
+        },
+      })),
+  ],
   spider: [
     // Counts its legs. All there.
     (pet) => [
@@ -619,5 +651,10 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
 /** Starts one of the pet's fidgets, or null if it has none. */
 export function startFidget(pet: PetHandle): Activity | null {
   const own = FIDGETS[pet.character.act ?? pet.character.id];
-  return own ? new Sequence(pick(own)(pet), () => atEase(pet)) : null;
+  return own
+    ? new Sequence(pick(own)(pet), () => {
+        atEase(pet);
+        packUp(pet);
+      })
+    : null;
 }

@@ -140,6 +140,11 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     floor: ["CLONK!", "A tactical landing.", "The armour's fine. The knight, less so."],
     back: [],
   },
+  bunny: {
+    wall: ["Poff! 🧸", "Soft landing. For the wall.", "Good thing I'm stuffed."],
+    floor: ["Poff! 🧸", "*jingle* ...There go my savings.", "Squashed, but stylish."],
+    back: [],
+  },
   slime: {
     floor: ["Splut! 💧", "We are many now!", "Gloop-gloop-gloop!"],
     back: ["Gloop reassembled! 💧", "Back in one blob!", "Did you count us? All here!"],

@@ -4,6 +4,7 @@ import type { Accessories, Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
 import { AZUL_FACE, AzulBody, drawTopHat } from "./azulBody";
+import { BUNNY_FACE, BunnyBody } from "./bunnyBody";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { KNIGHT_FACE, KnightBody } from "./knightBody";
 import { drawKaboo, WAND as KABOO_WAND } from "./kabooBody";
@@ -1231,6 +1232,48 @@ const knight: Character = {
   },
 };
 
+/** A plush bunny with a bow and a zipper that keeps everything (see bunnyBody.ts). */
+const bunny: Character = {
+  id: "bunny",
+  name: "Zip",
+  tagline: "A plush bunny with a bow, a bandana and a zipper that opens anywhere. Nobody knows what else is in there.",
+  height: 96,
+  crown: 128,
+  halfWidth: 40,
+  mouth: { x: 0, y: -58 },
+  belly: { x: 0, y: -30 },
+  face: BUNNY_FACE,
+  color: 0xf6b42c,
+  head: { x: 0, y: -91 },
+  hatScale: 0.95,
+  neck: { x: 0, y: -44 },
+  traits: traits({ base: 24, squish: 1.1, bounce: 0.55 }),
+  inhale: "vortex",
+  lines: {
+    poke: [
+      "Hey! Mind the bow. It took me all morning.",
+      "Boop received. Zipped away for later.",
+      "Careful with the stitches!",
+      "Looking for something? I probably have it.",
+      "Don't look inside the zipper. Even I don't look inside the zipper.",
+      "*squeak* ...That was the stuffing.",
+    ],
+    idle: [
+      "There's a sandwich in my zipper from last week. We don't talk about it.",
+      "One ear listens to you. The other one listens to the fridge.",
+      "I found a button today. It could be worth millions. Or be a button.",
+      "A real rabbit's eyes see almost all the way around. Mine just glow, but I look cool.",
+      "If you ever feel small, remember: small things fit in better places.",
+      "I zipped my worries away once. Now I can't find them. Recommended.",
+    ],
+  },
+  drawBody: () => new BunnyBody(),
+  // Wearing one of the user's pictures, it has no ears to move.
+  animate: (body, motion) => {
+    if (body instanceof BunnyBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1246,6 +1289,7 @@ export const CHARACTERS: readonly Character[] = [
   fox,
   reindeer,
   knight,
+  bunny,
 ];
 
 export function characterById(id: string): Character {

@@ -7,6 +7,7 @@ import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { pick, randomBetween } from "../shared/math";
+import { drawCoin } from "./bunnyArt";
 import type { Effects } from "./Effects";
 import { PALETTE } from "./palette";
 import type { Sound } from "./sounds";
@@ -262,6 +263,17 @@ const AMMO: Record<string, () => Ammo> = {
     noise: ["clack", "thud"],
     sounds: ["CLANK!"],
     burst: (effects, at, nx, ny) => effects.chips(at, nx, ny, 6, [0xf1f5fb, 0xffe28a, 0xc2cad8]),
+  }),
+  // Loose change.
+  bunny: () => ({
+    draw: (radius) => drawCoin(radius),
+    light: 0xffe9a8,
+    line: 0x7d5210,
+    solid: true,
+    halfHeight: (radius) => radius,
+    noise: ["clack", "sparkle"],
+    sounds: ["CLINK!"],
+    burst: (effects, at) => effects.sparkles(at, 9, 22, [0xffcf4d, 0xffe9a8, 0xffffff]),
   }),
   // A puff of cotton candy. The sweetest way to get hit.
   reindeer: () => ({
