@@ -20,6 +20,9 @@ import {
   onStatsChanged,
   saveSettings,
   type PaidReward,
+  type Bag,
+  type BagItem,
+  useItem,
   onHydrationConfirmed,
   WARN_ML,
   foregroundBounds,
@@ -55,11 +58,15 @@ import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
 import { L, setLang, tr } from "../shared/i18n";
-import { MAX_PET_LEVEL, petLevel } from "../shared/petLevel";
+import { iconFor } from "../shared/icons";
+import { MAX_PET_LEVEL, PET_UNLOCKS, petLevel } from "../shared/petLevel";
+import type { Rarity } from "../shared/rarity";
 import { newRewards } from "../shared/wallet";
-import { achievements, dailyQuests, weeklyQuests } from "../shared/progress";
+import { achievements, dailyQuests, trophyRarity, weeklyQuests } from "../shared/progress";
 import { feel } from "../pet/feelings";
 import type { RewardParty, TestMove } from "../pet/Pet";
+import { ACCESSORIES } from "../pet/accessories";
+import { RewardCards, type RewardCard } from "../pet/RewardCards";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
@@ -123,13 +130,15 @@ async function main(): Promise<void> {
     pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
     onLetGo: () => void letGo().catch(() => {}),
     onPostpone: () => void postponeReminder().catch(() => {}),
+    onUseItem: (item) => useItem(item).catch(() => false),
     onMute: (line) => {
       const mutedLines = [...new Set([...(settings.mutedLines ?? []), line])];
       settings = { ...settings, mutedLines };
       void saveSettings(settings).catch(() => {});
     },
   });
-  app.stage.addChild(effects, pet.view, pet.front, effects.front);
+  const cards = new RewardCards();
+  app.stage.addChild(effects, pet.view, pet.front, effects.front, cards);
 
   // The pet's own level, from the time it has spent with you. Switching
   // pets shows the new one's level without a level-up party.
@@ -223,10 +232,68 @@ async function main(): Promise<void> {
         return paid.drops > 0 ? { kind: "other", drops: paid.drops, text: "" } : null;
     }
   };
+  const cardRarity = (rate: number): Rarity => {
+    const rarity = trophyRarity(rate);
+    return rarity === "impossible" ? "mythic" : rarity;
+  };
   await onRewardsPaid(async (paid) => {
     lastHistory = (await getHistory().catch(() => null)) ?? lastHistory;
     pet.rewarded(paid.map(partyFor).filter((party): party is RewardParty => party !== null));
+    const won: RewardCard[] = [];
+    for (const { id } of paid) {
+      const [kind, a] = id.split(":");
+      if (kind === "level")
+        won.push({
+          icon: "star",
+          title: L("LEVEL UP", "SUBIU DE NÍVEL"),
+          text: L(`You're level ${a}`, `Você é nível ${a}`),
+          rarity: "rare",
+        });
+      const trophy =
+        kind === "trophy" && lastHistory
+          ? achievements(lastHistory, settings.dailyGoal).find((t) => t.id === a)
+          : undefined;
+      if (trophy)
+        won.push({
+          icon: "trophy",
+          title: L("NEW TROPHY", "TROFÉU NOVO"),
+          text: tr(trophy.name),
+          rarity: cardRarity(trophy.rate),
+        });
+    }
+    cards.add(won);
   });
+  /** A card for the pet's new level, and one for whatever came with it. */
+  const celebrateLevel = (before: number, level: number): void => {
+    if (level <= before) return;
+    const { name } = characterById(settings.character);
+    const won: RewardCard[] = [
+      {
+        icon: "paw",
+        pet: settings.character,
+        title: L(`${name.toUpperCase()} LEVELED UP`, `${name.toUpperCase()} SUBIU DE NÍVEL`),
+        text: L(`Level ${level}`, `Nível ${level}`),
+        rarity: level >= MAX_PET_LEVEL ? "mythic" : level % 25 === 0 ? "legendary" : "rare",
+      },
+    ];
+    for (const unlock of PET_UNLOCKS)
+      if (unlock.level > before && unlock.level <= level)
+        won.push({
+          icon: iconFor(unlock.icon) ?? "unlock",
+          title: L("UNLOCKED", "DESBLOQUEADO"),
+          text: tr(unlock.name),
+          rarity: "epic",
+        });
+    if (level >= MAX_PET_LEVEL)
+      won.push({
+        icon: "throne",
+        title: L("UNLOCKED", "DESBLOQUEADO"),
+        text: L("Throne", "Trono"),
+        rarity: "legendary",
+      });
+    cards.add(won);
+  };
+  let petSeen = 0;
   let testing = false;
   async function syncLevel(): Promise<void> {
     const history = await getHistory().catch(() => null);
@@ -241,6 +308,10 @@ async function main(): Promise<void> {
       ? { level: MAX_PET_LEVEL, into: 1, needed: 1 }
       : petLevel(history.petTime?.[settings.character]);
     pet.levelProgress = level.into / level.needed;
+    const real = petLevel(history.petTime?.[settings.character]);
+    pet.setMastered(real.mastered);
+    if (!quietly && !testing) celebrateLevel(petSeen, real.level);
+    petSeen = real.level;
     pet.setLevel(level.level, quietly);
   }
 
@@ -248,15 +319,63 @@ async function main(): Promise<void> {
   // trophies, levels, challenges) once each. Whichever window claims a new
   // pet, the desktop pet throws it a welcome party.
   let ownedPets: Set<string> | null = null;
+  let lastBag: Bag | null = null;
+  let lastItems: Set<string> | null = null;
+  /** Shows what the wallet has now that it didn't have before. */
+  const showNew = (wallet: Wallet): void => {
+    const { bag } = wallet;
+    pet.setBag(bag);
+    const won: RewardCard[] = [];
+    if (lastBag && lastItems) {
+      const title = L("NEW ITEM", "ITEM NOVO");
+      const plus = (count: number): string => (count > 1 ? ` ×${count}` : "");
+      const items = [
+        ["ultimate", "sparkle", "Ultimate", "rare"],
+        ["hobby", "palette", L("Hobby", "Hobby"), "common"],
+        ["firework", "firework", L("Firework", "Fogo de artifício"), "rare"],
+        ["coins", "coin", L("Rare coin", "Moeda rara"), "legendary"],
+      ] as const;
+      for (const [key, icon, name, rarity] of items) {
+        const count = bag[key] - lastBag[key];
+        if (count > 0) won.push({ icon, title, text: `${name}${plus(count)}`, rarity });
+      }
+      for (const chest of bag.chests.filter((id) => !lastBag!.chests.includes(id))) {
+        const weekly = chest.startsWith("weekly");
+        won.unshift({
+          icon: "chest",
+          title: weekly ? L("WEEKLY CHEST", "BAÚ SEMANAL") : L("DAILY CHEST", "BAÚ DIÁRIO"),
+          text: L("Open it in the app", "Abra no aplicativo"),
+          rarity: weekly ? "legendary" : "epic",
+        });
+      }
+      for (const accessory of ACCESSORIES)
+        if (wallet.items.includes(accessory.id) && !lastItems.has(accessory.id))
+          won.push({ icon: "hat", title, text: tr(accessory.name), rarity: accessory.rarity });
+    }
+    lastBag = bag;
+    lastItems = new Set(wallet.items);
+    cards.add(won);
+  };
   const greetNewPets = (wallet: Wallet): void => {
     const added = ownedPets ? wallet.pets.filter((id) => !ownedPets!.has(id)) : [];
     ownedPets = new Set(wallet.pets);
     pet.welcomeFriends(added.map((id) => characterById(id).name));
+    cards.add(
+      added.map((id) => ({
+        icon: "paw",
+        pet: id,
+        title: L("NEW PET", "PET NOVO"),
+        text: characterById(id).name,
+        rarity: wallet.eventPets.includes(id) ? "mythic" : "legendary",
+      })),
+    );
+    showNew(wallet);
   };
   async function payRewards(history: History): Promise<void> {
     const wallet = await getWallet().catch(() => null);
     if (!wallet) return;
     ownedPets ??= new Set(wallet.pets);
+    showNew(wallet);
     const ids = newRewards(history, settings.dailyGoal, wallet);
     if (ids.length > 0) await claimRewards(ids).catch(() => null);
   }
@@ -286,7 +405,6 @@ async function main(): Promise<void> {
     sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
-    pet.setTester(!!next.testerMode);
     pet.setSurpriseUltimate(next.surpriseUltimate ?? false);
     pet.setPersonality(next.personality);
     pet.setServing(next.glassMl);
@@ -304,6 +422,7 @@ async function main(): Promise<void> {
     try {
       pet.update(ticker.deltaMS);
       effects.update(ticker.deltaMS);
+      cards.update(ticker.deltaMS, pet.spot);
     } catch (error) {
       console.error("The pet tripped:", error);
       pet.recover();
@@ -311,7 +430,7 @@ async function main(): Promise<void> {
     // Only as many frames as the moment needs (particles get the most), and
     // never more than the user's choice of smooth (60) or light (30).
     const most = settings.frameRate === 30 ? 30 : 60;
-    const fps = Math.min(most, effects.count > 0 ? 60 : pet.frameRate);
+    const fps = Math.min(most, effects.count > 0 || cards.busy ? 60 : pet.frameRate);
     if (ticker.maxFPS !== fps) ticker.maxFPS = fps;
     // While dragging, or while the cursor is in the pet's belly, capture the
     // whole overlay: a fast flick can't drop the pointer-up event, and the
@@ -403,6 +522,8 @@ async function main(): Promise<void> {
   await listen<TestMove>("pet:test", (event) => {
     if (settings.testerMode) pet.test(event.payload);
   });
+  // An item used from the app window: the pet is the one that uses it.
+  await listen<BagItem>("pet:use", (event) => void pet.use(event.payload));
   startReminders(() => settings.reminders, {
     remind: (reminder, onDone, onSnooze) => pet.remind(reminder, onDone, onSnooze),
     held: () => pet.heldReminder,

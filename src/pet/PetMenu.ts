@@ -6,6 +6,7 @@
 import { Container, Graphics, Text } from "pixi.js";
 
 import { tr } from "../shared/i18n";
+import { iconSvg, type IconName } from "../shared/icons";
 import { PALETTE } from "./palette";
 
 const INK = PALETTE.outline;
@@ -68,11 +69,21 @@ export function menuArc(
 }
 
 export interface MenuItem {
-  icon: string;
+  icon: IconName;
   label: string;
   /** Shown instead of the label while locked, like "Level 10". */
   locked?: string;
+  /** How many of it are left, for things out of the bag. */
+  count?: number;
   onPick: () => void;
+}
+
+/** One of the app's icons, `size` px wide, centered on (0, 0). */
+function drawIcon(name: IconName, size: number): Graphics {
+  const icon = new Graphics().svg(iconSvg(name));
+  icon.pivot.set(12, 12);
+  icon.scale.set(size / 24);
+  return icon;
 }
 
 interface Button {
@@ -92,6 +103,8 @@ export class PetMenu extends Container {
     text: "",
     style: { fontFamily: FONT, fontSize: 13, fontWeight: "800", fill: INK },
   });
+  /** A mastered pet's name: one text per letter, each going through the colors. */
+  private readonly letters = new Container<Text>();
   private readonly bar = new Graphics();
   private heading = "";
   private progress = 0;
@@ -103,7 +116,7 @@ export class PetMenu extends Container {
   constructor() {
     super();
     this.visible = false;
-    this.title.addChild(this.titleBack, this.bar, this.titleText);
+    this.title.addChild(this.titleBack, this.bar, this.titleText, this.letters);
     this.addChild(this.title);
   }
 
@@ -118,7 +131,7 @@ export class PetMenu extends Container {
   /**
    * Opens around a pet of the given size. `heading` is the name and level,
    * `progress` (0 to 1) fills the bar under it, and `room` is how far the
-   * screen goes on each side of the pet.
+   * screen goes on each side of the pet. A mastered pet's name shines.
    */
   open(
     items: readonly MenuItem[],
@@ -127,8 +140,10 @@ export class PetMenu extends Container {
     petHeight: number,
     petWidth: number,
     room?: MenuRoom,
+    mastered = false,
   ): void {
     this.clearButtons();
+    this.spell(mastered ? heading : "");
     this.heading = heading;
     this.progress = progress;
     this.room = room ?? { left: Infinity, right: Infinity };
@@ -159,6 +174,10 @@ export class PetMenu extends Container {
   update(deltaMs: number): void {
     if (!this.visible) return;
     this.ageMs += deltaMs;
+    this.letters.children.forEach((letter, i) => {
+      letter.tint = legendary(performance.now() / 2600 - i * 0.075);
+      letter.y = Math.sin(performance.now() / 260 - i * 0.5) * 0.9;
+    });
     if (!this.closing && this.ageMs > CLOSE_AFTER_MS) this.close();
 
     const t = (i: number): number => Math.max(0, Math.min(1, (this.ageMs - i * STAGGER_MS) / POP_MS));
@@ -187,18 +206,31 @@ export class PetMenu extends Container {
     const view = new Container();
     const shadow = new Graphics().circle(0, 3, BUTTON_RADIUS).fill(INK);
     const face = new Graphics();
-    const icon = new Text({
-      text: item.icon,
-      style: { fontFamily: FONT, fontSize: 20 },
-    });
-    icon.anchor.set(0.5);
+    const icon = drawIcon(item.icon, 25);
     icon.alpha = item.locked ? 0.45 : 1;
     view.addChild(shadow, face, icon);
     if (item.locked) {
-      const lock = new Text({ text: "🔒", style: { fontFamily: FONT, fontSize: 11 } });
-      lock.anchor.set(0.5);
+      const lock = drawIcon("lock", 15);
       lock.position.set(BUTTON_RADIUS * 0.62, BUTTON_RADIUS * 0.62);
       view.addChild(lock);
+    }
+    if (item.count !== undefined) {
+      const label = new Text({
+        text: `${item.count}`,
+        style: { fontFamily: FONT, fontSize: 11, fontWeight: "900", fill: 0xffffff },
+      });
+      label.anchor.set(0.5);
+      const half = Math.max(9, label.width / 2 + 5);
+      const badge = new Container();
+      badge.addChild(
+        new Graphics()
+          .roundRect(-half, -9, half * 2, 18, 9)
+          .fill(0xff7b5c)
+          .stroke({ width: 2, color: INK }),
+        label,
+      );
+      badge.position.set(BUTTON_RADIUS * 0.72, -BUTTON_RADIUS * 0.72);
+      view.addChild(badge);
     }
     const paint = (hover: boolean): void => {
       face
@@ -236,10 +268,36 @@ export class PetMenu extends Container {
     return button;
   }
 
+  /** Writes a mastered pet's name letter by letter; nothing for everybody else. */
+  private spell(name: string): void {
+    for (const letter of this.letters.removeChildren()) letter.destroy();
+    let x = 0;
+    for (const char of name) {
+      const letter = new Text({
+        text: char,
+        style: {
+          fontFamily: FONT,
+          fontSize: 15,
+          fontWeight: "900",
+          fill: 0xffffff,
+          stroke: { color: INK, width: 3.5, join: "round" },
+        },
+      });
+      letter.anchor.set(0, 0.5);
+      letter.x = x;
+      x += letter.width - 3;
+      this.letters.addChild(letter);
+    }
+  }
+
   /** The pill on top: the pet's name and level, or what the hovered button does. */
   private showHeading(text: string): void {
     this.titleText.text = text;
-    const width = Math.max(110, this.titleText.width + 26);
+    const shining = text === this.heading && this.letters.children.length > 0;
+    this.titleText.visible = !shining;
+    this.letters.visible = shining;
+    this.letters.position.set(-this.letters.width / 2, -3);
+    const width = Math.max(110, (shining ? this.letters.width : this.titleText.width) + 26);
     const height = 34;
     this.titleText.position.set(-this.titleText.width / 2, -height / 2 + 5);
     this.titleBack
@@ -266,4 +324,19 @@ export class PetMenu extends Container {
     for (const button of this.buttons) button.view.destroy({ children: true });
     this.buttons = [];
   }
+}
+
+/** The colors of a legendary name, going round and round. */
+const LEGENDARY = [0xffd23f, 0xff8a3d, 0xff5d8f, 0xb77bff, 0x4fc3ff, 0x4fe0a8];
+
+function legendary(at: number): number {
+  const turn = (at - Math.floor(at)) * LEGENDARY.length;
+  const from = LEGENDARY[Math.floor(turn) % LEGENDARY.length];
+  const to = LEGENDARY[(Math.floor(turn) + 1) % LEGENDARY.length];
+  const t = turn % 1;
+  const part = (shift: number): number => {
+    const a = (from >> shift) & 255;
+    return Math.round(a + (((to >> shift) & 255) - a) * t) << shift;
+  };
+  return part(16) | part(8) | part(0);
 }
