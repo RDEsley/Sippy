@@ -1,7 +1,7 @@
 /** The Pet page's cards about the chosen pet: its mood, its level and what it unlocks, its hobbies and its ultimate. */
 import type { History, Mood, Settings } from "../shared/bridge";
 import { L, tr } from "../shared/i18n";
-import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether } from "../shared/petLevel";
+import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether, type PetUnlock } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
 import { formHobbies, movesOf, type Move } from "../pet/moves";
 import { LEVELS_PER_TAIL, MAX_TAILS, tailsAt } from "../pet/foxBody";
@@ -11,6 +11,10 @@ const $ = (id: string): HTMLElement => {
   if (!element) throw new Error(`Missing element: #${id}`);
   return element;
 };
+
+/** The grand finale isn't mentioned anywhere until the pet can do it. */
+const isSecret = (unlock: PetUnlock, level: number): boolean => unlock.id === "finale" && level < unlock.level;
+const SECRET = "Something only a master pet knows. Reach level 99 to find out.";
 
 export function renderPetLevel(history: History, settings: Settings): void {
   const pet = characterById(settings.character);
@@ -38,20 +42,23 @@ export function renderPetLevel(history: History, settings: Settings): void {
       const open = level.level >= unlock.level;
       const item = document.createElement("li");
       item.className = open ? "" : unlock === next ? "next" : "locked";
+      const secret = isSecret(unlock, level.level);
       item.innerHTML = `<span class="unlock-dot"></span><strong></strong><small></small>`;
-      item.querySelector(".unlock-dot")!.textContent = unlock.icon;
-      item.querySelector("strong")!.textContent = tr(unlock.name);
+      item.querySelector(".unlock-dot")!.textContent = secret ? "❔" : unlock.icon;
+      item.querySelector("strong")!.textContent = secret ? "???" : tr(unlock.name);
       item.querySelector("small")!.textContent = open ? "✓" : `${L("Lv", "Nv")} ${unlock.level}`;
-      item.title = tr(unlock.description);
+      item.title = secret ? tr(SECRET) : tr(unlock.description);
       return item;
     }),
   );
-  $("pet-next-unlock").textContent = next
-    ? L(
-        `Next: ${tr(next.name)} at level ${next.level}. ${tr(next.description)}`,
-        `Próximo: ${tr(next.name)} no nível ${next.level}. ${tr(next.description)}`,
-      )
-    : "";
+  $("pet-next-unlock").textContent = !next
+    ? ""
+    : isSecret(next, level.level)
+      ? tr(SECRET)
+      : L(
+          `Next: ${tr(next.name)} at level ${next.level}. ${tr(next.description)}`,
+          `Próximo: ${tr(next.name)} no nível ${next.level}. ${tr(next.description)}`,
+        );
 }
 
 const MOOD_LOOK: Record<Mood, { face: string; name: string; meaning: string }> = {
@@ -120,7 +127,12 @@ let openMove: number | null = null;
 let openMovePet = "";
 
 /** The three hobbies and the ultimate, which all happen on their own. A click tells what each one is. */
-export function renderMoves(history: History, settings: Settings): void {
+export function renderMoves(
+  history: History,
+  settings: Settings,
+  /** Tester mode: a click also plays it on the desktop. */
+  play: (move: "special" | { hobby: number }) => void,
+): void {
   if (openMovePet !== settings.character) openMove = null;
   openMovePet = settings.character;
   const hobbies = hobbiesOf(settings.character);
@@ -139,13 +151,19 @@ export function renderMoves(history: History, settings: Settings): void {
   const buttons = [...hobbies, ultimate].map((move, index) => {
     const isUltimate = index === hobbies.length;
     const tile = button("", "move", () => {
-      openMove = openMove === index ? null : index;
+      const tester = !!settings.testerMode;
+      openMove = openMove === index && !tester ? null : index;
       show();
+      if (tester) play(isUltimate ? "special" : { hobby: index });
     });
     tile.setAttribute("aria-controls", "move-about");
     const name = document.createElement("strong");
     name.textContent = tr(move.name);
     tile.append(icon(move), name);
+    if (settings.testerMode) {
+      tile.classList.add("plays");
+      tile.title = L("Tester mode: plays it on your desktop", "Modo teste: faz na sua área de trabalho");
+    }
     if (isUltimate) {
       tile.classList.add("is-ultimate");
       tile.classList.toggle("locked", !learned);
@@ -158,7 +176,9 @@ export function renderMoves(history: History, settings: Settings): void {
   const show = (): void => {
     buttons.forEach((tile, index) => tile.setAttribute("aria-expanded", String(index === openMove)));
     if (openMove === null) {
-      about.textContent = tr("Click one to see what it is.");
+      about.textContent = settings.testerMode
+        ? L("🧪 Click one to see it on your desktop.", "🧪 Clique em um pra ver na sua área de trabalho.")
+        : tr("Click one to see what it is.");
       return;
     }
     const move = [...hobbies, ultimate][openMove];
