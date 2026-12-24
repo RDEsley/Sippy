@@ -697,6 +697,11 @@ export class Pet {
   /** @param redraw Even if it's the same pet: its picture may have changed. */
   setCharacter(character: Character, redraw = false): void {
     if (character === this.chosen && !redraw) return;
+    // Whatever the last pet was saying, or about to do, leaves with it.
+    if (this.chosen && character.id !== this.chosen.id) {
+      this.hush();
+      this.pendingSpecialMs = this.pendingDanceMs = this.pendingFinaleMs = 0;
+    }
     this.chosen = character;
     this.shifted = false;
     this.shiftInMs = SLIME_MS;
@@ -1084,12 +1089,13 @@ export class Pet {
     const taken = await this.options.onUseItem?.(item);
     this.takingItem = false;
     if (!taken) return;
+    // What it was saying makes way for the show's own words.
+    this.hush();
     if (item === "ultimate") return this.perform("special");
     if (item === "hobby") return this.doTrick();
     this.wake();
     this.cancelActivity();
     this.enterIdle();
-    this.bubble.hide();
     this.activity = grandFirework(this.handle);
     this.options.record("trick");
   }
@@ -1097,6 +1103,7 @@ export class Pet {
   /** Tester mode: plays a move on demand, in any mood, without counting it in the stats. */
   test(move: TestMove): void {
     if (this.presence !== "here") return;
+    this.hush();
     if (move === "trick") return this.doTrick(false);
     if (typeof move === "object") return this.doTrick(false, move.hobby);
     if (move !== "levelUp") return this.perform(move, false);
@@ -3120,6 +3127,15 @@ export class Pet {
     return true;
   }
 
+  /**
+   * Cuts off whatever is being said or waiting to be. An unanswered reminder
+   * or question about the ultimate asks again by itself afterwards.
+   */
+  private hush(): void {
+    this.holdOffer();
+    this.bubble.clear();
+  }
+
   /** Puts the question about the ultimate away for something more urgent. It comes back. */
   private holdOffer(): void {
     if (this.bubble.tag === "offer") this.bubble.hide();
@@ -3363,8 +3379,8 @@ export class Pet {
     if (this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching") return;
     this.wake();
     this.cancelActivity();
+    this.hush();
     this.enterIdle();
-    this.bubble.hide();
     if (move !== "dance") this.collapse();
     this.activity =
       move === "special"
