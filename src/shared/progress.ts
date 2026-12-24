@@ -2,8 +2,10 @@
  * The game layer: experience, levels, achievements and daily quests, all
  * computed from the history so nothing extra has to be stored.
  */
-import type { History } from "./bridge";
+import { CHARACTERS } from "../pet/characters";
+import type { History, Wallet } from "./bridge";
 import { MAX_PET_LEVEL, petLevel } from "./petLevel";
+import type { Rarity } from "./rarity";
 import { bestStreak, drinksToday, goalStreak, lastDays, responseTimes, startOfToday } from "./stats";
 
 /*
@@ -215,16 +217,79 @@ export interface Achievement {
   unlocked: boolean;
   /** 0 to 1, for achievements with a counter. */
   progress?: number;
+  /** About how many players in a hundred get this far: an estimate, from how long it takes and how much luck. */
+  rate: number;
 }
 
-export function achievements(history: History, goal: number): Achievement[] {
+/** Trophies have one more step than items, for the one nobody is expected to get. */
+export type TrophyRarity = Rarity | "impossible";
+
+export function trophyRarity(rate: number): TrophyRarity {
+  if (rate >= 50) return "common";
+  if (rate >= 20) return "rare";
+  if (rate >= 5) return "epic";
+  if (rate >= 1) return "legendary";
+  return rate >= 0.05 ? "mythic" : "impossible";
+}
+
+/** Estimated percentage of players with each trophy. */
+export const TROPHY_RATES: Readonly<Record<string, number>> = {
+  "first-sip": 94,
+  butterfingers: 71,
+  "goal-day": 68,
+  "quick-draw": 63,
+  "early-bird": 58,
+  nom: 54,
+  "first-chest": 52,
+  showtime: 47,
+  "streak-3": 41,
+  zen: 38,
+  "night-owl": 33,
+  "pet-10": 31,
+  panic: 27,
+  "best-friends": 24,
+  "frequent-flyer": 22,
+  chatterbox: 20,
+  overachiever: 18,
+  "glasses-100": 17,
+  survivor: 15,
+  "streak-7": 13,
+  "chests-10": 11,
+  "litres-50": 9,
+  "epic-find": 8,
+  "pets-6": 6,
+  "glasses-500": 4.2,
+  "streak-30": 2.6,
+  "legendary-find": 2.1,
+  "chests-50": 1.4,
+  "pets-50-3": 0.9,
+  "glasses-2000": 0.7,
+  "pet-master": 0.6,
+  "pets-25-all": 0.5,
+  "pets-75-3": 0.4,
+  "mythic-find": 0.3,
+  "streak-100": 0.2,
+  "pets-99-3": 0.1,
+  "pets-99-all": 0.01,
+};
+
+/** Every trophy. The ones about chests need the wallet, and stay locked without it. */
+export function achievements(history: History, goal: number, wallet?: Wallet | null): Achievement[] {
+  return trophies(history, goal, wallet).map((trophy) => ({ ...trophy, rate: TROPHY_RATES[trophy.id] ?? 1 }));
+}
+
+function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<Achievement, "rate">[] {
   const { drinks, swallows, snoozes } = history;
   const hours = drinks.map((time) => new Date(time).getHours());
   const best = Math.max(bestStreak(drinks, goal), goalStreak(drinks, goal));
   const fastest = Math.min(Infinity, ...responseTimes(history.reminders, drinks));
   const litres = drinks.length * 0.25;
   const goalDays = daysMeetingGoal(drinks, goal);
-  const bestPet = Math.max(1, ...Object.values(history.petTime ?? {}).map((ms) => petLevel(ms).level));
+  const petLevels = CHARACTERS.map(({ id }) => petLevel(history.petTime?.[id]).level);
+  const bestPet = Math.max(1, ...petLevels);
+  const petsAt = (level: number): number => petLevels.filter((reached) => reached >= level).length;
+  const bag = wallet?.bag;
+  const found = (...rarities: Rarity[]): number => rarities.reduce((sum, rarity) => sum + (bag?.found[rarity] ?? 0), 0);
 
   const counter = (value: number, target: number) => ({
     unlocked: value >= target,
@@ -355,6 +420,111 @@ export function achievements(history: History, goal: number): Achievement[] {
       name: "Pet Master",
       description: "Master a pet: level 99.",
       ...counter(bestPet, MAX_PET_LEVEL),
+    },
+    {
+      id: "glasses-500",
+      icon: "🥤",
+      name: "Deep Diver",
+      description: "Drink 500 glasses.",
+      ...counter(drinks.length, 500),
+    },
+    {
+      id: "glasses-2000",
+      icon: "🌊",
+      name: "Ocean Keeper",
+      description: "Drink 2,000 glasses.",
+      ...counter(drinks.length, 2000),
+    },
+    {
+      id: "streak-100",
+      icon: "🌅",
+      name: "A Hundred Mornings",
+      description: "A 100-day goal streak.",
+      ...counter(best, 100),
+    },
+    {
+      id: "first-chest",
+      icon: "🧰",
+      name: "What's in the Box?",
+      description: "Open your first chest.",
+      ...counter(bag?.opened ?? 0, 1),
+    },
+    {
+      id: "chests-10",
+      icon: "🎁",
+      name: "Treasure Hunter",
+      description: "Open 10 chests.",
+      ...counter(bag?.opened ?? 0, 10),
+    },
+    {
+      id: "chests-50",
+      icon: "🪙",
+      name: "Dragon's Hoard",
+      description: "Open 50 chests.",
+      ...counter(bag?.opened ?? 0, 50),
+    },
+    {
+      id: "epic-find",
+      icon: "✨",
+      name: "Shiny!",
+      description: "Find something epic, or better, in a chest.",
+      ...counter(found("epic", "legendary", "mythic"), 1),
+    },
+    {
+      id: "legendary-find",
+      icon: "🌟",
+      name: "Golden Touch",
+      description: "Find something legendary, or better, in a chest.",
+      ...counter(found("legendary", "mythic"), 1),
+    },
+    {
+      id: "mythic-find",
+      icon: "🚀",
+      name: "One in a Thousand",
+      description: "Find something mythic in a chest.",
+      ...counter(found("mythic"), 1),
+    },
+    {
+      id: "pets-6",
+      icon: "🐾",
+      name: "Full House",
+      description: "Have 6 pets.",
+      ...counter(wallet?.pets.length ?? 0, 6),
+    },
+    {
+      id: "pets-25-all",
+      icon: "🌱",
+      name: "No Favourites",
+      description: "Get every pet to level 25.",
+      ...counter(petsAt(25), CHARACTERS.length),
+    },
+    {
+      id: "pets-50-3",
+      icon: "🔥",
+      name: "Dream Team",
+      description: "Get 3 pets to level 50.",
+      ...counter(petsAt(50), 3),
+    },
+    {
+      id: "pets-75-3",
+      icon: "⚡",
+      name: "Elite Squad",
+      description: "Get 3 pets to level 75.",
+      ...counter(petsAt(75), 3),
+    },
+    {
+      id: "pets-99-3",
+      icon: "🏆",
+      name: "Three Crowns",
+      description: "Master 3 pets: level 99.",
+      ...counter(petsAt(MAX_PET_LEVEL), 3),
+    },
+    {
+      id: "pets-99-all",
+      icon: "👑",
+      name: "The Impossible",
+      description: "Master every single pet: all of them at level 99.",
+      ...counter(petsAt(MAX_PET_LEVEL), CHARACTERS.length),
     },
   ];
 }

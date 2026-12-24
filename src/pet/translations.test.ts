@@ -37,7 +37,12 @@ import companionSource from "./companion.ts?raw";
 import slimeSource from "./slimeLife.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
-import { SIT_LINES, STAND_LINES } from "./sitting";
+import { SIT_LINES, STAND_LINES, THRONE_LINES } from "./sitting";
+import { MOVIE_BYE, MOVIE_COMMENTS, MOVIE_HELLO, MOVIE_OWN } from "./movieNight";
+import { REFUSED } from "./ultimateOffer";
+import { PASSIVES } from "../shared/passives";
+import { achievements, TROPHY_RATES } from "../shared/progress";
+import treatsSource from "./treats.ts?raw";
 import ultimatesSource from "./ultimates.ts?raw";
 import transitionsSource from "./transitions.ts?raw";
 
@@ -58,7 +63,9 @@ describe("Portuguese translations", () => {
       ...c.lines.idle,
       ...(c.form?.lines ? [...c.form.lines.poke, ...c.form.lines.idle] : []),
     ]);
-    texts.push(...Object.values(SHIFT_LINES).flat(), ...Object.values(SIT_LINES), ...STAND_LINES);
+    texts.push(...Object.values(SHIFT_LINES).flat(), ...Object.values(SIT_LINES), ...STAND_LINES, ...THRONE_LINES);
+    texts.push(...MOVIE_HELLO, ...MOVIE_BYE, ...MOVIE_COMMENTS, ...Object.values(MOVIE_OWN).flat());
+    texts.push(...Object.values(REFUSED));
     expect(missing(texts)).toEqual([]);
   });
 
@@ -84,6 +91,11 @@ describe("Portuguese translations", () => {
       "Ask me something",
       "Grand finale",
       "Settings",
+      "Use an Ultimate",
+      "Do a hobby",
+      "Light a firework",
+      "Stop watching",
+      "One thing at a time! Ask me again in a second.",
       "Cuddle",
       ...TALK_OPENERS,
       ...DOING_FINE,
@@ -100,6 +112,28 @@ describe("Portuguese translations", () => {
       ultimate,
     ]);
     expect(missing(moves.flatMap(({ name, description }) => [name, description]))).toEqual([]);
+  });
+
+  it("cover every pet's passive, and every trophy, each with its rate", () => {
+    for (const { id } of CHARACTERS) expect(PASSIVES[id], id).toBeDefined();
+    expect(missing(Object.values(PASSIVES).flatMap(({ name, description }) => [name, description]))).toEqual([]);
+    const empty = {
+      drinks: [],
+      reminders: [],
+      swallows: [],
+      snoozes: [],
+      pets: [],
+      throws: [],
+      spills: [],
+      chats: [],
+      tricks: [],
+      tasks: [],
+      sessions: [],
+      petTime: {},
+    };
+    const trophies = achievements(empty, 8);
+    expect(missing(trophies.flatMap(({ name, description }) => [name, description]))).toEqual([]);
+    expect(trophies.map(({ id }) => id).sort()).toEqual(Object.keys(TROPHY_RATES).sort());
   });
 
   it("cover every pet's grand finale, each with a message of its own", () => {
@@ -199,6 +233,7 @@ describe("Portuguese translations", () => {
       knightSource,
       bunnySource,
       specialsSource,
+      treatsSource,
       ultimatesSource,
       transitionsSource,
     ].map((source) =>

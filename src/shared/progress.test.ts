@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import { CHARACTERS } from "../pet/characters";
 import type { History } from "./bridge";
-import { achievements, dailyQuests, experience, levelFor, suggestedGoal, weeklyQuests, xpBreakdown } from "./progress";
+import {
+  achievements,
+  dailyQuests,
+  experience,
+  levelFor,
+  suggestedGoal,
+  trophyRarity,
+  weeklyQuests,
+  xpBreakdown,
+} from "./progress";
 
 const empty: History = {
   drinks: [],
@@ -92,6 +102,34 @@ describe("dailyQuests", () => {
     expect(ids(new Date(2026, 11, 12, 8))).toEqual(ids(new Date(2026, 11, 12, 22)));
     const week = Array.from({ length: 7 }, (_, i) => ids(new Date(2026, 11, 12 + i)).join());
     expect(new Set(week).size).toBeGreaterThan(1);
+  });
+});
+
+describe("trophies about every pet and about chests", () => {
+  const at99 = 10 ** 10;
+  const all = (ms: number, howMany = CHARACTERS.length) => ({
+    ...empty,
+    petTime: Object.fromEntries(CHARACTERS.slice(0, howMany).map(({ id }) => [id, ms])),
+  });
+  const won = (history: History) =>
+    achievements(history, 8)
+      .filter((trophy) => trophy.unlocked)
+      .map(({ id }) => id);
+
+  it("asks for three pets, or for all of them", () => {
+    expect(won(all(at99, 2))).not.toContain("pets-50-3");
+    expect(won(all(at99, 3))).toEqual(expect.arrayContaining(["pets-50-3", "pets-75-3", "pets-99-3"]));
+    expect(won(all(at99, CHARACTERS.length - 1))).not.toContain("pets-25-all");
+    expect(won(all(at99))).toEqual(expect.arrayContaining(["pets-25-all", "pets-99-all"]));
+  });
+
+  it("calls exactly one of them impossible", () => {
+    const hardest = achievements(empty, 8).filter(({ rate }) => trophyRarity(rate) === "impossible");
+    expect(hardest.map(({ id }) => id)).toEqual(["pets-99-all"]);
+  });
+
+  it("keeps the chest ones locked while the wallet isn't known", () => {
+    expect(won(empty)).toEqual([]);
   });
 });
 
