@@ -3,6 +3,7 @@ import { Container, Graphics, type FederatedPointerEvent } from "pixi.js";
 import type {
   Accessories,
   Activity as UserActivity,
+  BagItem,
   CustomReminder,
   Mischief,
   Mood,
@@ -14,8 +15,9 @@ import type {
 import type { ScreenLayout } from "../overlay/screens";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { L, tr } from "../shared/i18n";
+import type { IconName } from "../shared/icons";
 import { sipsFor } from "../shared/plan";
-import { dressUp, NO_ACCESSORIES } from "./accessories";
+import { dressUp, NO_ACCESSORIES, wearBack } from "./accessories";
 import { Recent, SubjectDeck, type Subject } from "./chatter";
 import { createSwallowedCursor, type Character } from "./characters";
 import { drinkCheer } from "./cheers";
@@ -48,7 +50,9 @@ import { grandFinale } from "./finale";
 import { bodyOf, faceOf, hasPetImage } from "./petImages";
 import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
-import { drawCushion, seatOf, SIT_LINES, STAND_LINES } from "./sitting";
+import { isWatching, movieNight, MOVIE_BYE, SETTLE_MS } from "./movieNight";
+import { drawCushion, drawThrone, seatOf, SIT_LINES, STAND_LINES, THRONE_LIFT, THRONE_LINES } from "./sitting";
+import { grandFirework } from "./treats";
 import { sounds } from "./sounds";
 import { happyDance, levelUpBurst } from "./specials";
 import { formHobbies, movesOf, nextHobby } from "./moves";
@@ -103,6 +107,8 @@ export interface PetOptions {
   onLetGo?: () => void;
   /** The user postponed the water reminder from the pet's bubble. */
   onPostpone?: () => void;
+  /** Takes an item out of the bag; false if there was none left. */
+  onUseItem?: (item: BagItem) => Promise<boolean>;
   /** The user asked the pet never to say this line again. */
   onMute?: (line: string) => void;
 }
@@ -162,6 +168,16 @@ export function isScaryFall(peak: number, height: number, vy: number): boolean {
 }
 const GLASS_OFFSET_X = 18; // px between the body's edge and the glass
 const HOP_MS = 450;
+/** The question about the ultimate, put away for something else, comes back after this long. */
+const OFFER_AGAIN_MS = 30_000;
+/** A film with nobody touching the computer for this long is playing to an empty room. */
+const MOVIE_IDLE_MS = 3 * 3_600_000;
+/** What the bag adds to the menu, while there's any left. */
+const BAG_BUTTONS: readonly (readonly [BagItem, IconName, string])[] = [
+  ["ultimate", "sparkle", "Use an Ultimate"],
+  ["hobby", "palette", "Do a hobby"],
+  ["firework", "firework", "Light a firework"],
+];
 /** How long it takes to sit down or get up. */
 const SEAT_MS = 320;
 const SQUASH_MS = 260;
@@ -329,11 +345,13 @@ export class Pet {
   private body = new Container();
   private face!: Face;
   private outfit: Container = new Container();
+  /** What it has on its back, behind its body. */
+  private back = new Container();
   /** The user asked it to sit: it stays put until told otherwise. */
   private sitting = false;
   /** 0: up, 1: settled on its cushion. */
   private seat = 0;
-  private cushion = new Graphics();
+  private cushion: Container = new Container();
   private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
   /** The user clicked to get the cursor back: the next spit says so. */
@@ -484,7 +502,6 @@ export class Pet {
   /** The hobby it did last, so the next one is another. */
   private lastHobby = -1;
   /** Tester mode: hobbies can be asked for. */
-  private tester = false;
   private surpriseUltimate = false;
   /** When to ask if you want to see the ultimate. */
   private readonly offer = new UltimateOffer();
@@ -504,6 +521,15 @@ export class Pet {
   /** The activity is just a fidget: anything else may interrupt it. */
   private fidgeting = false;
   private pendingSpecialMs = 0;
+  /** Until the question about the ultimate comes back, when something more urgent took its place. */
+  private offerInMs = 0;
+  private mastered = false;
+  private bag: Readonly<Record<BagItem, number>> = { ultimate: 0, hobby: 0, firework: 0 };
+  /** Watching something with you, popcorn and all. */
+  private watching = false;
+  private movieSince: number | null = null;
+  /** Told to stop watching: not again until something else is on. */
+  private moviePassed = false;
   private pendingDanceMs = 0;
   private pendingFinaleMs = 0;
   private lastTapMs = -Infinity;
@@ -597,7 +623,7 @@ export class Pet {
     if (this.presence === "gone" || this.fetch?.phase === "away") return 4;
     if (
       this.presence !== "here" ||
-      this.activity ||
+      (this.activity && !this.watching) ||
       this.belly !== "empty" ||
       this.mode !== "idle" ||
       this.hopMs > 0 ||
@@ -606,7 +632,7 @@ export class Pet {
       return 60;
     }
     if (this.float.isSinking) return 60;
-    return this.asleep ? 15 : 30;
+    return this.asleep ? 15 : 30; // Films included: they can go on for hours.
   }
 
   /** Away while reminders are paused: nothing to see or click. */
@@ -628,6 +654,20 @@ export class Pet {
       y,
       width: Math.max(figure.x + figure.width, bubble.x + bubble.width) - x,
       height: Math.max(figure.y + figure.height, bubble.y + bubble.height) - y,
+    };
+  }
+
+  /** Where to put something next to it, or null while it can't be seen. */
+  get spot(): { x: number; y: number; half: number; left: number; right: number } | null {
+    if (this.presence !== "here" || this.fetch?.phase === "away") return null;
+    const area = this.screens.areaAt(this.view.x);
+    const half = this.halfWidth + (this.seat > 0 ? 24 : 0);
+    return {
+      x: this.view.x,
+      y: Math.max(area.y + 60, this.view.y - this.height * 0.45),
+      half,
+      left: area.x,
+      right: area.x + area.width,
     };
   }
 
@@ -689,15 +729,15 @@ export class Pet {
     }
     this.body = bodyOf(character);
     this.face = faceOf(character);
+    this.back = wearBack(character, this.accessories, this.body.getLocalBounds().width);
     this.outfit = dressUp(character, this.accessories);
     character.dress?.(this.body, this.accessories);
+    this.body.addChildAt(this.back, 0);
     this.body.addChild(this.face, this.outfit, this.swallowed);
     const held = character.inhale === "bind" && character.wand ? character.wand : character.belly;
     this.swallowed.position.set(held.x, held.y);
     this.cushion.destroy();
-    this.cushion = drawCushion(seatOf(character).half, character.color);
-    this.cushion.visible = false;
-    this.figure.addChildAt(this.cushion, 0);
+    this.makeSeat();
     this.figure.addChildAt(this.body, 1);
     this.resize();
 
@@ -771,6 +811,9 @@ export class Pet {
   setAccessories(accessories: Accessories): void {
     this.accessories = accessories;
     this.outfit.destroy({ children: true });
+    this.back.destroy({ children: true });
+    this.back = wearBack(this.character, accessories, (this.halfWidth * 2) / this.figure.scale.x);
+    this.body.addChildAt(this.back, 0);
     this.outfit = dressUp(this.character, accessories);
     this.character.dress?.(this.body, accessories);
     this.body.addChildAt(this.outfit, this.body.getChildIndex(this.face) + 1);
@@ -801,11 +844,6 @@ export class Pet {
     if (level === this.hobbyLevel) return;
     this.hobbyLevel = level;
     this.scheduleHobby();
-  }
-
-  /** Tester mode: only then can a hobby be asked for. */
-  setTester(tester: boolean): void {
-    this.tester = tester;
   }
 
   /** Whether the pet may use its ultimate on its own, now and then. */
@@ -924,6 +962,8 @@ export class Pet {
       this.activity ||
       this.askAgainInMs > 0
     ) {
+      // A reminder goes before the question about the ultimate, which comes back later.
+      if (task) this.holdOffer();
       return;
     }
     const { reminder } = task;
@@ -973,6 +1013,7 @@ export class Pet {
     this.level = level;
     const celebrates = !quietly && level > previous && this.presence === "here";
     this.applyGrowth(!celebrates);
+    if (level >= MAX_PET_LEVEL !== previous >= MAX_PET_LEVEL) this.makeSeat();
     if (!celebrates) return;
     this.wake();
     this.hop();
@@ -1005,6 +1046,41 @@ export class Pet {
   /** Shows the body as it is at the pet's level, or as it started if the user prefers it that way. */
   private applyGrowth(instantly: boolean): void {
     this.character.growth?.apply(this.body, this.grows ? this.level : 0, instantly);
+  }
+
+  /** Whether it really is at the top level, and not just borrowed by tester mode. */
+  setMastered(mastered: boolean): void {
+    this.mastered = mastered;
+  }
+
+  /** What's in the bag for it to use. */
+  setBag(bag: Readonly<Record<BagItem, number>>): void {
+    this.bag = bag;
+  }
+
+  /**
+   * Uses something from the bag. It's only taken out when the pet can really
+   * do it, so nothing is wasted.
+   */
+  async use(item: BagItem): Promise<void> {
+    if (this.presence !== "here") return;
+    if (!this.settled) return this.unlessBusy(() => {});
+    const busy = (): boolean =>
+      this.belly !== "empty" ||
+      (this.activity !== null && !this.fidgeting && !this.watching) ||
+      this.mode === "ceiling";
+    const away =
+      this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching" || this.mode === "crash";
+    if (busy() || away) return this.say("One thing at a time! Ask me again in a second.", 2500);
+    if (!(await this.options.onUseItem?.(item))) return;
+    if (item === "ultimate") return this.perform("special");
+    if (item === "hobby") return this.doTrick();
+    this.wake();
+    this.cancelActivity();
+    this.enterIdle();
+    this.bubble.hide();
+    this.activity = grandFirework(this.handle);
+    this.options.record("trick");
   }
 
   /** Tester mode: plays a move on demand, in any mood, without counting it in the stats. */
@@ -1141,6 +1217,7 @@ export class Pet {
    * (the user picks for how long in Reminders).
    */
   private askForWater(): void {
+    if (this.mood !== "calm") this.holdOffer();
     if (
       this.mood === "calm" ||
       this.presence !== "here" ||
@@ -1270,8 +1347,46 @@ export class Pet {
     this.say("Good work today.", 2000);
   }
 
+  /** Sits down with popcorn once something has been playing for a while, until it stops. */
+  private updateMovie({ process, title, idleMs }: UserActivity): boolean {
+    const on = this.curious && idleMs < MOVIE_IDLE_MS && isWatching(process, title);
+    if (!on) {
+      this.movieSince = null;
+      this.moviePassed = false;
+      if (this.watching) {
+        this.cancelActivity();
+        this.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1500);
+        this.say(pick(this.fresh(MOVIE_BYE)), 3000);
+      }
+      return false;
+    }
+    this.movieSince ??= this.clockMs;
+    if (
+      !this.watching &&
+      !this.moviePassed &&
+      !this.paused &&
+      this.mode === "idle" &&
+      this.clockMs - this.movieSince > SETTLE_MS &&
+      this.canChat(true) &&
+      !this.bubble.busy
+    ) {
+      this.wake();
+      this.cancelActivity();
+      this.enterIdle();
+      this.activity = movieNight(this.handle, (lines) => this.fresh(lines));
+      this.watching = true;
+    }
+    return this.watching;
+  }
+
   onActivity(activity: UserActivity): void {
     this.untouchedMs = activity.idleMs;
+    // Watching something together: a still mouse doesn't mean nobody's there.
+    if (this.updateMovie(activity)) {
+      this.away = false;
+      this.app = { process: activity.process, since: this.clockMs, nagged: true };
+      return;
+    }
     // Away and back.
     if (activity.idleMs > AWAY_AFTER_MS) {
       if (!this.away) this.awaySince = Date.now() - activity.idleMs;
@@ -1771,6 +1886,7 @@ export class Pet {
     if (this.parties.length === 0) return;
     this.partyInMs -= deltaMs;
     if (this.partyInMs > 0) return;
+    this.holdOffer();
     if (
       this.presence !== "here" ||
       !this.settled ||
@@ -1789,7 +1905,7 @@ export class Pet {
     switch (party.kind) {
       case "weeklies":
         // The grand finale belongs to mastered pets; the rest dance to it.
-        this.perform(this.level >= MAX_PET_LEVEL ? "finale" : "dance", false);
+        this.perform(this.mastered ? "finale" : "dance", false);
         for (let i = 0; i < 3; i++)
           window.setTimeout(
             () => this.effects.firework({ x: this.view.x + randomBetween(-120, 120), y: this.view.y }),
@@ -1917,6 +2033,7 @@ export class Pet {
     this.float.reset();
     this.fidgeting = false;
     this.focusing = false;
+    this.watching = false;
     Object.assign(this.pose, NEUTRAL_POSE);
     if (this.crash) this.clearCrash();
     if (this.presence === "arriving") this.presence = "here";
@@ -1953,7 +2070,11 @@ export class Pet {
   }
 
   private get halfWidth(): number {
-    return (this.character.halfWidth ?? this.body.getLocalBounds().width / 2) * this.figure.scale.x;
+    return (
+      (this.character.halfWidth ?? this.body.getLocalBounds().width / 2) *
+      (this.character.wide ?? 1) *
+      this.figure.scale.x
+    );
   }
 
   /** A little hop for joy. A rock can't: it trembles a bit instead. */
@@ -2966,9 +3087,20 @@ export class Pet {
     // Asking about it only makes sense to somebody who can answer.
     if (!this.offer.due(deltaMs, this.untouchedMs < PRESENT_MS)) return false;
     if (this.mode !== "idle" || this.bubble.busy || this.menu.isOpen || this.pendingSpecialMs > 0) return false;
-    this.ask(offerQuestion(this.character.id));
+    this.offerInMs -= deltaMs;
+    if (this.offerInMs > 0) return false;
+    // It stays up until there's an answer.
+    this.ask(offerQuestion(this.character.id), Infinity, "offer");
     this.offer.asked();
+    this.offerInMs = OFFER_AGAIN_MS;
     return true;
+  }
+
+  /** Puts the question about the ultimate away for something more urgent. It comes back. */
+  private holdOffer(): void {
+    if (this.bubble.tag === "offer") this.bubble.hide();
+    this.bubble.drop("offer");
+    this.offerInMs = Math.max(this.offerInMs, 4000);
   }
 
   private updateSchedule(deltaMs: number): void {
@@ -2992,7 +3124,7 @@ export class Pet {
     // (It used to, and a pet that never walks slept its whole life away.)
     if (!this.canChat(true) || this.paused) return;
     // Working together, or nobody there to see it: no hobbies or chatter.
-    if (this.focusing || this.away) return;
+    if (this.focusing || this.watching || this.away) return;
     if (this.shiftInMs <= 0 && this.mode === "idle" && !this.bubble.busy && !hasPetImage(this.chosen.id)) {
       this.changeShape();
       return;
@@ -3073,6 +3205,7 @@ export class Pet {
   private endActivity(): void {
     this.activity = null;
     this.focusing = false;
+    this.watching = false;
     this.fidgeting = false;
     Object.assign(this.pose, NEUTRAL_POSE);
     if (this.presence === "leaving") {
@@ -3086,7 +3219,7 @@ export class Pet {
   }
 
   /** Opens a question with answers to click. */
-  private ask(question: Question): void {
+  private ask(question: Question, durationMs?: number, tag: string | null = null): void {
     if (!this.speech || this.menu.isOpen) return;
     this.wake();
     this.react({ eyes: "wide", mouth: "smile", brows: "raised" }, 1200);
@@ -3105,9 +3238,16 @@ export class Pet {
               this.effects.heart({ x: this.headTop().x + randomBetween(-20, 20), y: this.headTop().y });
           }
           if (choice.action === "drink") this.options.onDrink();
+          if (choice.action === "special" || choice.action === "refuse") this.offer.answered();
           if (choice.action === "special") this.pendingSpecialMs = 1800;
+          if (choice.action === "refuse") {
+            sounds.play("sigh");
+            this.effects.drip(this.headTop());
+          }
         },
       })),
+      durationMs,
+      tag,
     );
     this.nextLineMs = 20_000;
   }
@@ -3122,38 +3262,40 @@ export class Pet {
     this.hop();
     this.bubble.clear(); // Out of the way of the buttons.
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1500);
-    // Hobbies, dances and the ultimate happen on their own: the menu only keeps
-    // what you'd actually ask a pet for (testers can ask for the ultimate too).
+    // Hobbies and dances happen on their own, and the ultimate when the pet
+    // offers it: anything else comes out of the bag.
     const unlessBusy = (action: () => void) => (): void => this.unlessBusy(action);
     const items: MenuItem[] = [
       {
-        icon: "💧",
+        icon: "drop",
         label: "Drink water",
         onPick: () => {
           this.say("Yay! Good human! 💧", 2000);
           this.options.onDrink();
         },
       },
-      { icon: "💬", label: "Talk", onPick: unlessBusy(() => this.talk()) },
-      { icon: "🤗", label: "Cuddle", onPick: () => this.comfort() },
+      { icon: "chat", label: "Talk", onPick: unlessBusy(() => this.talk()) },
+      { icon: "hug", label: "Cuddle", onPick: () => this.comfort() },
       this.focusing
-        ? { icon: "💤", label: "Stop working", onPick: () => this.stopFocus() }
-        : { icon: "💻", label: "Work with me", onPick: unlessBusy(() => this.startFocus()) },
-      { icon: "🛋️", label: this.sitting ? "Stand up" : "Sit down", onPick: unlessBusy(() => this.toggleSit()) },
+        ? { icon: "sleep", label: "Stop working", onPick: () => this.stopFocus() }
+        : { icon: "laptop", label: "Work with me", onPick: unlessBusy(() => this.startFocus()) },
+      this.watching
+        ? { icon: "popcorn", label: "Stop watching", onPick: () => this.stopWatching() }
+        : this.sitting
+          ? { icon: "standUp", label: "Stand up", onPick: unlessBusy(() => this.toggleSit()) }
+          : {
+              icon: this.level >= MAX_PET_LEVEL ? "throne" : "sofa",
+              label: "Sit down",
+              onPick: unlessBusy(() => this.toggleSit()),
+            },
     ];
-    if (this.tester && hasUnlocked(this.level, "special"))
-      items.push({
-        icon: "✨",
-        label: movesOf(this.character.id).ultimate.name,
-        onPick: unlessBusy(() => this.perform("special")),
-      });
-    if (this.level >= MAX_PET_LEVEL)
-      items.push({ icon: "👑", label: "Grand finale", onPick: () => this.perform("finale") });
-    items.push({ icon: "⚙️", label: "Settings", onPick: () => this.options.onOpenSettings() });
-    const heading =
-      this.level >= MAX_PET_LEVEL
-        ? `${this.character.name} · 👑`
-        : `${this.character.name} · ${L("Lv", "Nv")} ${this.level}`;
+    for (const [item, icon, label] of BAG_BUTTONS)
+      if (this.bag[item] > 0) items.push({ icon, label, count: this.bag[item], onPick: () => void this.use(item) });
+    if (this.mastered)
+      items.push({ icon: "crown", label: "Grand finale", onPick: unlessBusy(() => this.perform("finale")) });
+    items.push({ icon: "gear", label: "Settings", onPick: () => this.options.onOpenSettings() });
+    // A master's name says it all: it shines.
+    const heading = this.mastered ? this.character.name : `${this.character.name} · ${L("Lv", "Nv")} ${this.level}`;
     sounds.play("click");
     const area = this.screens.areaAt(this.view.x);
     this.menu.open(
@@ -3167,7 +3309,15 @@ export class Pet {
         right: area.x + area.width - this.view.x,
         top: this.view.y - area.y,
       },
+      this.mastered,
     );
+  }
+
+  /** Enough films for now: it won't sit down again until something else is on. */
+  private stopWatching(): void {
+    this.cancelActivity();
+    this.moviePassed = true;
+    this.say(pick(this.fresh(MOVIE_BYE)), 2500);
   }
 
   /** Does what the user asked for, unless a reminder comes first. */
@@ -3538,11 +3688,11 @@ export class Pet {
    */
   private get seated(): boolean {
     return (
-      this.sitting &&
+      (this.sitting || this.watching) &&
       this.mode === "idle" &&
       this.belly === "empty" &&
       (this.mood === "calm" || this.mood === "reminding") &&
-      (!this.activity || this.fidgeting) &&
+      (!this.activity || this.fidgeting || this.watching) &&
       !this.float.isUp &&
       !this.stone
     );
@@ -3560,7 +3710,21 @@ export class Pet {
     }
     if (this.mode === "walking") this.enterIdle();
     this.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 1800);
-    this.say(SIT_LINES[this.character.id] ?? SIT_LINES.mochi, 2800);
+    const royal = this.level >= MAX_PET_LEVEL && Math.random() < 0.6;
+    this.say(royal ? pick(this.fresh(THRONE_LINES)) : (SIT_LINES[this.character.id] ?? SIT_LINES.mochi), 2800);
+    if (this.level >= MAX_PET_LEVEL) sounds.play("chime");
+  }
+
+  /** Its cushion, or a throne for a master. */
+  private makeSeat(): void {
+    const { half } = seatOf(this.character);
+    this.cushion.destroy({ children: true });
+    this.cushion =
+      this.level >= MAX_PET_LEVEL
+        ? drawThrone(half, this.character.color, Math.max(this.character.height, this.character.crown ?? 0))
+        : drawCushion(half, this.character.color);
+    this.cushion.visible = false;
+    this.figure.addChildAt(this.cushion, 0);
   }
 
   private updateSeat(deltaMs: number): void {
@@ -3670,7 +3834,7 @@ export class Pet {
     this.updateSeat(deltaMs);
     if (this.seat > 0) {
       const { drop, spread } = seatOf(this.character);
-      offsetY += drop * this.seat;
+      offsetY += (drop - (this.level >= MAX_PET_LEVEL ? THRONE_LIFT : 0)) * this.seat;
       scaleX += spread * this.seat;
       scaleY -= spread * this.seat;
     }
@@ -3699,7 +3863,7 @@ export class Pet {
     const turning = spinning || this.pose.spin !== 0;
     const pivot = turning ? this.character.height / 2 : 0;
     this.body.pivot.set(0, -pivot);
-    this.body.scale.set(scaleX, scaleY);
+    this.body.scale.set(scaleX * (this.character.wide ?? 1), scaleY);
     this.body.position.set(
       this.mode === "splat" ? this.splat.side * this.halfWidth * (this.traits.goo ? 1 - scaleX : 0.5) : 0,
       offsetY - pivot * (spinning ? 1 : scaleY),
@@ -3712,7 +3876,7 @@ export class Pet {
       const pose = this.crash.animation.pose;
       const middle = this.character.height * pose.pivot;
       this.body.pivot.set(0, -middle);
-      this.body.scale.set(pose.scaleX, pose.scaleY);
+      this.body.scale.set(pose.scaleX * (this.character.wide ?? 1), pose.scaleY);
       this.body.position.set(pose.x, pose.y - middle * pose.scaleY);
       this.body.rotation = pose.rotation;
       this.body.alpha = pose.alpha;
