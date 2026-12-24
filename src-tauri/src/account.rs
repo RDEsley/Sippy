@@ -252,15 +252,7 @@ impl Account {
             let jwt = self.token().await?;
             let store = app.state::<Store>();
             if let Some(cloud) = self.pull(&jwt).await? {
-                let fresh = first_on_this_computer && is_fresh(&store.snapshot());
-                if store.merge_in(cloud, fresh) {
-                    let settings = store.settings();
-                    crate::settings::apply(app, &settings);
-                    let _ = app.emit(SETTINGS_CHANGED, settings);
-                }
-                let _ = app.emit(STATS_CHANGED, ());
-                let wallet = store.wallet(|wallet, _| WalletView::from(wallet));
-                let _ = app.emit(WALLET_CHANGED, wallet);
+                bring_in(app, cloud, first_on_this_computer);
             }
             self.push(&jwt, &store.snapshot()).await
         }
@@ -301,6 +293,21 @@ impl Account {
         let _ = self.sync(app, true).await;
         Ok(self.view())
     }
+}
+
+/// Merges a save from somewhere else into this one and tells both windows. The
+/// first one brought to a fresh install brings its settings too.
+pub fn bring_in(app: &AppHandle, save: SavedData, first_on_this_computer: bool) {
+    let store = app.state::<Store>();
+    let fresh = first_on_this_computer && is_fresh(&store.snapshot());
+    if store.merge_in(save, fresh) {
+        let settings = store.settings();
+        crate::settings::apply(app, &settings);
+        let _ = app.emit(SETTINGS_CHANGED, settings);
+    }
+    let _ = app.emit(STATS_CHANGED, ());
+    let wallet = store.wallet(|wallet, _| WalletView::from(wallet));
+    let _ = app.emit(WALLET_CHANGED, wallet);
 }
 
 /// A new install with nothing worth keeping yet: it takes the account's settings.

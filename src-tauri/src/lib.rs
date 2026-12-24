@@ -14,6 +14,7 @@
 //! * [`passives`]: a small perk for each pet.
 //! * [`wallet`]: drops 💧, the currency that unlocks pets.
 //! * [`account`] and [`sync`]: optional accounts that back progress up to the cloud.
+//! * [`backup`]: the same progress as a file, for those without an account.
 //! * [`presence`]: game mode (hide in full screen) and uptime.
 //! * [`updates`]: background check for new signed releases.
 //! * [`shortcuts`] and [`tray`]: global hotkeys and tray menu.
@@ -22,6 +23,7 @@
 //! hand) only opens the settings window.
 
 mod account;
+mod backup;
 mod chests;
 mod escalation;
 mod focus;
@@ -106,6 +108,8 @@ pub fn run() {
             account::send_reset_code,
             account::reset_password,
             account::delete_account,
+            backup::export_backup,
+            backup::import_backup,
         ])
         .setup(|app| {
             let store = settings::Store::load(app.handle());

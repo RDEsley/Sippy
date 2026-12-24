@@ -36,6 +36,20 @@ export interface GameState {
 const trophyRarityName = (rarity: TrophyRarity): string =>
   rarity === "impossible" ? L("Impossible", "Impossível") : rarityName(rarity);
 
+/** Which trophies the page shows. */
+const trophyFilter = (): string =>
+  document.querySelector<HTMLElement>('#trophy-filter [aria-pressed="true"]')?.dataset.show ?? "all";
+
+/** The buttons above the trophies. `render` draws the page again. */
+export function setUpTrophyFilter(render: () => void): void {
+  const buttons = document.querySelectorAll<HTMLButtonElement>("#trophy-filter button");
+  for (const button of buttons)
+    button.addEventListener("click", () => {
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+      render();
+    });
+}
+
 export function renderGame(
   history: History,
   settings: Settings,
@@ -83,8 +97,22 @@ export function renderGame(
     `${unlocked.length} of ${list.length} unlocked. The percentages are our estimate of how many players get each one.`,
     `${unlocked.length} de ${list.length} desbloqueados. As porcentagens são uma estimativa nossa de quantos jogadores conseguem cada um.`,
   );
+  const show = trophyFilter();
+  // "Closest": what's left, starting with the ones that are almost there.
+  const shown =
+    show === "unlocked"
+      ? unlocked
+      : show === "next"
+        ? list.filter((one) => !one.unlocked).sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0))
+        : list;
+  const nothing = element(
+    "p",
+    "empty",
+    show === "next" ? tr("You have every trophy!") : tr("Your trophies will show up here."),
+  );
   $("trophies").replaceChildren(
-    ...list.map((achievement) => {
+    ...(shown.length ? [] : [nothing]),
+    ...shown.map((achievement) => {
       const card = document.createElement("article");
       const rarity = trophyRarity(achievement.rate);
       card.className = `trophy rarity-${rarity} ${achievement.unlocked ? "unlocked" : "locked"}`;

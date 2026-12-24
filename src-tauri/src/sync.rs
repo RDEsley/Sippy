@@ -22,7 +22,7 @@ pub fn merge(local: &mut SavedData, cloud: SavedData, take_settings: bool) {
     merge_history(&mut local.history, cloud.history);
     merge_wallet(&mut local.wallet, &cloud.wallet);
     if take_settings {
-        local.settings = with_this_computer(cloud.settings, &local.settings);
+        local.settings = with_this_computer(cloud.settings, &local.settings).within_limits();
         local.settings.replace_retired_pet();
     }
 }
@@ -202,6 +202,7 @@ mod tests {
         let mut cloud = SavedData::default();
         cloud.settings.character = "frog".into();
         cloud.settings.daily_goal = 11;
+        cloud.settings.scale = 90.0;
         cloud.settings.start_with_windows = true;
 
         merge(&mut here, cloud.clone(), false);
@@ -210,6 +211,7 @@ mod tests {
         merge(&mut here, cloud, true);
         assert_eq!(here.settings.character, "frog");
         assert_eq!(here.settings.daily_goal, 11);
+        assert!(here.settings.scale < 2.0, "never out of its limits");
         assert!(
             !here.settings.start_with_windows,
             "startup stays this computer's choice"

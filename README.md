@@ -178,6 +178,7 @@ You choose how far it may go and how long it waits at each stage. New installs s
 - **`Ctrl` + `Alt` + `Shift` + `W`** instantly calms the pet and frees the mouse, always.
 - Mouse mischief comes in **short bursts**, never as a lock, and never touches system dialogs, the lock screen or `Ctrl` + `Alt` + `Del`.
 - Everything pauses during **full-screen apps, games and screen sharing**.
+- **Backups your way**: a free account keeps your progress in the cloud, or save a copy as a file and bring it to another computer. Merging never loses anything.
 - **Private by design**: to comment on what you're doing, the pet only reads the name of the app in front and matches a few keywords in its title. When it types along, it only checks whether you are typing, never which keys. None of this is stored or sent anywhere. Without the optional backup account, the only network request is the update check.
 
 ## 🛠️ Development

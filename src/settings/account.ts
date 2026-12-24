@@ -5,6 +5,8 @@
  */
 import {
   accountStatus,
+  exportBackup,
+  importBackup,
   deleteAccount,
   onAccountChanged,
   resetPassword,
@@ -40,6 +42,40 @@ export function timeAgo(ms: number, now = Date.now()): string {
 /** The message a failed command rejected with (they reject with plain strings). */
 const reason = (error: unknown): string =>
   tr(typeof error === "string" ? error : "Something went wrong. Try again later.");
+
+/** The backup as a file, for those who'd rather not have an account. */
+export function setUpFileBackup(toast: (message: string) => void): void {
+  const save = $<HTMLButtonElement>("backup-save");
+  const bring = $<HTMLButtonElement>("backup-bring");
+  const file = $<HTMLInputElement>("backup-file");
+  const run = async (task: () => Promise<string>): Promise<void> => {
+    save.disabled = bring.disabled = true;
+    try {
+      toast(await task());
+    } catch (error) {
+      console.error(error);
+      toast(reason(error));
+    } finally {
+      save.disabled = bring.disabled = false;
+    }
+  };
+  save.addEventListener("click", () =>
+    run(async () => {
+      const name = await exportBackup();
+      return L(`Saved in Downloads: ${name}`, `Salvo em Downloads: ${name}`);
+    }),
+  );
+  bring.addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    const chosen = file.files?.[0];
+    file.value = ""; // So the same file can be picked again.
+    if (!chosen) return;
+    void run(async () => {
+      await importBackup(await chosen.text());
+      return "Backup added to your progress ✓";
+    });
+  });
+}
 
 export function setUpAccount(toast: (message: string) => void): void {
   let mode: Mode = "in";
