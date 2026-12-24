@@ -1696,6 +1696,7 @@ kbd {
    moves. They adapt to their own width, not the window's. */
 .pet-panels {
   position: relative;
+  display: grid;
   min-width: 0;
   align-self: stretch;
   container-type: inline-size;
@@ -1707,6 +1708,12 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Only this one may grow: a pet with six hobbies and a long description needs the room. */
+#panel-bond {
+  position: relative;
+  inset: auto;
 }
 
 .pet-panel > .card {
@@ -1943,6 +1950,20 @@ kbd {
   height: 30px;
   border-radius: 9px;
   font-size: 16px;
+}
+
+/* Six hobbies and an ultimate: slimmer tiles, so they all fit beside the pet. */
+.moves.many {
+  gap: 6px;
+}
+.moves.many .move {
+  gap: 7px;
+  padding: 3px 7px;
+}
+.moves.many .move-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
 }
 
 .move.is-ultimate {
@@ -4285,6 +4306,16 @@ kbd {
 
   .move.is-ultimate {
     grid-column: auto;
+  }
+
+  /* Seven names in little room: the ultimate keeps its own row, and long words may break. */
+  .moves.many .move {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .moves.many .move.is-ultimate {
+    grid-column: 1 / -1;
   }
 
   .move.is-ultimate small,
