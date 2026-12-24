@@ -97,16 +97,21 @@ function icon(move: { icon: string }): HTMLElement {
   return picture;
 }
 
-/** What the pet does for you just by being there. */
+/** What the pet does for you just by being there: its name, and an "i" that explains it. */
 function renderPassive(id: string): void {
   const passive = PASSIVES[id];
   const box = $("pet-passive");
   box.hidden = !passive;
   if (!passive) return;
-  const text = element("div", "move-text");
-  text.append(element("strong", "", tr(passive.name)), element("span", "muted", tr(passive.description)));
-  const tag = element("span", "passive-tag", L("Passive · always on", "Passiva · sempre ativa"));
-  box.replaceChildren(icon(passive), text, tag);
+  const info = element("button", "passive-info", "i");
+  info.type = "button";
+  info.setAttribute("aria-label", L("What this passive does", "O que esta passiva faz"));
+  info.setAttribute("aria-describedby", "passive-tip");
+  const tip = element("span", "passive-tip");
+  tip.id = "passive-tip";
+  tip.setAttribute("role", "tooltip");
+  tip.append(element("strong", "", L("Passive · always on", "Passiva · sempre ativa")), tr(passive.description));
+  box.replaceChildren(element("strong", "", tr(passive.name)), info, tip);
 }
 
 function button(label: string, className: string, onClick: () => void): HTMLButtonElement {
