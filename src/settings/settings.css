@@ -1733,7 +1733,7 @@ kbd {
 }
 
 /* What doesn't fit scrolls inside its card (the padding leaves room for outlines). */
-.pet-panel :is(#characters, .pet-shop, .slot-items, .appearance-rows, .moves-scroll) {
+.pet-panel :is(#characters, .pet-shop, .slot-items, .appearance-rows) {
   min-height: 0;
   flex: 1;
   margin: 0 -8px -8px;
