@@ -51,6 +51,7 @@ import { bodyOf, faceOf, hasPetImage } from "./petImages";
 import type { Action } from "./poses";
 import { Float, HANG_MS } from "./Float";
 import { isWatching, movieNight, MOVIE_BYE, SETTLE_MS } from "./movieNight";
+import { drawRoyalThrone, hasRoyalThrone } from "./royalThrone";
 import { drawCushion, drawThrone, seatOf, SIT_LINES, STAND_LINES, THRONE_LIFT, THRONE_LINES } from "./sitting";
 import { grandFirework } from "./treats";
 import { sounds } from "./sounds";
@@ -3762,10 +3763,13 @@ export class Pet {
   private makeSeat(): void {
     const { half } = seatOf(this.character);
     this.cushion.destroy({ children: true });
+    const height = Math.max(this.character.height, this.character.crown ?? 0);
     this.cushion =
-      this.level >= MAX_PET_LEVEL
-        ? drawThrone(half, this.character.color, Math.max(this.character.height, this.character.crown ?? 0))
-        : drawCushion(half, this.character.color);
+      this.level >= MAX_PET_LEVEL && hasRoyalThrone(this.chosen.id)
+        ? drawRoyalThrone(half, this.chosen.id, height)
+        : this.level >= MAX_PET_LEVEL
+          ? drawThrone(half, this.character.color, height)
+          : drawCushion(half, this.character.color);
     this.cushion.visible = false;
     this.figure.addChildAt(this.cushion, 0);
   }
