@@ -2198,7 +2198,7 @@ kbd {
 
 .visit-tagline,
 .visit-back,
-.pet-offer {
+.pet-panel > .pet-offer {
   display: none;
 }
 
