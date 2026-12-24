@@ -47,7 +47,7 @@ import { setUpAccount, setUpFileBackup } from "./account";
 import { setUpBag, type BagPage } from "./bag";
 import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
-import { renderGrowth, renderLab, renderMood, renderMoves, renderPetLevel } from "./petCard";
+import { renderGrowth, renderLab, renderMood, renderMoves, renderPetLevel, renderThrone } from "./petCard";
 import { renderGame, setChests, setUpTrophyFilter, type GameState } from "./game";
 import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
@@ -232,6 +232,7 @@ async function main(): Promise<void> {
       renderMoves(history, shown, (move) => void askForMove("pet:test", move));
       renderLab(settings, (hobby) => void askForMove("pet:test", { hobby }));
       const growth = renderGrowth(history, settings);
+      renderThrone(history, settings);
       preview?.setLevel(visiting ? 0 : growth);
       renderBond(history);
       renderMood(status.mood);
@@ -611,6 +612,7 @@ async function main(): Promise<void> {
     $("#preview-rarity").className = `rarity-tag rarity-${rarity}`;
     $("#visit-tagline").textContent = tr(shown.tagline);
     $("#cape-row").hidden = !character.dress && !character.form?.dress;
+    field<HTMLInputElement>("throne").checked = settings.throne !== false;
     field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
     $("#mask-row").hidden = !character.form?.masked;
     field<HTMLInputElement>("mask").checked = !!settings.accessories.masked;
@@ -752,6 +754,7 @@ async function main(): Promise<void> {
       case "curious":
       case "wanders":
       case "petGrowth":
+      case "throne":
       case "adaptiveInterval":
       case "surpriseUltimate":
         update({ [input.name]: (input as HTMLInputElement).checked });

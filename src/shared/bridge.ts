@@ -63,6 +63,8 @@ export interface Settings {
   wanders?: boolean;
   /** Pets that change as they level up do: Nix grows up to nine tails. */
   petGrowth?: boolean;
+  /** Masters sit on their throne (on by default). Off: on the cushion. */
+  throne?: boolean;
   speechBubbles: boolean;
   /** Sound effects volume, 0 (off) to 100. */
   soundVolume: number;

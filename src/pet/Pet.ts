@@ -488,6 +488,8 @@ export class Pet {
   private wanders = true;
   /** Whether a pet that changes with its level (Nix's tails) shows it. */
   private grows = true;
+  /** Whether a master sits on its throne, or on the cushion it had before. */
+  private likesThrone = true;
   /** The user's choice for how long chatter stays up; null for each line's own. */
   private messageMs: number | null = null;
   private postponeMinutes = 10;
@@ -1282,7 +1284,13 @@ export class Pet {
   }
 
   /** Settings that shape how the pet talks and roams. */
-  setPrefs(prefs: { messageSeconds?: number; postponeMinutes?: number; wanders?: boolean; grows?: boolean }): void {
+  setPrefs(prefs: {
+    messageSeconds?: number;
+    postponeMinutes?: number;
+    wanders?: boolean;
+    grows?: boolean;
+    throne?: boolean;
+  }): void {
     this.messageMs = prefs.messageSeconds ? prefs.messageSeconds * 1000 : null;
     this.postponeMinutes = prefs.postponeMinutes || 10;
     this.wanders = prefs.wanders ?? true;
@@ -1290,6 +1298,11 @@ export class Pet {
     if (grows !== this.grows) {
       this.grows = grows;
       this.applyGrowth(false);
+    }
+    const throne = prefs.throne ?? true;
+    if (throne !== this.likesThrone) {
+      this.likesThrone = throne;
+      this.makeSeat();
     }
     if (!this.wanders && this.fetch && this.fetch.kind !== "glass") this.cancelFetch();
   }
@@ -3325,7 +3338,7 @@ export class Pet {
         : this.sitting
           ? { icon: "standUp", label: "Stand up", onPick: unlessBusy(() => this.toggleSit()) }
           : {
-              icon: this.level >= MAX_PET_LEVEL ? "throne" : "sofa",
+              icon: this.hasThrone ? "throne" : "sofa",
               label: "Sit down",
               onPick: unlessBusy(() => this.toggleSit()),
             },
@@ -3754,9 +3767,14 @@ export class Pet {
     }
     if (this.mode === "walking") this.enterIdle();
     this.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 1800);
-    const royal = this.level >= MAX_PET_LEVEL && Math.random() < 0.6;
+    const royal = this.hasThrone && Math.random() < 0.6;
     this.say(royal ? pick(this.fresh(THRONE_LINES)) : (SIT_LINES[this.character.id] ?? SIT_LINES.mochi), 2800);
-    if (this.level >= MAX_PET_LEVEL) sounds.play("chime");
+    if (this.hasThrone) sounds.play("chime");
+  }
+
+  /** Whether it sits on a throne: a master's, unless the user prefers the cushion. */
+  private get hasThrone(): boolean {
+    return this.likesThrone && this.level >= MAX_PET_LEVEL;
   }
 
   /** Its cushion, or a throne for a master. */
@@ -3765,9 +3783,9 @@ export class Pet {
     this.cushion.destroy({ children: true });
     const height = Math.max(this.character.height, this.character.crown ?? 0);
     this.cushion =
-      this.level >= MAX_PET_LEVEL && hasRoyalThrone(this.chosen.id)
+      this.hasThrone && hasRoyalThrone(this.chosen.id)
         ? drawRoyalThrone(half, this.chosen.id, height)
-        : this.level >= MAX_PET_LEVEL
+        : this.hasThrone
           ? drawThrone(half, this.character.color, height)
           : drawCushion(half, this.character.color);
     this.cushion.visible = false;
@@ -3885,7 +3903,7 @@ export class Pet {
     this.updateSeat(deltaMs);
     if (this.seat > 0) {
       const { drop, spread } = seatOf(this.character);
-      offsetY += (drop - (this.level >= MAX_PET_LEVEL ? THRONE_LIFT : 0)) * this.seat;
+      offsetY += (drop - (this.hasThrone ? THRONE_LIFT : 0)) * this.seat;
       scaleX += spread * this.seat;
       scaleY -= spread * this.seat;
     }
