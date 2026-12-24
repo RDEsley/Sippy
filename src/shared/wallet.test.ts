@@ -147,7 +147,7 @@ describe("ownsPet", () => {
   });
 
   it("has a mission for every pet that isn't a starter or only for sale", () => {
-    const locked = ["frog", "rock", "penguin", "slime", "ghost", "fox", "reindeer", "spider", "elf", "mage"];
+    const locked = ["frog", "mochi", "penguin", "slime", "ghost", "fox", "reindeer", "spider", "elf", "mage"];
     expect(MISSIONS.map((mission) => mission.pet).sort()).toEqual([...locked].sort());
     for (const pet of [...STARTER_PETS, "knight", "bunny"]) expect(missionFor(pet)).toBeUndefined();
   });
@@ -156,7 +156,7 @@ describe("ownsPet", () => {
 describe("sortPets", () => {
   const wallet = {
     prices: [
-      { id: "rock", price: 300 },
+      { id: "mochi", price: 300 },
       { id: "spider", price: 800 },
       { id: "slime", price: 500 },
     ],
@@ -165,9 +165,9 @@ describe("sortPets", () => {
 
   it("goes from the common ones to the Special ones by rarity, whatever their price", () => {
     const up = sortPets(pets, { by: "rarity", descending: false }, wallet, {});
-    expect(up).toEqual(["spider", "droplet", "mochi", "rock", "slime"]);
+    expect(up).toEqual(["rock", "mochi", "spider", "droplet", "slime"]);
     const down = sortPets(pets, { by: "rarity", descending: true }, wallet, {});
-    expect(down).toEqual(["slime", "rock", "droplet", "mochi", "spider"]);
+    expect(down).toEqual(["slime", "droplet", "spider", "mochi", "rock"]);
   });
 
   it("goes by the time together for the level, and new pets count as zero", () => {

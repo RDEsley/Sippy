@@ -125,7 +125,12 @@ fn merge_wallet(local: &mut Wallet, cloud: &Wallet) {
         }
     }
     local.bag.merge(&cloud.bag);
+    // A save from before Mochi had a price: it was theirs.
+    if cloud.started && !cloud.mochi_checked {
+        local.add_pet("mochi");
+    }
     local.started |= cloud.started;
+    local.mochi_checked |= cloud.mochi_checked;
 }
 
 #[cfg(test)]
@@ -152,6 +157,7 @@ mod tests {
             pets: pets.iter().map(|pet| pet.to_string()).collect(),
             claimed: vec!["goal-day".into()],
             started: true,
+            mochi_checked: true,
             ..Wallet::default()
         }
     }
@@ -164,6 +170,15 @@ mod tests {
         merge(&mut here, cloud, false);
         assert_eq!(here.history.drinks, vec![1, 5]);
         assert_eq!(here.history.undone, vec![9]);
+    }
+
+    #[test]
+    fn a_backup_from_before_mochi_had_a_price_brings_it_along() {
+        let mut here = save(&[], &[], wallet(0, 0, &[]));
+        let mut cloud = save(&[1], &[], wallet(5, 5, &[]));
+        cloud.wallet.mochi_checked = false;
+        merge(&mut here, cloud, false);
+        assert!(here.wallet.owns("mochi"));
     }
 
     #[test]

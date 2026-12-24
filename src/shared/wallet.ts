@@ -12,12 +12,12 @@ import { achievements, dailyQuests, experience, levelFor, startOfWeek, weeklyQue
 import { bestStreak, responseTimes } from "./stats";
 
 /** Pets everyone has from the start. */
-export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud"];
+export const STARTER_PETS: readonly string[] = ["droplet", "rock", "cloud"];
 
 /** Event pets, shown apart from the rest (the core decides until when they can join). */
 export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime", "reindeer"];
 
-const COMMON_PETS: readonly string[] = ["bunny", "frog", "penguin", "spider"];
+const COMMON_PETS: readonly string[] = ["bunny", "frog", "mochi", "penguin", "rock", "spider"];
 
 export type PetRarity = "common" | "rare" | "special";
 
@@ -55,7 +55,7 @@ export const MISSIONS: readonly Mission[] = [
     progress: (history) => ({ value: topPetLevel(history), target: 5 }),
   },
   {
-    pet: "rock",
+    pet: "mochi",
     icon: "⏱️",
     text: () =>
       L("Drink within 5 minutes of a reminder 10 times", "Beba até 5 minutos depois de um lembrete, 10 vezes"),

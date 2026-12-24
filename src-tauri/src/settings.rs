@@ -407,7 +407,7 @@ impl Store {
         data.settings = data.settings.within_limits();
         data.settings.replace_retired_pet();
         // The first run of a version with drops: keep the user's pets and progress.
-        let opening = !data.wallet.started;
+        let opening = !data.wallet.started || !data.wallet.mochi_checked;
         let SavedData {
             settings,
             history,
@@ -415,6 +415,7 @@ impl Store {
             ..
         } = &mut data;
         wallet.open(settings, history);
+        wallet.keep_mochi(!first_run);
         let store = Self {
             first_run,
             data: Mutex::new(data),
