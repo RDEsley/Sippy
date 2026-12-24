@@ -1,11 +1,13 @@
 /** Renders the profile page: who you are, your level and how you get along with your pet. */
 import type { History, Settings, Wallet } from "../shared/bridge";
 import { characterById } from "../pet/characters";
+import { feel } from "../pet/feelings";
 import { goalFromWeight } from "../shared/plan";
 import { achievements, experience, levelFor, xpBreakdown, trophyRarity } from "../shared/progress";
 import { activeTimeOn, bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
 import { formatDuration, formatVolume } from "./dashboard";
 import { L, num, plural, tr } from "../shared/i18n";
+import { BOND_LOOK } from "./topics";
 
 export const AVATARS = [
   "🧑",
@@ -43,15 +45,6 @@ const $ = (id: string): HTMLElement => {
 const text = (id: string, value: string): void => {
   $(id).textContent = tr(value);
 };
-
-/** How close you and your pet are, from how much you play together. */
-function friendship(points: number): string {
-  if (points >= 300) return "💞 Soulmates";
-  if (points >= 120) return "💖 Best friends";
-  if (points >= 40) return "💛 Good friends";
-  if (points >= 10) return "🙂 Friends";
-  return "👋 Acquaintances";
-}
 
 export function renderProfile(history: History, settings: Settings, wallet?: Wallet | null): void {
   const goal = settings.dailyGoal;
@@ -95,8 +88,8 @@ export function renderProfile(history: History, settings: Settings, wallet?: Wal
 
   // You and your pet.
   const pet = characterById(settings.character);
-  const play = history.pets.length + history.throws.length + history.chats.length * 2;
-  text("friendship", friendship(play));
+  const { face, name } = BOND_LOOK[feel(history).bond]; // The same one the pet page shows.
+  text("friendship", `${face} ${tr(name)}`);
   const bond: [string, string, number | string][] = [
     ["🤚", "pats", history.pets.length],
     ["🎈", "throws", history.throws.length],
