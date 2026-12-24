@@ -89,7 +89,6 @@ pub fn run() {
             mischief::push_cursor,
             mischief::let_go,
             settings_window::open_settings,
-            settings_window::quit_app,
             updates::available_update,
             updates::install_update,
             pet_images::get_pet_images,

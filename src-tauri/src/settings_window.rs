@@ -34,8 +34,3 @@ pub fn open(app: &AppHandle) {
 pub async fn open_settings(app: AppHandle) {
     open(&app);
 }
-
-#[tauri::command]
-pub fn quit_app(app: AppHandle) {
-    app.exit(0);
-}
