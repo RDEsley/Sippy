@@ -71,7 +71,8 @@ export function setUpTopics(getSettings: () => Settings, update: (changes: Parti
   };
 }
 
-const BOND_LOOK: Record<Bond, { face: string; name: string; hint: string }> = {
+/** How each bond looks and what it's called. */
+export const BOND_LOOK: Record<Bond, { face: string; name: string; hint: string }> = {
   hurt: { face: "🥺", name: "Hurt", hint: "It's been a rough time. Cuddles and gentle pats help it heal." },
   wary: { face: "😟", name: "A bit wary", hint: "It's keeping an eye on the cursor. Be gentle for a while." },
   neutral: { face: "🙂", name: "Getting to know you", hint: "Pat it, answer its questions and drink water together." },
