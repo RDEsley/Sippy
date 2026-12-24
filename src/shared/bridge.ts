@@ -585,6 +585,16 @@ export function deleteAccount(): Promise<Account> {
   return invoke("delete_account");
 }
 
+/** Saves a copy of everything in the Downloads folder. Resolves to the file's name. */
+export function exportBackup(): Promise<string> {
+  return invoke("export_backup");
+}
+
+/** Merges a backup file into this computer's progress: nothing here is lost. */
+export function importBackup(text: string): Promise<void> {
+  return invoke("import_backup", { text });
+}
+
 export function onAccountChanged(handler: (account: Account) => void): Promise<UnlistenFn> {
   return listen<Account>("account:changed", (event) => handler(event.payload));
 }

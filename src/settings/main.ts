@@ -44,12 +44,12 @@ import { L, rememberText, setLang, tr, translatePage } from "../shared/i18n";
 import { drawIcons } from "../shared/icons";
 import { rarityName } from "../shared/rarity";
 import { goalFromWeight, litres } from "../shared/plan";
-import { setUpAccount } from "./account";
+import { setUpAccount, setUpFileBackup } from "./account";
 import { setUpBag, type BagPage } from "./bag";
 import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
 import { renderGrowth, renderLab, renderMood, renderMoves, renderPetLevel } from "./petCard";
-import { renderGame, setChests, type GameState } from "./game";
+import { renderGame, setChests, setUpTrophyFilter, type GameState } from "./game";
 import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
@@ -118,6 +118,7 @@ async function main(): Promise<void> {
   }
   $("#player-card").addEventListener("click", () => showTab("profile"));
   setUpArrowKeys(document.body);
+  setUpTrophyFilter(() => void refresh());
 
   // The buttons under the pet choose what the space next to it shows.
   const panelButtons = document.querySelectorAll<HTMLButtonElement>(".panel-buttons button");
@@ -184,6 +185,7 @@ async function main(): Promise<void> {
     toastTimer = window.setTimeout(hideToast, action ? TOAST_ACTION_MS : TOAST_MS);
   };
   setUpAccount(toast);
+  setUpFileBackup(toast);
 
   // --- Moves on demand (tester mode) -----------------------------------------------
 

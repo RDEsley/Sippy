@@ -3557,7 +3557,6 @@ kbd {
 
   .quests,
   .quests.weekly,
-  .topics,
   .levels {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -4025,7 +4024,8 @@ kbd {
   color: var(--ink);
 }
 
-.seg[aria-selected="true"] {
+.seg[aria-selected="true"],
+.seg[aria-pressed="true"] {
   background: var(--water);
   color: var(--ink);
   box-shadow: 0 2px 0 var(--ink);
@@ -4112,9 +4112,14 @@ kbd {
 .topics {
   display: grid;
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin: 12px 0 14px;
+}
+@media (max-width: 1060px) {
+  .topics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .topic {
   position: relative;
@@ -4477,8 +4482,8 @@ kbd {
 
 .has-news::after {
   position: absolute;
-  top: -9px;
-  right: -7px;
+  top: -11px;
+  right: -11px;
   display: grid;
   width: 20px;
   height: 20px;
@@ -4486,7 +4491,7 @@ kbd {
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--coral);
-  color: #fff;
+  color: var(--ink);
   content: "!";
   font-size: 12px;
   font-weight: 900;
@@ -4501,7 +4506,7 @@ kbd {
   border: 2px solid var(--ink);
   border-radius: 99px;
   background: var(--coral);
-  color: #fff;
+  color: var(--ink);
   font-size: 11.5px;
   font-weight: 900;
   text-align: center;
@@ -4725,7 +4730,7 @@ kbd {
   border: 2px solid var(--ink);
   border-radius: 99px;
   background: var(--coral);
-  color: #fff;
+  color: var(--ink);
   font-size: 13px;
 }
 
@@ -5144,4 +5149,15 @@ kbd {
 
 .shop-source span {
   font-size: 22px;
+}
+
+/* --- Backup as a file ------------------------------------------------------ */
+
+.file-backup {
+  margin-top: 16px;
+  border-top: 2px dotted var(--line);
+}
+
+.file-backup .control {
+  gap: 10px;
 }

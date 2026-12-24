@@ -401,6 +401,18 @@
                 Backs up on its own every 20 minutes. Signing out keeps your progress on this computer.
               </small>
             </div>
+
+            <div class="row file-backup">
+              <span
+                ><strong>Backup as a file</strong
+                ><small>No account needed. Bringing one in adds to your progress: nothing is lost.</small></span
+              >
+              <span class="control">
+                <button type="button" class="btn secondary" id="backup-save">Save a copy</button>
+                <button type="button" class="btn ghost" id="backup-bring">Bring a copy</button>
+                <input type="file" id="backup-file" accept=".json,application/json" aria-label="Backup file" hidden />
+              </span>
+            </div>
           </article>
 
           <div class="grid profile-grid">
@@ -428,7 +440,7 @@
             <article class="card half">
               <div class="card-header">
                 <h2>🤝 You and your pet</h2>
-                <span class="pill" id="friendship">Acquaintances</span>
+                <span class="pill" id="friendship"></span>
               </div>
               <ul class="bond-stats" id="bond"></ul>
             </article>
@@ -489,6 +501,11 @@
               <p class="muted" id="trophies-label">0 of 0 unlocked</p>
             </div>
           </header>
+          <div class="segmented" id="trophy-filter" role="group" aria-label="Show">
+            <button type="button" class="seg" data-show="all" aria-pressed="true">All</button>
+            <button type="button" class="seg" data-show="unlocked" aria-pressed="false">Unlocked</button>
+            <button type="button" class="seg" data-show="next" aria-pressed="false">Closest</button>
+          </div>
           <div class="trophies" id="trophies"></div>
         </section>
 
@@ -1147,8 +1164,8 @@
               <span class="muted">Rub the cursor back and forth over it ♥</span>
             </div>
             <div class="row">
-              <span><strong>Chat with it</strong></span>
-              <span class="muted">Double-click the pet</span>
+              <span><strong>Your pet's menu</strong></span>
+              <span class="muted">Double-click the pet to chat, have it sit or use items</span>
             </div>
             <div class="row">
               <span><strong>Throw it</strong></span>
