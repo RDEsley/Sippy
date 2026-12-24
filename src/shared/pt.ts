@@ -285,6 +285,7 @@ export const PT: Record<string, string> = {
   "👑 Grand finale": "👑 Grande final",
   "⭐ Level up": "⭐ Subir de nível",
   "Leave tester mode": "Sair do modo teste",
+  "Quit Sippy": "Sair do Sippy",
   "🧪 Tester mode on: everything unlocked": "🧪 Modo teste ligado: tudo liberado",
   "Tester mode off": "Modo teste desligado",
 

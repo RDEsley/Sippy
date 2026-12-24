@@ -22,6 +22,7 @@ import {
   onStatusChanged,
   onMoodChanged,
   pauseReminders,
+  quitApp,
   reminderStatus,
   remindMeNow,
   resumeReminders,
@@ -288,6 +289,7 @@ async function main(): Promise<void> {
     }
     await refresh();
   });
+  $("#quit").addEventListener("click", () => void quitApp());
 
   // The glass on the dashboard is a button too: click it when you drink one.
   const glass = $("#today-glass");
@@ -678,6 +680,7 @@ async function main(): Promise<void> {
     const labTab = $<HTMLButtonElement>("#lab-tab");
     labTab.hidden = !settings.testerMode;
     $("#tester-pill").hidden = !settings.testerMode;
+    $("#quit").hidden = !settings.testerMode;
     if (labTab.hidden && labTab.getAttribute("aria-selected") === "true") showTab("general");
     shop?.render();
     showShop(shopOpen); // Its texts follow the language.
