@@ -409,6 +409,35 @@ export const REACTIONS: Readonly<Record<string, Reactions>> = {
       fetching: ["Off to the well. The nice one, not the one in the film."],
     },
   },
+  knight: {
+    cheers: [
+      "A toast, in armour! To your health, for real! 🛡️",
+      "Hydration +1. Defence +10.",
+      "The quest is done! The reward is... being less dry.",
+      "Even my helmet smiled. Trust me.",
+      "I'd drink with you, but then I'd rust. ⚔️",
+    ],
+    moods: {
+      reminding: [
+        "Brave one, your quest is on the table. It's shaped like a glass. 🥤",
+        "I guard you from dragons. Thirst is your own department.",
+        "By my sword: one glass, now!",
+      ],
+      pouting: [
+        "I've stood guard by that glass for ages. It hasn't moved.",
+        "*sighs inside the helmet* ...It echoes.",
+        "My oath said nothing about waiting this long.",
+      ],
+      mischievous: ["Then I challenge your cursor to a duel! ⚔️", "Out of the way, tiny arrow. This is a siege."],
+      hungry: ["The dungeon is open, and your cursor has a reservation. 😠"],
+    },
+    moments: {
+      wall: ["*CLANG* The wall has been warned.", "Armour: 0 dents. Pride: 3."],
+      nudge: ["Make way for the guard!"],
+      sniff: ["State your business, arrow."],
+      nagApp: ["You may change battlefields. The glass follows."],
+    },
+  },
   reindeer: {
     cheers: [
       "Patient cured! I'm a genius! ...I mean, it was nothing. 🩺",
