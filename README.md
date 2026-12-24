@@ -172,7 +172,7 @@ stateDiagram-v2
 | 😏 **Mischievous** | Sly brow and a smirk                           | Shoves your cursor around                        |
 | 😠 **Furious**     | Frowning, with puffed cheeks                   | Swallows your cursor for a moment, once a minute |
 
-You choose how far it may go and how long it waits at each stage. New installs stop at **Pouting** ("Clingy"); pick **Cheeky** or **Furious** in Behavior to let it touch your cursor.
+You choose how far it may go and how long it waits at each stage. New installs stop at **Pouting** ("Clingy"); pick **Cheeky** or **Furious** in Behavior, on the Pet page, to let it touch your cursor.
 
 ## Designed to annoy, not to harm
 

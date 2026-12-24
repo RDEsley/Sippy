@@ -33,8 +33,6 @@ export const PT_HOBBIES: Record<string, string> = {
   "It's been waiting a while for you to drink.": "Já faz um tempinho que ele espera você beber.",
   "Tired of waiting: it's up to mischief until you drink.": "Cansou de esperar: vai aprontar até você beber.",
   "Drink now, or it eats your cursor.": "Beba agora, ou ele come o seu cursor.",
-  "How your pet acts, what it does for fun and what it talks about.":
-    "Como seu pet age, o que faz pra se divertir e sobre o que fala.",
   "When you ignore a reminder": "Quando você ignora um lembrete",
   "It gets more insistent the longer you wait, and never goes past the one you pick.":
     "Quanto mais você demora, mais ele insiste, mas nunca passa do que você escolher.",
