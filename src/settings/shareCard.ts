@@ -1,7 +1,8 @@
 /** "Share my stats": draws a 1200×630 card with your stats and pet, ready to paste anywhere. */
-import type { History, Settings } from "../shared/bridge";
+import type { History, Settings, Wallet } from "../shared/bridge";
 import { characterById } from "../pet/characters";
 import { L, num, plural, tr } from "../shared/i18n";
+import { iconFor, iconSvg } from "../shared/icons";
 import { petLevel } from "../shared/petLevel";
 import { achievements, experience, levelFor } from "../shared/progress";
 import { bestStreak, goalStreak } from "../shared/stats";
@@ -71,11 +72,19 @@ function loadImage(src: string): Promise<HTMLImageElement | undefined> {
   });
 }
 
+/** One of the app's icons, centered on a point. */
+async function icon(ctx: Ctx, emoji: string, x: number, y: number, size: number): Promise<void> {
+  const name = iconFor(emoji);
+  const image = await loadImage(name ? `data:image/svg+xml,${encodeURIComponent(iconSvg(name))}` : "");
+  if (image) ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
+}
+
 /** Draws the card. `petImage` is the chosen pet's thumbnail (a data URL). */
 export async function drawShareCard(
   history: History,
   settings: Settings,
   petImage: string,
+  wallet?: Wallet | null,
 ): Promise<HTMLCanvasElement> {
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
@@ -123,7 +132,7 @@ export async function drawShareCard(
 
   // Stats.
   const best = Math.max(goalStreak(history.drinks, goal), bestStreak(history.drinks, goal));
-  const trophies = achievements(history, goal).filter((achievement) => achievement.unlocked).length;
+  const trophies = achievements(history, goal, wallet).filter((achievement) => achievement.unlocked).length;
   const glasses = history.drinks.length;
   const stats: [string, string, string, string][] = [
     ["💧", formatVolume(glasses * settings.glassMl), tr("drunk so far"), "#d9f0fc"],
@@ -131,7 +140,7 @@ export async function drawShareCard(
     ["🔥", `${best} ${plural(best, "day", "days", "dia", "dias")}`, tr("best streak"), "#ffe1d8"],
     ["🏆", String(trophies), plural(trophies, "trophy", "trophies", "troféu", "troféus"), "#fff1c7"],
   ];
-  stats.forEach(([icon, value, label, tint], i) => {
+  for (const [i, [emoji, value, label, tint]] of stats.entries()) {
     const x = 48 + (i % 2) * 358;
     const y = 240 + Math.floor(i / 2) * 150;
     sticker(ctx, x, y, 342, 128, CARD, 20);
@@ -140,10 +149,10 @@ export async function drawShareCard(
     ctx.roundRect(x + 22, y + 24, 80, 80, 20);
     ctx.fill();
     ctx.stroke();
-    text(ctx, icon, x + 62, y + 80, `40px ${EMOJI}`, INK, "center");
+    await icon(ctx, emoji, x + 62, y + 64, 54);
     text(ctx, value, x + 122, y + 70, fitted(ctx, value, 44, DISPLAY, 800, 200), INK);
     text(ctx, label, x + 122, y + 100, fitted(ctx, label, 19, BODY, 700, 200), MUTED);
-  });
+  }
 
   // --- Pet (right) ---
   const pet = characterById(settings.character);
@@ -180,11 +189,23 @@ export async function drawShareCard(
 
   text(ctx, tr("My companion").toUpperCase(), 968, 446, `800 16px ${BODY}`, MUTED, "center");
   text(ctx, pet.name, 968, 486, `800 36px ${DISPLAY}`, INK, "center");
-  const petLabel = petLv.mastered ? L("Master 👑", "Mestre 👑") : `${L("Level", "Nível")} ${petLv.level}`;
+  if (petLv.mastered) {
+    // A mastered pet's name goes through every colour, as in the app.
+    const half = ctx.measureText(pet.name).width / 2;
+    const shine = ctx.createLinearGradient(968 - half, 0, 968 + half, 0);
+    ["#ff5d8f", "#ff9a3d", "#e8b400", "#2fbf82", "#2a9fe8", "#8b6cf0"].forEach((color, i, all) =>
+      shine.addColorStop(i / (all.length - 1), color),
+    );
+    ctx.fillStyle = shine;
+    ctx.fillText(pet.name, 968, 486);
+  }
+  const petLabel = petLv.mastered
+    ? L("Master · Level 99", "Mestre · Nível 99")
+    : `${L("Level", "Nível")} ${petLv.level}`;
   text(ctx, petLabel, 968, 516, `700 19px ${BODY}`, "#2a8fcf", "center");
 
   // --- Footer ---
-  text(ctx, "💧", 48, 600, `28px ${EMOJI}`);
+  await icon(ctx, "💧", 64, 590, 32);
   text(ctx, "Sippy", 88, 598, `800 26px ${DISPLAY}`, INK);
   const date = new Date().toLocaleDateString(L("en", "pt-BR"), { day: "numeric", month: "long", year: "numeric" });
   text(ctx, date, 1152, 598, `700 18px ${BODY}`, MUTED, "right");

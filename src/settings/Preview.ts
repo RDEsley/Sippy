@@ -1,7 +1,7 @@
 import { Application, Container, Rectangle } from "pixi.js";
 
 import type { Accessories, Mood } from "../shared/bridge";
-import { dressUp, NO_ACCESSORIES } from "../pet/accessories";
+import { dressUp, NO_ACCESSORIES, wearBack } from "../pet/accessories";
 import type { Character } from "../pet/characters";
 import { type Face, type Expression } from "../pet/Face";
 import { bodyOf, faceOf } from "../pet/petImages";
@@ -86,6 +86,8 @@ export class Preview {
     this.body.destroy({ children: true });
     this.body = bodyOf(character);
     this.face = faceOf(character);
+    const back = wearBack(character, accessories, this.body.getLocalBounds().width);
+    this.body.addChildAt(back, 0);
     this.body.addChild(this.face, dressUp(character, accessories));
     character.dress?.(this.body, accessories);
     this.figure.addChildAt(this.body, 0);
@@ -178,7 +180,7 @@ export class Preview {
     this.glass.visible = style.showGlass;
 
     const breath = Math.sin(this.clockMs / 400) * 0.02 * Math.min(1.5, traits.squish + 0.2);
-    this.body.scale.set(1 - breath / 2, 1 + breath);
+    this.body.scale.set((1 - breath / 2) * (this.character.wide ?? 1), 1 + breath);
     const bob = traits.hover > 0 ? Math.sin(this.clockMs / 500) * 4 : 0;
     this.body.y = (style.bounces ? -Math.max(0, Math.sin(this.clockMs / 160)) * 3 : 0) - bob;
     this.body.rotation = style.tapsFoot && Math.sin(this.clockMs / 140) > 0.3 ? 0.04 : 0;
@@ -212,6 +214,11 @@ function portrait(view: Container, { height, size = 1 }: Character): Rectangle {
 
 function sameOutfit(a: Accessories, b: Accessories): boolean {
   return (
-    a.hat === b.hat && a.face === b.face && a.neck === b.neck && !a.capeless === !b.capeless && !a.masked === !b.masked
+    a.hat === b.hat &&
+    a.face === b.face &&
+    a.neck === b.neck &&
+    (a.back ?? "") === (b.back ?? "") &&
+    !a.capeless === !b.capeless &&
+    !a.masked === !b.masked
   );
 }

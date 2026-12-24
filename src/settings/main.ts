@@ -40,14 +40,16 @@ import { hasPetImage, loadPetImages } from "../pet/petImages";
 import { sounds } from "../pet/sounds";
 import { ACCESSORIES, isUnlocked, unlockLabel, type Slot } from "../pet/accessories";
 import { CHARACTERS, characterById } from "../pet/characters";
-import { L, setLang, tr, translatePage } from "../shared/i18n";
+import { L, rememberText, setLang, tr, translatePage } from "../shared/i18n";
+import { drawIcons } from "../shared/icons";
+import { rarityName } from "../shared/rarity";
 import { goalFromWeight, litres } from "../shared/plan";
 import { setUpAccount } from "./account";
+import { setUpBag, type BagPage } from "./bag";
 import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
-import { clampPage, pageOf, pagesFor, setUpPager } from "./pager";
 import { renderGrowth, renderLab, renderMood, renderMoves, renderPetLevel } from "./petCard";
-import { renderGame, type GameState } from "./game";
+import { renderGame, setChests, type GameState } from "./game";
 import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
 import { AVATARS, renderProfile } from "./profile";
@@ -66,7 +68,7 @@ const REFRESH_MS = 30_000;
 const TOAST_MS = 2200;
 const TOAST_ACTION_MS = 7000;
 const DEFAULT_VOLUME = 40;
-const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck" };
+const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck", back: "Back" };
 
 /** "KeyD" -> "D", "ctrl" -> "Ctrl", "Digit1" -> "1". */
 function keyLabel(part: string): string {
@@ -92,6 +94,7 @@ async function main(): Promise<void> {
   let settings = await getSettings();
   setLang(settings.language);
   translatePage(document.body);
+  drawIcons(document.body, rememberText); // From here on, no emoji is left on the page.
   let game: GameState = { level: 1, trophies: new Set() };
   const form = document.body;
 
@@ -130,20 +133,21 @@ async function main(): Promise<void> {
   const showShop = (open: boolean): void => {
     shopOpen = open;
     $("#characters").hidden = open;
-    $("#pets-pager").hidden = open;
     $("#pet-sort").hidden = open;
     $("#pet-shop").hidden = !open;
     $("#shop-wallet").hidden = !open;
     $("#pets-title").textContent = tr(open ? "Pet shop" : "Your pets");
     $("#shop-toggle").textContent = open ? L("← Your pets", "← Seus pets") : L("🛍️ Shop", "🛍️ Loja");
+    $("#shop-toggle").classList.toggle("is-back", open);
     $("#shop-toggle").title = open ? "" : L("See the pets you can still unlock", "Ver os pets que faltam desbloquear");
   };
   $("#shop-toggle").addEventListener("click", () => showShop(!shopOpen));
-  $("#drops-chip").addEventListener("click", () => {
+  const openShop = (): void => {
     showTab("pet");
     showPanel("pets");
     showShop(true);
-  });
+  };
+  $("#drops-chip").addEventListener("click", openShop);
 
   // --- Toast -----------------------------------------------------------
 
@@ -184,8 +188,13 @@ async function main(): Promise<void> {
   // --- Moves on demand (tester mode) -----------------------------------------------
 
   /** Asks the pet on the desktop for a move, unless it's away on a break. */
+  const petIsHere = async (): Promise<boolean> => {
+    const { paused } = await reminderStatus();
+    if (paused) toast("Your pet is taking a break ⏸");
+    return !paused;
+  };
   const askForMove = async (event: string, payload?: unknown): Promise<void> => {
-    if ((await reminderStatus()).paused) return toast("Your pet is taking a break ⏸");
+    if (!(await petIsHere())) return;
     await emit(event, payload);
     toast("Look at your desktop! ✨");
   };
@@ -195,8 +204,10 @@ async function main(): Promise<void> {
     try {
       const [history, status] = await Promise.all([getHistory(), reminderStatus()]);
       renderDashboard(history, settings, status);
-      game = renderGame(history, settings, toast);
-      renderProfile(history, settings);
+      await shop?.sync(history); // First: some trophies are about what's in the bag.
+      const wallet = shop?.wallet();
+      game = renderGame(history, settings, toast, wallet);
+      renderProfile(history, settings, wallet);
       renderPetLevel(history, settings);
       renderMoves(history, settings, (move) => void askForMove("pet:test", move));
       renderLab(settings, (hobby) => void askForMove("pet:test", { hobby }));
@@ -204,7 +215,6 @@ async function main(): Promise<void> {
       renderBond(history);
       renderMood(status.mood);
       preview?.setMood(status.mood);
-      await shop?.sync(history);
       renderAccessories();
       translatePage(document.body);
     } catch (error) {
@@ -359,7 +369,10 @@ async function main(): Promise<void> {
     $("#characters").append(button); // The shop moves the locked ones to its shelves.
   }
   // Locked pets open the shop; owned ones are picked right away.
-  let shop: Shop | undefined = await setUpShop({
+  const thumbnails = new Map<string, string>();
+  let bag: BagPage | undefined;
+  let shop: Shop | undefined;
+  shop = await setUpShop({
     picker,
     settings: () => settings,
     choose: (id) => {
@@ -369,8 +382,26 @@ async function main(): Promise<void> {
     },
     wear: ({ slot, id }) => update({ accessories: { ...settings.accessories, [slot]: id } }),
     onItemBought: () => renderAccessories(),
+    onChange: () => {
+      bag?.render();
+      setChests(shop?.wallet()?.bag, (kind) => bag?.open(kind));
+    },
+    busy: () => $<HTMLDialogElement>("#chest-dialog").open,
     toast,
   });
+  bag = setUpBag({
+    wallet: () => shop?.wallet() ?? null,
+    tester: () => !!settings.testerMode,
+    onWallet: (wallet) => {
+      shop?.setWallet(wallet);
+      renderAccessories();
+    },
+    accessoryImage: (id) => thumbnails.get(id) ?? "",
+    petImage: (id) => picker.querySelector<HTMLImageElement>(`.character[data-id="${id}"] img`)?.src ?? "",
+    petIsHere,
+    toast,
+  });
+  shop.render();
 
   const renderPetImage = setUpPetImage({ pet: () => settings.character, has: hasPetImage, toast });
   await onPetImagesChanged(async () => {
@@ -387,7 +418,7 @@ async function main(): Promise<void> {
     shareButton.disabled = true;
     try {
       const thumb = picker.querySelector<HTMLImageElement>(`.character[data-id="${settings.character}"] img`);
-      const card = await drawShareCard(await getHistory(), settings, thumb?.src ?? "");
+      const card = await drawShareCard(await getHistory(), settings, thumb?.src ?? "", shop?.wallet());
       const result = await shareCard(card);
       toast(result === "copied" ? "Card copied! Paste it anywhere (Ctrl+V) 📸" : "Card saved as an image 📸");
     } catch (error) {
@@ -400,30 +431,14 @@ async function main(): Promise<void> {
 
   // Accessories: thumbnails are drawn once, then the grid is rebuilt as
   // the level and trophies change.
-  const thumbnails = new Map<string, string>();
   for (const accessory of ACCESSORIES) thumbnails.set(accessory.id, await preview.render(accessory.draw()));
   // One tab per slot (head, face, neck), so the card stays compact.
   let accessoryTab: Slot = "hat";
-  // And pages, once a slot has more than its card can hold.
-  let accessoryPage = 0;
-  let narrowPanel = false;
-  const showAccessoryPager = setUpPager($("#accessories-pager"), (page) => {
-    accessoryPage = page;
-    renderAccessories();
-  });
-  /** How many fit: two rows of five, or in a narrow window three rows of three (two, next to the arrows). */
-  const accessoriesPerPage = (count: number): number => (!narrowPanel ? 10 : count <= 9 ? 9 : 6);
-  /** Opens the page with what the pet is wearing. */
-  const findWorn = (): void => {
-    const inSlot = ACCESSORIES.filter((a) => a.slot === accessoryTab);
-    const worn = inSlot.findIndex((a) => a.id === settings.accessories[accessoryTab]);
-    accessoryPage = pageOf(worn + 1, accessoriesPerPage(inSlot.length + 1)); // "None" comes first.
-  };
   // Tester mode wears anything; otherwise it's earned.
   const owns = (accessory: (typeof ACCESSORIES)[number]): boolean =>
     !!settings.testerMode || isUnlocked(accessory, game.level, game.trophies, shop?.items() ?? []);
   const renderAccessories = (): void => {
-    const slots = ["hat", "face", "neck"] as const;
+    const slots = ["hat", "face", "neck", "back"] as const;
     const tabs = document.createElement("div");
     tabs.className = "slot-tabs";
     tabs.setAttribute("role", "tablist");
@@ -453,8 +468,8 @@ async function main(): Promise<void> {
       tab.append(icon, name, count);
       tab.addEventListener("click", () => {
         accessoryTab = slot;
-        findWorn();
         renderAccessories();
+        $("#accessories .slot-items [aria-pressed='true']").scrollIntoView({ block: "nearest" });
       });
       tabs.append(tab);
     }
@@ -477,15 +492,16 @@ async function main(): Promise<void> {
       const unlocked = owns(accessory);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "accessory";
+      button.className = `accessory rarity-${accessory.rarity}`;
       button.dataset.key = accessory.id;
       // Something for sale can always be looked at; the rest waits for its level or trophy.
-      const forSale = !unlocked && "shop" in accessory.unlock;
+      const coins = shop?.coinPrice(accessory.id);
+      const forSale = !unlocked && !("trophy" in accessory.unlock);
       button.disabled = !unlocked && !forSale;
       button.title = unlocked
         ? tr(accessory.name)
         : forSale
-          ? `${tr(accessory.name)}: ${L("buy it with drops", "compre com gotas")}`
+          ? `${tr(accessory.name)}: ${L("click to see how to get it", "clique pra ver como conseguir")}`
           : `${tr(accessory.name)}: ${L("unlocks at", "libera no")} ${unlockText(accessory)}`;
       button.setAttribute("aria-pressed", String(settings.accessories[slot] === accessory.id));
       const image = document.createElement("img");
@@ -494,7 +510,10 @@ async function main(): Promise<void> {
       const label = document.createElement("span");
       label.className = "accessory-name";
       label.textContent = tr(accessory.name);
-      button.append(image, label);
+      const rarity = document.createElement("small");
+      rarity.className = "accessory-rarity";
+      rarity.textContent = rarityName(accessory.rarity);
+      button.append(image, label, rarity);
       if (!unlocked) {
         // Short on the tile; the tooltip has the full condition.
         const lock = document.createElement("span");
@@ -504,7 +523,11 @@ async function main(): Promise<void> {
             ? `💧 ${shop?.itemPrice(accessory.id) ?? "?"}`
             : "level" in accessory.unlock
               ? `🔒 ${L("Lv", "Nv")} ${accessory.unlock.level}`
-              : `🔒 ${L("Trophy", "Troféu")}`;
+              : "chest" in accessory.unlock
+                ? coins
+                  ? `🪙 ${coins}`
+                  : `🧰 ${L("Chest", "Baú")}`
+                : `🔒 ${L("Trophy", "Troféu")}`;
         button.append(lock);
       }
       button.addEventListener("click", () => {
@@ -513,27 +536,15 @@ async function main(): Promise<void> {
       });
       all.push(button);
     }
-    const perPage = accessoriesPerPage(all.length);
-    const pages = pagesFor(all.length, perPage);
-    accessoryPage = clampPage(accessoryPage, pages);
-    items.append(...all.slice(accessoryPage * perPage, (accessoryPage + 1) * perPage));
+    items.append(...all);
     // Redrawn often: whoever is using the keyboard stays where they were.
     const box = $("#accessories");
     const focused = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : null;
+    const scrolled = box.querySelector(".slot-items")?.scrollTop ?? 0;
     box.replaceChildren(tabs, items);
-    if (focused) box.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
-    showAccessoryPager(accessoryPage, pages);
+    items.scrollTop = scrolled;
+    if (focused) box.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
-  findWorn();
-  new ResizeObserver(([entry]) => {
-    const { width } = entry.contentRect;
-    // Same limit as the @container rules; zero means the page isn't showing.
-    if (width === 0 || width <= 480 === narrowPanel) return;
-    narrowPanel = !narrowPanel;
-    findWorn();
-    renderAccessories();
-  }).observe($(".pet-panels"));
-
   // --- Profile ---------------------------------------------------------
 
   const avatars = $("#avatars");
@@ -541,6 +552,7 @@ async function main(): Promise<void> {
     ...AVATARS.map((emoji) => {
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.emoji = ""; // Avatars stay as they are.
       button.textContent = emoji;
       button.addEventListener("click", () => {
         update({ profile: { ...settings.profile, avatar: emoji } });
@@ -633,6 +645,7 @@ async function main(): Promise<void> {
     // The test lab has a tab of its own, which only testers ever see.
     const labTab = $<HTMLButtonElement>("#lab-tab");
     labTab.hidden = !settings.testerMode;
+    $("#tester-pill").hidden = !settings.testerMode;
     if (labTab.hidden && labTab.getAttribute("aria-selected") === "true") showTab("general");
     shop?.render();
     showShop(shopOpen); // Its texts follow the language.
