@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="Sippy: the desktop pet that won't let you forget to drink water, with its thirteen pets lined up" width="100%" />
+<img src="docs/banner.png" alt="Sippy: the desktop pet that won't let you forget to drink water, with its fourteen pets lined up" width="100%" />
 
 <br />
 
@@ -33,7 +33,7 @@ Free · Open source · Windows 10 and 11
 
 <div align="center">
 
-<img src="docs/dashboard.png" alt="The app window: today's glasses, streak, quests and stats" width="49%" /> <img src="docs/pets.png" alt="The pet page: Lumi on her pedestal, the pets you can unlock and the event pets" width="49%" />
+<img src="docs/dashboard.png" alt="The app window: today's glasses, streak, quests and stats" width="49%" /> <img src="docs/pets.png" alt="The pet page: Lumi on her pedestal, your pets and what each level unlocks" width="49%" />
 
 </div>
 
