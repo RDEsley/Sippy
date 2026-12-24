@@ -18,14 +18,14 @@ pub const WALLET_CHANGED: &str = "wallet:changed";
 pub const REWARDS_PAID: &str = "rewards:paid";
 
 /// Pets everyone has from the start.
-pub const STARTER_PETS: [&str; 3] = ["droplet", "mochi", "cloud"];
+pub const STARTER_PETS: [&str; 3] = ["droplet", "rock", "cloud"];
 
 /// Drops for each glass of water.
 pub const DROPS_PER_GLASS: u64 = 5;
 
 /// What each locked pet costs in the shop. Lumi and Kaboo are the stars.
 const PRICES: [(&str, u64); 12] = [
-    ("rock", 300),
+    ("mochi", 300),
     ("frog", 400),
     ("penguin", 500),
     ("slime", 500),
@@ -75,6 +75,8 @@ pub struct Wallet {
     pub bag: Bag,
     /// Drops the last glass paid, to take back exactly that if it's undone.
     pub last_glass: u64,
+    /// Set once this wallet was checked for Mochi, see [`Wallet::keep_mochi`].
+    pub mochi_checked: bool,
 }
 
 /// What a reward id is worth.
@@ -131,6 +133,17 @@ impl Wallet {
         pets.push(&settings.character);
         for pet in pets {
             self.add_pet(pet);
+        }
+    }
+
+    /// Mochi used to be a starter: whoever was already using Sippy keeps it.
+    /// `existing` says whether there was anything saved from before.
+    pub fn keep_mochi(&mut self, existing: bool) {
+        if !self.mochi_checked {
+            self.mochi_checked = true;
+            if existing {
+                self.add_pet("mochi");
+            }
         }
     }
 
@@ -636,6 +649,19 @@ mod tests {
         }
         assert!(price_of("elf").unwrap() > price_of("ghost").unwrap());
         assert!(price_of("mage").unwrap() >= price_of("elf").unwrap());
+    }
+
+    #[test]
+    fn whoever_already_had_mochi_keeps_it() {
+        let mut old = Wallet::default();
+        old.keep_mochi(true);
+        assert!(old.owns("mochi") && old.owns("rock"));
+
+        let mut new = Wallet::default();
+        new.keep_mochi(false);
+        assert!(!new.owns("mochi"), "a new install buys it");
+        new.keep_mochi(true);
+        assert!(!new.owns("mochi"), "only checked once");
     }
 
     #[test]
