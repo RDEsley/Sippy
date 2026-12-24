@@ -1,5 +1,5 @@
 /**
- * Behavior → "What your pet talks about": topic chips, plus the lines the
+ * Pet page → Adjust → Behavior → "What your pet talks about": topic chips, plus the lines the
  * user hid with the × on a speech bubble, which can be brought back.
  * Pet page → "How your pet feels": the bond and a few things it remembers.
  */
@@ -34,17 +34,13 @@ export function setUpTopics(getSettings: () => Settings, update: (changes: Parti
       return label;
     }),
   );
-  // The last card turns every topic on, or off when they all are.
-  const all = document.createElement("button");
-  all.type = "button";
-  all.className = "topic topic-all";
-  all.innerHTML = `<span class="topic-icon">🎲</span><strong></strong><small></small>`;
+  // Turns every topic on, or off when they all are.
+  const all = $("topics-all");
   const everyTopicOn = (): boolean => {
     const on = getSettings().topics ?? DEFAULT_TOPICS;
     return TOPICS.every(({ id }) => on.includes(id));
   };
   all.addEventListener("click", () => update({ topics: everyTopicOn() ? [] : TOPICS.map(({ id }) => id) }));
-  box.append(all);
   $("restore-lines").addEventListener("click", () => update({ mutedLines: [] }));
 
   return () => {
@@ -53,9 +49,8 @@ export function setUpTopics(getSettings: () => Settings, update: (changes: Parti
     for (const input of box.querySelectorAll<HTMLInputElement>("input[data-topic]"))
       input.checked = on.has(input.dataset.topic!);
     const count = TOPICS.filter(({ id }) => on.has(id)).length;
-    all.setAttribute("aria-pressed", String(count === TOPICS.length));
-    all.querySelector("strong")!.textContent = tr(count === TOPICS.length ? "Turn all off" : "Turn all on");
-    all.querySelector("small")!.textContent = L(
+    all.textContent = tr(count === TOPICS.length ? "Turn all off" : "Turn all on");
+    $("topics-count").textContent = L(
       `${count} of ${TOPICS.length} topics on`,
       `${count} de ${TOPICS.length} assuntos ligados`,
     );

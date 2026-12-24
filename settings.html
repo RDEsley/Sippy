@@ -52,12 +52,6 @@
             Bag
             <b class="tab-badge" id="bag-badge" hidden></b>
           </button>
-          <button role="tab" class="tab" data-tab="behavior" aria-selected="false">
-            <span class="icon"
-              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z" /></svg
-            ></span>
-            Behavior
-          </button>
           <button role="tab" class="tab" data-tab="reminders" aria-selected="false">
             <span class="icon"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -528,6 +522,16 @@
                   <span id="mood-line"></span>
                 </div>
               </div>
+              <button
+                type="button"
+                class="behavior-badge"
+                id="behavior-open"
+                title="Behavior: how your pet acts"
+                aria-label="Behavior"
+                aria-pressed="false"
+              >
+                ⚡
+              </button>
               <div class="stage-title">
                 <span class="eyebrow" id="preview-eyebrow"></span>
                 <div class="stage-name">
@@ -643,8 +647,29 @@
 
               <div class="pet-panel" id="panel-looks" role="tabpanel" aria-label="Adjust" hidden>
                 <article class="card appearance">
-                  <h2>Appearance</h2>
-                  <div class="appearance-rows">
+                  <div class="segmented looks-tabs" role="tablist" aria-label="What to adjust">
+                    <button
+                      type="button"
+                      class="seg"
+                      role="tab"
+                      data-looks="appearance"
+                      aria-selected="true"
+                      aria-controls="looks-appearance"
+                    >
+                      🎨 Appearance
+                    </button>
+                    <button
+                      type="button"
+                      class="seg"
+                      role="tab"
+                      data-looks="behavior"
+                      aria-selected="false"
+                      aria-controls="looks-behavior"
+                    >
+                      ⚡ Behavior
+                    </button>
+                  </div>
+                  <div class="appearance-rows" id="looks-appearance" role="tabpanel" aria-label="Appearance">
                     <label class="row">
                       <span><strong>Size</strong><small>How big the pet is on the desktop</small></span>
                       <span class="control">
@@ -704,6 +729,121 @@
                         <button type="button" class="btn ghost" id="pet-image-remove" hidden>Remove</button>
                         <input type="file" id="pet-image-files" accept="image/png,image/webp" multiple hidden />
                       </span>
+                    </div>
+                  </div>
+                  <div class="appearance-rows" id="looks-behavior" role="tabpanel" aria-label="Behavior" hidden>
+                    <h3 title="It gets more insistent the longer you wait, and never goes past the one you pick.">
+                      When you ignore a reminder
+                    </h3>
+                    <div class="levels four" role="radiogroup" aria-label="Most disruptive mood">
+                      <label class="level" title="Only asks, with a glass in hand."
+                        ><input type="radio" name="maxMood" value="reminding" /><span class="level-emoji">🥤</span
+                        ><strong>Polite</strong></label
+                      >
+                      <label class="level" title="Pouts and follows your cursor around."
+                        ><input type="radio" name="maxMood" value="pouting" /><span class="level-emoji">😗</span
+                        ><strong>Clingy</strong></label
+                      >
+                      <label class="level" title="Shoves your cursor now and then."
+                        ><input type="radio" name="maxMood" value="mischievous" /><span class="level-emoji">😏</span
+                        ><strong>Cheeky</strong></label
+                      >
+                      <label class="level" title="Swallows your cursor. Click the pet to get it back."
+                        ><input type="radio" name="maxMood" value="hungry" /><span class="level-emoji">😠</span
+                        ><strong>Furious</strong></label
+                      >
+                    </div>
+                    <h3 title="How much your pet bothers you between water reminders. Reminders stay the same.">
+                      Personality
+                    </h3>
+                    <div class="levels three" role="radiogroup" aria-label="Personality">
+                      <label class="level" title="Rarely talks, never touches your cursor."
+                        ><input type="radio" name="personality" value="chill" /><span class="level-emoji">😌</span
+                        ><strong>Chill</strong></label
+                      >
+                      <label class="level" title="Chats, shows off now and then, gets curious."
+                        ><input type="radio" name="personality" value="normal" /><span class="level-emoji">🙂</span
+                        ><strong>Normal</strong></label
+                      >
+                      <label class="level" title="Comments on everything, shoves your cursor harder."
+                        ><input type="radio" name="personality" value="chaotic" /><span class="level-emoji">🤪</span
+                        ><strong>Chaotic</strong></label
+                      >
+                    </div>
+                    <label class="row">
+                      <span>
+                        <strong>Curious</strong>
+                        <small
+                          >Comments on the app you're using and asks how you are. Nothing leaves your computer.</small
+                        >
+                      </span>
+                      <span class="toggle"><input type="checkbox" name="curious" /><i></i></span>
+                    </label>
+                    <label class="row">
+                      <span>
+                        <strong>Little adventures</strong>
+                        <small
+                          >Now and then it leaves the screen for a while, and once in a blue moon walks on the
+                          ceiling</small
+                        >
+                      </span>
+                      <span class="toggle"><input type="checkbox" name="wanders" /><i></i></span>
+                    </label>
+                    <label class="row">
+                      <span
+                        ><strong>Hobbies</strong
+                        ><small>How often your pet does one of its hobbies, on its own</small></span
+                      >
+                      <select name="hobbies">
+                        <option value="0">Never</option>
+                        <option value="1">Sometimes</option>
+                        <option value="2">Often</option>
+                      </select>
+                    </label>
+                    <label class="row">
+                      <span>
+                        <strong>Surprise ultimate</strong>
+                        <small
+                          >Very rarely, your pet uses its ultimate without asking. Off, it always asks you first</small
+                        >
+                      </span>
+                      <span class="toggle"><input type="checkbox" name="surpriseUltimate" /><i></i></span>
+                    </label>
+
+                    <div class="row">
+                      <span
+                        ><strong>Topics</strong
+                        ><small>What your pet talks about besides water, and the lines you hid</small></span
+                      >
+                      <button type="button" class="btn ghost small" id="topics-open">Choose</button>
+                    </div>
+                  </div>
+                  <div class="appearance-rows" id="looks-topics" role="tabpanel" aria-label="Topics" hidden>
+                    <div class="topics-head">
+                      <button
+                        type="button"
+                        class="btn ghost small"
+                        id="topics-back"
+                        aria-label="Back to Behavior"
+                        title="Back to Behavior"
+                      >
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 3 5.5 8l5 5" /></svg>
+                      </button>
+                      <div>
+                        <h3>What your pet talks about</h3>
+                        <small class="muted" id="topics-count"></small>
+                      </div>
+                      <button type="button" class="btn ghost small" id="topics-all">Turn all on</button>
+                    </div>
+                    <div class="topics" id="topics"></div>
+                    <div class="row muted-row">
+                      <span>
+                        <strong>Hidden lines</strong>
+                        <small id="muted-count"
+                          >Click the little × on a speech bubble and your pet never says it again</small
+                        >
+                      </span>
+                      <button type="button" class="btn ghost" id="restore-lines" disabled>Show them again</button>
                     </div>
                   </div>
                 </article>
@@ -958,138 +1098,6 @@
           </article>
         </section>
 
-        <!-- Behavior -------------------------------------------------------->
-        <section class="page" data-page="behavior" role="tabpanel" hidden>
-          <header class="page-header">
-            <div>
-              <h1>Behavior</h1>
-              <p class="muted">How your pet acts, what it does for fun and what it talks about.</p>
-            </div>
-          </header>
-          <article class="card">
-            <h2>When you ignore a reminder</h2>
-            <p class="muted">It gets more insistent the longer you wait, and never goes past the one you pick.</p>
-            <div class="levels four" role="radiogroup" aria-label="Most disruptive mood">
-              <label class="level">
-                <input type="radio" name="maxMood" value="reminding" />
-                <span class="level-emoji">🥤</span>
-                <strong>Polite</strong>
-                <span class="muted">Only asks, with a glass in hand.</span>
-              </label>
-              <label class="level">
-                <input type="radio" name="maxMood" value="pouting" />
-                <span class="level-emoji">😗</span>
-                <strong>Clingy</strong>
-                <span class="muted">Pouts and follows your cursor around.</span>
-              </label>
-              <label class="level">
-                <input type="radio" name="maxMood" value="mischievous" />
-                <span class="level-emoji">😏</span>
-                <strong>Cheeky</strong>
-                <span class="muted">Shoves your cursor now and then.</span>
-              </label>
-              <label class="level">
-                <input type="radio" name="maxMood" value="hungry" />
-                <span class="level-emoji">😠</span>
-                <strong>Furious</strong>
-                <span class="muted">Swallows your cursor. Click the pet to get it back.</span>
-              </label>
-            </div>
-          </article>
-          <article class="card">
-            <h2>Personality</h2>
-            <p class="muted">How much your pet bothers you between water reminders. Reminders stay the same.</p>
-            <div class="levels three" role="radiogroup" aria-label="Personality">
-              <label class="level">
-                <input type="radio" name="personality" value="chill" />
-                <span class="level-emoji">😌</span>
-                <strong>Chill</strong>
-                <span class="muted">Rarely talks, never touches your cursor.</span>
-              </label>
-              <label class="level">
-                <input type="radio" name="personality" value="normal" />
-                <span class="level-emoji">🙂</span>
-                <strong>Normal</strong>
-                <span class="muted">Chats, shows off now and then, gets curious.</span>
-              </label>
-              <label class="level">
-                <input type="radio" name="personality" value="chaotic" />
-                <span class="level-emoji">🤪</span>
-                <strong>Chaotic</strong>
-                <span class="muted">Comments on everything, shoves your cursor harder.</span>
-              </label>
-            </div>
-            <label class="row">
-              <span>
-                <strong>Curious</strong>
-                <small>Comments on the app you're using and asks how you are. Nothing leaves your computer.</small>
-              </span>
-              <span class="toggle"><input type="checkbox" name="curious" /><i></i></span>
-            </label>
-            <label class="row">
-              <span>
-                <strong>Little adventures</strong>
-                <small
-                  >Now and then it leaves the screen for a while, and once in a blue moon walks on the ceiling</small
-                >
-              </span>
-              <span class="toggle"><input type="checkbox" name="wanders" /><i></i></span>
-            </label>
-            <label class="row">
-              <span><strong>Hobbies</strong><small>How often your pet does one of its hobbies, on its own</small></span>
-              <select name="hobbies">
-                <option value="0">Never</option>
-                <option value="1">Sometimes</option>
-                <option value="2">Often</option>
-              </select>
-            </label>
-            <label class="row">
-              <span>
-                <strong>Surprise ultimate</strong>
-                <small>Very rarely, your pet uses its ultimate without asking. Off, it always asks you first</small>
-              </span>
-              <span class="toggle"><input type="checkbox" name="surpriseUltimate" /><i></i></span>
-            </label>
-          </article>
-          <article class="card topics-card">
-            <div class="card-header">
-              <h2>What your pet talks about</h2>
-              <span class="muted">Besides water, it shares facts, lessons and encouragement. Pick what you like.</span>
-            </div>
-            <div class="topics" id="topics"></div>
-            <div class="row muted-row">
-              <span>
-                <strong>Hidden lines</strong>
-                <small id="muted-count">Click the little × on a speech bubble and your pet never says it again</small>
-              </span>
-              <button type="button" class="btn ghost" id="restore-lines" disabled>Show them again</button>
-            </div>
-          </article>
-          <article class="card">
-            <h2>Safety</h2>
-            <label class="row">
-              <span>
-                <strong>Game mode</strong>
-                <small>Hold reminders while a game or any app is full screen</small>
-              </span>
-              <span class="toggle"><input type="checkbox" name="hideInFullScreen" /><i></i></span>
-            </label>
-            <label class="row">
-              <span>
-                <strong>Show in full screen</strong>
-                <small
-                  >Keep the pet on top of full-screen games, videos and apps. Off: it steps away until they end</small
-                >
-              </span>
-              <span class="toggle"><input type="checkbox" name="showInFullScreen" /><i></i></span>
-            </label>
-            <div class="row">
-              <span><strong>Safety net</strong><small>Always works, even mid-swallow</small></span>
-              <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>W</kbd></span>
-            </div>
-          </article>
-        </section>
-
         <!-- General --------------------------------------------------------->
         <section class="page" data-page="general" role="tabpanel" hidden>
           <header class="page-header">
@@ -1146,6 +1154,29 @@
                 ></span
               >
               <span class="pill good">Always on</span>
+            </div>
+          </article>
+          <article class="card">
+            <h2>Safety</h2>
+            <label class="row">
+              <span>
+                <strong>Game mode</strong>
+                <small>Hold reminders while a game or any app is full screen</small>
+              </span>
+              <span class="toggle"><input type="checkbox" name="hideInFullScreen" /><i></i></span>
+            </label>
+            <label class="row">
+              <span>
+                <strong>Show in full screen</strong>
+                <small
+                  >Keep the pet on top of full-screen games, videos and apps. Off: it steps away until they end</small
+                >
+              </span>
+              <span class="toggle"><input type="checkbox" name="showInFullScreen" /><i></i></span>
+            </label>
+            <div class="row">
+              <span><strong>Safety net</strong><small>Always works, even mid-swallow</small></span>
+              <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>W</kbd></span>
             </div>
           </article>
           <article class="card">

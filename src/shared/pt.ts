@@ -381,7 +381,16 @@ export const PT: Record<string, string> = {
   "Take your meds.": "Tome seus remédios.",
   "Have a healthy snack.": "Coma um lanche saudável.",
 
-  // --- Behavior page -------------------------------------------------------------
+  // --- Behavior, in the Pet page's Adjust panel ----------------------------------
+  "🎨 Appearance": "🎨 Aparência",
+  "⚡ Behavior": "⚡ Comportamento",
+  "Back to Behavior": "Voltar pro Comportamento",
+  "Behavior: how your pet acts": "Comportamento: como seu pet age",
+  "What to adjust": "O que ajustar",
+  Topics: "Assuntos",
+  "What your pet talks about besides water, and the lines you hid":
+    "Do que seu pet fala além de água, e as falas que você ocultou",
+  Choose: "Escolher",
   "How far the pet may go when you ignore it.": "Até onde o pet pode ir quando você ignora ele.",
   "Most disruptive mood": "Humor mais bagunceiro",
   Polite: "Educado",
@@ -2099,8 +2108,6 @@ export const PT: Record<string, string> = {
   Cuddle: "Abraço",
   "Don't show again": "Não mostrar de novo",
   "What your pet talks about": "Sobre o que seu pet fala",
-  "Besides water, it shares facts, lessons and encouragement. Pick what you like.":
-    "Além de água, ele conta curiosidades, lições e dá ânimo. Escolha o que você curte.",
   "Hidden lines": "Falas ocultas",
   "Click the little × on a speech bubble and your pet never says it again":
     "Clique no × pequeno de um balão e seu pet nunca mais repete aquela fala",

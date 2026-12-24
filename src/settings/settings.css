@@ -378,10 +378,6 @@ body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-
   --tone: var(--sun);
   --tone-soft: var(--sun-soft);
 }
-.tab[data-tab="behavior"] {
-  --tone: var(--lilac);
-  --tone-soft: var(--lilac-soft);
-}
 .tab[data-tab="general"] {
   --tone: #c7ccda;
   --tone-soft: #eceef4;
@@ -1898,6 +1894,46 @@ kbd {
   transform: none;
 }
 
+/* What the mood means shows over the button under it. */
+.stage > .mood-badge:is(:hover, :focus-visible) {
+  z-index: 2;
+}
+
+/* Right under the mood: straight to how the pet acts. */
+.behavior-badge {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.behavior-badge:hover {
+  background: var(--card-2);
+}
+
+.behavior-badge[aria-pressed="true"] {
+  background: var(--sun);
+  box-shadow: 0 1px 0 var(--ink);
+  transform: translateY(2px);
+}
+
+.behavior-badge:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
 /* Small cards: the bond, and the pet's moves. */
 .compact h2 {
   margin: 0 0 8px;
@@ -2192,7 +2228,7 @@ kbd {
   overflow: hidden;
 }
 
-.stage > :not(.preview, .mood-badge) {
+.stage > :not(.preview, .mood-badge, .behavior-badge) {
   margin-inline: 18px;
 }
 
@@ -2324,7 +2360,7 @@ kbd {
   display: none;
 }
 
-.is-visiting :is(.mood-badge, .panel-buttons, .bond-card) {
+.is-visiting :is(.mood-badge, .behavior-badge, .panel-buttons, .bond-card) {
   display: none;
 }
 
@@ -2458,6 +2494,152 @@ kbd {
 
 .appearance input[type="range"] {
   width: 150px;
+}
+
+/* Adjust's two sides, how the pet looks and how it acts: the chosen half is filled edge to edge. */
+.segmented.looks-tabs {
+  display: flex;
+  flex: none;
+  gap: 0;
+  padding: 0;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.looks-tabs .seg {
+  flex: 1;
+  padding-block: 9px;
+  border-radius: 0;
+}
+
+.looks-tabs .seg[aria-selected="true"] {
+  box-shadow: none;
+}
+
+.looks-tabs .seg:focus-visible {
+  outline-offset: -4px;
+}
+
+.appearance h3 {
+  margin: 8px 0 6px;
+  font-family: var(--display);
+  font-size: 14px;
+}
+
+.appearance h3:first-child {
+  margin-top: 0;
+}
+
+/* The choice cards again, small enough to sit in a row. */
+.appearance .levels {
+  flex: none;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+.appearance .levels.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.appearance .levels.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.appearance .level {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 4px;
+  border-radius: 11px;
+}
+
+.appearance .level strong {
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.appearance .level-emoji {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-size: 16px;
+}
+
+.appearance .level:has(input:checked) {
+  background: var(--sun);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.appearance .level:has(input:checked)::after {
+  content: none;
+}
+
+.topics-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.topics-head h3 {
+  margin: 0;
+}
+
+.topics-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.topics-head .btn {
+  flex: none;
+}
+
+#topics-back {
+  padding-inline: 9px;
+}
+
+#topics-back svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.4;
+}
+
+#looks-topics .topics {
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+#looks-topics .topic {
+  gap: 2px;
+  padding: 8px 10px;
+}
+
+#looks-topics .topic-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+
+#looks-topics .topic::after {
+  top: 9px;
+  right: 9px;
+}
+
+#looks-topics .topic strong {
+  font-size: 13px;
+}
+
+#looks-topics .topic small {
+  font-size: 11.5px;
+  line-height: 1.25;
 }
 
 #accessories {
@@ -4412,7 +4594,7 @@ kbd {
   line-height: 1.3;
 }
 /* A checkbox in the corner: empty, or checked like the other choice cards. */
-.topic:not(.topic-all)::after {
+.topic::after {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -4434,12 +4616,6 @@ kbd {
   background: var(--mint);
   content: "✓";
 }
-.topic-all {
-  border-style: dashed;
-  background: var(--card-2);
-  box-shadow: none;
-}
-.topic-all:focus-visible,
 .topic:has(input:focus-visible) {
   outline: 3px solid var(--water);
   outline-offset: 2px;
@@ -4577,9 +4753,38 @@ kbd {
   }
 
   .move.is-ultimate small,
-  .appearance small,
+  #looks-appearance small,
   #panel-wear .card-header .muted {
     display: none;
+  }
+
+  /* Just the names: the drawings would push them out. */
+  .looks-tabs .ic,
+  .appearance .levels.three .level-emoji {
+    display: none;
+  }
+
+  .looks-tabs .seg {
+    padding-inline: 4px;
+  }
+
+  /* The checks already show how many topics are on. */
+  #topics-count {
+    display: none;
+  }
+
+  .topics-head {
+    gap: 8px;
+  }
+
+  #topics-all {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+
+  /* Two by two: four names don't fit in one line. */
+  .appearance .levels.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .slot-items {

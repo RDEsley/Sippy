@@ -77,6 +77,9 @@ const REFRESH_MS = 30_000;
 const TOAST_MS = 2200;
 const TOAST_ACTION_MS = 7000;
 const DEFAULT_VOLUME = 40;
+/** What the Adjust panel can show. */
+const LOOKS = ["appearance", "behavior", "topics"] as const;
+type Looks = (typeof LOOKS)[number];
 const SLOT_NAMES: Record<Slot, string> = { hat: "Head", face: "Face", neck: "Neck", back: "Back" };
 
 /** "KeyD" -> "D", "ctrl" -> "Ctrl", "Digit1" -> "1". */
@@ -134,12 +137,33 @@ async function main(): Promise<void> {
 
   // The buttons under the pet choose what the space next to it shows.
   const panelButtons = document.querySelectorAll<HTMLButtonElement>(".panel-buttons button");
-  const showPanel = (name: string): void => {
+  const showPanel = (name: string, looks: Looks = "appearance"): void => {
     for (const button of panelButtons) button.setAttribute("aria-selected", String(button.dataset.panel === name));
     for (const panel of document.querySelectorAll<HTMLElement>(".pet-panel"))
       panel.hidden = panel.id !== `panel-${name}`;
+    showLooks(looks);
+    $("#behavior-open").setAttribute("aria-pressed", String(name === "looks" && looks !== "appearance"));
+  };
+  /** Adjust has two sides, and the topics open from its behavior. */
+  const showLooks = (looks: Looks): void => {
+    for (const tab of document.querySelectorAll<HTMLElement>("[data-looks]"))
+      tab.setAttribute("aria-selected", String((tab.dataset.looks === "appearance") === (looks === "appearance")));
+    for (const side of LOOKS) $(`#looks-${side}`).hidden = side !== looks;
   };
   for (const button of panelButtons) button.addEventListener("click", () => showPanel(button.dataset.panel ?? "bond"));
+
+  for (const tab of document.querySelectorAll<HTMLElement>("[data-looks]"))
+    tab.addEventListener("click", () => showPanel("looks", tab.dataset.looks as Looks));
+  // The badge under the mood goes straight to how the pet acts.
+  $("#behavior-open").addEventListener("click", () => showPanel("looks", "behavior"));
+  $("#topics-open").addEventListener("click", () => {
+    showPanel("looks", "topics");
+    $("#topics-back").focus();
+  });
+  $("#topics-back").addEventListener("click", () => {
+    showPanel("looks", "behavior");
+    $("#topics-open").focus();
+  });
 
   // The pets panel has two sides: the pets you have, and the shop with the locked ones.
   let shopOpen = false;
