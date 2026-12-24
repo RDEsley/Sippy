@@ -5,7 +5,9 @@ import { PASSIVES } from "../shared/passives";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether, type PetUnlock } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
 import { formHobbies, movesOf, type Move } from "../pet/moves";
+import { iconElement } from "../shared/icons";
 import { element } from "./dom";
+import { petExtras } from "./petExtras";
 import { LEVELS_PER_TAIL, MAX_TAILS, tailsAt } from "../pet/foxBody";
 
 const $ = (id: string): HTMLElement => {
@@ -135,6 +137,7 @@ function hobbyTiles(settings: Settings): HTMLElement[] {
   return hobbiesOf(settings.character).map((hobby) => {
     const item = document.createElement("li");
     item.append(icon(hobby), describe(hobby, "move-text"));
+    item.title = tr(hobby.description); // Long ones are cut short.
     return item;
   });
 }
@@ -232,6 +235,29 @@ export function renderLab(settings: Settings, play: (index: number) => void): vo
     tile.append(start);
   });
   $("lab-hobbies").replaceChildren(...tiles);
+}
+
+/** The test lab's switches for what this pet has and others don't. */
+export function renderLabExtras(settings: Settings, change: (changes: Partial<Settings>) => void): void {
+  const box = $("lab-extras");
+  if (!settings.testerMode) return box.replaceChildren();
+  $("lab-shape").hidden = !characterById(settings.character).form;
+  const focused = [...box.children].findIndex((tile) => tile.contains(document.activeElement));
+  const tiles = petExtras(settings).map((extra) => {
+    const tile = element("li", "");
+    const picture = element("span", "move-icon");
+    picture.append(iconElement(extra.icon));
+    const text = element("div", "move-text");
+    text.append(element("strong", "", extra.name), element("small", "", extra.description));
+    const label = extra.on ? L("Turn off", "Desligar") : L("Turn on", "Ligar");
+    const flip = button(label, `btn ghost small ${extra.on ? "is-on" : ""}`, () => change(extra.set(!extra.on)));
+    flip.setAttribute("aria-label", `${label}: ${extra.name}`);
+    tile.append(picture, text, flip);
+    return tile;
+  });
+  box.replaceChildren(...tiles);
+  // Flipping one draws them again: the keyboard stays where it was.
+  tiles[focused]?.querySelector("button")?.focus({ preventScroll: true });
 }
 
 /** The "Throne" switch, only there for a pet that has earned its throne. */

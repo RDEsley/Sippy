@@ -227,7 +227,7 @@ const LONG_FOCUS_MS = 50 * 60_000;
 /** Between hobbies, in minutes, whatever the temper: 1 is "Sometimes", 2 is "Often". */
 const HOBBY_MINUTES: Record<number, [number, number]> = { 1: [15, 25], 2: [5, 10] };
 /** What tester mode can play on demand: a hobby of its choice, any of them ("trick"), or another move. */
-export type TestMove = "trick" | "special" | "dance" | "finale" | "levelUp" | { hobby: number };
+export type TestMove = "trick" | "special" | "dance" | "finale" | "levelUp" | "sit" | "shape" | { hobby: number };
 
 /** With ultimates on their own, the share of hobby turns that become one. */
 const AUTO_SPECIAL_CHANCE = 0.08;
@@ -1109,6 +1109,14 @@ export class Pet {
     this.hush();
     if (move === "trick") return this.doTrick(false);
     if (typeof move === "object") return this.doTrick(false, move.hobby);
+    if (move === "sit" || move === "shape") {
+      if (this.belly !== "empty" || this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching")
+        return;
+      if (move === "shape") return this.chosen.form && this.changeShape();
+      this.wake();
+      this.cancelActivity();
+      return this.toggleSit();
+    }
     if (move !== "levelUp") return this.perform(move, false);
     this.wake();
     this.hop();
