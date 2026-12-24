@@ -39,8 +39,6 @@ export const PT_SHOW: Record<string, string> = {
     "Pula pra fora do céu e volta como o maior e mais fofo meteoro de todos.",
   "Gathers every cloud there is, lets the lightning loose, and leaves a rainbow.":
     "Junta todas as nuvens que existem, solta os raios e deixa um arco-íris.",
-  "A thousand years of magic, a sky full of spears, and then flowers. The flowers are the point.":
-    "Mil anos de magia, um céu cheio de lanças e, depois, flores. As flores são o mais importante.",
   "Climbs the sky on lily pads, dives, and a giant lotus blooms from the splash.":
     "Sobe o céu pulando em vitórias-régias, mergulha, e um lótus gigante nasce do respingo.",
   "One pirouette and your whole screen freezes over.": "Uma pirueta e a sua tela inteira congela.",
@@ -66,10 +64,7 @@ export const PT_SHOW: Record<string, string> = {
   "I was holding this one in since Tuesday.": "Tô segurando essa desde terça.",
   "Okay, I feel better now. ☀️": "Pronto, me sinto melhor agora. ☀️",
   "Storms pass. I would know.": "Tempestade passa. Eu sei bem.",
-  "...One more. This one is a thousand years old.": "...Mais um. Esse aqui tem mil anos.",
   "Fine. I'll be thorough.": "Tá bom. Vou caprichar.",
-  "And now, the important part. 🌼": "E agora, a parte importante. 🌼",
-  "The attack was just an excuse for the flowers.": "O ataque era só desculpa pras flores.",
   "Stairs are just polite jumps. 🐸": "Escada é só um pulo educado. 🐸",
   "Hop. Hop. HOP!": "Pula. Pula. PULA!",
   "Every flood leaves a flower. 🪷": "Toda enchente deixa uma flor. 🪷",

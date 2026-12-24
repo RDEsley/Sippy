@@ -1,5 +1,5 @@
 /**
- * What each pet can do: three hobbies and one ultimate. Hobbies happen on
+ * What each pet can do: three hobbies (six for the event pets) and one ultimate. Hobbies happen on
  * their own, whenever the pet feels like it: nobody can ask for one, except
  * in tester mode. The ultimate is learned at level 10, and is there for the
  * asking. The Pet page and the pet itself both read this list.
@@ -14,7 +14,6 @@ import {
   bubbles,
   denInTheGround,
   dewCatcher,
-  flowerField,
   flyCatcher,
   haunt,
   mitosis,
@@ -52,10 +51,8 @@ import {
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { humanLessons, tinyCircus, waterFish } from "./personPlay";
 import {
-  arcaneBarrage,
   familyReunion,
   geyser,
-  grandExplosion,
   iceDance,
   joyride,
   megaBounce,
@@ -73,12 +70,16 @@ import {
   mountain,
   sage,
   seals,
+  spears,
   starWeb,
   thunder,
   tsunami,
   winter,
-  withSpears,
 } from "./ultimates";
+
+import { badHiding, fluffGuard, lanternGoldfish, paperCranes, pinkSnow } from "./eventPlay";
+import { broomRide, dailyCastle, grandExplosion, hatFamiliar } from "./kabooMagic";
+import { flowerField, mimicChest, piercingLights } from "./lumiMagic";
 
 export interface Move {
   icon: string;
@@ -88,7 +89,8 @@ export interface Move {
 }
 
 export interface MoveSet {
-  hobbies: readonly [Move, Move, Move];
+  /** Three for most pets; six for the event ones (counting both shapes, if it has two). */
+  hobbies: readonly Move[];
   ultimate: Move;
   /** Something bigger than a hobby that it does once in a while, unannounced: a nice surprise. */
   encore?: Move["play"];
@@ -161,18 +163,30 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
   },
   elf: {
     hobbies: [
-      move("🌸", "Flower field", "A useless spell that makes flowers bloom all around her.", flowerField),
-      move("🍵", "Tea time", "Her favourite spell of all: warming up a cup of tea.", teaTime),
-      move("📖", "Spell collection", "An arcane blast, a barrier or a shiny cursor. She decides.", (pet) =>
-        pick([arcaneBlast, arcaneBlast, barrier, shinyCursor])(pet),
+      move(
+        "🌸",
+        "Flower field",
+        "A useless spell that fills your whole screen with flowers. Her favourite.",
+        flowerField,
       ),
+      move(
+        "⚡",
+        "Piercing lights",
+        "A dozen circles take aim at your cursor. The last beam takes it along for the ride.",
+        piercingLights,
+      ),
+      move("🍵", "Tea time", "Her favourite spell of all: warming up a cup of tea.", teaTime),
+      move("🛡️", "Barrier", "Hides behind a wall of magic hexagons. Nothing gets through. Usually.", barrier),
+      move("✨", "Shiny cursor", "A spell that polishes your cursor. It has no other use.", shinyCursor),
+      move("🧰", "Suspicious chest", "It's 99% a mimic. She'll check anyway.", mimicChest),
     ],
     ultimate: move(
       "🌌",
-      "Arcane barrage",
-      "A thousand years of magic, a sky full of spears, and then flowers. The flowers are the point.",
-      withSpears(arcaneBarrage),
+      "Rain of spears",
+      "The night sky opens and rains spears of light. Then, something that only happens every fifty years.",
+      spears,
     ),
+    encore: arcaneBlast,
   },
   frog: {
     hobbies: [
@@ -202,6 +216,9 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🔥", "Practice spell", "Tries a small spell. It goes off. Mostly where she aimed.", practiceSpell),
       move("🎆", "Pocket fireworks", "Her explosions, small enough to share.", pocketFireworks),
       move("🧪", "Potion brewing", "Brews a very secret recipe. The result may surprise her.", potionBrewing),
+      move("🏰", "Daily castle", "Blows up one abandoned castle a day, and gives it a score.", dailyCastle),
+      move("🐈‍⬛", "Hat familiar", "Something with wings lives in her hat. It breathes fire. A little.", hatFamiliar),
+      move("🧹", "Broom ride", "Two laps around your screen. The landing is another matter.", broomRide),
     ],
     ultimate: move("💥", "Grand explosion", "The biggest explosion of all. She'll need a rest after.", GRAND_EXPLOSION),
   },
@@ -224,6 +241,14 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("👻", "Haunting", "Vanishes, then pops up next to your cursor. BOO!", haunt),
       move("🚪", "Three knocks", "Three knocks on an old school door. Somebody answers.", threeKnocks),
       move("🧿", "Seventh seal", "Circles your cursor with paper seals. It's joking. Mostly.", sealRitual),
+      move("🌀", "Poltergeist", "Things start to float. Including, sometimes, your cursor.", poltergeist),
+      move(
+        "🐟",
+        "Lantern goldfish",
+        "Opens the lantern and lets goldfish of light swim across the screen.",
+        lanternGoldfish,
+      ),
+      move("🕊️", "Paper cranes", "Folds spare seals into cranes. One always finds your cursor.", paperCranes),
     ],
     ultimate: move(
       "🌕",
@@ -231,7 +256,6 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       "The moon comes up, a hundred paper seals spin around him, and the biggest one falls.",
       seals,
     ),
-    encore: poltergeist,
   },
   rock: {
     hobbies: [
@@ -285,6 +309,9 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🍭", "Cotton candy", "Eats a cotton candy, the cloud you can eat.", cottonCandy),
       move("🩺", "Duckling check-up", "Listens to the heart of a very small patient.", checkUp),
       move("🌼", "Grass nap", "Grows some grass and takes a nap in it.", grassNap),
+      move("❄️", "Pink snow", "Makes a winter tree bloom, and the snow comes down pink.", pinkSnow),
+      move("🪵", "Hide and peek", "Hides behind a post. On the wrong side of it.", badHiding),
+      move("🧶", "Emergency fluff", "Turns into a ball of fur. It protects, and it bounces.", fluffGuard),
     ],
     ultimate: move("🟡", "Gentle giant", "Swallows a golden ball and turns into a gentle giant.", GENTLE_GIANT),
   },
@@ -317,7 +344,7 @@ export const formHobbies = (id: string): MoveSet["hobbies"] | undefined => FORM_
 
 export const movesOf = (id: string): MoveSet => MOVES[id] ?? MOVES.droplet;
 
-/** Which hobby comes next: any of the three, but never the same one twice in a row. */
-export function nextHobby(last: number): number {
-  return pick([0, 1, 2].filter((index) => index !== last));
+/** Which hobby comes next, out of `count`: any of them, but never the same one twice in a row. */
+export function nextHobby(last: number, count: number): number {
+  return pick(Array.from({ length: count }, (_, index) => index).filter((index) => index !== last));
 }

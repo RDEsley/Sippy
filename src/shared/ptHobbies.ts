@@ -8,8 +8,8 @@ export const PT_HOBBIES: Record<string, string> = {
   "Ultimate on its own": "Ultimate por conta própria",
   "Now and then your pet uses its ultimate by itself, less often than its hobbies":
     "De vez em quando o pet usa a ultimate sozinho, menos que os hobbies",
-  "How often your pet does one of its three hobbies, on its own":
-    "Com que frequência seu pet faz um dos três hobbies dele, por conta própria",
+  "How often your pet does one of its hobbies, on its own":
+    "Com que frequência seu pet faz um dos hobbies dele, por conta própria",
   "Hobbies are off. Turn them on in Behavior.": "Os hobbies estão desligados. Ligue em Comportamento.",
   "It happens on its own, now and then.": "Acontece sozinho, de vez em quando.",
   "It happens on its own, quite often.": "Acontece sozinho, com frequência.",
@@ -66,12 +66,8 @@ export const PT_HOBBIES: Record<string, string> = {
   "Snows on one spot until there's a snowman in it.": "Neva num lugar só até surgir um boneco de neve.",
   "Flies to the top of your screen and rains all the way across.": "Voa até o alto da tela e chove de ponta a ponta.",
   "Flower field": "Campo de flores",
-  "A useless spell that makes flowers bloom all around her.":
-    "Um feitiço inútil que faz flores nascerem em volta dela.",
   "Tea time": "Hora do chá",
   "Her favourite spell of all: warming up a cup of tea.": "O feitiço preferido dela: esquentar uma xícara de chá.",
-  "An arcane blast, a barrier or a shiny cursor. She decides.":
-    "Uma explosão arcana, uma barreira ou um cursor brilhante. Ela decide.",
   "A thousand years of magic, all at once.": "Mil anos de magia, tudo de uma vez.",
   "Pond choir": "Coral da lagoa",
   "Sings along with a choir of tiny frogs.": "Canta junto com um coral de sapinhos.",
