@@ -202,7 +202,7 @@ export function setUpBag(context: BagContext): BagPage {
     };
     const head = element("tr", "");
     head.append(
-      element("th", "", L("Best item inside", "Melhor item dentro")),
+      element("th", "", L("Last item", "Último item")),
       element("th", "", L("Daily", "Diário")),
       element("th", "", L("Weekly", "Semanal")),
     );
@@ -214,7 +214,10 @@ export function setUpBag(context: BagContext): BagPage {
     row(L("Items", "Itens"), (odds) => L(`${odds.fewest} to ${odds.most}`, `${odds.fewest} a ${odds.most}`));
     const notes = element("ul", "odds-notes");
     for (const note of [
-      L("The last item is always the best one.", "O último item é sempre o melhor."),
+      L(
+        "Every chest has an Ultimate. The last item is where the luck is: these are its odds.",
+        "Todo baú tem uma Ultimate. A sorte está no último item: estas são as chances dele.",
+      ),
       L(
         "The most items only come when the last one is legendary or mythic.",
         "O máximo de itens só vem quando o último é lendário ou mítico.",
@@ -223,7 +226,10 @@ export function setUpBag(context: BagContext): BagPage {
         `Bad luck runs out: an epic or better comes in ${bag.epicWithin} more chests at most, and a legendary or better in ${bag.legendaryWithin}.`,
         `O azar tem limite: um épico ou melhor vem em até ${bag.epicWithin} baús, e um lendário ou melhor em até ${bag.legendaryWithin}.`,
       ),
-      L("An accessory you already have turns into drops.", "Acessório repetido vira gotas."),
+      L(
+        "Accessories never repeat. Once you have them all, coins or drops come instead.",
+        "Acessórios nunca se repetem. Quando você tiver todos, vêm moedas ou gotas no lugar.",
+      ),
       L("Special pets only come while their event is on.", "Pets Especiais só vêm enquanto o evento deles durar."),
       L("Chests can't be bought: you earn them by drinking water.", "Baú não se compra: você ganha bebendo água."),
     ])
