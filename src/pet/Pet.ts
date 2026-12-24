@@ -172,6 +172,8 @@ const HOP_MS = 450;
 const OFFER_AGAIN_MS = 30_000;
 /** A film with nobody touching the computer for this long is playing to an empty room. */
 const MOVIE_IDLE_MS = 3 * 3_600_000;
+/** How solid the pet is while it watches something with you. */
+const WATCH_ALPHA = 0.82;
 /** What the bag adds to the menu, while there's any left. */
 const BAG_BUTTONS: readonly (readonly [BagItem, IconName, string])[] = [
   ["ultimate", "sparkle", "Use an Ultimate"],
@@ -532,6 +534,8 @@ export class Pet {
   private takingItem = false;
   /** Told to stop watching: not again until something else is on. */
   private moviePassed = false;
+  /** Asked to watch from the menu: it stays until told to stop. */
+  private movieAsked = false;
   private pendingDanceMs = 0;
   private pendingFinaleMs = 0;
   private lastTapMs = -Infinity;
@@ -1356,7 +1360,7 @@ export class Pet {
 
   /** Sits down with popcorn once something has been playing for a while, until it stops. */
   private updateMovie({ process, title, idleMs }: UserActivity): boolean {
-    const on = this.curious && idleMs < MOVIE_IDLE_MS && isWatching(process, title);
+    const on = this.movieAsked || (this.curious && idleMs < MOVIE_IDLE_MS && isWatching(process, title));
     if (!on) {
       this.movieSince = null;
       this.moviePassed = false;
@@ -1373,17 +1377,30 @@ export class Pet {
       !this.moviePassed &&
       !this.paused &&
       this.mode === "idle" &&
-      this.clockMs - this.movieSince > SETTLE_MS &&
+      (this.movieAsked || this.clockMs - this.movieSince > SETTLE_MS) &&
       this.canChat(true) &&
       !this.bubble.busy
     ) {
       this.wake();
       this.cancelActivity();
-      this.enterIdle();
-      this.activity = movieNight(this.handle, (lines) => this.fresh(lines));
-      this.watching = true;
+      this.sitDownToWatch();
     }
     return this.watching;
+  }
+
+  private sitDownToWatch(): void {
+    this.enterIdle();
+    this.activity = movieNight(this.handle, (lines) => this.fresh(lines));
+    this.watching = true;
+  }
+
+  /** "Watch with me": sits down right away, whatever is on. */
+  private startWatching(): void {
+    this.movieAsked = true;
+    this.moviePassed = false;
+    this.sitting = false;
+    this.cancelActivity();
+    this.sitDownToWatch();
   }
 
   onActivity(activity: UserActivity): void {
@@ -3296,6 +3313,8 @@ export class Pet {
               onPick: unlessBusy(() => this.toggleSit()),
             },
     ];
+    if (!this.watching)
+      items.push({ icon: "popcorn", label: "Watch with me", onPick: unlessBusy(() => this.startWatching()) });
     for (const [item, icon, label] of BAG_BUTTONS)
       if (this.bag[item] > 0) items.push({ icon, label, count: this.bag[item], onPick: () => void this.use(item) });
     if (this.mastered)
@@ -3323,6 +3342,7 @@ export class Pet {
   /** Enough films for now: it won't sit down again until something else is on. */
   private stopWatching(): void {
     this.cancelActivity();
+    this.movieAsked = false;
     this.moviePassed = true;
     this.say(pick(this.fresh(MOVIE_BYE)), 2500);
   }
@@ -3735,6 +3755,10 @@ export class Pet {
   }
 
   private updateSeat(deltaMs: number): void {
+    // Watching, it goes a little see-through, so it never gets in the way of the film.
+    const faded = this.watching && this.mode === "idle" && this.mood === "calm" ? WATCH_ALPHA : 1;
+    const step = deltaMs / 1200;
+    this.figure.alpha += clamp(faded - this.figure.alpha, -step, step);
     const goal = this.seated ? 1 : 0;
     this.seat += clamp(goal - this.seat, -deltaMs / SEAT_MS, deltaMs / SEAT_MS);
     this.cushion.visible = this.seat > 0;

@@ -186,12 +186,12 @@ export function movieNight(pet: PetHandle, fresh: (lines: readonly string[]) => 
         .fill({ color: beat > 0.5 ? 0x9fd4ff : 0xc9b8ff, alpha: 0.1 + 0.1 * beat });
       munchMs -= deltaMs;
       if (munchMs <= 0) {
-        munchMs = randomBetween(3800, 9500);
+        munchMs = randomBetween(6000, 12_000);
         munch();
       }
       talkMs -= deltaMs;
       if (talkMs <= 0) {
-        talkMs = randomBetween(150, 320) * 1000;
+        talkMs = randomBetween(180, 360) * 1000;
         pet.say(pick(fresh([...MOVIE_COMMENTS, ...own, ...own])), 4500);
       }
       return true;
