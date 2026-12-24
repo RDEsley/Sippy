@@ -12,8 +12,8 @@ import { L, num, plural, tr } from "../shared/i18n";
 import { RARITIES, rarityName, type Rarity } from "../shared/rarity";
 import { characterById } from "../pet/characters";
 import { accessoryById } from "../pet/accessories";
-import { sounds } from "../pet/sounds";
 import { chestArt, type ChestKind } from "./chestArt";
+import { playChest, type LootLook } from "./chestShow";
 import { element } from "./dom";
 
 export interface BagContext {
@@ -42,7 +42,6 @@ const chestName = (kind: ChestKind): string =>
 export const waitingChest = (bag: Bag | undefined, kind: ChestKind): string | undefined =>
   bag?.chests.find((id) => kindOf(id) === kind);
 
-const rank = (rarity: Rarity): number => RARITIES.indexOf(rarity);
 /** 12.34 -> "12.3%", 0.01 -> "0.01%". */
 const percent = (value: number): string => `${num(value, value < 1 ? 2 : 1)}%`;
 
@@ -65,7 +64,6 @@ const ITEMS: readonly { id: BagItem; icon: IconName; name: string; about: string
 export function setUpBag(context: BagContext): BagPage {
   const $ = (id: string): HTMLElement => document.getElementById(id)!;
   const dialog = $("chest-dialog") as HTMLDialogElement;
-  let opening = false;
 
   // --- The page ---------------------------------------------------------------
 
@@ -247,7 +245,7 @@ export function setUpBag(context: BagContext): BagPage {
     if (dialog.open) dialog.close();
   };
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog && !opening) close();
+    if (event.target === dialog) close();
   });
   const closeButton = (): HTMLButtonElement => {
     const button = element("button", "shop-close", "✕");
@@ -258,127 +256,25 @@ export function setUpBag(context: BagContext): BagPage {
   };
 
   const start = (id: string | undefined): void => {
-    if (!id || opening) return;
+    if (!id || dialog.open) return;
     const kind = kindOf(id);
-    const body = element("div", "chest-stage");
-    const title = element("h2", "", chestName(kind));
-    title.id = "chest-title";
-    const box = element("button", `chest-big is-${kind}`);
-    box.type = "button";
-    box.setAttribute("aria-label", L("Open the chest", "Abrir o baú"));
-    box.innerHTML = `<span class="chest-rays"></span><span class="chest-glow"></span>${chestArt(kind)}`;
-    const hint = element("p", "chest-hint", L("Tap the chest to open it", "Clique no baú pra abrir"));
-    body.append(closeButton(), title, box, hint);
-    box.addEventListener("click", async () => {
-      if (opening) return;
-      opening = true;
-      hint.textContent = "";
-      box.classList.add("is-shaking");
-      sounds.play("clack");
-      try {
-        const [{ wallet, found }] = await Promise.all([
-          openChest(id),
-          wait(calm() ? 0 : kind === "weekly" ? 1500 : 1100),
-        ]);
-        const best = found.reduce((top, { rarity }) => (rank(rarity) > rank(top) ? rarity : top), "common" as Rarity);
-        // Only a hint: the colour of the light, a moment before the items.
-        box.classList.add("is-open", `rarity-${kind === "weekly" || rank(best) >= rank("legendary") ? best : "rare"}`);
-        box.classList.remove("is-shaking");
-        sounds.play("chime");
-        await wait(calm() ? 0 : 750);
+    playChest(dialog, {
+      kind,
+      title: id.startsWith("test:") ? `${chestName(kind)} · ${L("test", "teste")}` : chestName(kind),
+      open: async () => {
+        const { wallet, found } = await openChest(id);
         context.onWallet(wallet);
-        reveal(kind, found, 0, id.startsWith("test:"));
-      } catch (error) {
+        return found;
+      },
+      look: describe,
+      onError: (error) => {
         console.error("Could not open the chest:", error);
         context.toast(L("Could not open it. Try again?", "Não deu pra abrir. Tentar de novo?"));
-        close();
-      } finally {
-        opening = false;
-      }
+      },
     });
-    dialog.className = `shop-dialog chest-dialog is-${kind}`;
-    dialog.replaceChildren(body);
-    if (!dialog.open) dialog.showModal();
-    box.focus({ preventScroll: true });
   };
 
-  /** One item at a time, the best one last. */
-  const reveal = (kind: ChestKind, found: Found[], index: number, test: boolean): void => {
-    if (!dialog.open) return; // Closed on the way: everything is in the bag anyway.
-    const item = found[index];
-    const last = index === found.length - 1;
-    const good = rank(item.rarity) >= rank("epic");
-    const body = element("div", "chest-stage");
-    const heading = element(
-      "span",
-      "eyebrow",
-      test ? `${L("Test chest", "Baú de teste")} · ${index + 1}/${found.length}` : `${index + 1}/${found.length}`,
-    );
-    const card = foundCard(item, true);
-    if (good) card.classList.add("is-great");
-    const next = element("button", "btn primary", last ? L("See everything", "Ver tudo") : L("Next", "Próximo"));
-    next.type = "button";
-    next.addEventListener("click", () => (last ? summary(kind, found, test) : reveal(kind, found, index + 1, test)));
-    const row = element("div", "shop-confirm-row");
-    if (!last) {
-      const skip = element("button", "btn ghost", L("Skip", "Pular"));
-      skip.type = "button";
-      skip.addEventListener("click", () => summary(kind, found, test));
-      row.append(skip);
-    }
-    row.append(next);
-    const dots = element("div", "reveal-dots");
-    found.forEach((_, step) => dots.append(element("i", step <= index ? "is-on" : "")));
-    body.append(heading, card, dots, row);
-    if (good) body.append(confetti(rank(item.rarity) >= rank("legendary") ? 60 : 28));
-    dialog.replaceChildren(body);
-    sounds.play(good ? "fanfare" : "pop");
-    next.focus({ preventScroll: true });
-  };
-
-  const summary = (kind: ChestKind, found: Found[], test: boolean): void => {
-    const body = element("div", "chest-stage is-summary");
-    const title = element(
-      "h2",
-      "",
-      test ? L("Just a test: nothing was kept", "Só um teste: nada foi guardado") : L("All yours!", "Tudo seu!"),
-    );
-    title.id = "chest-title";
-    const grid = element("div", "found-grid");
-    grid.append(...found.map((item) => foundCard(item, false)));
-    const row = element("div", "shop-confirm-row");
-    const done = element("button", "btn primary", L("Done", "Pronto"));
-    done.type = "button";
-    done.addEventListener("click", close);
-    const more = test ? undefined : waitingChest(context.wallet()?.bag, kind);
-    if (more) {
-      const again = element("button", "btn secondary", L("Open another", "Abrir outro"));
-      again.type = "button";
-      again.addEventListener("click", () => start(more));
-      row.append(again);
-    }
-    row.append(done);
-    body.append(title, grid, row);
-    dialog.replaceChildren(body);
-    done.focus({ preventScroll: true });
-  };
-
-  const foundCard = (item: Found, big: boolean): HTMLElement => {
-    const card = element("article", `found rarity-${item.rarity}${big ? " is-big" : ""}`);
-    const art = element("div", "found-art");
-    const { name, icon, image } = describe(item);
-    if (big) art.append(element("span", "found-rays"));
-    if (image) {
-      const picture = element("img", "");
-      picture.src = image;
-      picture.alt = "";
-      art.append(picture);
-    } else art.append(iconElement(icon));
-    card.append(art, element("strong", "", name), element("small", "", rarityName(item.rarity)));
-    return card;
-  };
-
-  const describe = ({ kind, id, amount }: Found): { name: string; icon: IconName; image?: string } => {
+  const describe = ({ kind, id, amount }: Found): LootLook => {
     switch (kind) {
       case "drops":
         return { name: `+${num(amount)} ${L("drops", "gotas")}`, icon: "drop" };
@@ -404,9 +300,6 @@ export function setUpBag(context: BagContext): BagPage {
 
   return { render, open: (kind) => start(waitingChest(context.wallet()?.bag, kind)) };
 }
-
-const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
-const calm = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const CONFETTI_COLORS = ["#45b4f0", "#ffcc4d", "#ff7b5c", "#4fd39a", "#a98dff", "#ff8fb1"];
 

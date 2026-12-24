@@ -2178,8 +2178,103 @@ kbd {
   --ground: var(--lilac);
 }
 
+.preview.is-common {
+  --wall: #eef1f5;
+  --ray: #dfe4eb;
+  --ground: #b4bfce;
+}
+
 .preview canvas {
   display: block;
+}
+
+.stage-name {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* --- Looking at a locked pet: everything it does, behind a padlock ------ */
+
+.visit-tagline,
+.visit-back,
+.pet-offer {
+  display: none;
+}
+
+.is-visiting :is(.mood-badge, .panel-buttons, .bond-card) {
+  display: none;
+}
+
+.is-visiting :is(.visit-tagline, .visit-back) {
+  display: block;
+}
+
+.is-visiting .pet-offer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.visit-tagline {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.is-visiting .preview {
+  position: relative;
+  cursor: default;
+}
+
+.is-visiting .preview canvas {
+  pointer-events: none;
+}
+
+.is-visiting .preview::after {
+  position: absolute;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112'%3E%3Cg stroke='%2323304d' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M22 52V34a28 28 0 0 1 56 0v18H64V35a14 14 0 0 0-28 0v17z' fill='%23dfe6f0'/%3E%3Crect x='9' y='48' width='82' height='60' rx='14' fill='%23ffcc4d'/%3E%3C/g%3E%3Cpath d='M18 60a6 6 0 0 1 6-5h50' fill='none' stroke='%23fff1c7' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M50 68a9 9 0 0 0-5 16.500V95a5 5 0 0 0 10 0V84.500A9 9 0 0 0 50 68z' fill='%2323304d'/%3E%3C/svg%3E")
+      center / 104px no-repeat,
+    rgb(35 48 77 / 0.5);
+  animation: lock-in 380ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  content: "";
+}
+
+@keyframes lock-in {
+  from {
+    background-size: 40px, auto;
+    opacity: 0;
+  }
+}
+
+.offer-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.offer-until {
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--sun);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.offer-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.pet-offer .shop-actions {
+  text-align: center;
 }
 
 /* The pet's level: the whole row under the pet and its panel. */
@@ -2499,6 +2594,10 @@ kbd {
 
 .character.is-special {
   --backdrop: #d9ccff;
+}
+
+.character.is-common {
+  --backdrop: #d8dee7;
 }
 
 .rarity {
@@ -4438,6 +4537,9 @@ kbd {
   --rarity-soft: #eef2f7;
   --rarity-ink: #4f6078;
 }
+.rarity-special {
+  --rarity: #ffcc4d;
+}
 .rarity-rare {
   --rarity: #45b4f0;
   --rarity-soft: #d9f0fc;
@@ -4873,121 +4975,313 @@ kbd {
   }
 }
 
-/* --- Opening a chest -------------------------------------------------------- */
+/* --- Opening a chest: over the whole window, one click at a time ----------- */
 
-.chest-dialog {
-  width: min(440px, calc(100vw - 40px));
-}
-
-.chest-dialog.is-weekly {
-  width: min(560px, calc(100vw - 40px));
-}
-
-.chest-stage {
-  position: relative;
-  display: flex;
-  min-height: 400px;
-  flex-direction: column;
-  gap: 14px;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: radial-gradient(circle at 50% 45%, #fffdf6, var(--sun-soft));
-  text-align: center;
-}
-
-.is-weekly .chest-stage {
-  min-height: 460px;
-  background: radial-gradient(circle at 50% 45%, #fbf9ff, #d9ccff);
-}
-
-.chest-stage h2 {
-  margin: 0;
-  font-size: 25px;
-}
-
-.chest-stage > .shop-confirm-row {
-  width: min(320px, 100%);
-}
-
-.chest-hint {
-  min-height: 1.4em;
-  margin: 0;
-  color: var(--ink-2);
-  font-weight: 800;
-}
-
-.chest-big {
-  position: relative;
-  width: 210px;
-  height: 200px;
+.chest-show {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
   padding: 0;
+  overflow: hidden;
   border: 0;
-  background: none;
+  background: #1b2540;
+}
+
+.chest-show[open] {
+  animation: show-in 260ms ease-out;
+}
+
+@keyframes show-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.chest-show .shop-close {
+  top: 20px;
+  left: 20px;
+}
+
+.scene-news {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The colours come from how rare the thing on stage is. */
+.chest-scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--rarity) 62%, #fff),
+    color-mix(in srgb, var(--rarity) 72%, #1b2540) 48%,
+    color-mix(in srgb, var(--rarity) 22%, #1b2540)
+  );
+  color: #fff;
   cursor: pointer;
 }
 
-.chest-big.is-weekly {
-  width: 290px;
-  height: 260px;
+.chest-scene:focus-visible {
+  outline: 0;
 }
 
-.chest-big:focus-visible {
-  border-radius: 24px;
-  outline: 3px solid var(--water);
+.chest-scene:focus-visible .scene-hint {
+  text-decoration: underline;
 }
 
-.chest-big .chest-svg {
+/* The good ones start in the dark. */
+.chest-scene[data-step="charging"] {
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rarity) 55%, #131a30), #131a30 46%, #0d1224);
+}
+
+.scene-rays {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 180vmax;
+  height: 180vmax;
+  margin: -90vmax;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.12) 0 9deg, transparent 9deg 20deg);
+  animation: shop-rays 40s linear infinite;
+  pointer-events: none;
+}
+
+[data-step="charging"] .scene-rays {
+  opacity: 0.25;
+  animation-duration: 6s;
+}
+
+.scene-sparks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene-title {
+  position: absolute;
+  top: 9%;
+  left: 0;
+  width: 100%;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 3px 0 rgb(27 37 64 / 0.6);
+}
+
+/* The chest: big in the middle, then out of the way once it's open. */
+.scene-chest {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250px;
+  transform: translate(-50%, -50%);
+  transition:
+    top 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 300ms;
+}
+
+.scene-chest.is-weekly {
+  width: 320px;
+}
+
+.is-open .scene-chest {
+  top: 86%;
+  transform: translate(-50%, -50%) scale(0.62);
+}
+
+[data-step="summary"] .scene-chest {
+  opacity: 0;
+}
+
+.scene-chest .chest-svg {
   position: relative;
-  animation: chest-breathe 1.8s ease-in-out infinite;
+  animation:
+    chest-land 620ms cubic-bezier(0.3, 1.3, 0.5, 1),
+    chest-breathe 1.8s 620ms ease-in-out infinite;
 }
 
-.chest-big .chest-lid {
+.scene-chest .chest-lid {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
-.chest-big.is-shaking .chest-svg {
-  animation: chest-shake 160ms linear infinite;
+[data-step="opening"] .scene-chest .chest-svg {
+  animation: chest-shake 150ms linear infinite;
 }
 
-.chest-big.is-open .chest-svg {
-  animation: shop-pop 500ms cubic-bezier(0.3, 1.7, 0.5, 1);
+.is-open .scene-chest .chest-svg {
+  animation: none;
 }
 
-.chest-big.is-open .chest-lid {
+.is-open .scene-chest .chest-lid {
   transform: translateY(-44%) rotate(-9deg) scaleY(0.82);
 }
 
-.chest-rays,
-.chest-glow {
+.scene-glow {
   position: absolute;
-  inset: -45%;
+  inset: -40%;
   border-radius: 50%;
+  background: radial-gradient(circle, #fff, rgb(255 236 170 / 0.75) 26%, transparent 62%);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 900ms,
+    transform 900ms;
+}
+
+[data-step="opening"] .scene-glow,
+.is-open .scene-glow {
+  opacity: 0.85;
+  transform: none;
+}
+
+/* Where things land. */
+.scene-slot {
+  --charge: 1;
+
+  width: min(900px, 92vw);
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  display: grid;
+  transform: translate(-50%, -50%);
+  place-items: center;
+}
+
+.scene-slot > * {
+  grid-area: 1 / 1;
+}
+
+.scene-orb {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 22%, var(--rarity) 62%);
+  box-shadow:
+    0 0 40px 14px var(--rarity),
+    0 0 120px 40px color-mix(in srgb, var(--rarity) 55%, transparent);
+  scale: var(--charge);
+  transition:
+    background 160ms,
+    box-shadow 160ms,
+    scale 240ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.scene-orb.is-hit {
+  animation: orb-hit 420ms ease-out;
+}
+
+.scene-ring {
+  width: 200px;
+  height: 200px;
+  border: 14px solid #fff;
+  border-radius: 50%;
+  animation: ring-out 720ms ease-out forwards;
+  pointer-events: none;
+}
+
+.scene-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 260ms;
 }
 
-.chest-rays {
-  background: repeating-conic-gradient(var(--rarity, var(--sun)) 0 11deg, transparent 11deg 24deg);
-  mask: radial-gradient(circle, #000 20%, transparent 68%);
-  animation: shop-rays 9s linear infinite;
+.scene-flash.is-on {
+  animation: flash-out 520ms ease-out;
 }
 
-.chest-glow {
-  background: radial-gradient(circle, #fff 8%, var(--rarity, var(--sun)) 30%, transparent 62%);
+.is-quaking .scene-slot {
+  animation: quake 460ms linear;
 }
 
-.is-open .chest-rays {
-  opacity: 0.65;
+.scene-slot .found-grid {
+  gap: 14px;
 }
 
-.is-open .chest-glow {
-  opacity: 0.9;
+.scene-slot .found-grid .found {
+  width: 136px;
+  animation: shop-pop 380ms calc(var(--order) * 70ms) cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+
+/* How many are still inside. */
+.scene-left {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  min-width: 58px;
+  height: 58px;
+  padding: 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--ink);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 800;
+  opacity: 0;
+  place-items: center;
+  transition: opacity 240ms;
+}
+
+.is-open .scene-left {
+  opacity: 1;
+}
+
+.is-open .scene-left.is-empty {
+  opacity: 0;
+}
+
+.scene-left.is-new {
+  animation: shop-pop 380ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.scene-hint {
+  position: absolute;
+  top: 68%;
+  left: 0;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0;
+  text-align: center;
+  text-shadow: 0 1px 4px rgb(27 37 64 / 0.7);
+  transition: opacity 500ms;
+}
+
+.scene-hint.is-on {
+  opacity: 0.95;
+}
+
+[data-step="closed"] .scene-hint {
+  top: 78%;
+}
+
+@keyframes chest-land {
+  from {
+    transform: translateY(-90vh) scaleY(1.15);
+  }
+  70% {
+    transform: translateY(0) scale(1.1, 0.86);
+  }
 }
 
 @keyframes chest-breathe {
@@ -5009,7 +5303,135 @@ kbd {
   }
 }
 
+@keyframes orb-hit {
+  0% {
+    transform: scale(0.8);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes ring-out {
+  from {
+    opacity: 0.95;
+    transform: scale(0.3);
+  }
+  to {
+    border-width: 1px;
+    opacity: 0;
+    transform: scale(5);
+  }
+}
+
+@keyframes flash-out {
+  from {
+    opacity: 0.6;
+  }
+}
+
+@keyframes quake {
+  15% {
+    margin: -10px 0 0 12px;
+  }
+  35% {
+    margin: 9px 0 0 -11px;
+  }
+  55% {
+    margin: -6px 0 0 7px;
+  }
+  78% {
+    margin: 4px 0 0 -4px;
+  }
+}
+
+.found.is-big {
+  position: relative;
+  width: 236px;
+  padding: 18px 14px 0;
+  border-width: 3px;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 var(--ink);
+  color: var(--ink);
+  animation: found-in 460ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.found.is-big .found-art {
+  width: 100%;
+  height: 154px;
+  margin-bottom: 8px;
+  font-size: 100px;
+}
+
+.found.is-big .found-art img {
+  width: 146px;
+  height: 146px;
+}
+
+.found.is-big strong {
+  font-family: var(--display);
+  font-size: 22px;
+}
+
+.found.is-big small {
+  margin: 12px -14px 0;
+  padding: 5px 0 6px;
+  font-size: 15px;
+}
+
+.found-rays {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(var(--rarity) 0 10deg, transparent 10deg 24deg);
+  opacity: 0.25;
+  mask: radial-gradient(circle, #000 25%, transparent 66%);
+}
+
+/* Epic and up burst out of the light instead of flying in. */
+.found.is-great {
+  animation: found-burst 560ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  box-shadow:
+    0 8px 0 var(--ink),
+    0 0 70px 16px color-mix(in srgb, var(--rarity) 45%, #fff);
+}
+
+.found.is-great .found-rays {
+  opacity: 0.6;
+  animation: shop-rays 7s linear infinite;
+}
+
+.found.is-great .found-art > :last-child {
+  animation: shop-hop 1.6s 500ms ease-in-out infinite;
+}
+
+/* The rarest of all: every colour goes around it. */
+.found.is-mythic small {
+  background: linear-gradient(90deg, #ff5d8f, #ffb52e, #4fd39a, #45b4f0, #a98dff, #ff5d8f) 0 0 / 300px 100%;
+  animation: mythic 2.6s linear infinite;
+}
+
+@keyframes mythic {
+  to {
+    background-position: 300px 0;
+  }
+}
+
+@keyframes found-in {
+  from {
+    opacity: 0;
+    transform: translateY(46vh) rotate(-24deg) scale(0.2);
+  }
+}
+
+@keyframes found-burst {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotateY(120deg);
+  }
+}
+
 .found {
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -5055,78 +5477,6 @@ kbd {
   background: var(--rarity);
   font-size: 11px;
   font-weight: 800;
-}
-
-.found.is-big {
-  width: 210px;
-  padding: 18px 14px 0;
-  border-width: 3px;
-  border-radius: 20px;
-  animation: found-in 520ms cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-
-.found.is-big .found-art {
-  width: 100%;
-  height: 140px;
-  margin-bottom: 8px;
-  font-size: 92px;
-}
-
-.found.is-big .found-art img {
-  width: 132px;
-  height: 132px;
-}
-
-.found.is-big strong {
-  font-family: var(--display);
-  font-size: 20px;
-}
-
-.found.is-big small {
-  margin: 12px -14px 0;
-  padding: 5px 0 6px;
-  font-size: 14px;
-}
-
-.found-rays {
-  position: absolute;
-  inset: -40%;
-  background: repeating-conic-gradient(var(--rarity) 0 10deg, transparent 10deg 24deg);
-  opacity: 0.25;
-  mask: radial-gradient(circle, #000 25%, transparent 66%);
-}
-
-.found.is-great .found-rays {
-  opacity: 0.6;
-  animation: shop-rays 7s linear infinite;
-}
-
-.found.is-great .found-art > :last-child {
-  animation: shop-hop 1.6s 500ms ease-in-out infinite;
-}
-
-@keyframes found-in {
-  from {
-    opacity: 0;
-    transform: translateY(60px) rotateY(100deg) scale(0.6);
-  }
-}
-
-.reveal-dots {
-  display: flex;
-  gap: 6px;
-}
-
-.reveal-dots i {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--field);
-}
-
-.reveal-dots i.is-on {
-  background: var(--mint);
 }
 
 .found-grid {
