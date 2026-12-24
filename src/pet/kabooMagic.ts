@@ -9,6 +9,7 @@ import { L } from "../shared/i18n";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, NEUTRAL_POSE, Sequence, type Activity, type PetHandle } from "./hobbies";
 import { caption, easeIn, easeOut, glow, overshoot, part, Props, skyBolt, stageFor, TAU } from "./showKit";
+import { callBack, followAround } from "./companion";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
 
@@ -404,7 +405,7 @@ export function grandExplosion(pet: PetHandle): Activity {
   const props = new Props(pet);
   const u = stage.unit;
   const sizes = [120, 78, 150, 100, 185, 130, 225, 165, 290];
-  const timings = { chant: 2000, circles: 3400, fall: 950, hush: 420 };
+  const timings = { chant: 4600, circles: 7200, fall: 950, hush: 420 };
   const veil = new Graphics().rect(0, 0, stage.width, stage.height).fill(0x1c0610);
   const dark = new Graphics().rect(0, 0, stage.width, stage.height).fill(0x050205);
   const sky = vortex(u);
@@ -414,9 +415,18 @@ export function grandExplosion(pet: PetHandle): Activity {
   let facing: 1 | -1 = 1;
   let target: Point = { x: pet.x, y: pet.ground };
   let opened = 0;
+  let spoken = 0;
+  /** Her lines come one after another, all the way to the last circle. */
+  const recite = (upTo: number): void => {
+    if (spoken >= upTo) return;
+    pet.say(chant[spoken], 2350);
+    spoken += 1;
+  };
   const chant = [
     L("Crimson flame, sleeping under the earth...", "Chama carmesim, adormecida sob a terra..."),
-    L("...answer my call and gather here...", "...atenda ao meu chamado e se reúna aqui..."),
+    L("...you who fear no night and obey no king...", "...você que não teme a noite nem obedece a rei algum..."),
+    L("...rise! Climb through the nine gates...", "...erga-se! Suba pelos nove portões..."),
+    L("...gather every spark the world has forgotten...", "...junte cada faísca que o mundo esqueceu..."),
     L("...and bloom into the greatest fire of all!", "...e floresça no maior fogo de todos!"),
   ];
   const swirl = every(55, () => {
@@ -469,13 +479,23 @@ export function grandExplosion(pet: PetHandle): Activity {
           props.add(veil, { x: stage.left, y: stage.top });
           sky.view.scale.set(0);
           props.add(sky.view, { x: target.x, y: stage.top + 66 * u });
-          castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 92 * pet.scale, 0xff6a3c, 7600, { flatten: 0.25 });
+          castCircle(
+            pet,
+            { x: pet.x, y: pet.ground - 2 },
+            92 * pet.scale,
+            0xff6a3c,
+            timings.chant + timings.circles + timings.fall,
+            {
+              flatten: 0.25,
+            },
+          );
           pet.react({ eyes: "closed", mouth: "flat", brows: "focused" }, timings.chant);
-          pet.say(chant[0], timings.chant + 200);
+          recite(1);
           sounds.play("whoosh");
         },
         tick: (t, deltaMs) => {
           swirl(t, deltaMs);
+          if (t > 0.5) recite(2);
           sky.turn(deltaMs);
           veil.alpha = 0.56 * ease(t);
           sky.view.scale.set(easeOut(t));
@@ -489,7 +509,7 @@ export function grandExplosion(pet: PetHandle): Activity {
         ms: timings.circles,
         enter: () => {
           pet.react({ eyes: "wide", mouth: "grin", brows: "focused" }, timings.circles + 1000);
-          pet.say(chant[1], 1500);
+          recite(3);
           const top = stage.top + 96 * u;
           const bottom = target.y - 46 * u;
           column.alpha = 0;
@@ -503,8 +523,10 @@ export function grandExplosion(pet: PetHandle): Activity {
         tick: (t, deltaMs) => {
           swirl(t, deltaMs);
           storm(t, deltaMs);
+          if (t > 0.34) recite(4);
+          if (t > 0.67) recite(5);
           sky.turn(deltaMs * (1 + t * 3));
-          pet.pose.lean = -0.07 * facing - 0.03 * facing * Math.sin(t * Math.PI * 8);
+          pet.pose.lean = -0.07 * facing - 0.03 * facing * Math.sin(t * Math.PI * 10);
           pet.pose.hover = 14 * pet.scale * ease(t);
           const shown = Math.min(sizes.length, Math.floor(t * (sizes.length + 0.8)));
           for (; opened < shown; opened++) {
@@ -522,7 +544,6 @@ export function grandExplosion(pet: PetHandle): Activity {
             pet.effects.ring(stack[i], FIRE[(i + 1) % 3], sizes[i] * 1.5 * u, 480, 4, 0.25);
             pet.effects.sparkles(stack[i], 10, sizes[i] * 0.7 * u, EMBER);
             sounds.play("sparkle");
-            if (i === Math.floor(sizes.length / 2)) pet.say(chant[2], 1800);
           }
           column.alpha = Math.min(0.75, t * 1.2);
           drawColumn(shown ? stack[shown - 1].y : target.y, 0.8 + Math.sin(t * 60) * 0.08);
@@ -906,119 +927,160 @@ function kitten(): { view: Container; pose(ms: number, flying: boolean): void } 
   return {
     view,
     pose: (ms, flying) => {
-      const flap = flying ? Math.sin(ms / 55) * 0.55 : 0.5;
+      const flap = flying ? Math.sin(ms / 105) * 0.6 : 0.5 + Math.sin(ms / 700) * 0.06;
       right.rotation = -flap * 0.8;
       left.scale.x = -1;
       left.rotation = flap * 0.8;
-      tail.rotation = Math.sin(ms / 260) * 0.35;
+      tail.rotation = Math.sin(ms / 420) * 0.3;
     },
   };
 }
 
-/** Her familiar lives in the hat. It comes out when it wants to, and does what it wants. */
+/** Her familiar lives in the hat. It comes out when it wants to, shows off, and then goes for a walk with her. */
 export function hatFamiliar(pet: PetHandle): Activity {
+  callBack(pet.effects);
   const stage = stageFor(pet);
   const props = new Props(pet);
   const { view, pose } = kitten();
   const s = pet.scale * 1.35;
   const side = pet.x < stage.middle ? 1 : -1;
   let clock = 0;
-  const crown = (): Point => {
+  /** Where it is and how fast it's going: it glides after its target instead of being pinned to it. */
+  const at: Point = { x: 0, y: 0 };
+  const speed: Point = { x: 0, y: 0 };
+  let turn = side;
+  const perch = (): Point => {
     const top = pet.headTop();
     return { x: top.x, y: top.y - 14 * s };
   };
-  const rest: Point = { x: 0, y: 0 };
-  const flight = (t: number): Point => {
-    const top = crown();
-    return {
-      x: clamp(top.x + Math.sin(t * TAU * 2) * 175 * s, stage.left + 40, stage.right - 40),
-      y: top.y + 58 * s - Math.cos(t * TAU * 3) * 46 * s,
-    };
+  const glide = (to: Point, deltaMs: number, lag: number): void => {
+    // A critically damped spring, in small steps: no wobble and no jumps.
+    const k = 1 / lag;
+    for (let left = Math.min(deltaMs, 100); left > 0; left -= 8) {
+      const step = Math.min(8, left);
+      speed.x += (k * k * (to.x - at.x) - 2 * k * speed.x) * step;
+      speed.y += (k * k * (to.y - at.y) - 2 * k * speed.y) * step;
+      at.x += speed.x * step;
+      at.y += speed.y * step;
+    }
+    if (Math.abs(speed.x) > 0.05) turn += (Math.sign(speed.x) - turn) * (1 - Math.exp(-deltaMs / 120));
+    view.position.set(at.x, at.y);
+    view.rotation = clamp(speed.x * 0.45, -0.28, 0.28);
+    view.scale.set(s * (Math.abs(turn) < 0.2 ? 0.2 * (Math.sign(turn) || 1) : turn), s);
   };
+  const land = (x: number): Point => ({ x, y: pet.screens.groundAt(x) - 24 * s });
+  const spot = clamp(pet.x + side * 82 * pet.scale, stage.left + 40, stage.right - 40);
+  let home: Point = { x: 0, y: 0 };
   return new Sequence(
     [
       {
-        ms: 1400,
+        ms: 1500,
         enter: () => {
           view.scale.set(0);
           // Room for a cat between the hat and what she says.
           pet.pose.headroom = 58 * s;
-          props.add(view, crown(), { front: true });
-          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1400);
+          home = perch();
+          Object.assign(at, home);
+          props.add(view, home, { front: true });
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1500);
           pet.say(pick(["The hat is moving. That's normal.", "Behold! My fearsome familiar!"]), 1900);
           sounds.play("boing");
         },
         tick: (t, deltaMs) => {
           pose((clock += deltaMs), false);
-          const out = overshoot(part(t, 0.3, 0.7));
-          const top = crown();
-          view.position.set(top.x, top.y + 20 * s * (1 - out));
-          view.scale.set(s * out);
-          pet.pose.scaleY = 1 - Math.sin(part(t, 0.1, 0.5) * Math.PI * 3) * 0.05;
+          const out = overshoot(part(t, 0.3, 0.75));
+          view.position.set(home.x, home.y + 20 * s * (1 - out));
+          view.scale.set(s * out * side, s * out);
+          pet.pose.scaleY = 1 - Math.sin(part(t, 0.1, 0.45) * Math.PI * 2) * 0.03;
         },
       },
       {
-        ms: 4200,
+        // One wide, lazy lap around her, wings beating slowly.
+        ms: 5600,
         enter: () => {
           sounds.play("whoosh");
-          pet.react({ eyes: "sparkle", mouth: "laugh", brows: "none" }, 4200);
+          pet.pose.scaleY = 1;
+          pet.react({ eyes: "sparkle", mouth: "laugh", brows: "none" }, 5600);
         },
         tick: (t, deltaMs) => {
           pose((clock += deltaMs), true);
-          const to = flight(t);
-          const top = crown();
-          // Off the hat, around her, and back.
-          const near = Math.max(1 - ease(part(t, 0, 0.12)), ease(part(t, 0.88, 1)));
-          const x = to.x + (top.x - to.x) * near;
-          view.scale.set(s * (x >= view.x ? 1 : -1), s);
-          view.position.set(x, to.y + (top.y - to.y) * near);
-          view.rotation = Math.sin(t * TAU * 3) * 0.12;
-          if (Math.random() < 0.3) pet.effects.sparkles({ x: view.x, y: view.y + 14 * s }, 1, 8, EMBER);
-          pet.pose.lean = Math.sin(t * TAU * 2) * 0.05;
+          const run = ease(t) * TAU;
+          const wide = Math.sin(Math.min(1, t * 4, (1 - t) * 4) * (Math.PI / 2));
+          glide(
+            {
+              x: clamp(home.x + side * Math.sin(run) * 170 * s * wide, stage.left + 50, stage.right - 50),
+              y: home.y + (34 - 34 * Math.cos(run * 2)) * s * wide + Math.sin(clock / 210) * 3 * s,
+            },
+            deltaMs,
+            170,
+          );
+          if (Math.random() < deltaMs / 70) pet.effects.sparkles({ x: at.x, y: at.y + 14 * s }, 1, 7, EMBER);
         },
       },
       {
         // Its breath weapon. Terrible. About the size of a match.
-        ms: 1700,
-        enter: () => {
-          view.rotation = 0;
-          pet.say(pick(["Show them your terrible fire!", "Now, breathe DESTRUCTION!"]), 1700);
-        },
+        ms: 1900,
+        enter: () => pet.say(pick(["Show them your terrible fire!", "Now, breathe DESTRUCTION!"]), 1900),
         tick: (t, deltaMs) => {
-          pose((clock += deltaMs), false);
-          view.position.copyFrom(crown());
-          const in_ = Math.sin(part(t, 0.15, 0.5) * Math.PI);
-          view.scale.set(s * side * (1 + in_ * 0.12), s * (1 + in_ * 0.12));
-          if (t > 0.5 && t < 0.75) {
-            const mouth = { x: view.x + side * 20 * s, y: view.y };
+          pose((clock += deltaMs), t < 0.2);
+          turn += (side - turn) * (1 - Math.exp(-deltaMs / 100));
+          glide(home, deltaMs, 90);
+          const breath = Math.sin(part(t, 0.25, 0.6) * Math.PI) * 0.12;
+          view.scale.set(view.scale.x * (1 + breath), view.scale.y * (1 + breath));
+          if (t > 0.55 && t < 0.82 && Math.random() < deltaMs / 18) {
             const lick = new Graphics().circle(0, 0, randomBetween(3, 6) * s).fill(pick(EMBER));
-            pet.effects.thing(lick, mouth, {
-              vx: side * randomBetween(0.1, 0.24),
-              vy: randomBetween(-0.05, 0.02),
-              grow: -0.001,
-              lifeMs: 340,
-              front: true,
-            });
+            pet.effects.thing(
+              lick,
+              { x: at.x + side * 20 * s, y: at.y },
+              {
+                vx: side * randomBetween(0.1, 0.24),
+                vy: randomBetween(-0.05, 0.02),
+                grow: -0.001,
+                lifeMs: 340,
+                front: true,
+              },
+            );
           }
         },
       },
       {
-        ms: 2300,
+        ms: 1500,
         enter: () => {
-          rest.x = 1;
-          pet.react({ eyes: "heart", mouth: "smile", brows: "none", blush: true }, 2300);
+          pet.react({ eyes: "heart", mouth: "smile", brows: "none", blush: true }, 3200);
           pet.say(
             pick(["Terrifying. Who's a good demon? 🖤", "One day it will burn a kingdom. Today, a snack."]),
             2500,
           );
           pet.effects.heart({ x: view.x + 20 * s, y: view.y - 20 * s });
         },
-        tick: (t, deltaMs) => {
+        tick: (_, deltaMs) => {
           pose((clock += deltaMs), false);
-          const top = crown();
-          const back = easeIn(part(t, 0.78, 1));
-          view.position.set(top.x, top.y + 22 * s * back);
-          view.scale.set(s * side * (1 - back), s * (1 - back));
+          glide(home, deltaMs, 90);
+        },
+      },
+      {
+        // Down to the floor, next to her.
+        ms: 1500,
+        enter: () => sounds.play("whoosh"),
+        tick: (t, deltaMs) => {
+          pose((clock += deltaMs), true);
+          const to = land(spot);
+          const down = ease(t);
+          glide(
+            { x: home.x + (to.x - home.x) * easeOut(Math.min(1, t * 1.6)), y: home.y + (to.y - home.y) * down },
+            deltaMs,
+            60,
+          );
+        },
+      },
+      {
+        ms: 1700,
+        enter: () => {
+          props.remove(view);
+          pet.pose.headroom = 0;
+          pet.effects.puff({ x: at.x, y: at.y + 6 * s }, 0.7);
+          followAround(pet, { x: at.x, y: pet.screens.groundAt(at.x) - 2 });
+          pet.say(pick(["Come along, then. Destruction awaits!", "Fine, you may walk with me. Heel!"]), 2300);
         },
       },
     ],
@@ -1058,6 +1120,9 @@ function broom(): Graphics {
     .stroke({ width: 2.4, color: INK });
 }
 
+/** Where she sits on it, from her feet. */
+const SEAT = -23;
+
 /** A witch, a broom, and a very casual relationship with brakes. */
 export function broomRide(pet: PetHandle): Activity {
   const stage = stageFor(pet);
@@ -1069,16 +1134,23 @@ export function broomRide(pet: PetHandle): Activity {
   const middle = clamp(from, stage.left + wide + 90, stage.right - wide - 90);
   const high = Math.min(stage.height * 0.34, 330 * stage.unit);
   let facing = 1;
+  /** Follows `facing` in a moment, so that she comes about instead of being swapped for her mirror image. */
+  let turn = 1;
+  let speed = 0;
   let last = from;
   const hold = (tilt = 0, size = 1): void => {
-    // Level with her hips, whatever she is doing.
-    const at = pet.toGlobal({ x: 0, y: -30 });
+    // Under her, just where she sits: her dress and her legs go over it.
+    const at = pet.toGlobal({ x: 0, y: SEAT });
     stick.position.set(at.x, at.y);
     stick.rotation = pet.pose.lean + tilt;
-    stick.scale.set(s * facing * size, s * size);
+    stick.scale.set(s * turn * size, s * size);
   };
   const trail = every(34, () => {
-    const at = { x: stick.x - facing * 88 * s, y: stick.y + 4 };
+    const back = -turn * 92 * s;
+    const at = {
+      x: stick.x + Math.cos(stick.rotation) * back,
+      y: stick.y + Math.sin(stick.rotation) * back + randomBetween(-7, 9) * s,
+    };
     const spark = new Graphics().circle(0, 0, randomBetween(3, 7) * s).fill(pick(EMBER));
     pet.effects.thing(spark, at, { vx: -facing * 0.08, vy: 0.03, grow: -0.0008, lifeMs: 700, fade: "end" });
     if (Math.random() < 0.25) pet.effects.star(at);
@@ -1089,13 +1161,14 @@ export function broomRide(pet: PetHandle): Activity {
         ms: 1300,
         enter: () => {
           stick.scale.set(0);
-          props.add(stick, pet.toGlobal({ x: 0, y: -30 }), { front: true });
+          props.add(stick, pet.toGlobal({ x: 0, y: SEAT }));
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "focused" }, 1300);
           pet.say(pick(["Broom! To me!", "Licence? I'm a witch. I AM the licence."]), 1900);
           sounds.play("whoosh");
         },
         tick: (t) => {
-          pet.pose.hover = 46 * pet.scale * ease(part(t, 0.4, 1)) + Math.sin(t * 20) * 2;
+          pet.pose.hover = 46 * pet.scale * ease(part(t, 0.4, 1));
+          pet.pose.sit = ease(part(t, 0.3, 0.7));
           hold(0, overshoot(part(t, 0.05, 0.4)));
         },
       },
@@ -1113,12 +1186,16 @@ export function broomRide(pet: PetHandle): Activity {
           pet.setX(clamp(x, stage.left + 80, stage.right - 80));
           const moved = x - last;
           last = x;
-          if (Math.abs(moved) > 0.6) facing = moved > 0 ? 1 : -1;
-          pet.pose.scaleX = facing;
+          speed += (moved / Math.max(1, deltaMs) - speed) * (1 - Math.exp(-deltaMs / 160));
+          if (Math.abs(speed) > 0.06) facing = speed > 0 ? 1 : -1;
+          turn += (facing - turn) * (1 - Math.exp(-deltaMs / 90));
+          if (Math.abs(turn) < 0.16) turn = 0.16 * facing;
+          pet.pose.scaleX = turn;
           const up = Math.sin(part(t, 0, 0.3) * (Math.PI / 2));
-          pet.pose.hover = (46 + 0) * pet.scale + up * high * (0.72 + 0.28 * Math.sin(run * 1.5));
-          pet.pose.lean = clamp(moved * 0.014, -0.24, 0.24);
-          hold(-facing * 0.06);
+          pet.pose.hover =
+            46 * pet.scale + Math.sin(t * 31) * 4 * pet.scale + up * high * (0.72 + 0.28 * Math.sin(run * 1.5));
+          pet.pose.lean = clamp(speed * 0.2, -0.2, 0.2);
+          hold(-turn * 0.07);
           trail(t, deltaMs);
           if (t > 0.45 && t - deltaMs / 6200 <= 0.45)
             pet.say(pick(["LOOK! No hands! ...Hands. HANDS!", "Faster! FASTER!"]), 1700);
@@ -1133,9 +1210,10 @@ export function broomRide(pet: PetHandle): Activity {
           sounds.play("pop");
         },
         tick: (t) => {
-          pet.pose.lean = 0;
-          pet.pose.hover = Math.max(0, pet.pose.hover) + Math.sin(t * 50) * 2.5;
-          hold(Math.sin(t * 40) * 0.12);
+          pet.pose.lean *= 0.9;
+          pet.pose.scaleX = turn = facing;
+          pet.pose.hover += Math.sin(t * 38) * 1.6;
+          hold(Math.sin(t * 34) * 0.1);
         },
       },
       ((): { ms: number; enter: () => void; tick: (t: number) => void } => {
@@ -1149,6 +1227,7 @@ export function broomRide(pet: PetHandle): Activity {
           },
           tick: (t) => {
             pet.pose.hover = top * (1 - easeIn(t));
+            pet.pose.sit = 1 - part(t, 0.4, 0.9);
             hold(facing * t * 0.8, 1 - 0.5 * easeIn(part(t, 0.7, 1)));
           },
         };

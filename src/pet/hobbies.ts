@@ -66,9 +66,20 @@ export interface Pose {
   scaleX: number;
   scaleY: number;
   alpha: number;
+  /** 0: on its feet, 1: legs out as if on a seat (a broom...). */
+  sit: number;
 }
 
-export const NEUTRAL_POSE: Readonly<Pose> = { hover: 0, headroom: 0, lean: 0, spin: 0, scaleX: 1, scaleY: 1, alpha: 1 };
+export const NEUTRAL_POSE: Readonly<Pose> = {
+  hover: 0,
+  headroom: 0,
+  lean: 0,
+  spin: 0,
+  scaleX: 1,
+  scaleY: 1,
+  alpha: 1,
+  sit: 0,
+};
 
 export interface Activity {
   /** Advances the activity; false once it's over. */
