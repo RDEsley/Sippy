@@ -31,7 +31,10 @@ export type Sound =
   | "spit"
   | "remind"
   | "rocket"
-  | "firework";
+  | "firework"
+  | "sigh"
+  | "slurp"
+  | "creak";
 
 /** The quietest gap between two plays of the same sound, so a burst doesn't turn into a buzz. */
 const MIN_GAP_MS: Partial<Record<Sound, number>> = {
@@ -230,11 +233,11 @@ const RECIPES: Record<Sound, Recipe> = {
     s.tone(t, { from: 440, to: 1760, ms: 700, gain: 0.18 });
     s.hiss(t, { ms: 800, from: 1200, to: 5000, q: 2, gain: 0.15 });
   },
-  /** A circle of light opening: a wet finger on the rim of a glass. */
+  /** A circle of light opening: the air giving way, never a note (two notes sound like a notification). */
   gate: (s, t) => {
-    const note = [1175, 1319, 1568, 1760, 2093][Math.floor(Math.random() * 5)];
-    s.tone(t, { from: note, ms: 520, gain: 0.1 });
-    s.tone(t, { from: note * 2.76, ms: 240, gain: 0.035 });
+    const k = 0.85 + Math.random() * 0.3;
+    s.hiss(t, { ms: 260, from: 420 * k, to: 2300 * k, q: 1.1, gain: 0.15, swell: 1.1 });
+    s.tone(t, { from: 92 * k, to: 54, ms: 240, gain: 0.26 });
   },
   /** One of Lumi's piercing lights: a crack, a cold note falling away, and the air closing behind it. */
   pierce: (s, t) => {
@@ -250,8 +253,7 @@ const RECIPES: Record<Sound, Recipe> = {
     s.tone(t, { from: 70, to: 420, ms: 1450, type: "triangle", gain: 0.24, swell: 1.3 });
     s.tone(t, { from: 71.5, to: 428, ms: 1450, type: "triangle", gain: 0.24, swell: 1.3 });
     s.hiss(t, { ms: 1400, from: 300, to: 6500, q: 3, gain: 0.3, swell: 1.25 });
-    for (let i = 0; i < 9; i++)
-      s.tone(t + 0.15 * i, { from: 900 + i * 190, to: 1000 + i * 210, ms: 130, gain: 0.03 + i * 0.006 });
+    s.tone(t, { from: 34, to: 62, ms: 1450, gain: 0.4, swell: 1.2 });
   },
   /** The great one: the blow, a long roar of light, and the sky ringing after it. */
   greatBeam: (s, t) => {
@@ -285,6 +287,18 @@ const RECIPES: Record<Sound, Recipe> = {
     notes(s, t + 0.75, [1047], 500, "triangle", 0.3);
     notes(s, t, [262, 330, 392], 260, "triangle", 0.15);
   },
+  /** A long wet tongue on its way out. */
+  slurp: (s, t) => {
+    s.hiss(t, { ms: 300, from: 500, to: 2600, q: 4, gain: 0.3 });
+    s.tone(t, { from: 160, to: 520, ms: 280, type: "triangle", gain: 0.16 });
+  },
+  /** An old hinge, in little catches. */
+  creak: (s, t) => {
+    for (let i = 0; i < 9; i++) {
+      const pitch = 190 + i * 16 + Math.random() * 30;
+      s.tone(t + i * 0.085, { from: pitch, to: pitch * 1.2, ms: 60, type: "sawtooth", gain: 0.045 });
+    }
+  },
   chomp: (s, t) => {
     s.hiss(t, { ms: 90, from: 900, to: 300, q: 2, gain: 0.4 });
     s.tone(t + 0.05, { from: 200, to: 90, ms: 160, gain: 0.45 });
@@ -293,6 +307,7 @@ const RECIPES: Record<Sound, Recipe> = {
     s.hiss(t, { ms: 160, from: 3000, to: 1200, q: 1, gain: 0.3 });
     s.tone(t, { from: 400, to: 900, ms: 90, gain: 0.2 });
   },
+  sigh: (s, t) => s.tone(t, { from: 520, to: 260, ms: 420, type: "sine", gain: 0.22 }),
   remind: (s, t) => notes(s, t, [988, 784], 140, "sine", 0.3),
   /** A rocket whistling up. */
   rocket: (s, t) => {
