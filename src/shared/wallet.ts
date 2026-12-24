@@ -17,7 +17,7 @@ export const STARTER_PETS: readonly string[] = ["droplet", "mochi", "cloud"];
 /** Event pets, shown apart from the rest (the core decides until when they can join). */
 export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime", "reindeer"];
 
-const COMMON_PETS: readonly string[] = ["bunny", "penguin", "spider"];
+const COMMON_PETS: readonly string[] = ["bunny", "frog", "penguin", "spider"];
 
 export type PetRarity = "common" | "rare" | "special";
 

@@ -101,7 +101,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 
 - **XP** for time together (1 per active minute), glasses, goals, streaks and play. Petting your pet quietly gives 10 XP, at most once every two hours.
 - **Daily and weekly quests**, levels with titles and trophies.
-- **Pet rarity**: Waddle, Aracnídeo and Zip are common, the event pets are Special and all the others are rare.
+- **Pet rarity**: Ribbit, Waddle, Aracnídeo and Zip are common, the event pets are Special and all the others are rare.
 - **Chests**: finish the daily quests for a chest with 3 to 5 items, and the weekly ones for a bigger one with 5 to 8, always with a rare coin. Inside: Ultimates, hobbies, fireworks, drops, rare coins and accessories. The odds are in the app, and bad luck has a limit: something epic within 10 chests, something legendary within 25. Chests and coins can't be bought.
 - **Accessories** for the head, face, neck and back, from common to mythic. They come from chests, levels, trophies, drops or rare coins.
 - **Profile** with your avatar, friendship level, trophy showcase and where your XP came from.
