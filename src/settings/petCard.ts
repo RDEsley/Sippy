@@ -126,7 +126,7 @@ function hobbyTiles(settings: Settings): HTMLElement[] {
 let openMove: number | null = null;
 let openMovePet = "";
 
-/** The three hobbies and the ultimate, which all happen on their own. A click tells what each one is. */
+/** The hobbies and the ultimate, which all happen on their own. A click tells what each one is. */
 export function renderMoves(
   history: History,
   settings: Settings,
@@ -188,11 +188,12 @@ export function renderMoves(
   const box = $("pet-moves");
   const focused = [...box.children].indexOf(document.activeElement as Element);
   box.replaceChildren(...buttons);
+  box.classList.toggle("many", hobbies.length > 3);
   buttons[focused]?.focus({ preventScroll: true });
   show();
 }
 
-/** The test lab's hobbies: the same three, each with a button that plays it now. */
+/** The test lab's hobbies: the same ones, each with a button that plays it now. */
 export function renderLab(settings: Settings, play: (index: number) => void): void {
   if (!settings.testerMode) return $("lab-hobbies").replaceChildren();
   const hobbies = hobbiesOf(settings.character);
