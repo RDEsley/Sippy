@@ -758,10 +758,10 @@ export class Effects extends Container {
   }
 
   /** Sparkles pulled in towards a point, for charging a spell. */
-  charge(at: Point, radius = 60): void {
+  charge(at: Point, radius = 60, colors: readonly number[] = MAGIC_COLORS): void {
     const a = Math.random() * Math.PI * 2;
     const from = { x: at.x + Math.cos(a) * radius, y: at.y + Math.sin(a) * radius };
-    const s = new Graphics().star(0, 0, 4, 4, 1.4).fill(pick(MAGIC_COLORS));
+    const s = new Graphics().star(0, 0, 4, 4, 1.4).fill(pick(colors));
     this.spawn(s, from, {
       vx: (at.x - from.x) / 350,
       vy: (at.y - from.y) / 350,

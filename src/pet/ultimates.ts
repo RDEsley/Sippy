@@ -32,7 +32,7 @@ import {
 } from "./showKit";
 import { sounds } from "./sounds";
 import { drawSeal } from "./soulBody";
-import { castCircle } from "./spellCircle";
+import { castCircle, spellCircle } from "./spellCircle";
 
 /** What a pet's attack gets to work with. */
 interface Scene {
@@ -699,63 +699,168 @@ const thunderKing: Attack = ({ pet, stage, props }) => {
 
 // --- Lumi: the sky full of spears ------------------------------------------------------
 
-/** The four of them, on a hill, looking up. Only their shapes: she'd know them anywhere. */
-function oldParty(u: number): Container {
-  const dark = 0x0b1030;
-  const rim = { width: 1.6, color: 0x9fb8ff, alpha: 0.7, join: "round" } as const;
-  const g = new Graphics()
-    .moveTo(-360, 6)
-    .bezierCurveTo(-200, -20, -110, -62, 0, -62)
-    .bezierCurveTo(110, -62, 200, -20, 360, 6)
+/** Draws the four of them, seen from behind, in one flat colour. `wind` goes from -1 to 1, `point` from 0 to 1. */
+function drawParty(g: Graphics, color: number, wind: number, point: number): void {
+  const limb = (width: number, ...at: readonly (readonly [number, number])[]): void => {
+    g.moveTo(...at[0]);
+    for (const p of at.slice(1)) g.lineTo(...p);
+    g.stroke({ width, color, cap: "round", join: "round" });
+  };
+  // The hero: one hand on his hip. When the great one passes, he can't help pointing at it.
+  const hx = -62;
+  limb(9.5, [hx - 5, -40], [hx - 8, -2]);
+  limb(9.5, [hx + 6, -40], [hx + 9, -2]);
+  g.moveTo(hx - 14, -76)
+    .bezierCurveTo(hx - 12, -84, hx + 12, -84, hx + 14, -76)
+    .bezierCurveTo(hx + 11, -58, hx + 9, -48, hx + 12, -34)
+    .lineTo(hx - 12, -34)
+    .bezierCurveTo(hx - 9, -48, hx - 11, -58, hx - 14, -76)
+    .fill(color);
+  g.moveTo(hx - 13, -79)
+    .bezierCurveTo(hx - 24, -60, hx - 30 - wind * 7, -34, hx - 46 - wind * 13, -15 - wind * 5)
+    .quadraticCurveTo(hx - 34 - wind * 8, -13, hx - 28 - wind * 6, -7 - wind * 2)
+    .quadraticCurveTo(hx - 16 - wind * 3, -11, hx - 2, -8)
+    .bezierCurveTo(hx + 6, -34, hx + 8, -60, hx + 12, -79)
+    .fill(color);
+  const elbow = [hx + 25 - point * 1, -62 - point * 26] as const;
+  limb(7, [hx + 12, -76], elbow, [hx + 11 + point * 28, -46 - point * 62]);
+  g.circle(hx, -94, 10.5)
+    .moveTo(hx - 11, -92)
+    .bezierCurveTo(hx - 15, -106, hx - 4, -110, hx + 2 - wind * 2, -109)
+    .bezierCurveTo(hx + 12, -108, hx + 14, -99, hx + 11, -90)
+    .quadraticCurveTo(hx + 6, -84, hx, -86)
+    .quadraticCurveTo(hx - 8, -84, hx - 11, -92)
+    .fill(color);
+  limb(4.4, [hx - 9, -44], [hx - 32, -20]);
+  limb(3.2, [hx - 10, -50], [hx - 3, -40]);
+
+  // The elf: long ears, two long tails of hair, and a staff taller than she is.
+  const ex = -12;
+  limb(7, [ex - 4, -20], [ex - 5, -2]);
+  limb(7, [ex + 4, -20], [ex + 5, -2]);
+  g.moveTo(ex - 10, -55)
+    .bezierCurveTo(ex - 6, -61, ex + 6, -61, ex + 10, -55)
+    .bezierCurveTo(ex + 10, -40, ex + 14, -26, ex + 18, -14)
+    .quadraticCurveTo(ex, -9, ex - 18, -14)
+    .bezierCurveTo(ex - 14, -26, ex - 10, -40, ex - 10, -55)
+    .fill(color);
+  g.circle(ex, -69, 11)
+    .roundRect(ex - 10, -72, 20, 24, 6)
+    .poly([ex - 9, -70, ex - 23, -74, ex - 9, -64])
+    .poly([ex + 9, -70, ex + 23, -74, ex + 9, -64])
+    .fill(color);
+  for (const side of [-1, 1])
+    g.moveTo(ex + side * 7, -78)
+      .bezierCurveTo(ex + side * 19, -82, ex + side * 19, -62, ex + side * 16 - wind * 5, -44)
+      .quadraticCurveTo(ex + side * 14 - wind * 8, -34, ex + side * 9 - wind * 11, -28)
+      .bezierCurveTo(ex + side * 9 - wind * 4, -44, ex + side * 9, -60, ex + side * 5, -70)
+      .fill(color);
+  limb(6, [ex + 8, -52], [ex + 17, -44], [ex + 23, -46]);
+  limb(3.4, [ex + 23, 0], [ex + 23, -88]);
+  g.circle(ex + 23, -94, 7.5).stroke({ width: 3, color });
+
+  // The priest: a long robe, hair swept back, and a bottle he'd rather you didn't mention.
+  const px = 42;
+  g.moveTo(px - 13, -84)
+    .bezierCurveTo(px - 8, -92, px + 8, -92, px + 13, -84)
+    .bezierCurveTo(px + 13, -56, px + 15 - wind * 2, -26, px + 20 - wind * 5, -2)
+    .quadraticCurveTo(px, 2, px - 19 - wind * 5, -2)
+    .bezierCurveTo(px - 14 - wind * 2, -26, px - 13, -56, px - 13, -84)
+    .circle(px, -101, 10.5)
+    .moveTo(px - 11, -101)
+    .bezierCurveTo(px - 13, -117, px + 6, -120, px + 13, -110)
+    .quadraticCurveTo(px + 10, -106, px + 11, -98)
     .closePath()
-    .fill(dark)
-    .stroke(rim);
-  // The hero, hand on his hip, cape in the wind.
-  g.circle(-52, -122, 11)
-    .poly([-62, -112, -42, -112, -38, -60, -66, -60])
-    .poly([-60, -112, -92, -72, -84, -62, -62, -66])
-    .poly([-42, -106, -28, -92, -40, -84, -43, -88, -36, -92, -44, -98])
-    .fill(dark)
-    .stroke(rim);
-  // The elf: two long tails of hair, a staff taller than she is.
-  g.circle(-12, -106, 10)
-    .poly([-20, -97, -4, -97, 0, -60, -24, -60])
-    .poly([-22, -110, -30, -84, -24, -76, -18, -98])
-    .poly([-2, -110, 6, -84, 0, -76, -6, -98])
-    .poly([-22, -104, -31, -108, -21, -108])
-    .poly([-2, -104, 7, -108, -3, -108])
-    .fill(dark)
-    .stroke(rim)
-    .moveTo(12, -60)
-    .lineTo(12, -126)
-    .stroke({ width: 3.4, color: dark })
-    .circle(12, -130, 5)
-    .fill(0xd8445a);
-  // The priest, tall, with a bottle he'd rather you didn't mention.
-  g.circle(36, -124, 10)
-    .poly([26, -114, 46, -114, 51, -58, 21, -58])
-    .poly([25, -130, 28, -140, 44, -140, 47, -130])
-    .poly([46, -106, 58, -98, 58, -108, 62, -108, 62, -92, 54, -90, 45, -96])
-    .fill(dark)
-    .stroke(rim);
-  // The dwarf, helmet and horns and axe.
-  g.circle(82, -84, 11)
-    .poly([68, -76, 96, -76, 98, -48, 66, -48])
-    .poly([72, -88, 62, -100, 66, -84])
-    .poly([92, -88, 102, -100, 98, -84])
-    .poly([74, -78, 90, -78, 82, -62])
-    .fill(dark)
-    .stroke(rim)
-    .moveTo(108, -46)
-    .lineTo(108, -96)
-    .stroke({ width: 3.4, color: dark })
-    .poly([108, -98, 124, -104, 126, -80, 108, -86])
-    .fill(dark)
-    .stroke(rim);
+    .fill(color);
+  limb(7.5, [px + 11, -82], [px + 21, -66], [px + 27, -78]);
+  g.roundRect(px + 23, -95, 8, 16, 2.6)
+    .rect(px + 25.4, -102, 3.2, 8)
+    .fill(color);
+
+  // The dwarf: a horned helmet, a cape, and an axe about his own size.
+  const dx = 92;
+  limb(10, [dx - 7, -14], [dx - 8, -3]);
+  limb(10, [dx + 7, -14], [dx + 8, -3]);
+  g.moveTo(dx - 17, -44)
+    .bezierCurveTo(dx - 12, -53, dx + 12, -53, dx + 17, -44)
+    .bezierCurveTo(dx + 21, -30, dx + 21 - wind * 2, -16, dx + 22 - wind * 4, -8)
+    .quadraticCurveTo(dx, -3, dx - 22 - wind * 4, -8)
+    .bezierCurveTo(dx - 21 - wind * 2, -16, dx - 21, -30, dx - 17, -44)
+    .circle(dx, -58, 11.5)
+    .fill(color);
+  for (const side of [-1, 1])
+    g.moveTo(dx + side * 9, -64)
+      .quadraticCurveTo(dx + side * 21, -65, dx + side * 20, -80)
+      .quadraticCurveTo(dx + side * 14, -73, dx + side * 6, -70)
+      .fill(color);
+  limb(4, [dx + 29, 0], [dx + 29, -66]);
+  limb(7.5, [dx + 15, -42], [dx + 28, -36]);
+  g.moveTo(dx + 27, -68)
+    .quadraticCurveTo(dx + 40, -72, dx + 46, -78)
+    .quadraticCurveTo(dx + 51, -62, dx + 46, -46)
+    .quadraticCurveTo(dx + 40, -52, dx + 27, -55)
+    .fill(color);
+}
+
+/** The four of them, on a hill, looking up. Only their shapes: she'd know them anywhere. */
+function oldParty(u: number): { view: Container; live(ms: number, point: number, alpha: number): void } {
+  const dark = 0x0b1030;
+  const light = 0xa9c4ff;
   const view = new Container();
-  view.addChild(g);
-  view.scale.set(1.15 * u);
-  return view;
+  const top = -58;
+  const hillAt = (x: number): number => top * Math.pow(Math.cos(clamp(x / 400, -1, 1) * (Math.PI / 2)), 1.5);
+  const hill = (g: Graphics, color: number): Graphics => {
+    g.moveTo(-400, 0);
+    for (let x = -400; x <= 400; x += 16) g.lineTo(x, hillAt(x));
+    return g.fill(color);
+  };
+  const rimHill = hill(new Graphics(), light);
+  rimHill.y = -1.6;
+  rimHill.alpha = 0.55;
+  const grass = new Graphics();
+  for (let x = -372; x < 372; x += randomBetween(4, 9)) {
+    const tall = randomBetween(4, 11) * (1 - Math.abs(x) / 520);
+    const bend = randomBetween(-4, 3);
+    const y = hillAt(x) + 2;
+    grass.poly([x - 1.6, y, x + bend, y - tall, x + 1.6, y]);
+  }
+  grass.fill(dark);
+  const people = new Container();
+  people.y = top + 2;
+  const rim = new Graphics();
+  // The light comes from the sky, so it only catches their upper edges.
+  rim.position.set(1.3, -1.7);
+  rim.alpha = 0.8;
+  const bodies = new Graphics();
+  const gem = new Graphics().circle(11, -94, 3.6).fill(0xe0506a);
+  people.addChild(rim, bodies, gem);
+  const flies = Array.from({ length: 9 }, () => {
+    const fly = glow(randomBetween(5, 8), 0xffe9a0, 0xfffbe0);
+    view.addChild(fly);
+    return { fly, x: randomBetween(-230, 230), up: randomBetween(10, 62), phase: randomBetween(0, TAU) };
+  });
+  view.addChildAt(rimHill, 0);
+  view.addChildAt(people, 1);
+  view.addChildAt(hill(new Graphics(), dark), 2);
+  view.addChildAt(grass, 3);
+  view.scale.set(1.3 * u);
+  // They fade as one picture: without it, every overlap would show through.
+  const fade = new AlphaFilter({ alpha: 0, resolution: "inherit", antialias: "inherit" });
+  view.filters = [fade];
+  return {
+    view,
+    live: (ms, point, alpha) => {
+      fade.alpha = alpha;
+      const wind = 0.45 + Math.sin(ms / 640) * 0.35 + Math.sin(ms / 270) * 0.12;
+      drawParty(rim.clear(), light, wind, point);
+      drawParty(bodies.clear(), dark, wind, point);
+      for (const { fly, x, up, phase } of flies) {
+        const at = x + Math.sin(ms / 1500 + phase) * 26;
+        fly.position.set(at, hillAt(at) - up - Math.sin(ms / 900 + phase * 2) * 10);
+        fly.alpha = Math.max(0, Math.sin(ms / 700 + phase * 3)) * 0.9;
+      }
+    },
+  };
 }
 
 /** One of the meteors that only come every fifty years. It crosses the whole sky, in no hurry. */
@@ -1001,12 +1106,12 @@ const skyOfSpears: Attack = ({ pet, stage, props }) => {
     },
     {
       // Silence. And then the ones she actually wanted you to see.
-      ms: 6400,
+      ms: 7600,
       enter: () => {
         props.remove(last);
-        party.alpha = 0;
-        props.add(party, { x: stage.left + stage.width * partyX, y: stage.floor + 4 });
-        pet.react({ eyes: "normal", mouth: "smile", brows: "none" }, 6400);
+        party.live(clock, 0, 0);
+        props.add(party.view, { x: stage.left + stage.width * partyX, y: stage.floor + 2 });
+        pet.react({ eyes: "normal", mouth: "smile", brows: "none" }, 7600);
         pet.say(
           pick(["They only come every fifty years. Look up.", "We watched these together once. All four of us."]),
           3600,
@@ -1017,14 +1122,18 @@ const skyOfSpears: Attack = ({ pet, stage, props }) => {
       tick: (t, deltaMs) => {
         twinkle(deltaMs);
         pet.pose.hover = high * (1 - 0.7 * ease(t)) + Math.sin(clock / 420) * 4;
-        party.alpha = part(t, 0.05, 0.22) * (1 - part(t, 0.82, 1));
+        party.live(
+          clock,
+          ease(part(t, 0.3, 0.38)) * (1 - ease(part(t, 0.72, 0.8))),
+          part(t, 0.05, 0.2) * (1 - part(t, 0.86, 1)),
+        );
         night.alpha = 0.64 * (1 - ease(part(t, 0.78, 1)));
         for (const star of stars.children) star.alpha *= 1 - part(t, 0.8, 1);
         if (t < 0.66 && Math.random() < deltaMs / 210) eraMeteor(pet, stage, false);
       },
     },
     comeDown(pet, 1700, () => {
-      props.remove(party);
+      props.remove(party.view);
       props.remove(night);
       props.remove(stars);
       pet.react({ eyes: "half", mouth: "smirk", brows: "none", blush: true }, 1700);
@@ -1364,38 +1473,53 @@ const greatSage: Attack = ({ pet, stage, props }) => {
   const sun = new Container();
   const vortex = new Container();
   const arms = new Graphics();
+  const inner = new Graphics();
+  const dusk = new Graphics().rect(0, 0, stage.width, stage.height).fill(0x0b0a1f);
+  const clouds = new Container();
+  const array = new Container();
+  const dials: Container[] = [];
   let fired = 0;
   let cut = 0;
+  let clock = 0;
   const middle = (): Point => ({ x: pet.x, y: stage.floor - pet.pose.hover - pet.character.height * pet.scale * 0.5 });
 
   const blade = (): void => {
     const s = cut % 2 ? 1 : -1;
     const tilt = randomBetween(-0.5, 0.2);
-    const r = 66 * stage.unit;
-    const view = new Graphics()
-      .moveTo(0, -r)
-      .quadraticCurveTo(r * 1.1, 0, 0, r)
-      .quadraticCurveTo(r * 0.5, 0, 0, -r)
-      .fill({ color: blue, alpha: 0.85 })
-      .moveTo(0, -r * 0.94)
-      .quadraticCurveTo(r * 1.02, 0, 0, r * 0.94)
-      .stroke({ width: 4, color: 0xffffff, cap: "round" });
+    const r = randomBetween(62, 92) * stage.unit;
+    // A crescent in three layers: a deep edge, clear water and a line of foam.
+    const crescent = (g: Graphics, k: number, thick: number): Graphics =>
+      g
+        .moveTo(-r * 0.2, -r * k)
+        .quadraticCurveTo(r * 1.15 * k, 0, -r * 0.2, r * k)
+        .quadraticCurveTo(r * (1.15 * k - thick), 0, -r * 0.2, -r * k);
+    const view = new Graphics();
+    crescent(view, 1.08, 0.86).fill({ color: 0x2f7fd0, alpha: 0.5 });
+    crescent(view, 1, 0.62).fill({ color: blue, alpha: 0.9 });
+    crescent(view, 0.95, 0.3).fill({ color: 0xe6f8ff, alpha: 0.95 });
+    for (const k of [-0.5, -0.18, 0.2, 0.52])
+      view
+        .moveTo(-r * 0.34, r * k)
+        .lineTo(-r * (0.7 + Math.abs(k) * 0.4), r * k * 1.05)
+        .stroke({ width: 3 * stage.unit, color: 0xbfe9ff, alpha: 0.7, cap: "round" });
     view.rotation = s > 0 ? tilt : Math.PI - tilt;
     pet.effects.thing(view, middle(), {
-      vx: Math.cos(view.rotation) * 1.9,
-      vy: Math.sin(view.rotation) * 1.9,
+      vx: Math.cos(view.rotation) * 1.6 * stage.unit,
+      vy: Math.sin(view.rotation) * 1.6 * stage.unit,
       grow: 0.0022,
-      lifeMs: 620,
+      lifeMs: 900,
       fade: "end",
       tick: (p) => {
-        if (Math.random() < 0.4) pet.effects.drip({ x: p.view.x, y: p.view.y }, 0, blue);
+        if (Math.random() < 0.5)
+          pet.effects.drip({ x: p.view.x, y: p.view.y + randomBetween(-r, r) * 0.7 }, 0, pick([blue, 0xe6f8ff]));
       },
     });
     cut += 1;
+    pet.effects.ring(middle(), 0xe6f8ff, 90 * stage.unit, 320, 3);
     sounds.play(cut % 2 ? "whoosh" : "splash");
     pet.pose.lean = s * 0.16;
   };
-  const darkBolt = every(210, () => {
+  const darkBolt = every(230, () => {
     const x = randomBetween(stage.left + 60, stage.right - 60);
     skyBolt(
       pet,
@@ -1407,6 +1531,17 @@ const greatSage: Attack = ({ pet, stage, props }) => {
     );
     pet.effects.ring({ x, y: stage.floor }, violet, 90 * stage.unit, 420, 4, 0.26);
     pet.effects.sparkles({ x, y: stage.floor - 10 }, 5, 30, [violet, 0xc9b8ff, 0x2a1c52]);
+    // It crawls along the floor for a moment after it lands.
+    for (const way of [-1, 1])
+      skyBolt(
+        pet,
+        { x, y: stage.floor - 4 },
+        { x: x + way * randomBetween(60, 130) * stage.unit, y: stage.floor - randomBetween(2, 16) },
+        2.6 * stage.unit,
+        violet,
+        0x120c24,
+      );
+    if (Math.random() < 0.4) pet.effects.flash(90, 0xb9a6ff, 0.12);
     sounds.play("zap");
   });
   /** Sunlight into a drop, and out of it as a needle of light. */
@@ -1423,54 +1558,104 @@ const greatSage: Attack = ({ pet, stage, props }) => {
     if (fired % 2) sounds.play("zap");
   };
 
+  /** The storm overhead drifts and flickers. */
+  const drift = (deltaMs: number): void => {
+    clock += deltaMs;
+    clouds.children.forEach((cloud, i) => {
+      cloud.x += Math.sin(clock / 900 + i) * 0.012 * deltaMs;
+      cloud.alpha = 0.82 + Math.sin(clock / 140 + i * 2.1) * 0.12;
+    });
+  };
+
   return [
     {
       // Water blades.
-      ms: 2100,
+      ms: 3300,
       enter: () => {
         caption(
           pet,
           L("« Notice: enemy found. It is thirst. »", "« Aviso: inimigo encontrado. É a sede. »"),
           voice,
           blue,
-          2000,
+          2900,
         );
-        castCircle(pet, { x: pet.x, y: stage.floor - 2 }, 92 * stage.unit, blue, 11_500, {
+        castCircle(pet, { x: pet.x, y: stage.floor - 2 }, 92 * stage.unit, blue, 17_500, {
           flatten: 0.26,
           spin: 0.0016,
         });
-        pet.react(FIERCE, 2100);
+        castCircle(pet, { x: pet.x, y: stage.floor - 2 }, 150 * stage.unit, 0xbfe9ff, 17_300, {
+          flatten: 0.26,
+          spin: -0.0008,
+        });
+        pet.react(FIERCE, 3300);
         sounds.play("chime");
       },
       tick: (t) => {
         pet.pose.hover = ease(part(t, 0, 0.35)) * 70 * stage.unit;
-        while (t > 0.42 && cut < Math.min(8, Math.floor((t - 0.42) * 15))) blade();
+        // Water winds up around it before the first cut.
+        if (t < 0.42) {
+          const a = t * 34;
+          const home = middle();
+          const reach = (120 - t * 150) * stage.unit;
+          for (const turn of [0, Math.PI])
+            pet.effects.sparkles(
+              { x: home.x + Math.cos(a + turn) * reach, y: home.y + Math.sin(a + turn) * reach * 0.5 },
+              1,
+              5,
+              [blue, 0xe6f8ff],
+            );
+        }
+        while (t > 0.42 && cut < Math.min(12, Math.floor((t - 0.42) * 22))) blade();
       },
     },
     {
       // Black lightning.
-      ms: 1700,
+      ms: 3000,
       enter: () => {
         pet.pose.lean = 0;
-        caption(pet, L("« Skill: Black Lightning. »", "« Habilidade: Raio Negro. »"), voice, violet, 1600);
-        pet.react({ eyes: "wide", mouth: "smirk", brows: "focused" }, 1700);
-        pet.effects.shake(5, 1500);
+        caption(pet, L("« Skill: Black Lightning. »", "« Habilidade: Raio Negro. »"), voice, violet, 2700);
+        pet.react({ eyes: "wide", mouth: "smirk", brows: "focused" }, 3000);
+        dusk.alpha = 0;
+        props.add(dusk, { x: stage.left, y: stage.top });
+        // A lid of cloud, dark on top and lit from below.
+        for (let i = 0; i < 13; i++) {
+          const cloud = new Graphics();
+          for (const [dy, color] of [
+            [10, 0x5a4a9c],
+            [0, 0x241d45],
+          ] as const)
+            for (const [dx, r] of [
+              [-62, 40],
+              [-14, 58],
+              [44, 46],
+              [86, 30],
+            ])
+              cloud.circle(dx * stage.unit, dy * stage.unit, r * stage.unit).fill(color);
+          cloud.position.set((stage.width * i) / 12, randomBetween(-16, 14) * stage.unit);
+          clouds.addChild(cloud);
+        }
+        props.add(clouds, { x: stage.left, y: stage.top - 120 * stage.unit });
+        sounds.play("boom");
+        pet.effects.shake(5, 2700);
       },
       tick: (t, deltaMs) => {
-        if (t < 0.85) darkBolt(t, deltaMs);
+        drift(deltaMs);
+        dusk.alpha = 0.6 * ease(part(t, 0, 0.18));
+        clouds.y = stage.top - 120 * (1 - easeOut(part(t, 0, 0.25))) * stage.unit;
+        if (t > 0.16 && t < 0.9) darkBolt(t, deltaMs);
         pet.pose.hover = (70 + Math.sin(t * 12) * 6) * stage.unit;
       },
     },
     {
       // Drops of water rise into the sky, and line up under the sun.
-      ms: 1700,
+      ms: 2800,
       enter: () => {
         caption(
           pet,
           L("« Calculating angles of light... done. »", "« Calculando os ângulos da luz... pronto. »"),
           voice,
           0xffd84d,
-          1700,
+          2600,
         );
         sun.addChild(glow(120 * stage.unit, 0xffd84d, 0xfffbe0));
         for (let i = 0; i < 12; i++) {
@@ -1505,9 +1690,34 @@ const greatSage: Attack = ({ pet, stage, props }) => {
             target: { x: to.x + randomBetween(-90, 90), y: stage.floor },
           });
         }
-        sounds.play("sparkle");
+        // The sums, written across the sky: one dial over every other drop, and the lines between them.
+        const lines = new Graphics();
+        lenses.forEach(({ to }, i) => {
+          if (i) lines.lineTo(to.x, to.y);
+          else lines.moveTo(to.x, to.y);
+        });
+        lines.stroke({ width: 1.6 * stage.unit, color: 0xffe9a0, alpha: 0.55 });
+        array.addChild(lines);
+        lenses.forEach(({ to }, i) => {
+          const dial = spellCircle((i % 2 ? 34 : 46) * stage.unit, i % 2 ? 0xbfe9ff : 0xffe28a);
+          dial.position.set(to.x, to.y);
+          dials.push(dial);
+          array.addChild(dial);
+        });
+        array.alpha = 0;
+        props.add(array);
+        sounds.play("chime");
       },
       tick: (t, deltaMs) => {
+        drift(deltaMs);
+        // The clouds part, and the light comes back.
+        dusk.alpha = 0.6 - 0.32 * ease(part(t, 0, 0.5));
+        clouds.alpha = 1 - ease(part(t, 0, 0.4));
+        array.alpha = ease(part(t, 0.5, 0.85)) * 0.9;
+        dials.forEach((dial, i) => {
+          dial.scale.set(overshoot(part(t, 0.45 + i * 0.03, 0.62 + i * 0.03)));
+          dial.rotation += deltaMs * (i % 2 ? -0.0014 : 0.001);
+        });
         sun.scale.set(easeOut(t));
         sun.rotation += deltaMs * 0.0002;
         const home = middle();
@@ -1518,33 +1728,37 @@ const greatSage: Attack = ({ pet, stage, props }) => {
       },
     },
     {
-      ms: 2300,
+      ms: 4300,
       enter: () => {
-        pet.react({ eyes: "half", mouth: "smirk", brows: "sly" }, 2300);
+        props.remove(clouds);
+        pet.react({ eyes: "half", mouth: "smirk", brows: "sly" }, 4300);
         pet.say(pick(["It's just water and sunlight. Oops.", "I read about lenses once."]), 2000);
         pet.effects.flash(320, 0xfff3c4, 0.3);
-        pet.effects.shake(5, 2100);
+        pet.effects.shake(5, 4000);
         sounds.play("beam");
       },
-      tick: (t) => {
-        while (fired < Math.min(34, Math.floor(t * 36))) shine();
+      tick: (t, deltaMs) => {
+        // One at a time, so you can follow them. Then all of them.
+        while (fired < Math.min(52, Math.floor(Math.pow(t, 1.35) * 55))) shine();
+        dials.forEach((dial, i) => (dial.rotation += deltaMs * (i % 2 ? -0.0014 : 0.001) * (1 + t * 3)));
         for (const [i, { view, to }] of lenses.entries()) {
           view.scale.set(view.scale.x + (1 - view.scale.x) * 0.12);
           view.y = to.y + Math.sin(t * 12 + i) * 5;
         }
-        sun.scale.set(1 + Math.sin(t * 40) * 0.04);
+        sun.rotation += deltaMs * 0.0002;
+        sun.scale.set(1 + Math.sin(t * 60) * 0.04);
       },
     },
     {
       // And whatever is left, it eats.
-      ms: 2300,
+      ms: 3800,
       enter: () => {
         caption(
           pet,
           L("« Skill: Predator. Bon appétit. »", "« Habilidade: Predador. Bom apetite. »"),
           voice,
           violet,
-          2100,
+          3300,
         );
         const r = 100 * stage.unit;
         for (let i = 0; i < 5; i++) {
@@ -1556,22 +1770,40 @@ const greatSage: Attack = ({ pet, stage, props }) => {
             else arms.lineTo(Math.cos(turn) * far, Math.sin(turn) * far);
           }
         }
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * TAU;
+          for (let k = 0; k <= 10; k++) {
+            const turn = a + k * 0.3;
+            const far = r * (0.5 + k * 0.07);
+            if (k === 0) inner.moveTo(Math.cos(turn) * far, Math.sin(turn) * far);
+            else inner.lineTo(Math.cos(turn) * far, Math.sin(turn) * far);
+          }
+        }
+        inner.stroke({ width: 4 * stage.unit, color: 0xe6dcff, alpha: 0.8, cap: "round", join: "round" });
         arms.stroke({ width: 13 * stage.unit, color: violet, alpha: 0.75, cap: "round", join: "round" });
         vortex.addChild(
           new Graphics().circle(0, 0, r * 1.7).fill({ color: violet, alpha: 0.14 }),
           arms,
+          inner,
           new Graphics()
             .circle(0, 0, r * 0.62)
             .fill(0x0c0718)
-            .stroke({ width: 6, color: 0xc9b8ff }),
+            .stroke({ width: 6, color: 0xc9b8ff })
+            .circle(0, 0, r * 0.74)
+            .stroke({ width: 2, color: 0xffe9a0, alpha: 0.7 }),
         );
         vortex.scale.set(0);
         props.add(vortex, { ...middle(), y: middle().y - r * 1.9 });
-        pet.react({ eyes: "wide", mouth: "inhale", brows: "focused" }, 1700);
+        pet.react({ eyes: "wide", mouth: "inhale", brows: "focused" }, 3000);
+        pet.effects.shake(7, 2700);
+        sounds.play("gather");
         sounds.play("beam");
       },
       tick: (t, deltaMs) => {
-        arms.rotation += deltaMs * 0.012;
+        arms.rotation += deltaMs * 0.009;
+        inner.rotation += deltaMs * 0.015;
+        array.alpha = 0.9 * (1 - part(t, 0.05, 0.3));
+        dusk.alpha = 0.28 + 0.3 * Math.sin(part(t, 0, 0.9) * Math.PI);
         const home = middle();
         const swallow = easeIn(part(t, 0.72, 0.9));
         vortex.scale.set(overshoot(part(t, 0, 0.2)) * (1 - swallow));
@@ -1584,7 +1816,7 @@ const greatSage: Attack = ({ pet, stage, props }) => {
         }
         sun.scale.set(1 - easeIn(part(t, 0.1, 0.5)));
         if (t < 0.68)
-          for (let i = 0; i < 2; i++) {
+          for (let i = 0; i < 3; i++) {
             const from = at(stage, Math.random(), Math.random());
             const life = randomBetween(380, 620);
             const speck = new Graphics()
@@ -1602,7 +1834,9 @@ const greatSage: Attack = ({ pet, stage, props }) => {
         pet.pose.scaleY = 1 - Math.sin(full * Math.PI) * 0.16;
       },
     },
-    comeDown(pet, 2500, () => {
+    comeDown(pet, 3000, () => {
+      props.remove(dusk);
+      props.remove(array);
       sounds.play("gulp");
       sounds.play("levelUp");
       const home = middle();
@@ -1614,10 +1848,10 @@ const greatSage: Attack = ({ pet, stage, props }) => {
         L("« Skill acquired: Hydration EX. »", "« Habilidade adquirida: Hidratação EX. »"),
         voice,
         blue,
-        2300,
+        2800,
       );
-      pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 2500);
-      pet.say(pick(["I'm not a bad slime. Just a full one. 💧", "Tasted like thunder. Seven out of ten."]), 2400);
+      pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 3000);
+      pet.say(pick(["I'm not a bad slime. Just a full one. 💧", "Tasted like thunder. Seven out of ten."]), 2900);
     }),
   ];
 };

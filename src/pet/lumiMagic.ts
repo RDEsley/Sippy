@@ -13,9 +13,9 @@ import { sounds } from "./sounds";
 import { castCircle, spellCircle } from "./spellCircle";
 
 const NIGHT = 0x0a0d24;
-const VIOLET = 0x6a5cff;
 const ICE = 0xbfdcff;
 const PALE = 0xf1f7ff;
+const STEEL = 0x9fb4d8;
 /** Longer than any row of monitors: her beams don't stop at the target. */
 const REACH = 5200;
 
@@ -25,29 +25,31 @@ const along = (from: Point, angle: number, distance: number): Point => ({
   y: from.y + Math.sin(angle) * distance,
 });
 
-/** One of her beams: a dark rim, a cold body, a white heart and two threads of light wound around it. */
+/** One of her beams: a white shaft with a clean, cold edge. Nothing else: the plainer it is, the worse it looks for you. */
 function piercingLight(pet: PetHandle, from: Point, angle: number, width: number, lifeMs: number): void {
   const view = new Container();
   const shaft = new Graphics();
   for (const [k, color, alpha] of [
-    [4.6, VIOLET, 0.09],
-    [2.9, VIOLET, 0.2],
-    [1.7, NIGHT, 0.72],
-    [1.24, 0x8f9dff, 0.95],
-    [0.9, ICE, 1],
-    [0.52, 0xffffff, 1],
+    [3.6, 0xdfeaff, 0.1],
+    [2.1, 0xdfeaff, 0.22],
+    [1.3, STEEL, 0.95],
+    [1.08, PALE, 1],
+    [0.66, 0xffffff, 1],
   ] as const)
     shaft.roundRect(-width * k * 0.4, (-width * k) / 2, REACH, width * k, (width * k) / 2).fill({ color, alpha });
-  const threads = new Graphics();
-  const turn = width * 5.5;
-  for (const phase of [0, Math.PI]) {
-    for (let x = turn; x <= REACH; x += turn / 26) {
-      const y = Math.sin((x / turn) * TAU + phase) * width * 1.15;
-      if (x === turn) threads.moveTo(x, y);
-      else threads.lineTo(x, y);
-    }
-    threads.stroke({ width: Math.max(1.4, width * 0.07), color: PALE, alpha: 0.75 });
-  }
+  // Streaks rushing down the inside. Only the great one is wide enough to show them.
+  const streaks = new Graphics();
+  const turn = width * 7;
+  if (width > 40)
+    for (let x = -turn; x < REACH; x += turn)
+      for (const [dx, y, long] of [
+        [0, -0.36, 2.6],
+        [0.45, 0.3, 3.4],
+        [0.7, -0.12, 1.8],
+      ])
+        streaks
+          .roundRect(x + dx * turn, y * width, long * width, width * 0.045, width * 0.02)
+          .fill({ color: STEEL, alpha: 0.55 });
   // The flare where it leaves the circle.
   const flare = new Graphics();
   const spark = Math.min(width, 26 + width * 0.12);
@@ -62,7 +64,7 @@ function piercingLight(pet: PetHandle, from: Point, angle: number, width: number
       flare.poly([side.x, side.y, tip.x, tip.y, -side.x, -side.y]).fill({ color: 0xffffff, alpha: 0.9 });
     }
   flare.circle(0, 0, spark * 0.95).fill(0xffffff);
-  view.addChild(shaft, threads, flare);
+  view.addChild(shaft, streaks, flare);
   view.rotation = angle;
   view.scale.set(0.02, 1);
   pet.effects.thing(view, from, {
@@ -75,8 +77,7 @@ function piercingLight(pet: PetHandle, from: Point, angle: number, width: number
       // It is there before you see it coming, holds, then closes like an eye.
       const thin = 1 - easeIn(part(t, 0.45, 1));
       view.scale.set(Math.max(0.02, easeOut(age / 90)), Math.max(0.01, thin * (1 + Math.sin(age / 14) * 0.06)));
-      threads.x = (threads.x + deltaMs * 2.4) % turn;
-      threads.x -= threads.x > 0 ? turn : 0;
+      streaks.x = (streaks.x + deltaMs * 3) % turn;
       flare.rotation += deltaMs * 0.004;
       view.alpha = Math.min(1, thin * 3);
     },
@@ -128,13 +129,12 @@ export function piercingLights(pet: PetHandle): Activity {
     if (ahead > 0 && aside < reach) pet.pushCursor(Math.cos(a) * force, Math.sin(a) * force);
   };
   const strike = (at: Point, a: number): void => {
-    pet.effects.ring(at, 0xffffff, 62 * u, 260, 5);
-    pet.effects.ring(at, VIOLET, 120 * u, 460, 3);
-    pet.effects.sparkles(at, 5, 34 * u, [0xffffff, ICE, VIOLET]);
+    pet.effects.ring(at, 0xffffff, 78 * u, 300, 4);
+    pet.effects.sparkles(at, 2, 26 * u, [0xffffff, ICE]);
     // Splinters of light thrown out behind the target.
-    for (let i = 0; i < 5; i++) {
-      const out = a + randomBetween(-0.7, 0.7);
-      const splinter = new Graphics().poly([-13, 0, 0, -2.4, 22, 0, 0, 2.4]).fill(pick([0xffffff, ICE, 0x9d92ff]));
+    for (let i = 0; i < 3; i++) {
+      const out = a + randomBetween(-0.5, 0.5);
+      const splinter = new Graphics().poly([-13, 0, 0, -2.4, 22, 0, 0, 2.4]).fill(pick([0xffffff, ICE]));
       splinter.rotation = out;
       const speed = randomBetween(0.5, 1.3);
       pet.effects.thing(splinter, at, {
@@ -176,21 +176,21 @@ export function piercingLights(pet: PetHandle): Activity {
     const squash = new Container();
     squash.scale.x = 0.36;
     const size = (row ? 58 : 46) * u;
-    const dial = spellCircle(size, row ? 0xa79dff : ICE);
-    const rim = new Graphics().circle(0, 0, size * 1.22).stroke({ width: 5, color: VIOLET, alpha: 0.35 });
+    const dial = spellCircle(size, row ? ICE : PALE);
+    const rim = new Graphics().circle(0, 0, size * 1.22).stroke({ width: 2, color: PALE, alpha: 0.45 });
     squash.addChild(new Graphics().circle(0, 0, size).fill({ color: NIGHT, alpha: 0.6 }), rim, dial);
     const core = new Graphics()
       .circle(0, 0, 15 * u)
-      .fill({ color: VIOLET, alpha: 0.35 })
+      .fill({ color: ICE, alpha: 0.3 })
       .circle(0, 0, 8.5 * u)
-      .fill(PALE);
+      .fill(0xffffff);
     view.addChild(squash, core);
     view.scale.set(0);
     gates.push({ view: props.add(view, at), dial, core, at, turned: 0, kick: 0 });
     pet.effects.ring(at, 0xffffff, size * 1.4, 300, 2);
-    if (i % 2 === 0) sounds.play("sparkle");
+    sounds.play("gate");
   };
-  const gather = every(38, () => pet.effects.charge(muzzle, 150 * u));
+  const gather = every(38, () => pet.effects.charge(muzzle, 150 * u, [0xffffff, PALE, ICE]));
 
   return new Sequence(
     [
@@ -201,7 +201,7 @@ export function piercingLights(pet: PetHandle): Activity {
           veil.alpha = 0;
           props.add(veil, { x: stage.left, y: stage.top });
           face();
-          castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 120 * pet.scale, 0xa79dff, 7600, {
+          castCircle(pet, { x: pet.x, y: pet.ground - 2 }, 120 * pet.scale, ICE, 7600, {
             flatten: 0.24,
             spin: 0.001,
           });
@@ -246,8 +246,8 @@ export function piercingLights(pet: PetHandle): Activity {
             strike(to, a);
             push(from, a, 34, 90);
             gate.kick = 30 * u;
-            if (fired % 5 === 0) pet.effects.flash(120, 0xdfe6ff, 0.16);
-            sounds.play(fired % 2 ? "zap" : "beam");
+            if (fired % 7 === 0) pet.effects.flash(110, 0xf1f5ff, 0.12);
+            sounds.play("pierce");
             fired += 1;
           }
         },
@@ -263,12 +263,13 @@ export function piercingLights(pet: PetHandle): Activity {
           muzzle = along(tip, angle, 96 * u);
           pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 900);
           pet.say(pick(["...Enough practice.", "Now, the real one."]), 1500);
+          sounds.play("gather");
           [74, 112, 156, 96].forEach((size, i) =>
             castCircle(
               pet,
               along(muzzle, angle, i * 58 * u),
               size * u,
-              [PALE, 0xa79dff, ICE, 0xffffff][i],
+              [PALE, ICE, STEEL, 0xffffff][i],
               3500 - i * 120,
               {
                 flatten: 0.3,
@@ -295,9 +296,8 @@ export function piercingLights(pet: PetHandle): Activity {
           pet.effects.shake(16, 1700);
           piercingLight(pet, muzzle, angle, 74 * u, 1900);
           pet.effects.ring(muzzle, 0xffffff, 260 * u, 600, 8);
-          pet.effects.ring(muzzle, VIOLET, 420 * u, 900, 5);
-          sounds.play("bigBoom");
-          sounds.play("beam");
+          pet.effects.ring(muzzle, ICE, 420 * u, 900, 3);
+          sounds.play("greatBeam");
         },
         tick: (t, deltaMs) => {
           veil.alpha = 0.82 - 0.2 * t;
@@ -307,13 +307,10 @@ export function piercingLights(pet: PetHandle): Activity {
           if (t > 0.72) return;
           // The cursor is swept along for as long as the light lasts.
           push(muzzle, angle, deltaMs * 1.7, 170 * u);
-          if (Math.random() < 0.55) {
+          if (Math.random() < 0.2) {
             // Rings race down the beam, seen from the side.
             const ring = new Container();
-            ring.addChild(
-              new Graphics().ellipse(0, 0, 26 * u, 96 * u).stroke({ width: 5, color: PALE, alpha: 0.85 }),
-              new Graphics().ellipse(0, 0, 34 * u, 122 * u).stroke({ width: 2.5, color: VIOLET, alpha: 0.7 }),
-            );
+            ring.addChild(new Graphics().ellipse(0, 0, 26 * u, 96 * u).stroke({ width: 5, color: PALE, alpha: 0.85 }));
             ring.rotation = angle;
             pet.effects.thing(ring, muzzle, {
               vx: Math.cos(angle) * 3.2,
@@ -325,7 +322,7 @@ export function piercingLights(pet: PetHandle): Activity {
             });
           }
           const near = along(muzzle, angle, randomBetween(60, stage.width * 0.8));
-          pet.effects.sparkles(near, 2, 90 * u, [0xffffff, ICE, 0x9d92ff]);
+          pet.effects.sparkles(near, 1, 90 * u, [0xffffff, ICE]);
         },
       },
       {
