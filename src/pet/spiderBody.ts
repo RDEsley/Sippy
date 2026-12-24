@@ -27,6 +27,8 @@ export interface BodyMotion {
   feeling?: boolean;
   /** Concentrating on a spell. */
   casting?: boolean;
+  /** 0: up, 1: sitting on its cushion. */
+  seat?: number;
 }
 
 export const FLUFF = 0xa58be8;

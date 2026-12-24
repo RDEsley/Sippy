@@ -6,6 +6,7 @@
 import { Container, Rectangle } from "pixi.js";
 
 import { clamp } from "../shared/math";
+import { FOLD } from "./sitting";
 import type { BodyMotion } from "./spiderBody";
 
 /** Something that hangs from a point: hair, a ribbon, an earring, a cape. */
@@ -60,6 +61,8 @@ export class SwayBody extends Container {
   private walking = 0;
   /** 0: the staff rests, 1: it's up for a spell. */
   private raised = 0;
+  /** 0: up, 1: sitting, with both legs over the edge of the cushion. */
+  private seat = 0;
   private swing = 0;
   private swingSpeed = 0;
 
@@ -72,7 +75,7 @@ export class SwayBody extends Container {
     this.place();
   }
 
-  animate({ deltaMs, dx, dy, gait, airborne, asleep, casting }: BodyMotion): void {
+  animate({ deltaMs, dx, dy, gait, airborne, asleep, casting, seat = 0 }: BodyMotion): void {
     if (deltaMs <= 0) return;
     this.clockMs += deltaMs * (asleep ? 0.5 : 1);
     const towards = (from: number, to: number, ms: number): number =>
@@ -81,6 +84,7 @@ export class SwayBody extends Container {
     this.fall = towards(this.fall, clamp((dy / deltaMs) * 3, -0.5, 1), 120);
     this.flight = towards(this.flight, Number(airborne), 140);
     this.walking = towards(this.walking, gait, 120);
+    this.seat = seat;
     this.raised = towards(this.raised, Number(casting ?? false), 160);
 
     // A soft spring: it trails, swings past and settles. Small steps keep it steady.
@@ -93,7 +97,7 @@ export class SwayBody extends Container {
   }
 
   private place(): void {
-    const { clockMs, swing, fall, flight, walking, raised, parts } = this;
+    const { clockMs, swing, fall, flight, walking, raised, seat, parts } = this;
     for (const { view, reach, side, bends, phase = 0 } of parts.loose) {
       const breeze = Math.sin(clockMs / 950 + phase) * (0.1 + flight * 0.12);
       const turn = reach * (swing + breeze) - side * reach * Math.max(0, fall) * 0.7;
@@ -105,6 +109,11 @@ export class SwayBody extends Container {
     parts.legs.forEach((leg, i) => {
       const kick = Math.sin(clockMs / 300 + i * 1.8) * 0.07 * flight;
       leg.rotation = (i === 0 ? stride : -stride) * (1 - flight) + swing * 0.22 + DANGLE[i] * flight + kick;
+      // Sitting, they stick out towards you and swing a little.
+      const side = i === 0 ? 1 : -1;
+      const idle = Math.sin(clockMs / 520 + i * 2.2) * 0.07;
+      leg.rotation += (side * FOLD.turn + idle - leg.rotation) * seat;
+      leg.scale.y = 1 - (1 - FOLD.length) * seat;
     });
     parts.arm.rotation = Math.sin(clockMs / 900) * 0.025 - stride * 0.8 + swing * 0.18 + flight * 0.32;
     parts.staffArm.rotation = RAISE_ARM * raised;

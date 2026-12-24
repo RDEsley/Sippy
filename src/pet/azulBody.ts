@@ -61,6 +61,7 @@ export class AzulBody extends Container {
   private flight = 0;
   private drift = 0;
   private fall = 0;
+  private seat = 0;
 
   constructor() {
     super();
@@ -81,9 +82,10 @@ export class AzulBody extends Container {
     return side < 0 ? this.hands.left : this.hands.right;
   }
 
-  animate({ deltaMs, dx, dy, gait, airborne, asleep }: BodyMotion): void {
+  animate({ deltaMs, dx, dy, gait, airborne, asleep, seat = 0 }: BodyMotion): void {
     if (deltaMs <= 0) return;
     this.clockMs += deltaMs * (asleep ? 0.4 : 1);
+    this.seat = seat;
     const k = (ms: number): number => 1 - Math.exp(-deltaMs / ms);
     this.walk += (gait - this.walk) * k(90);
     this.flight += (Number(airborne) - this.flight) * k(120);
@@ -105,6 +107,10 @@ export class AzulBody extends Container {
       const swing = side * step;
       leg.position.set(side * 10 + swing * 2.5, -Math.max(0, swing) * 4 + this.flight * (2 + side * 1.2));
       leg.rotation = this.flight * (-side * 0.16 + this.drift * 0.35);
+      // Sitting, both hooves point at you.
+      leg.x += side * 7 * this.seat;
+      leg.y += Math.sin(this.clockMs / 520 + i * 2.2) * 0.8 * this.seat;
+      leg.rotation -= side * 0.45 * this.seat;
     });
     this.ears.forEach((ear, i) => {
       const side = i === 0 ? -1 : 1;
