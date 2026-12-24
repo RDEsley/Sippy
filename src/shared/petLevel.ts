@@ -63,7 +63,7 @@ export const PET_UNLOCKS: readonly PetUnlock[] = [
     level: MAX_PET_LEVEL,
     icon: "👑",
     name: "Grand finale",
-    description: "Mastery: a show across your whole screen, a trophy and a title.",
+    description: "Mastery: a show across your whole screen, a throne to sit on and a name that shines.",
   },
 ];
 
