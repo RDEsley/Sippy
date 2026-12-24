@@ -72,6 +72,8 @@ export interface Character {
   halfWidth?: number;
   /** Scales the whole pet, so tall hats and antlers don't tower over the others (1: as drawn). */
   size?: number;
+  /** Draws the body this much wider, to stand next to the others (1: as drawn). */
+  wide?: number;
   /** Top of what it wears on its head (a flower), when that's above its height. */
   crown?: number;
   /** Where the cursor gets swallowed, relative to the feet. */
@@ -572,7 +574,8 @@ const mage: Character = {
   id: "mage",
   name: "Kaboo",
   tagline: "A crimson-eyed arch witch who knows exactly one spell. It's a very big one.",
-  size: 0.87,
+  size: 0.92,
+  wide: 1.12,
   height: 149,
   mouth: { x: 0, y: -61 },
   belly: { x: 0, y: -32 },
@@ -730,7 +733,8 @@ const ghost: Character = {
   name: "Wisp",
   tagline:
     "A mischievous ghost boy still in his old school uniform. Leave it up in the air and it stays there, haunting nicely.",
-  size: 0.94,
+  size: 0.97,
+  wide: 1.09,
   height: 118,
   crown: 131,
   mouth: { x: 0, y: -61 },
