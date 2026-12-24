@@ -18,6 +18,10 @@ export type Sound =
   | "rubble"
   | "zap"
   | "beam"
+  | "gate"
+  | "pierce"
+  | "gather"
+  | "greatBeam"
   | "boom"
   | "bigBoom"
   | "levelUp"
@@ -37,6 +41,8 @@ const MIN_GAP_MS: Partial<Record<Sound, number>> = {
   zap: 90,
   pop: 60,
   whoosh: 250,
+  gate: 70,
+  pierce: 55,
   rocket: 120,
   firework: 90,
 };
@@ -95,7 +101,7 @@ class Sounds {
 
   // --- Building blocks ---------------------------------------------------
 
-  /** A tone sliding from one pitch to another, with a quick fade in and out. */
+  /** A tone sliding from one pitch to another. `swell`: how long it takes to get loud, in seconds. */
   tone(
     at: number,
     {
@@ -104,7 +110,8 @@ class Sounds {
       ms,
       type = "sine",
       gain = 0.5,
-    }: { from: number; to?: number; ms: number; type?: OscillatorType; gain?: number },
+      swell = 0.015,
+    }: { from: number; to?: number; ms: number; type?: OscillatorType; gain?: number; swell?: number },
   ): void {
     const ctx = this.context!;
     const osc = ctx.createOscillator();
@@ -114,7 +121,7 @@ class Sounds {
     osc.frequency.setValueAtTime(from, at);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), end);
     env.gain.setValueAtTime(0.0001, at);
-    env.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.015, ms / 4000));
+    env.gain.exponentialRampToValueAtTime(gain, at + Math.min(swell, ms / (swell > 0.1 ? 1100 : 4000)));
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     osc.connect(env).connect(this.master!);
     osc.start(at);
@@ -131,7 +138,8 @@ class Sounds {
       q = 1,
       gain = 0.4,
       type = "bandpass",
-    }: { ms: number; from: number; to?: number; q?: number; gain?: number; type?: BiquadFilterType },
+      swell = 0.03,
+    }: { ms: number; from: number; to?: number; q?: number; gain?: number; type?: BiquadFilterType; swell?: number },
   ): void {
     const ctx = this.context!;
     const source = ctx.createBufferSource();
@@ -145,7 +153,7 @@ class Sounds {
     filter.frequency.exponentialRampToValueAtTime(Math.max(20, to), end);
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, at);
-    env.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.03, ms / 3000));
+    env.gain.exponentialRampToValueAtTime(gain, at + Math.min(swell, ms / (swell > 0.1 ? 1100 : 3000)));
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     source.connect(filter).connect(env).connect(this.master!);
     source.start(at, Math.random());
@@ -221,6 +229,45 @@ const RECIPES: Record<Sound, Recipe> = {
     s.tone(t, { from: 220, to: 880, ms: 700, type: "sawtooth", gain: 0.12 });
     s.tone(t, { from: 440, to: 1760, ms: 700, gain: 0.18 });
     s.hiss(t, { ms: 800, from: 1200, to: 5000, q: 2, gain: 0.15 });
+  },
+  /** A circle of light opening: a wet finger on the rim of a glass. */
+  gate: (s, t) => {
+    const note = [1175, 1319, 1568, 1760, 2093][Math.floor(Math.random() * 5)];
+    s.tone(t, { from: note, ms: 520, gain: 0.1 });
+    s.tone(t, { from: note * 2.76, ms: 240, gain: 0.035 });
+  },
+  /** One of Lumi's piercing lights: a crack, a cold note falling away, and the air closing behind it. */
+  pierce: (s, t) => {
+    const k = 0.92 + Math.random() * 0.16;
+    s.hiss(t, { ms: 55, from: 7600, to: 2600, q: 0.7, gain: 0.34 });
+    s.tone(t, { from: 3300 * k, to: 720 * k, ms: 150, gain: 0.2 });
+    s.tone(t, { from: 1650 * k, to: 190 * k, ms: 230, type: "triangle", gain: 0.2 });
+    s.tone(t, { from: 170, to: 48, ms: 170, gain: 0.42 });
+    s.hiss(t + 0.03, { ms: 420, from: 3600 * k, to: 500, q: 1.4, gain: 0.12 });
+  },
+  /** All the light in the room being drawn to one point, then nothing. */
+  gather: (s, t) => {
+    s.tone(t, { from: 70, to: 420, ms: 1450, type: "triangle", gain: 0.24, swell: 1.3 });
+    s.tone(t, { from: 71.5, to: 428, ms: 1450, type: "triangle", gain: 0.24, swell: 1.3 });
+    s.hiss(t, { ms: 1400, from: 300, to: 6500, q: 3, gain: 0.3, swell: 1.25 });
+    for (let i = 0; i < 9; i++)
+      s.tone(t + 0.15 * i, { from: 900 + i * 190, to: 1000 + i * 210, ms: 130, gain: 0.03 + i * 0.006 });
+  },
+  /** The great one: the blow, a long roar of light, and the sky ringing after it. */
+  greatBeam: (s, t) => {
+    s.hiss(t, { ms: 110, from: 8000, to: 1800, q: 0.6, gain: 0.5 });
+    s.tone(t, { from: 150, to: 26, ms: 1900, gain: 0.85 });
+    s.tone(t, { from: 2600, to: 300, ms: 420, gain: 0.2 });
+    for (const pitch of [196, 197.6, 294])
+      s.tone(t + 0.02, { from: pitch, to: pitch * 0.86, ms: 1700, type: "sawtooth", gain: 0.055 });
+    s.hiss(t + 0.04, { ms: 1900, from: 2600, to: 700, q: 0.7, gain: 0.34 });
+    s.hiss(t, { ms: 2300, from: 420, to: 60, type: "lowpass", gain: 0.6 });
+    for (const [pitch, late] of [
+      [1175, 1.1],
+      [1760, 1.25],
+      [2349, 1.45],
+    ])
+      s.tone(t + late, { from: pitch, ms: 1900, gain: 0.05 });
   },
   boom: (s, t) => {
     s.tone(t, { from: 120, to: 40, ms: 500, gain: 0.6 });
