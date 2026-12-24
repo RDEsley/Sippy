@@ -1,7 +1,7 @@
 /**
  * What Azul does: its three hobbies (a cotton candy, a check-up for a
- * duckling, a nap in the grass) and its special move, swallowing a golden
- * ball and turning into a gentle giant for a few seconds.
+ * duckling, a nap in the grass) and its ultimate, swallowing a golden ball
+ * and turning into a gentle giant that takes on a gigantic germ.
  */
 import { Container, Graphics } from "pixi.js";
 
@@ -313,6 +313,41 @@ function discard(pet: PetHandle, prop: Container): void {
   else prop.destroy({ children: true });
 }
 
+/** A germ the size of a house, with a bad attitude. Its middle is at (0, 0). */
+function drawGerm(): Graphics {
+  const line = { width: 5, color: 0x2f4a24, join: "round", cap: "round" } as const;
+  const g = new Graphics();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const x = Math.cos(a) * 88;
+    const y = Math.sin(a) * 88;
+    g.moveTo(Math.cos(a) * 60, Math.sin(a) * 60)
+      .lineTo(x, y)
+      .stroke({ ...line, width: 11 })
+      .circle(x, y, 10)
+      .fill(0xb5dc5c)
+      .stroke(line);
+  }
+  g.circle(0, 0, 70).fill(0x8cc152).stroke(line).ellipse(-22, -34, 26, 15).fill({ color: 0xd3f08a, alpha: 0.8 });
+  for (const [x, y, r] of [
+    [42, 28, 10],
+    [-44, 26, 8],
+    [14, 50, 7],
+    [38, -34, 7],
+  ])
+    g.circle(x, y, r).fill(0x6fa23f);
+  for (const side of [-1, 1])
+    g.ellipse(side * 23, -4, 14, 16)
+      .fill(0xffffff)
+      .stroke({ ...line, width: 4 })
+      .circle(side * 20, 0, 6)
+      .fill(0x2c1c1a)
+      .moveTo(side * 40, -30)
+      .lineTo(side * 9, -18)
+      .stroke({ ...line, width: 7 });
+  return g.moveTo(-26, 34).lineTo(-14, 25).lineTo(-4, 34).lineTo(6, 25).lineTo(16, 34).lineTo(28, 25).stroke(line);
+}
+
 /** Swallows a golden ball, and for a few seconds it's enormous. And still very polite. */
 export function gentleGiant(pet: PetHandle): Activity {
   const s = pet.scale;
@@ -345,6 +380,9 @@ export function gentleGiant(pet: PetHandle): Activity {
     pet.effects.ring(at, 0xffffff, 120 * full, 420, 4, 0.22);
   };
   let stomped = 0;
+  const germ = drawGerm();
+  let germSide = 1;
+  let germLanded = false;
   return new Sequence(
     [
       {
@@ -444,6 +482,113 @@ export function gentleGiant(pet: PetHandle): Activity {
         },
       },
       {
+        // A very large germ picks the worst possible moment to turn up.
+        ms: 1500,
+        enter: () => {
+          germSide = roomySide(pet);
+          germ.scale.set(full * 0.9);
+          pet.effects.thing(germ, { x: pet.x + germSide * 250 * full, y: area.y - 120 }, { ...LONG, front: true });
+          giant.feel({ eyes: "normal", mouth: "flat", brows: "angry" });
+          pet.say(pick(["A germ. A big one. Not in MY clinic.", "You didn't make an appointment."]), 1900);
+        },
+        tick: (t, deltaMs) => {
+          grown(1);
+          const down = Math.min(1, t * 2.4);
+          const floor = pet.ground - 78 * full;
+          if (!germ.destroyed) {
+            germ.y = area.y - 120 + (floor - area.y + 120) * down * down;
+            const land = Math.sin(clamp(t * 5 - 2.1, 0, 1) * Math.PI) * 0.22;
+            germ.scale.set(full * 0.9 * (1 + land), full * 0.9 * (1 - land));
+            germ.rotation = Math.sin(t * 24) * 0.05;
+          }
+          if (t > 0.42 && !germLanded) {
+            germLanded = true;
+            sounds.play("thud");
+            pet.effects.shake(8, 300);
+            pet.effects.dust({ x: pet.x + germSide * 250 * full, y: pet.ground }, 0, -1, 12, 70 * full);
+          }
+          // Winding up: the arm goes back, all of him leans away.
+          const wind = ease(clamp(t * 2.5 - 1.5, 0, 1));
+          if (!giant.destroyed) giant.rotation = -germSide * 0.09 * wind;
+          move(deltaMs, germSide > 0 ? [0.2, 0.3 + wind] : [0.3 + wind, 0.2]);
+        },
+      },
+      {
+        // One punch. Pink, as prescribed.
+        ms: 2000,
+        enter: () => {
+          const at = { x: pet.x + germSide * 215 * full, y: pet.ground - 100 * full };
+          pet.effects.flash(260, 0xffe3ef, 0.6);
+          pet.effects.shake(16, 700);
+          sounds.play("bigBoom");
+          for (const [radius, color] of [
+            [140, 0xffffff],
+            [240, PINK],
+            [360, GOLD],
+          ])
+            pet.effects.ring(at, color, radius * full, 420 + radius, 7);
+          const petals = [0xffb3d1, 0xffd3e6, 0xff8fbe, 0xffffff];
+          pet.effects.petals(at, 40, 260 * full, petals);
+          // His mark: a cherry blossom, as big as the patient.
+          const mark = new Graphics();
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+            const tip = { x: Math.cos(a), y: Math.sin(a) };
+            const out = { x: -tip.y, y: tip.x };
+            mark
+              .moveTo(0, 0)
+              .bezierCurveTo(
+                tip.x * 50 + out.x * 62,
+                tip.y * 50 + out.y * 62,
+                tip.x * 100 + out.x * 44,
+                tip.y * 100 + out.y * 44,
+                tip.x * 108 + out.x * 12,
+                tip.y * 108 + out.y * 12,
+              )
+              .lineTo(tip.x * 92, tip.y * 92)
+              .lineTo(tip.x * 108 - out.x * 12, tip.y * 108 - out.y * 12)
+              .bezierCurveTo(
+                tip.x * 100 - out.x * 44,
+                tip.y * 100 - out.y * 44,
+                tip.x * 50 - out.x * 62,
+                tip.y * 50 - out.y * 62,
+                0,
+                0,
+              );
+          }
+          mark.fill({ color: 0xffa3cb, alpha: 0.9 }).stroke({ width: 5, color: 0xffffff }).circle(0, 0, 16).fill(GOLD);
+          pet.effects.thing(mark, at, {
+            lifeMs: 1100,
+            fade: "end",
+            tick: (p) => {
+              const age = p.maxLifeMs - p.lifeMs;
+              mark.scale.set(full * 1.25 * (1 + Math.max(0, 1 - age / 150) * 1.4));
+            },
+          });
+          giant.feel({ eyes: "wide", mouth: "scream", brows: "angry" });
+        },
+        tick: (t, deltaMs) => {
+          grown(1);
+          const hit = 1 - ease(Math.min(1, t * 1.6));
+          if (!giant.destroyed) giant.rotation = germSide * 0.13 * hit;
+          move(deltaMs, germSide > 0 ? [0.2, 1.1 * hit + 0.1] : [1.1 * hit + 0.1, 0.2]);
+          if (germ.destroyed) return;
+          // Off it goes, up and away, until it's a star.
+          const away = Math.min(1, t * 1.7);
+          const room = germSide > 0 ? area.x + area.width - pet.x : pet.x - area.x;
+          germ.x = pet.x + germSide * (250 * full + (room - 330 * full) * away);
+          germ.y = pet.ground - 78 * full - (pet.ground - area.y - 170) * (1 - (1 - away) * (1 - away));
+          germ.scale.set(full * 0.9 * (1 - away * 0.93));
+          germ.rotation += germSide * deltaMs * 0.022;
+          if (away >= 1) {
+            pet.effects.sparkles({ x: germ.x, y: germ.y }, 14, 46, [0xffffff, GOLD]);
+            pet.effects.ring({ x: germ.x, y: germ.y }, 0xffffff, 70, 420, 4);
+            sounds.play("chime");
+            pet.effects.remove(germ);
+          }
+        },
+      },
+      {
         // Then it sees you, and waves.
         ms: 2500,
         enter: () => {
@@ -493,7 +638,7 @@ export function gentleGiant(pet: PetHandle): Activity {
     ],
     () => {
       reach(pet);
-      for (const prop of [ball, glow, giant]) discard(pet, prop);
+      for (const prop of [ball, glow, giant, germ]) discard(pet, prop);
     },
   );
 }

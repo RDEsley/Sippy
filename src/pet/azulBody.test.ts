@@ -16,7 +16,11 @@ function stage(body: Container = new AzulBody()) {
   const layer = new Container();
   const effects = new Proxy({} as Effects, {
     get: (_, name) => {
-      if (name === "thing") return (view: Container) => (layer.addChild(view), props.add(view));
+      if (name === "thing")
+        return (view: Container, _at: unknown, motion: { lifeMs: number }) => {
+          layer.addChild(view);
+          if (motion.lifeMs >= 60_000) props.add(view); // The rest goes away on its own.
+        };
       if (name === "remove")
         return (view: Container) => {
           if (props.delete(view)) view.destroy({ children: true });
