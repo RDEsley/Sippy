@@ -1147,9 +1147,7 @@ export const PT: Record<string, string> = {
   Yes: "Sim",
 
   // --- v0.10: drops and the pet shop -------------------------------------------
-  "Your drops: spend them on new pets": "Suas gotas: use para liberar pets novos",
   drops: "gotas",
-  "Drops to spend on new pets": "Gotas para liberar pets novos",
   "Event pets": "Pets de evento",
   "✦ Special": "✦ Especial",
   Close: "Fechar",

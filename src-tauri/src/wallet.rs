@@ -39,6 +39,10 @@ const PRICES: [(&str, u64); 12] = [
     ("mage", 2000),
 ];
 
+/// How many drops a rare coin stands for when it buys a pet: coins are much
+/// harder to come by, so everything costs far fewer of them.
+const DROPS_PER_COIN: u64 = 250;
+
 /// Event pets, of the Special rarity: they can only join until the event
 /// ends. Whoever has one by then keeps it for good.
 pub const EVENT_PETS: [&str; 5] = ["elf", "mage", "ghost", "slime", "reindeer"];
@@ -215,6 +219,20 @@ impl Wallet {
         Ok(price)
     }
 
+    /// Buys a pet with rare coins instead of drops.
+    pub fn buy_pet_with_coins(&mut self, pet: &str, now_ms: u64) -> Result<u64, BuyError> {
+        let price = pet_coin_price(pet).ok_or(BuyError::NotForSale)?;
+        if self.owns(pet) {
+            return Err(BuyError::AlreadyOwned);
+        }
+        if event_over(pet, now_ms) {
+            return Err(BuyError::EventOver);
+        }
+        self.spend_coins(price)?;
+        self.add_pet(pet);
+        Ok(price)
+    }
+
     /// Buys an accessory from the shop, if there are enough drops.
     pub fn buy_item(&mut self, item: &str) -> Result<u64, BuyError> {
         let price = item_price(item).ok_or(BuyError::NotForSale)?;
@@ -232,13 +250,19 @@ impl Wallet {
         if self.items.iter().any(|owned| owned == item) {
             return Err(BuyError::AlreadyOwned);
         }
-        if !self.bag.take("coin", price) {
-            return Err(BuyError::NotEnoughCoins {
-                missing: price - self.bag.count("coin"),
-            });
-        }
+        self.spend_coins(price)?;
         self.items.push(item.to_string());
         Ok(price)
+    }
+
+    fn spend_coins(&mut self, price: u64) -> Result<(), BuyError> {
+        if self.bag.take("coin", price) {
+            Ok(())
+        } else {
+            Err(BuyError::NotEnoughCoins {
+                missing: price - self.bag.count("coin"),
+            })
+        }
     }
 
     fn spend(&mut self, price: u64) -> Result<(), BuyError> {
@@ -273,6 +297,11 @@ pub fn price_of(pet: &str) -> Option<u64> {
         .iter()
         .find(|(id, _)| *id == pet)
         .map(|(_, price)| *price)
+}
+
+/// What a pet costs in rare coins.
+pub fn pet_coin_price(pet: &str) -> Option<u64> {
+    price_of(pet).map(|drops| drops.div_ceil(DROPS_PER_COIN))
 }
 
 pub fn item_price(item: &str) -> Option<u64> {
@@ -353,6 +382,8 @@ pub struct WalletView {
     pub claimed: Vec<String>,
     /// What the best accessories cost in coins.
     pub coin_prices: Vec<PriceTag>,
+    /// What each locked pet costs in coins.
+    pub pet_coin_prices: Vec<PriceTag>,
     pub bag: BagView,
 }
 
@@ -388,6 +419,16 @@ impl From<&Wallet> for WalletView {
                 .iter()
                 .filter_map(|(id, _)| {
                     let price = coin_price(id)?;
+                    Some(PriceTag {
+                        id: id.to_string(),
+                        price,
+                    })
+                })
+                .collect(),
+            pet_coin_prices: PRICES
+                .iter()
+                .filter_map(|(id, _)| {
+                    let price = pet_coin_price(id)?;
                     Some(PriceTag {
                         id: id.to_string(),
                         price,
@@ -434,19 +475,27 @@ pub fn claim_rewards(app: AppHandle, store: State<'_, Store>, ids: Vec<String>) 
     Claimed { wallet, paid }
 }
 
-/// Buys a pet with drops. In tester mode it always goes through and spends
-/// nothing, so the shop can be tried without touching the real balance.
+/// Buys a pet with drops, or with `coins`. In tester mode it always goes through
+/// and spends nothing, so the shop can be tried without touching the real balance.
 #[tauri::command]
-pub fn buy_pet(app: AppHandle, store: State<'_, Store>, id: String) -> Result<Purchase, String> {
+pub fn buy_pet(
+    app: AppHandle,
+    store: State<'_, Store>,
+    id: String,
+    coins: bool,
+) -> Result<Purchase, String> {
     let result = store.wallet_mut(|wallet, settings| {
         if settings.tester_mode {
             return price_of(&id)
                 .map(|_| (WalletView::from(&*wallet), true))
                 .ok_or(BuyError::NotForSale);
         }
-        wallet
-            .buy(&id, now_ms())
-            .map(|_| (WalletView::from(&*wallet), false))
+        let bought = if coins {
+            wallet.buy_pet_with_coins(&id, now_ms())
+        } else {
+            wallet.buy(&id, now_ms())
+        };
+        bought.map(|_| (WalletView::from(&*wallet), false))
     });
     finish_purchase(&app, result)
 }
@@ -532,6 +581,32 @@ mod tests {
             ..Wallet::default()
         };
         assert_eq!(wallet.buy("frog", AFTER), Ok(400), "the others never leave");
+    }
+
+    #[test]
+    fn a_pet_can_be_bought_with_coins_for_a_smaller_price() {
+        for (pet, drops) in PRICES {
+            let coins = pet_coin_price(pet).unwrap();
+            assert!((1..=8).contains(&coins) && coins * 100 < drops);
+        }
+        let mut wallet: Wallet =
+            serde_json::from_str(r#"{"drops":9000,"bag":{"gained":{"coin":10}}}"#).unwrap();
+        assert_eq!(
+            wallet.buy_pet_with_coins("elf", AFTER),
+            Err(BuyError::EventOver)
+        );
+        assert_eq!(wallet.buy_pet_with_coins("elf", DURING), Ok(8));
+        assert!(wallet.owns("elf"));
+        assert_eq!((wallet.bag.count("coin"), wallet.drops), (2, 9000));
+        assert_eq!(
+            wallet.buy_pet_with_coins("mage", DURING),
+            Err(BuyError::NotEnoughCoins { missing: 6 })
+        );
+        assert_eq!(wallet.bag.count("coin"), 2, "nothing is spent");
+        assert_eq!(
+            wallet.buy_pet_with_coins("droplet", DURING),
+            Err(BuyError::NotForSale)
+        );
     }
 
     fn history(drinks: usize, pets: &[(&str, u64)]) -> History {

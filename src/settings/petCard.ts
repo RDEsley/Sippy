@@ -104,11 +104,9 @@ function renderPassive(id: string): void {
   box.hidden = !passive;
   if (!passive) return;
   const text = element("div", "move-text");
-  text.append(
-    element("strong", "", `${L("Passive", "Passiva")}: ${tr(passive.name)}`),
-    element("small", "", tr(passive.description)),
-  );
-  box.replaceChildren(icon(passive), text);
+  text.append(element("strong", "", tr(passive.name)), element("span", "muted", tr(passive.description)));
+  const tag = element("span", "passive-tag", L("Passive · always on", "Passiva · sempre ativa"));
+  box.replaceChildren(icon(passive), text, tag);
 }
 
 function button(label: string, className: string, onClick: () => void): HTMLButtonElement {

@@ -120,7 +120,7 @@ Drops are the currency for new pets. The balance lives in the Rust core and ever
 | Reaching player level _n_          | 5 × _n_                    |
 | A pet reaching level 5/10/25/50/99 | 30 / 60 / 150 / 300 / 1000 |
 
-Each locked pet can be unlocked for free with its own challenge, or bought with drops (Ferris and Zip are only for sale):
+Each locked pet can be unlocked for free with its own challenge, or bought with drops or, for far fewer, rare coins (Ferris and Zip are only for sale):
 
 | Pet       | Challenge                                      | Price |
 | --------- | ---------------------------------------------- | ----- |

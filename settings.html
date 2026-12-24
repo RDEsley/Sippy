@@ -118,10 +118,11 @@
             <span id="mini-label">🥤 0/8</span>
           </div>
         </button>
-        <button type="button" class="drops-chip" id="drops-chip" title="Your drops: spend them on new pets">
-          <span class="drops-icon" aria-hidden="true">💧</span>
+        <button type="button" class="drops-chip" id="drops-chip">
+          <span aria-hidden="true">💧</span>
           <strong id="drops-count">0</strong>
-          <span class="drops-label">drops</span>
+          <span class="coins-icon" aria-hidden="true">🪙</span>
+          <strong class="is-coins" id="coins-count">0</strong>
           <span class="drops-go" aria-hidden="true">🛍️</span>
         </button>
       </nav>
@@ -586,7 +587,6 @@
                   <h2>Hobbies and ultimate</h2>
                   <div class="moves" id="pet-moves"></div>
                   <p class="move-about" id="move-about" aria-live="polite"></p>
-                  <div class="passive" id="pet-passive"></div>
                 </article>
               </div>
 
@@ -604,8 +604,8 @@
                 <article class="card character-card">
                   <div class="card-header">
                     <h2 id="pets-title">Your pets</h2>
-                    <span class="wallet-pill" id="shop-wallet" title="Drops to spend on new pets" hidden
-                      >💧 <strong id="wallet-drops">0</strong> <span>drops</span></span
+                    <span class="wallet-pill" id="shop-wallet" hidden
+                      >💧 <strong id="wallet-drops">0</strong> <i></i> 🪙 <strong id="wallet-coins">0</strong></span
                     >
                     <div class="pet-sort" id="pet-sort" role="group" aria-label="Sort your pets">
                       <button type="button" data-sort="level"></button>
@@ -698,6 +698,8 @@
                 </article>
               </div>
             </div>
+
+            <article class="card passive-card" id="pet-passive"></article>
 
             <article class="card level-card" aria-labelledby="pet-level-title">
               <div class="level-now">
