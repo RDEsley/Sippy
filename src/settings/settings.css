@@ -2061,11 +2061,11 @@ kbd {
   text-align: center;
 }
 
-/* The test lab's hobbies: three equal tiles, each with its button. */
+/* The test lab's hobbies and switches: one line each, with the button at hand on the right. */
 .hobbies {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2074,16 +2074,73 @@ kbd {
 .hobbies li {
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 10px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--field);
 }
 
+.hobbies .move-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 17px;
+}
+
+/* The name, and what it is right beside it. */
+.hobbies .move-text {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.hobbies .move-text strong {
+  font-size: 13.5px;
+}
+
+.hobbies .move-text small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .hobbies .btn {
-  margin-top: auto;
+  min-width: 84px;
+  flex: none;
+}
+
+/* What plays something stands out by its edge: blue, or coral for a switch that's on. */
+.hobbies .btn,
+.btn[data-move] {
+  --edge: var(--water);
+
+  border-color: var(--edge);
+  box-shadow: 0 3px 0 var(--edge);
+}
+
+:is(.hobbies .btn, .btn[data-move]):hover {
+  box-shadow: 0 4px 0 var(--edge);
+}
+
+:is(.hobbies .btn, .btn[data-move]):active {
+  box-shadow: 0 0 0 var(--edge);
+}
+
+.hobbies .btn.is-on {
+  --edge: var(--coral);
+}
+
+@media (max-width: 1080px) {
+  .hobbies {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .move-icon {

@@ -48,7 +48,15 @@ import { setUpAccount, setUpFileBackup } from "./account";
 import { setUpBag, type BagPage } from "./bag";
 import { renderBond, setUpTopics } from "./topics";
 import { renderDashboard } from "./dashboard";
-import { renderGrowth, renderLab, renderMood, renderMoves, renderPetLevel, renderThrone } from "./petCard";
+import {
+  renderGrowth,
+  renderLab,
+  renderLabExtras,
+  renderMood,
+  renderMoves,
+  renderPetLevel,
+  renderThrone,
+} from "./petCard";
 import { renderGame, setChests, setUpTrophyFilter, type GameState } from "./game";
 import { hasCape, hasMask } from "./petExtras";
 import { setUpPetImage } from "./petImage";
@@ -681,6 +689,7 @@ async function main(): Promise<void> {
     labTab.hidden = !settings.testerMode;
     $("#tester-pill").hidden = !settings.testerMode;
     $("#quit").hidden = !settings.testerMode;
+    renderLabExtras(settings, update);
     if (labTab.hidden && labTab.getAttribute("aria-selected") === "true") showTab("general");
     shop?.render();
     showShop(shopOpen); // Its texts follow the language.
