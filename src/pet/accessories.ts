@@ -1,19 +1,27 @@
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, Rectangle } from "pixi.js";
 
 import type { Accessories } from "../shared/bridge";
 import { hasPetImage } from "./petImages";
 import type { Character } from "./characters";
 import { PALETTE } from "./palette";
+import { RARITIES, type Rarity } from "../shared/rarity";
+import { CHEST_ACCESSORIES } from "./wardrobe";
 
 export type Slot = Exclude<keyof Accessories, "capeless" | "masked">;
 
-/** What it takes to unlock an accessory: a level, a trophy, or drops (the core knows the price). */
-export type Unlock = { level: number } | { trophy: string; label: string } | { shop: true; description: string };
+/**
+ * What it takes to unlock an accessory: a level, a trophy, drops (the core
+ * knows the price) or luck with a chest. Chests can bring any but the trophies'.
+ */
+export type Unlock =
+  { chest: true } | { level: number } | { trophy: string; label: string } | { shop: true; description: string };
 
 export interface Accessory {
   id: string;
   name: string;
   slot: Slot;
+  /** The same as in the core's list of what chests can bring (chests.rs). */
+  rarity: Rarity;
   unlock: Unlock;
   /** Drawn around its anchor: the top of the head, the eyes or the neck. */
   draw(): Graphics;
@@ -23,12 +31,13 @@ const ink = (width: number, color: number = PALETTE.ink) => ({ width, color, joi
 const GOLD = 0xf2c14e;
 const GOLD_LINE = 0xb4862a;
 
-export const ACCESSORIES: readonly Accessory[] = [
+const CLASSICS: readonly Accessory[] = [
   // --- Hats ------------------------------------------------------------
   {
     id: "party",
     name: "Party hat",
     slot: "hat",
+    rarity: "common",
     unlock: { level: 2 },
     draw: () =>
       new Graphics()
@@ -48,6 +57,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "flower",
     name: "Flower",
     slot: "hat",
+    rarity: "common",
     unlock: { level: 3 },
     draw: () => {
       const g = new Graphics();
@@ -62,6 +72,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "beanie",
     name: "Beanie",
     slot: "hat",
+    rarity: "common",
     unlock: { level: 4 },
     draw: () =>
       new Graphics()
@@ -81,6 +92,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "bow",
     name: "Bow",
     slot: "hat",
+    rarity: "rare",
     unlock: { level: 5 },
     draw: () =>
       new Graphics()
@@ -96,6 +108,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "tophat",
     name: "Top hat",
     slot: "hat",
+    rarity: "rare",
     unlock: { level: 6 },
     draw: () =>
       new Graphics()
@@ -112,6 +125,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "wizard",
     name: "Wizard hat",
     slot: "hat",
+    rarity: "epic",
     unlock: { level: 8 },
     draw: () => {
       const g = new Graphics()
@@ -135,6 +149,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "crown",
     name: "Crown",
     slot: "hat",
+    rarity: "epic",
     unlock: { level: 10 },
     draw: () =>
       new Graphics()
@@ -151,6 +166,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "halo",
     name: "Halo",
     slot: "hat",
+    rarity: "epic",
     unlock: { trophy: "zen", label: "Zen Master trophy" },
     draw: () =>
       new Graphics()
@@ -165,6 +181,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "glasses",
     name: "Round glasses",
     slot: "face",
+    rarity: "common",
     unlock: { level: 3 },
     draw: () =>
       new Graphics()
@@ -180,6 +197,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "sunglasses",
     name: "Sunglasses",
     slot: "face",
+    rarity: "rare",
     unlock: { level: 5 },
     draw: () =>
       new Graphics()
@@ -200,6 +218,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "monocle",
     name: "Monocle",
     slot: "face",
+    rarity: "epic",
     unlock: { level: 9 },
     draw: () =>
       new Graphics()
@@ -214,6 +233,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "heartglasses",
     name: "Heart glasses",
     slot: "face",
+    rarity: "epic",
     unlock: { trophy: "best-friends", label: "Best Friends trophy" },
     draw: () => {
       const g = new Graphics();
@@ -236,6 +256,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "bowtie",
     name: "Bow tie",
     slot: "neck",
+    rarity: "rare",
     unlock: { level: 2 },
     draw: () =>
       new Graphics()
@@ -251,6 +272,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "scarf",
     name: "Scarf",
     slot: "neck",
+    rarity: "common",
     unlock: { level: 4 },
     draw: () =>
       new Graphics()
@@ -269,6 +291,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "heroscarf",
     name: "Hero's scarf",
     slot: "neck",
+    rarity: "epic",
     unlock: {
       shop: true,
       description: "Knitted with a lot of love and a very long thread. It flutters even indoors.",
@@ -303,6 +326,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "bell",
     name: "Bell collar",
     slot: "neck",
+    rarity: "rare",
     unlock: { level: 6 },
     draw: () =>
       new Graphics()
@@ -320,6 +344,7 @@ export const ACCESSORIES: readonly Accessory[] = [
     id: "medal",
     name: "Gold medal",
     slot: "neck",
+    rarity: "rare",
     unlock: { trophy: "streak-7", label: "Unstoppable trophy" },
     draw: () => {
       const g = new Graphics()
@@ -334,11 +359,16 @@ export const ACCESSORIES: readonly Accessory[] = [
   },
 ];
 
+/** Every accessory, from the most common to the rarest. */
+export const ACCESSORIES: readonly Accessory[] = [...CLASSICS, ...CHEST_ACCESSORIES].sort(
+  (a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity),
+);
+
 export function accessoryById(id: string): Accessory | undefined {
   return ACCESSORIES.find((accessory) => accessory.id === id);
 }
 
-export const NO_ACCESSORIES: Accessories = { hat: "", face: "", neck: "" };
+export const NO_ACCESSORIES: Accessories = { hat: "", face: "", neck: "", back: "" };
 
 /** Whether an accessory is unlocked, given the player's level, trophies and what they bought. */
 export function isUnlocked(
@@ -347,12 +377,14 @@ export function isUnlocked(
   trophies: ReadonlySet<string>,
   bought: readonly string[],
 ): boolean {
-  if ("shop" in unlock) return bought.includes(id);
+  if (bought.includes(id)) return true;
+  if ("shop" in unlock || "chest" in unlock) return false;
   return "level" in unlock ? level >= unlock.level : trophies.has(unlock.trophy);
 }
 
 export function unlockLabel(accessory: Accessory): string {
   if ("shop" in accessory.unlock) return "Shop";
+  if ("chest" in accessory.unlock) return "Chests";
   return "level" in accessory.unlock ? `Level ${accessory.unlock.level}` : accessory.unlock.label;
 }
 
@@ -393,4 +425,25 @@ export function dressUp(character: Character, worn: Accessories): Container {
   // Its own hat comes off when it's given another one.
   if (character.ownHat && !accessoryById(worn.hat)) outfit.addChild(character.ownHat());
   return outfit;
+}
+
+/** What a pet has on its back, to go behind everything else in its body. */
+export function wearBack(character: Character, worn: Accessories, bodyWidth: number): Container {
+  const back = new Container();
+  back.label = "back";
+  const accessory = accessoryById(worn.back ?? "");
+  if (accessory?.slot !== "back" || hasPetImage(character.id)) return back;
+  const half = character.halfWidth ?? bodyWidth / 2;
+  const item = accessory.draw();
+  const shoulders = character.neck.y < -30;
+  const scale = Math.max(0.85, Math.min(shoulders ? 1 : 1.5, half / 31));
+  item.scale.set(scale);
+  // Round pets carry it at the middle; the others, at the shoulders. Nothing goes below the floor.
+  const { maxY } = item.getLocalBounds();
+  const y = shoulders ? character.neck.y + 10 : -character.height * 0.42;
+  item.position.set(character.neck.x, Math.min(y, -maxY * scale));
+  back.addChild(item);
+  // Wings don't bump into walls: the pet is as wide as its body.
+  back.boundsArea = new Rectangle(item.x, item.y, 1, 1);
+  return back;
 }
