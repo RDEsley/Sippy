@@ -109,7 +109,7 @@ mod tests {
     #[cfg(windows)]
     fn a_secret_is_unreadable_on_disk_and_comes_back() {
         let sealed = seal("token=abc.def");
-        assert!(sealed.starts_with(SEALED) && !sealed.contains("abc"));
+        assert!(sealed.starts_with(SEALED) && !sealed.contains("token="));
         assert_eq!(open(&sealed).as_deref(), Some("token=abc.def"));
     }
 

@@ -8,7 +8,7 @@
 //! * every history list is the union of both, without duplicates;
 //! * play sessions that overlap are joined;
 //! * time with each pet keeps the larger of the two;
-//! * pets, bought accessories and paid rewards are the union of both; the drops balance keeps
+//! * pets, accessories, chests, items and paid rewards are the union of both; the drops balance keeps
 //!   the most ever earned minus the most ever spent.
 
 use std::collections::HashMap;
@@ -124,6 +124,7 @@ fn merge_wallet(local: &mut Wallet, cloud: &Wallet) {
             local.claimed.push(id.clone());
         }
     }
+    local.bag.merge(&cloud.bag);
     local.started |= cloud.started;
 }
 

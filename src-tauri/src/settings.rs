@@ -11,8 +11,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::chests::Dice;
 use crate::escalation::{Mood, Schedule};
 use crate::hydration;
+use crate::passives::{self, Glass};
 use crate::wallet::{DROPS_PER_GLASS, Wallet};
 
 /// Sent with the new [`Settings`] after they change.
@@ -82,6 +84,8 @@ pub struct Accessories {
     pub hat: String,
     pub face: String,
     pub neck: String,
+    /// Capes, wings and backpacks. Empty in saves from before this slot.
+    pub back: String,
     /// Wisp's cape is off. It's on in saves from before this option.
     pub capeless: bool,
     /// Gloop wears its mask as a person. It's off in saves from before this option.
@@ -329,9 +333,10 @@ impl Settings {
             interval: env_secs("PDSW_INTERVAL_SECS").unwrap_or(Duration::from_secs(
                 u64::from(self.reminder_minutes.max(1)) * 60,
             )),
-            escalation_step: env_secs("PDSW_STEP_SECS").unwrap_or(Duration::from_secs(
-                u64::from(self.escalation_minutes.max(1)) * 60,
-            )),
+            escalation_step: env_secs("PDSW_STEP_SECS").unwrap_or(
+                Duration::from_secs(u64::from(self.escalation_minutes.max(1)) * 60)
+                    .mul_f64(passives::patience(&self.character)),
+            ),
             max_mood: self.max_mood.max(Mood::Reminding),
         }
     }
@@ -471,10 +476,20 @@ impl Store {
         let before_today = list.iter().filter(|&&at| at >= day_start_ms(now)).count();
         list.push(now);
         trim(list);
+        let answered_after_ms = answered_after(history, now);
         // Glasses pay drops up to the daily goal: past it, water is still
         // logged and celebrated, but drinking more doesn't earn more.
         if matches!(event, Event::Drink) && pays_drops(before_today, data.settings.daily_goal) {
-            data.wallet.credit(DROPS_PER_GLASS);
+            let glass = Glass {
+                hour: crate::focus::local_minutes() / 60,
+                before_today,
+                daily_goal: data.settings.daily_goal.max(1) as usize,
+                answered_after_ms,
+                luck: Dice::new().roll(),
+            };
+            let bonus = passives::glass_bonus(&data.settings.character, glass);
+            data.wallet.credit(DROPS_PER_GLASS + bonus);
+            data.wallet.last_glass = DROPS_PER_GLASS + bonus;
         }
         drop(data);
         self.save();
@@ -499,7 +514,8 @@ impl Store {
         trim(sessions);
         // The pet on the desktop (not away on a break) earns the time.
         if !paused && spent > 0 {
-            *data.history.pet_time.entry(character).or_default() += spent;
+            let earned = passives::time_earned(&character, spent);
+            *data.history.pet_time.entry(character).or_default() += earned;
         }
         drop(data);
         self.save();
@@ -520,7 +536,9 @@ impl Store {
         let start = day_start_ms(at);
         let before = data.history.drinks.iter().filter(|&&d| d >= start).count();
         if pays_drops(before, data.settings.daily_goal) {
-            data.wallet.take_back(DROPS_PER_GLASS);
+            let paid = data.wallet.last_glass.max(DROPS_PER_GLASS);
+            data.wallet.take_back(paid);
+            data.wallet.last_glass = 0;
         }
         drop(data);
         self.save();
@@ -699,6 +717,14 @@ pub fn record_event(app: AppHandle, store: State<'_, Store>, kind: String) {
     }
 }
 
+/// How long the glass just logged took to answer the last reminder, if none
+/// was logged since that reminder.
+fn answered_after(history: &History, now: u64) -> Option<u64> {
+    let reminder = *history.reminders.last()?;
+    let previous = history.drinks.iter().rev().nth(1).copied().unwrap_or(0);
+    (previous < reminder).then(|| now.saturating_sub(reminder))
+}
+
 /// Whether a glass, with `before_today` glasses already logged today, still
 /// earns drops: only up to the daily goal.
 fn pays_drops(before_today: usize, daily_goal: u32) -> bool {
@@ -725,6 +751,31 @@ pub(crate) fn trim<T>(list: &mut Vec<T>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_glass_answers_only_the_reminder_right_before_it() {
+        let mut history = History {
+            reminders: vec![100],
+            drinks: vec![50, 160],
+            ..History::default()
+        };
+        assert_eq!(answered_after(&history, 160), Some(60));
+        history.drinks.push(200);
+        assert_eq!(answered_after(&history, 200), None);
+        assert_eq!(answered_after(&History::default(), 5), None);
+    }
+
+    #[test]
+    fn saves_from_before_the_chests_still_load() {
+        let json = r#"{"wallet":{"drops":7,"earned":9,"items":["heroscarf"],"started":true}}"#;
+        let data: SavedData = serde_json::from_str(json).unwrap();
+        assert_eq!(data.wallet.drops, 7);
+        assert!(data.wallet.bag.waiting().is_empty());
+        assert_eq!(data.settings.accessories.back, "");
+        let again: SavedData =
+            serde_json::from_str(&serde_json::to_string(&data).unwrap()).unwrap();
+        assert_eq!(again.wallet, data.wallet);
+    }
 
     #[test]
     fn old_saves_keep_their_outfit_and_get_the_cape() {
