@@ -522,17 +522,37 @@
 
             <div class="pet-panels">
               <div class="pet-panel" id="panel-bond" role="tabpanel" aria-label="Bond">
-                <article class="card compact bond-card">
+                <article class="card compact bond-card" id="bond-card">
                   <h2 title="Pats, chats, cuddles and water bring you closer. Slamming it into walls doesn't.">
                     How your pet feels
                   </h2>
                   <div class="bond">
                     <div class="bond-face" id="bond-face">🙂</div>
                     <div class="bond-text">
-                      <strong id="bond-name"></strong>
-                      <div class="bond-meter"><span id="bond-meter"></span></div>
+                      <div class="bond-line">
+                        <strong id="bond-name"></strong>
+                        <span class="bond-today" id="bond-today"></span>
+                      </div>
+                      <div class="bond-track">
+                        <div
+                          class="bond-meter"
+                          id="bond-meter"
+                          role="progressbar"
+                          aria-label="On the way to the next bond"
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                        >
+                          <span id="bond-fill"></span>
+                          <b id="bond-percent"></b>
+                        </div>
+                        <span class="bond-goal" id="bond-goal" aria-hidden="true"></span>
+                      </div>
+                      <div class="bond-line">
+                        <small id="bond-next"></small>
+                      </div>
                     </div>
                   </div>
+                  <p class="bond-hint" id="bond-hint"></p>
                   <ul class="bond-memory" id="bond-memory"></ul>
                 </article>
                 <article class="card compact">

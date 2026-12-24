@@ -1870,10 +1870,6 @@ kbd {
   gap: 4px;
 }
 
-.compact .bond-meter {
-  height: 12px;
-}
-
 .compact .bond-memory {
   gap: 6px;
   margin-top: 10px;
@@ -1885,6 +1881,19 @@ kbd {
   padding: 3px 9px;
   text-align: center;
   font-size: 12px;
+}
+
+/* Tester mode: a click plays it on the desktop. */
+.move.plays {
+  position: relative;
+}
+.move.plays::after {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  color: var(--link);
+  font-size: 10px;
+  content: "▶";
 }
 
 /* Moves: names only; a click tells what one is. */
@@ -4180,24 +4189,73 @@ kbd {
   gap: 6px;
   flex: 1;
 }
+.bond-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bond-line small {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+/* What today brought: green for points won, coral for points lost. */
+.bond-today {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+.bond-today.up {
+  color: #1d7a4c;
+}
+.bond-today.down {
+  color: #b3372f;
+}
+.bond-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .bond-meter {
   position: relative;
-  height: 14px;
+  flex: 1;
+  height: 20px;
   border: var(--border);
   border-radius: 999px;
-  background: linear-gradient(90deg, #cfd6e6 0%, #f7f0e1 45%, #ffd6e8 70%, #ff8fb8 100%);
+  background: var(--field);
   overflow: hidden;
 }
 .bond-meter span {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 6px;
-  margin-left: -3px;
-  border-radius: 3px;
-  background: var(--ink);
-  transition: left 0.4s ease;
+  inset: 0 auto 0 0;
+  border-right: 2px solid var(--ink);
+  background: #ff9fc0;
+  box-shadow: inset 0 4px 0 rgb(255 255 255 / 45%);
+  transition: width 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
+.bond-card[data-bond="hurt"] .bond-meter span,
+.bond-card[data-bond="wary"] .bond-meter span {
+  background: #ffc46b;
+}
+.bond-meter b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.bond-goal {
+  font-size: 20px;
+  line-height: 1;
+}
+.bond-hint {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
 .bond-memory {
   display: flex;
   flex-wrap: wrap;

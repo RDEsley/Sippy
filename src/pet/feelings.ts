@@ -12,6 +12,7 @@
  */
 import type { History } from "../shared/bridge";
 import { L } from "../shared/i18n";
+import { clamp } from "../shared/math";
 import type { Expression } from "./Face";
 
 export type Bond = "hurt" | "wary" | "neutral" | "fond" | "devoted";
@@ -36,9 +37,13 @@ export interface Memory {
 }
 
 export interface Feelings {
-  /** -100 (hurt) to 100 (devoted). */
+  /** Points of affection: 0 for strangers, below it when it's hurt, up to FULL_HEART. */
   score: number;
   bond: Bond;
+  /** Points won (or lost) today. */
+  today: number;
+  /** On the way to the next bond: how far along it is (0 to 1), and the points it still takes. */
+  next: { bond: Bond | null; progress: number; missing: number };
   memory: Memory;
 }
 
@@ -46,31 +51,30 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Feelings fade by half every few days. */
 const HALF_LIFE_DAYS = 4;
 const WINDOW_DAYS = 21;
-/** Pats count, but a hundred in a row isn't a hundred times the love. */
-const PATS_PER_DAY = 12;
-const COMFORTS_PER_DAY = 3;
-/** Throwing is play, up to a point. */
-const FREE_THROWS_PER_DAY = 10;
-
+/**
+ * What each moment is worth, and how many of them count per day: a hundred
+ * pats in a row aren't a hundred times the love, and no single thing can fill
+ * (or empty) its heart in one go. Throwing is play, up to a point.
+ */
 const WEIGHTS = {
-  pets: 1.2,
-  chats: 2.5,
-  drinks: 2,
-  tricks: 0.6,
-  tasks: 1.5,
-  comforts: 5,
-  hurts: -4.5,
-  spills: -1,
-  extraThrows: -0.8,
-  snoozes: -0.6,
-};
+  pets: { points: 1.2, perDay: 12 },
+  chats: { points: 2.5, perDay: 8 },
+  drinks: { points: 2, perDay: 10 },
+  tricks: { points: 0.6, perDay: 5 },
+  tasks: { points: 1.5, perDay: 5 },
+  comforts: { points: 5, perDay: 3 },
+  hurts: { points: -4.5, perDay: 8 },
+  spills: { points: -1, perDay: 3 },
+  throws: { points: -0.8, perDay: 10, free: 10 },
+  snoozes: { points: -0.6, perDay: 5 },
+} as const satisfies Partial<Record<keyof History, { points: number; perDay: number; free?: number }>>;
 
-const THRESHOLDS: Record<Exclude<Bond, "neutral">, number> = {
-  hurt: -35,
-  wary: -10,
-  fond: 25,
-  devoted: 60,
-};
+/** Where each bond begins, in points, from the worst to the best. */
+const BOND_FROM: Record<Bond, number> = { hurt: -120, wary: -50, neutral: -15, fond: 40, devoted: 100 };
+/** As close as it gets. */
+export const FULL_HEART = 200;
+/** This many bumps in a day weigh on it right now, whatever the long run says. */
+const ROUGH_DAY = 6;
 
 function startOfDay(time: number): number {
   const date = new Date(time);
@@ -78,7 +82,7 @@ function startOfDay(time: number): number {
 }
 
 /** Each event's weight, fading with age; `perDay` caps how many count each day. */
-function weigh(times: readonly number[] | undefined, now: number, perDay = Infinity, skipPerDay = 0): number {
+function weigh(times: readonly number[] | undefined, now: number, perDay: number, skipPerDay = 0): number {
   const counts = new Map<number, number>();
   let total = 0;
   for (const time of times ?? []) {
@@ -94,11 +98,17 @@ function weigh(times: readonly number[] | undefined, now: number, perDay = Infin
 }
 
 export function bondFor(score: number): Bond {
-  if (score <= THRESHOLDS.hurt) return "hurt";
-  if (score <= THRESHOLDS.wary) return "wary";
-  if (score >= THRESHOLDS.devoted) return "devoted";
-  if (score >= THRESHOLDS.fond) return "fond";
-  return "neutral";
+  return [...BONDS].reverse().find((bond) => score >= BOND_FROM[bond]) ?? "hurt";
+}
+
+/** The affection in `history` at `now`, counting only what happened from `since` on. */
+function pointsOf(history: History, now: number, since = 0): number {
+  let points = 0;
+  for (const [key, weight] of Object.entries(WEIGHTS)) {
+    const times = history[key as keyof typeof WEIGHTS]?.filter((time) => time >= since);
+    points += weight.points * weigh(times, now, weight.perDay, "free" in weight ? weight.free : 0);
+  }
+  return Math.round(clamp(points, BOND_FROM.hurt, FULL_HEART));
 }
 
 export function remember(history: History, now = Date.now()): Memory {
@@ -131,23 +141,21 @@ export function remember(history: History, now = Date.now()): Memory {
 }
 
 export function feel(history: History, now = Date.now()): Feelings {
-  const raw =
-    WEIGHTS.pets * weigh(history.pets, now, PATS_PER_DAY) +
-    WEIGHTS.chats * weigh(history.chats, now) +
-    WEIGHTS.drinks * weigh(history.drinks, now) +
-    WEIGHTS.tricks * weigh(history.tricks, now) +
-    WEIGHTS.tasks * weigh(history.tasks, now) +
-    WEIGHTS.comforts * weigh(history.comforts, now, COMFORTS_PER_DAY) +
-    WEIGHTS.hurts * weigh(history.hurts, now) +
-    WEIGHTS.spills * weigh(history.spills, now) +
-    WEIGHTS.extraThrows * weigh(history.throws, now, Infinity, FREE_THROWS_PER_DAY) +
-    WEIGHTS.snoozes * weigh(history.snoozes, now);
-  const score = Math.round(100 * Math.tanh(raw / 45));
   const memory = remember(history, now);
-  let bond = bondFor(score);
-  // A rough day weighs on it right now, whatever the long run says.
-  if (memory.hurtsToday >= 6 && bond !== "hurt") bond = BONDS[BONDS.indexOf(bond) - 1];
-  return { score, bond, memory };
+  let score = pointsOf(history, now);
+  // One bond down for a rough day, and the points say so too.
+  if (memory.hurtsToday >= ROUGH_DAY && score >= BOND_FROM.wary) score = BOND_FROM[bondFor(score)] - 1;
+  const bond = bondFor(score);
+  const above = BONDS[BONDS.indexOf(bond) + 1] ?? null;
+  const goal = above ? BOND_FROM[above] : FULL_HEART;
+  const from = BOND_FROM[bond];
+  return {
+    score,
+    bond,
+    today: pointsOf(history, now, startOfDay(now)),
+    next: { bond: above, progress: (score - from) / (goal - from), missing: goal - score },
+    memory,
+  };
 }
 
 // --- What it says --------------------------------------------------------
