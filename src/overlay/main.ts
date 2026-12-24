@@ -287,7 +287,7 @@ async function main(): Promise<void> {
     pet.setCurious(next.curious);
     pet.setHobbies(next.hobbies);
     pet.setTester(!!next.testerMode);
-    pet.setAutoSpecials(next.autoSpecials ?? false);
+    pet.setSurpriseUltimate(next.surpriseUltimate ?? false);
     pet.setPersonality(next.personality);
     pet.setServing(next.glassMl);
     pet.setAccessories(next.accessories);

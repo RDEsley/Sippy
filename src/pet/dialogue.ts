@@ -9,7 +9,7 @@ import { pick } from "../shared/math";
 import type { Expression } from "./Face";
 
 /** What picking an answer does, besides the pet's reply. */
-export type ChoiceAction = "drink" | "trick" | "special";
+export type ChoiceAction = "drink" | "special";
 
 export interface Choice {
   label: string;
@@ -168,17 +168,6 @@ export const QUESTIONS: readonly Question[] = [
         reply:
           "Is it tiredness that sleep fixes, or the other kind? They need different medicines. Go gently today. 🙆",
         expression: { eyes: "teary", mouth: "pout", brows: "worried" },
-      },
-    ],
-  },
-  {
-    text: "Want to see a trick? ✨",
-    choices: [
-      { label: "Yes!", reply: "Okay, watch closely...", expression: PROUD, action: "trick" },
-      {
-        label: "Later",
-        reply: "Aww, okay. It's a really good trick though.",
-        expression: { eyes: "half", mouth: "pout", brows: "worried", puffed: true },
       },
     ],
   },
@@ -366,17 +355,6 @@ export const QUESTIONS: readonly Question[] = [
     choices: [
       { label: "✋ High five!", reply: "YEAH! 🙌 Best hand ever.", expression: PROUD },
       { label: "🙅 Leave you hanging", reply: "...My hand is still up. Forever. 😢", expression: SAD },
-    ],
-  },
-  {
-    text: "Want to see my special move? ✨",
-    choices: [
-      { label: "Show me!", reply: "Stand back... this is the big one!", expression: PROUD, action: "special" },
-      {
-        label: "Not now",
-        reply: "Fine. I'll save it for a special occasion.",
-        expression: { eyes: "half", mouth: "pout", brows: "worried", puffed: true },
-      },
     ],
   },
   {

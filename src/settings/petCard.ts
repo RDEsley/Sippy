@@ -143,9 +143,9 @@ export function renderMoves(
   const hobbyPace = tr(HOBBY_PACE[settings.hobbies] ?? HOBBY_PACE[1]);
   const ultimatePace = !learned
     ? L(`Your pet learns it at level ${needed}.`, `Seu pet aprende no nível ${needed}.`)
-    : settings.autoSpecials && settings.hobbies > 0
-      ? tr("It happens on its own, once in a while.")
-      : tr('To see it, turn on hobbies and "Ultimate on its own" in Behavior.');
+    : settings.speechBubbles
+      ? tr("Your pet asks you a couple of times a day whether you want to see it.")
+      : tr("Turn on speech bubbles, and your pet will ask whether you want to see it.");
 
   const about = $("move-about");
   const buttons = [...hobbies, ultimate].map((move, index) => {

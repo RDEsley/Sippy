@@ -140,11 +140,10 @@ pub struct Settings {
     pub curious: bool,
     /// How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often.
     pub hobbies: u32,
-    /// Let the pet use its special move on its own now and then (less often
-    /// than its hobby), once it has learned one. On for new installs; saves
-    /// from before the switch existed keep it off.
+    /// Very rarely, the pet uses its ultimate without asking first. Off for
+    /// everyone until they turn it on (it replaced an older switch that was on).
     #[serde(default)]
-    pub auto_specials: bool,
+    pub surprise_ultimate: bool,
     /// How much the pet bothers you between reminders: chill, normal or chaotic.
     pub personality: String,
     /// Water reminders at all. Off, the pet is just a pet.
@@ -299,7 +298,7 @@ impl Default for Settings {
             glass_ml: 250,
             curious: true,
             hobbies: 1,
-            auto_specials: true,
+            surprise_ultimate: false,
             personality: "normal".into(),
             water_reminders: true,
             planned: false,
@@ -905,16 +904,17 @@ mod tests {
     }
 
     #[test]
-    fn only_new_installs_start_with_the_ultimate_on_its_own() {
-        assert!(Settings::default().auto_specials);
-        let auto = |json: &str| {
+    fn the_ultimate_only_comes_as_a_surprise_if_asked_to() {
+        assert!(!Settings::default().surprise_ultimate);
+        let surprise = |json: &str| {
             serde_json::from_str::<Settings>(json)
                 .unwrap()
-                .auto_specials
+                .surprise_ultimate
         };
-        assert!(!auto(r#"{"hobbies":1}"#));
-        assert!(!auto(r#"{"autoSpecials":false}"#));
-        assert!(auto(r#"{"autoSpecials":true}"#));
+        assert!(!surprise(r#"{"hobbies":1}"#));
+        // The old switch doesn't carry over.
+        assert!(!surprise(r#"{"autoSpecials":true}"#));
+        assert!(surprise(r#"{"surpriseUltimate":true}"#));
     }
 
     #[test]
@@ -941,7 +941,7 @@ mod tests {
         assert!(data.settings.wanders);
         assert!(data.settings.pet_growth);
         assert!(!data.settings.adaptive_interval);
-        assert!(!data.settings.auto_specials);
+        assert!(!data.settings.surprise_ultimate);
         assert!(!data.settings.show_in_full_screen);
         assert!(!data.settings.hide_in_full_screen);
         assert_eq!(data.settings.frame_rate, 60);

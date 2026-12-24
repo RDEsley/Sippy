@@ -600,7 +600,7 @@ const mage: Character = {
     poke: [
       "Careful! I'm full of fire! 🔥",
       "Hey! I'm concentrating!",
-      "Do you want to see a BIG spell?",
+      "Poke me again and I'll write you into the chant.",
       "Poke me again and you'll be the target. 💥",
       "Behold! ...okay, behold later, I'm busy.",
       "Do NOT touch the hat.",
