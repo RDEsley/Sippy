@@ -1,7 +1,24 @@
 /** Portuguese for the pets' ultimate offer: the question, the answers, and what they say to a yes. */
 export const PT_OFFER: Record<string, string> = {
-  "Show me! ✨": "Quero ver! ✨",
-  "Okay! I'll save it for later.": "Beleza! Guardo pra mais tarde.",
+  "Yes, show me! ✨": "Sim, quero ver! ✨",
+  "No, thanks": "Não, valeu",
+  "Oh... okay. I'll just evaporate over here. 💧": "Ah... tá bom. Vou só evaporar aqui no cantinho. 💧",
+  "It's fine. I'm soft. Soft things bruise. 🥺": "Tudo bem. Eu sou macio. Coisa macia amassa. 🥺",
+  "Oh. ...It might drizzle a little now. 🌧️": "Ah. ...Pode ser que garoe um pouquinho agora. 🌧️",
+  "I see. I waited forty years for that question. I can wait more.":
+    "Entendi. Esperei quarenta anos pra fazer essa pergunta. Espero mais um pouco.",
+  "Oh. ...ribbit. 🥺": "Ah. ...ribbit. 🥺",
+  "I had the coat ready and everything... 🧣": "Eu já tinha até separado o casaco... 🧣",
+  "N-no?! B-but I already memorised the chant... 🥺": "N-não?! M-mas eu já tinha decorado o encantamento... 🥺",
+  "« Notice: feelings hurt. » ...I'm fine. I'm a puddle, but I'm fine.":
+    "« Aviso: sentimentos feridos. » ...Tô bem. Virei uma poça, mas tô bem.",
+  "Oh. Guess I'll be invisible for a while. 👻": "Ah. Acho que vou ficar invisível um tempinho. 👻",
+  "...I had started warming up. In March.": "...Eu já tava me aquecendo. Desde março.",
+  "Oh. I'll unspin it, then. All of it. 🕸️": "Ah. Vou desfiar tudo, então. Tudinho. 🕸️",
+  "Fine. My ears aren't drooping. They're resting. 🥺": "Tá. Minhas orelhas não murcharam. Tão descansando. 🥺",
+  "I-it's not like I wanted to show you... *sniff*": "N-não é como se eu quisesse te mostrar... *snif*",
+  "As you wish. ...I shall polish the sword. Alone.": "Como quiser. ...Vou polir a espada. Sozinho.",
+  "Oh... no refunds on hurt feelings, you know. 🐰": "Ah... coração partido não tem reembolso, tá? 🐰",
   "Want to see my ultimate? Bring a towel. 🌊": "Quer ver meu ataque final? Traz uma toalha. 🌊",
   "Everybody, hold your breath!": "Todo mundo, prende a respiração!",
   "Want to see my ultimate? It's soft. Technically. ☄️": "Quer ver meu ataque final? É macio. Tecnicamente. ☄️",

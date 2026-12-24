@@ -1,7 +1,7 @@
 /**
  * When the pet offers its ultimate. It asks at least twice on a normal day, only
  * with somebody there to answer, and stops once the show has been seen: the
- * next one is tomorrow's.
+ * next one is tomorrow's. A question stays open until it gets a yes or a no.
  */
 import { randomBetween } from "../shared/math";
 import type { Choice, Question } from "./dialogue";
@@ -24,12 +24,14 @@ interface Day {
   day: string;
   asked: number;
   seen: boolean;
+  /** Asked, and still without an answer. */
+  open: boolean;
 }
 
 const dayOf = (now: Date): string => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
 export class UltimateOffer {
-  private state: Day = { day: "", asked: 0, seen: false };
+  private state: Day = { day: "", asked: 0, seen: false, open: false };
   private waitMs = 0;
 
   constructor(
@@ -39,7 +41,12 @@ export class UltimateOffer {
     try {
       const saved = JSON.parse(store?.getItem(KEY) ?? "null") as Partial<Day> | null;
       if (saved?.day)
-        this.state = { day: String(saved.day), asked: Number(saved.asked) || 0, seen: saved.seen === true };
+        this.state = {
+          day: String(saved.day),
+          asked: Number(saved.asked) || 0,
+          seen: saved.seen === true,
+          open: saved.open === true,
+        };
     } catch {
       // Unreadable: it simply starts the day over.
     }
@@ -56,15 +63,26 @@ export class UltimateOffer {
   /** Counts time spent together. True when it's a good moment to ask. */
   due(deltaMs: number, present: boolean): boolean {
     this.today();
+    if (this.state.open) return present;
     if (this.state.seen || this.state.asked >= WAITS.length) return false;
     if (present) this.waitMs -= deltaMs;
     return present && this.waitMs <= 0;
   }
 
-  /** The question is on screen. Answered or not, it won't insist for a while. */
+  /** The question is on screen, for the first time or back after something more urgent. */
   asked(): void {
     this.today();
+    if (this.state.open) return;
+    this.state.open = true;
     this.state.asked += 1;
+    this.save();
+    this.schedule();
+  }
+
+  /** A yes or a no. After a no, it lets some time pass before the next question. */
+  answered(): void {
+    this.today();
+    this.state.open = false;
     this.save();
     this.schedule();
   }
@@ -73,13 +91,14 @@ export class UltimateOffer {
   seen(): void {
     this.today();
     this.state.seen = true;
+    this.state.open = false;
     this.save();
   }
 
   private today(): void {
     const day = dayOf(this.now());
     if (this.state.day === day) return;
-    this.state = { day, asked: 0, seen: false };
+    this.state = { day, asked: 0, seen: false, open: false };
     this.schedule();
   }
 
@@ -116,20 +135,40 @@ export const OFFERS: Readonly<Record<string, readonly [ask: string, yes: string]
   bunny: ["Want to see my ultimate? It's the shiny kind. 🪙", "Get your pockets ready!"],
 };
 
+/** What each pet says to a no. It hurts a little. */
+export const REFUSED: Readonly<Record<string, string>> = {
+  droplet: "Oh... okay. I'll just evaporate over here. 💧",
+  mochi: "It's fine. I'm soft. Soft things bruise. 🥺",
+  cloud: "Oh. ...It might drizzle a little now. 🌧️",
+  elf: "I see. I waited forty years for that question. I can wait more.",
+  frog: "Oh. ...ribbit. 🥺",
+  penguin: "I had the coat ready and everything... 🧣",
+  mage: "N-no?! B-but I already memorised the chant... 🥺",
+  slime: "« Notice: feelings hurt. » ...I'm fine. I'm a puddle, but I'm fine.",
+  ghost: "Oh. Guess I'll be invisible for a while. 👻",
+  rock: "...I had started warming up. In March.",
+  spider: "Oh. I'll unspin it, then. All of it. 🕸️",
+  fox: "Fine. My ears aren't drooping. They're resting. 🥺",
+  reindeer: "I-it's not like I wanted to show you... *sniff*",
+  knight: "As you wish. ...I shall polish the sword. Alone.",
+  bunny: "Oh... no refunds on hurt feelings, you know. 🐰",
+};
+
 /** The question itself. `show` runs on a yes. */
 export function offerQuestion(id: string): Question {
   const [text, yes] = OFFERS[id] ?? OFFERS.droplet;
   const choices: Choice[] = [
     {
-      label: "Show me! ✨",
+      label: "Yes, show me! ✨",
       reply: yes,
       expression: { eyes: "sparkle", mouth: "grin", brows: "focused" },
       action: "special",
     },
     {
-      label: "Not now",
-      reply: "Okay! I'll save it for later.",
-      expression: { eyes: "normal", mouth: "smile", brows: "none" },
+      label: "No, thanks",
+      reply: REFUSED[id] ?? REFUSED.droplet,
+      expression: { eyes: "teary", mouth: "pout", brows: "worried" },
+      action: "refuse",
     },
   ];
   return { text, choices };
