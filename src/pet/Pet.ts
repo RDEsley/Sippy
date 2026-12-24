@@ -528,6 +528,8 @@ export class Pet {
   /** Watching something with you, popcorn and all. */
   private watching = false;
   private movieSince: number | null = null;
+  /** Waiting for the core to take an item out of the bag. */
+  private takingItem = false;
   /** Told to stop watching: not again until something else is on. */
   private moviePassed = false;
   private pendingDanceMs = 0;
@@ -1072,7 +1074,12 @@ export class Pet {
     const away =
       this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching" || this.mode === "crash";
     if (busy() || away) return this.say("One thing at a time! Ask me again in a second.", 2500);
-    if (!(await this.options.onUseItem?.(item))) return;
+    // A second click before the core answers would take another one for nothing.
+    if (this.takingItem) return;
+    this.takingItem = true;
+    const taken = await this.options.onUseItem?.(item);
+    this.takingItem = false;
+    if (!taken) return;
     if (item === "ultimate") return this.perform("special");
     if (item === "hobby") return this.doTrick();
     this.wake();
