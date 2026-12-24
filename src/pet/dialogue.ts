@@ -9,7 +9,7 @@ import { pick } from "../shared/math";
 import type { Expression } from "./Face";
 
 /** What picking an answer does, besides the pet's reply. */
-export type ChoiceAction = "drink" | "special";
+export type ChoiceAction = "drink" | "special" | "refuse";
 
 export interface Choice {
   label: string;
