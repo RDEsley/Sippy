@@ -213,8 +213,8 @@ export function setUpBag(context: BagContext): BagPage {
     const notes = element("ul", "odds-notes");
     for (const note of [
       L(
-        "Every chest has an Ultimate. The last item is where the luck is: these are its odds.",
-        "Todo baú tem uma Ultimate. A sorte está no último item: estas são as chances dele.",
+        "Every chest has an Ultimate, and the weekly one also has a rare coin. The last item is where the luck is: these are its odds.",
+        "Todo baú tem uma Ultimate, e o semanal também tem uma moeda rara. A sorte está no último item: estas são as chances dele.",
       ),
       L(
         "The most items only come when the last one is legendary or mythic.",

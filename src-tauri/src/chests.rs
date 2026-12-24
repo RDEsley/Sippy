@@ -5,7 +5,8 @@
 //!
 //! * a daily chest holds three items; a fourth may show up, and a fifth only
 //!   when the last one is legendary or mythic;
-//! * a weekly chest holds five to seven, eight when the last one is that good;
+//! * a weekly chest holds five to seven, eight when the last one is that good,
+//!   and one of them is always a rare coin;
 //! * the last item is the special one, the others are common;
 //! * bad luck runs out: an epic comes within [`EPIC_WITHIN`] chests and a
 //!   legendary within [`LEGENDARY_WITHIN`].
@@ -348,6 +349,10 @@ pub fn open(
 
     // Always an Ultimate: it's the prize for a day (or a week) of quests.
     let mut found = vec![give(wallet, ultimate(1), pet)];
+    if kind == Kind::Weekly {
+        // Always a rare coin too, so saving up for a pet moves every week.
+        found.push(give(wallet, plain("coin", 1, Rare), pet));
+    }
     let mut upgrades = passives::upgrade_chance(pet);
     while found.len() + 1 < items {
         let upgraded = dice.chance(upgrades);
@@ -624,6 +629,8 @@ mod tests {
             let id = format!("weekly:{week}");
             wallet.bag.earn_chest(id.clone());
             let found = open(&mut wallet, &id, "frog", DURING, &mut dice).unwrap();
+            assert!(wallet.bag.count("coin") >= 1, "always a rare coin");
+            assert_eq!((found[1].kind, found[1].amount), ("coin", 1));
             let great = found.last().unwrap().rarity >= Legendary;
             assert_eq!(found.len(), if great { 8 } else { found.len().clamp(5, 7) });
         }
