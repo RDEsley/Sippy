@@ -112,6 +112,8 @@ export interface Character {
   act?: string;
   /** Its other shape has a mask to wear. */
   masked?: boolean;
+  /** It wears a cape of its own, which comes off (see `dress`). */
+  cape?: boolean;
   /** The hat it came with, worn until the user picks another. */
   ownHat?(): Graphics;
   /** Puts on or takes off clothes that are part of the body, for pets that have a cape. */
@@ -697,6 +699,7 @@ const slime: Character = {
     gait: "person",
     act: "person",
     masked: true,
+    cape: true,
     lines: {
       poke: [
         "Careful, I only look solid.",
@@ -786,6 +789,7 @@ const ghost: Character = {
   drawBody() {
     return drawWisp(this.face.skin);
   },
+  cape: true,
   dress: (body, worn) => {
     if (body instanceof SoulBody) body.setCape(!worn.capeless);
   },
