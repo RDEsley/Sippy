@@ -10,6 +10,8 @@
 //! * [`mischief`]: what the pet does to the mouse when ignored.
 //! * [`settings`] and [`settings_window`]: persisted preferences and stats.
 //! * [`pet_images`]: the user's own pictures for their pets, kept on this computer.
+//! * [`chests`]: what completing the quests brings.
+//! * [`passives`]: a small perk for each pet.
 //! * [`wallet`]: drops 💧, the currency that unlocks pets.
 //! * [`account`] and [`sync`]: optional accounts that back progress up to the cloud.
 //! * [`presence`]: game mode (hide in full screen) and uptime.
@@ -20,6 +22,7 @@
 //! hand) only opens the settings window.
 
 mod account;
+mod chests;
 mod escalation;
 mod focus;
 mod hit_test;
@@ -27,6 +30,7 @@ mod hydration;
 mod legacy;
 mod mischief;
 mod overlay;
+mod passives;
 mod pet_images;
 mod presence;
 mod secret;
@@ -92,6 +96,8 @@ pub fn run() {
             wallet::claim_rewards,
             wallet::buy_pet,
             wallet::buy_item,
+            chests::open_chest,
+            chests::use_item,
             account::account_status,
             account::sign_up,
             account::sign_in,
