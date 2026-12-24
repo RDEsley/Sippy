@@ -270,13 +270,6 @@ const LUMI: Persona = {
   ],
   questions: [
     {
-      text: "Want to see a useless spell? ✨",
-      choices: [
-        { label: "Yes!", reply: "Very well. Watch closely.", expression: PROUD, action: "trick" },
-        { label: "Not now", reply: "Your loss. It's a very useless spell.", expression: SMUG },
-      ],
-    },
-    {
       text: "If you had a thousand years, what would you learn first?",
       choices: [
         {
@@ -520,13 +513,6 @@ const KABOO: Persona = {
     L(`Level ${level}! Tremble before me! 💥`, `Nível ${level}! Tremam diante de mim! 💥`),
   ],
   questions: [
-    {
-      text: "Want to see my power? 🔥",
-      choices: [
-        { label: "Yes!", reply: "Stand back! WAY back!", expression: PROUD, action: "special" },
-        { label: "No...", reply: "You'll regret this! ...later.", expression: POUT },
-      ],
-    },
     {
       text: "Rate my last spell!",
       choices: [

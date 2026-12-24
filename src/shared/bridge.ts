@@ -77,7 +77,8 @@ export interface Settings {
   curious: boolean;
   /** How often the pet shows off its hobby: 0 never, 1 sometimes, 2 often. */
   hobbies: number;
-  autoSpecials?: boolean;
+  /** Very rarely, the ultimate without being asked. */
+  surpriseUltimate?: boolean;
   personality: Personality;
   /** Water reminders at all; off, the pet is just a pet. */
   waterReminders: boolean;

@@ -1,0 +1,136 @@
+/**
+ * When the pet offers its ultimate. It asks at least twice on a normal day, only
+ * with somebody there to answer, and stops once the show has been seen: the
+ * next one is tomorrow's.
+ */
+import { randomBetween } from "../shared/math";
+import type { Choice, Question } from "./dialogue";
+
+const KEY = "pdsw.ultimate-offer";
+const MINUTE = 60_000;
+/** Time spent together before each question: the first comes early, so that short days get two as well. */
+const WAITS: readonly (readonly [number, number])[] = [
+  [5, 12],
+  [20, 35],
+  [100, 160],
+  [150, 220],
+];
+/** Nothing touched for this long means nobody is watching. */
+export const PRESENT_MS = 45_000;
+
+type Store = Pick<Storage, "getItem" | "setItem">;
+
+interface Day {
+  day: string;
+  asked: number;
+  seen: boolean;
+}
+
+const dayOf = (now: Date): string => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+export class UltimateOffer {
+  private state: Day = { day: "", asked: 0, seen: false };
+  private waitMs = 0;
+
+  constructor(
+    private readonly store: Store | undefined = globalThis.localStorage,
+    private readonly now: () => Date = () => new Date(),
+  ) {
+    try {
+      const saved = JSON.parse(store?.getItem(KEY) ?? "null") as Partial<Day> | null;
+      if (saved?.day)
+        this.state = { day: String(saved.day), asked: Number(saved.asked) || 0, seen: saved.seen === true };
+    } catch {
+      // Unreadable: it simply starts the day over.
+    }
+    this.today();
+    this.schedule();
+  }
+
+  /** The show was already on today: no more questions, and no surprises either. */
+  get seenToday(): boolean {
+    this.today();
+    return this.state.seen;
+  }
+
+  /** Counts time spent together. True when it's a good moment to ask. */
+  due(deltaMs: number, present: boolean): boolean {
+    this.today();
+    if (this.state.seen || this.state.asked >= WAITS.length) return false;
+    if (present) this.waitMs -= deltaMs;
+    return present && this.waitMs <= 0;
+  }
+
+  /** The question is on screen. Answered or not, it won't insist for a while. */
+  asked(): void {
+    this.today();
+    this.state.asked += 1;
+    this.save();
+    this.schedule();
+  }
+
+  /** The ultimate really happened. */
+  seen(): void {
+    this.today();
+    this.state.seen = true;
+    this.save();
+  }
+
+  private today(): void {
+    const day = dayOf(this.now());
+    if (this.state.day === day) return;
+    this.state = { day, asked: 0, seen: false };
+    this.schedule();
+  }
+
+  private schedule(): void {
+    const [from, to] = WAITS[Math.min(this.state.asked, WAITS.length - 1)];
+    this.waitMs = randomBetween(from, to) * MINUTE;
+  }
+
+  private save(): void {
+    try {
+      this.store?.setItem(KEY, JSON.stringify(this.state));
+    } catch {
+      // No storage: it may ask once more after a restart. No harm done.
+    }
+  }
+}
+
+/** How each pet offers it: the question, and what it says to a yes. */
+export const OFFERS: Readonly<Record<string, readonly [ask: string, yes: string]>> = {
+  droplet: ["Want to see my ultimate? Bring a towel. 🌊", "Everybody, hold your breath!"],
+  mochi: ["Want to see my ultimate? It's soft. Technically. ☄️", "Look up. No, further up!"],
+  cloud: ["Want to see my ultimate? The forecast is... loud. ⛈️", "Here comes the weather!"],
+  elf: ["Would you like to see my final spell? It's been a few decades.", "Very well. Look at the sky."],
+  frog: ["Want to see my ultimate? I've been meditating for this. 🪷", "Breathe in..."],
+  penguin: ["Want to see my ultimate? Wear a coat. ❄️", "Winter is on its way!"],
+  mage: ["Do you wish to witness my ULTIMATE spell?! Say yes. SAY YES! 💥", "HAHAHA! Stand back! WAY back!"],
+  slime: ["« Notice: ultimate skill ready. » ...Want to see it?", "« Confirmed. » Okay, here goes!"],
+  ghost: ["Want to see my final attack? You can cover your eyes. 🧿", "Don't say I didn't warn you..."],
+  rock: ["Want to see my ultimate? I'll move. A lot. For me.", "The ground is going to help."],
+  spider: ["Want to see my ultimate? It took all eight legs. 🕸️", "Watch the threads!"],
+  fox: ["Want to see my ultimate? Nine flames, one very handsome fox. 🔥", "Eyes on me!"],
+  reindeer: ["W-want to see my ultimate? It's not like I practised for you!", "O-okay! Here goes!"],
+  knight: ["Shall I show you my final strike?", "Stay behind me."],
+  bunny: ["Want to see my ultimate? It's the shiny kind. 🪙", "Get your pockets ready!"],
+};
+
+/** The question itself. `show` runs on a yes. */
+export function offerQuestion(id: string): Question {
+  const [text, yes] = OFFERS[id] ?? OFFERS.droplet;
+  const choices: Choice[] = [
+    {
+      label: "Show me! ✨",
+      reply: yes,
+      expression: { eyes: "sparkle", mouth: "grin", brows: "focused" },
+      action: "special",
+    },
+    {
+      label: "Not now",
+      reply: "Okay! I'll save it for later.",
+      expression: { eyes: "normal", mouth: "smile", brows: "none" },
+    },
+  ];
+  return { text, choices };
+}

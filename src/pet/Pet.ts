@@ -52,6 +52,7 @@ import { drawCushion, seatOf, SIT_LINES, STAND_LINES } from "./sitting";
 import { sounds } from "./sounds";
 import { happyDance, levelUpBurst } from "./specials";
 import { formHobbies, movesOf, nextHobby } from "./moves";
+import { offerQuestion, PRESENT_MS, UltimateOffer } from "./ultimateOffer";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
@@ -210,7 +211,7 @@ const HOBBY_MINUTES: Record<number, [number, number]> = { 1: [15, 25], 2: [5, 10
 export type TestMove = "trick" | "special" | "dance" | "finale" | "levelUp" | { hobby: number };
 
 /** With ultimates on their own, the share of hobby turns that become one. */
-const AUTO_SPECIAL_CHANCE = 0.25;
+const AUTO_SPECIAL_CHANCE = 0.08;
 /** The share of hobbies that turn into the pet's encore (see moves.ts). */
 const ENCORE_CHANCE = 0.15;
 
@@ -484,7 +485,11 @@ export class Pet {
   private lastHobby = -1;
   /** Tester mode: hobbies can be asked for. */
   private tester = false;
-  private autoSpecials = false;
+  private surpriseUltimate = false;
+  /** When to ask if you want to see the ultimate. */
+  private readonly offer = new UltimateOffer();
+  /** For how long nobody has touched the mouse or the keyboard. */
+  private untouchedMs = 0;
   private focusing = false;
   private keyTaps = 0;
   private servingMl = 0;
@@ -498,7 +503,6 @@ export class Pet {
   private fidgetInMs = randomBetween(...FIDGET_MS);
   /** The activity is just a fidget: anything else may interrupt it. */
   private fidgeting = false;
-  private pendingTrickMs = 0;
   private pendingSpecialMs = 0;
   private pendingDanceMs = 0;
   private pendingFinaleMs = 0;
@@ -805,8 +809,8 @@ export class Pet {
   }
 
   /** Whether the pet may use its ultimate on its own, now and then. */
-  setAutoSpecials(enabled: boolean): void {
-    this.autoSpecials = enabled;
+  setSurpriseUltimate(enabled: boolean): void {
+    this.surpriseUltimate = enabled;
   }
 
   /** How much the user drinks per reminder, for the pet to ask for. */
@@ -1267,6 +1271,7 @@ export class Pet {
   }
 
   onActivity(activity: UserActivity): void {
+    this.untouchedMs = activity.idleMs;
     // Away and back.
     if (activity.idleMs > AWAY_AFTER_MS) {
       if (!this.away) this.awaySince = Date.now() - activity.idleMs;
@@ -1540,10 +1545,7 @@ export class Pet {
   /** Something to ask, for the menu's "Talk" and for chatter. */
   private question(): Question {
     const own = this.persona?.questions;
-    // Hobbies and the ultimate come when they come: only testers get offered one.
-    const pool = (own && Math.random() < OWN_VOICE ? own : QUESTIONS).filter(
-      ({ choices }) => this.tester || !choices.some(({ action }) => action === "trick" || action === "special"),
-    );
+    const pool = own && Math.random() < OWN_VOICE ? own : QUESTIONS;
     const question = pick(this.recentQuestions.fresh(pool, ({ text }) => text));
     this.recentQuestions.add(question.text);
     return question;
@@ -2958,14 +2960,24 @@ export class Pet {
     this.hobbyInMs = range ? randomBetween(...range) * 60_000 : Infinity;
   }
 
+  /** Asks whether you want to see the ultimate, when it's a good moment. True if it just did. */
+  private offerUltimate(deltaMs: number): boolean {
+    if (!this.speech || !hasUnlocked(this.level, "special")) return false;
+    // Asking about it only makes sense to somebody who can answer.
+    if (!this.offer.due(deltaMs, this.untouchedMs < PRESENT_MS)) return false;
+    if (this.mode !== "idle" || this.bubble.busy || this.menu.isOpen || this.pendingSpecialMs > 0) return false;
+    this.ask(offerQuestion(this.character.id));
+    this.offer.asked();
+    return true;
+  }
+
   private updateSchedule(deltaMs: number): void {
-    if (this.pendingTrickMs > 0) {
-      this.pendingTrickMs -= deltaMs;
-      if (this.pendingTrickMs <= 0) this.doTrick();
-    }
     if (this.pendingSpecialMs > 0) {
       this.pendingSpecialMs -= deltaMs;
-      if (this.pendingSpecialMs <= 0) this.perform("special");
+      // In your hand or in the air: it goes once it's back on its feet.
+      const busy = this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching";
+      if (this.pendingSpecialMs <= 0 && busy) this.pendingSpecialMs = 600;
+      else if (this.pendingSpecialMs <= 0) this.perform("special");
     }
     if (this.pendingDanceMs > 0) {
       this.pendingDanceMs -= deltaMs;
@@ -2986,6 +2998,7 @@ export class Pet {
       return;
     }
     this.updateFidget(deltaMs);
+    if (this.offerUltimate(deltaMs)) return;
 
     this.hobbyInMs -= deltaMs;
     // Told to sit, it sits: tricks wait until it's up again.
@@ -2995,7 +3008,12 @@ export class Pet {
     if (this.hobbyInMs <= 0) {
       this.scheduleHobby();
       // Now and then the ultimate instead, rarer than the hobbies.
-      if (this.autoSpecials && hasUnlocked(this.level, "special") && Math.random() < AUTO_SPECIAL_CHANCE)
+      if (
+        this.surpriseUltimate &&
+        hasUnlocked(this.level, "special") &&
+        !this.offer.seenToday &&
+        Math.random() < AUTO_SPECIAL_CHANCE
+      )
         this.perform("special");
       else this.doTrick();
       return;
@@ -3087,11 +3105,7 @@ export class Pet {
               this.effects.heart({ x: this.headTop().x + randomBetween(-20, 20), y: this.headTop().y });
           }
           if (choice.action === "drink") this.options.onDrink();
-          if (choice.action === "trick") this.pendingTrickMs = 1200;
-          if (choice.action === "special") {
-            if (hasUnlocked(this.level, "special")) this.pendingSpecialMs = 1600;
-            else this.say(L("I learn that one at level 10. Soon! ✨", "Esse eu aprendo no nível 10. Logo! ✨"), 3000);
-          }
+          if (choice.action === "special") this.pendingSpecialMs = 1800;
         },
       })),
     );
@@ -3182,8 +3196,11 @@ export class Pet {
           ? happyDance(this.handle)
           : grandFinale(this.handle);
     this.focusing = false;
-    if (record) this.options.record("trick");
+    if (!record) return;
+    this.options.record("trick");
+    if (move === "special") this.offer.seen();
   }
+
   private onAppSwitched(process: string, title: string): void {
     if (this.paused || this.clockMs - this.lastCommentMs < COMMENT_COOLDOWN_MS * this.temper.pace) return;
 
@@ -3733,7 +3750,7 @@ export class Pet {
       step: strideStep(this.character.gait ?? this.character.id, this.strideMs),
       feeling: this.mood !== "calm" || !!this.reaction || AIRBORNE.has(this.mode),
       casting: this.face.expression?.brows === "focused",
-      seat: this.seat,
+      seat: Math.max(this.seat, this.pose.sit),
     });
   }
 
