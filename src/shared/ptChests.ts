@@ -129,6 +129,8 @@ export const PT_CHESTS: Record<string, string> = {
     "Maestria: um show na tela inteira, um trono pra sentar e um nome que brilha.",
 
   // --- The throne --------------------------------------------------------------------
+  Throne: "Trono",
+  "Turn it off to sit on the cushion instead": "Desligue pra sentar na almofada",
   "Level 99. The chair comes with the job. 👑": "Nível 99. A cadeira vem com o cargo. 👑",
   "You may approach. Bring water. 👑": "Pode se aproximar. Traga água. 👑",
   "I decree... snacks. For everyone. 👑": "Eu decreto... lanche. Pra todo mundo. 👑",

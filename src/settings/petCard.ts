@@ -229,6 +229,12 @@ export function renderLab(settings: Settings, play: (index: number) => void): vo
   $("lab-hobbies").replaceChildren(...tiles);
 }
 
+/** The "Throne" switch, only there for a pet that has earned its throne. */
+export function renderThrone(history: History, settings: Settings): void {
+  const level = settings.testerMode ? MAX_PET_LEVEL : petLevel(history.petTime?.[settings.character]).level;
+  $("throne-row").hidden = level < MAX_PET_LEVEL;
+}
+
 /** The "Nine tails" switch, only there for a pet that grows. Returns the level its preview shows. */
 export function renderGrowth(history: History, settings: Settings): number {
   const pet = characterById(settings.character);

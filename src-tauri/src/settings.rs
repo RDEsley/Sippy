@@ -127,6 +127,8 @@ pub struct Settings {
     pub wanders: bool,
     /// Pets that change as they level up do: Nix grows up to nine tails.
     pub pet_growth: bool,
+    /// Masters sit on their throne. Off: on the cushion, as before level 99.
+    pub throne: bool,
     /// Game mode: hold reminders during full-screen games and apps.
     /// On for new installs; saves without the choice keep it off.
     #[serde(default)]
@@ -294,6 +296,7 @@ impl Default for Settings {
             adaptive_interval: false,
             wanders: true,
             pet_growth: true,
+            throne: true,
             hide_in_full_screen: true,
             show_in_full_screen: false,
             quiet_hours: false,
@@ -992,6 +995,7 @@ mod tests {
         assert_eq!(data.settings.postpone_minutes, 10);
         assert!(data.settings.wanders);
         assert!(data.settings.pet_growth);
+        assert!(data.settings.throne);
         assert!(!data.settings.adaptive_interval);
         assert!(!data.settings.surprise_ultimate);
         assert!(!data.settings.show_in_full_screen);
