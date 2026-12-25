@@ -572,4 +572,44 @@ export const VOICES: Record<string, Voice> = {
       refilled: ["I carried it with HANDS. Did you see? 💧", "Full to the top! Not one drop stolen. Maybe one."],
     },
   },
+  pirate: {
+    poke: ["Easy, sailor. I only have the one side to poke.", "*opens one eye* ...Yes?", "You poke like a captain."],
+    idle: [
+      "One arm, one saber, one hat to give away. I travel light.",
+      "I don't raise my voice. The room goes quiet on its own.",
+      "Being strong is knowing when not to draw your sword.",
+      "My ship has one rule: nobody drinks alone, and nobody gets left behind.",
+      "Tying my own sandals took me a month to learn. I celebrated for three.",
+      "If something is hard for you today, ask for a hand. I do it all the time. I'm quite good at it.",
+    ],
+    moments: {
+      petted: [
+        "Watch the hair. ...Fine, a bit more ♥",
+        "Nobody's ever done that to a captain. Carry on ♥",
+        "The cape is purring. Not me ♥",
+        "If my crew asks, this was a negotiation ♥",
+      ],
+      thrown: ["Man overboooard!", "Dahahaha! Higher!", "The cape was MADE for this!"],
+      dizzy: ["Now THIS is a rough sea... 😵‍💫", "Which one of you is the horizon?", "Land... I'd like some land..."],
+      scared: [
+        "A captain falls with his ship! Where's my ship?! 😱",
+        "Somebody catch me! With both arms!",
+        "Not the hat hair!",
+      ],
+      wakeUp: [
+        "Mmh... are we there yet?",
+        "I dreamed the sea was drinkable. Best dream.",
+        "*yawns* Who's at the helm?",
+      ],
+      spill: [
+        "The water! All hands on deck! Well, all hand. 😭",
+        "Water overboard!",
+        "I've lost ships with less pain.",
+      ],
+      shaken: ["Batten down the hatches!", "I've been in calmer hurricanes!", "My sandal! There goes my sandal!"],
+      carried: ["So this is how a flag feels.", "Good wind today. Where to?", "Hoisted by the cape. Very dignified."],
+      refilled: ["The hold is full again, captain's orders. 💧", "Fresh water aboard! 💧"],
+      fetching: ["Dropping anchor for a minute. Water run!", "I know an island with an excellent tap."],
+    },
+  },
 };

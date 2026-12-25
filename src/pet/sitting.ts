@@ -31,6 +31,7 @@ const SEATS: Readonly<Record<string, Seat>> = {
   knight: { drop: -2, half: 42, spread: 0 },
   zombie: { drop: 1, half: 42, spread: 0 },
   bunny: { drop: -4, half: 42, spread: 0.04 },
+  pirate: { drop: 2, half: 46, spread: 0 },
 };
 
 export const seatOf = (character: Character): Seat =>
@@ -247,6 +248,7 @@ export const SIT_LINES: Readonly<Record<string, string>> = {
   knight: "At ease. An order I accept, for once. 🛡️",
   zombie: "Good idea. This knee isn't even mine. 🧟",
   bunny: "Plush on plush. We're basically cousins. 🐰",
+  pirate: "Every ship needs a chair like this. ⛵",
 };
 
 export const STAND_LINES: readonly string[] = [

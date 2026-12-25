@@ -58,6 +58,19 @@ const STRUGGLE_COOLDOWN: Duration = Duration::from_millis(900);
 /// Between one swallow (or attempt) and the next: time to go and drink.
 const SWALLOW_PAUSE_SECS: (f64, f64) = (60.0, 60.0);
 
+/// How a cursor that fainted falls, in CSS pixels and ms: a little hop, then
+/// all the way down.
+const FAINT_GRAVITY: f64 = 0.0026;
+const FAINT_HOP: f64 = 0.34;
+/// How much of its speed is left after hitting the floor...
+const FAINT_BOUNCE: f64 = 0.36;
+/// ...and how slow a bounce has to be to leave it there.
+const FAINT_REST: f64 = 0.14;
+/// The arrow hangs below its tip: this much of it has to fit over the floor.
+const ARROW_HEIGHT: f64 = 19.0;
+/// Further than this from where we put it, the user has it back.
+const TAKEN_BACK: f64 = 3.0;
+
 /// Set when the user clicks the pet that has the cursor: spit it out now.
 static LET_GO: AtomicBool = AtomicBool::new(false);
 
@@ -381,6 +394,78 @@ pub fn push_cursor(window: WebviewWindow, dx: f64, dy: f64) {
     });
 }
 
+/// A cursor on its way to the floor.
+#[derive(Debug, Clone, Copy)]
+struct Faint {
+    x: f64,
+    y: f64,
+    vx: f64,
+    vy: f64,
+    floor: f64,
+}
+
+impl Faint {
+    /// Moves it `ms` further. Returns whether there's more to fall.
+    fn fall(&mut self, ms: f64) -> bool {
+        self.vy += FAINT_GRAVITY * ms;
+        self.x += self.vx * ms;
+        self.y += self.vy * ms;
+        if self.y < self.floor {
+            return true;
+        }
+        self.y = self.floor;
+        self.vx *= 0.4;
+        self.vy *= -FAINT_BOUNCE;
+        self.vy < -FAINT_REST
+    }
+}
+
+/// The pet's will was too much for the cursor: it faints, and falls to
+/// `floor` (CSS pixels) sliding `vx` px per ms to the side. The user is always
+/// stronger: moving the mouse picks it up at once. Skipped while they're busy
+/// with a full-screen app or holding a button, or what they're dragging would
+/// be dropped somewhere else.
+#[tauri::command]
+pub fn drop_cursor(window: WebviewWindow, floor: f64, vx: f64) {
+    if focus::user_is_busy() || focus::mouse_held() {
+        return;
+    }
+    thread::spawn(move || {
+        let Ok(start) = hit_test::local_cursor(&window) else {
+            return;
+        };
+        let mut cursor = Faint {
+            x: start.x,
+            y: start.y,
+            vx: vx.clamp(-0.3, 0.3),
+            vy: -FAINT_HOP,
+            floor: floor - ARROW_HEIGHT,
+        };
+        // Already down there (or on a screen below this floor).
+        if start.y >= cursor.floor {
+            return;
+        }
+        let right = hit_test::overlay_size(&window).map_or(f64::MAX, |size| size.width - 2.0);
+        let mut last = Instant::now();
+        let mut put = start;
+        let mut falling = true;
+        while falling {
+            thread::sleep(FRAME);
+            let moved =
+                hit_test::local_cursor(&window).is_ok_and(|now| distance(now, put) > TAKEN_BACK);
+            if moved || focus::mouse_held() {
+                return;
+            }
+            let ms = last.elapsed().as_secs_f64() * 1000.0;
+            last = Instant::now();
+            falling = cursor.fall(ms.min(40.0));
+            cursor.x = cursor.x.clamp(2.0, right);
+            put = LogicalPosition::new(cursor.x, cursor.y);
+            let _ = window.set_cursor_position(put);
+        }
+    });
+}
+
 /// How long a stone takes to cover `reach` CSS pixels.
 fn flight_ms(reach: f64) -> u64 {
     (300.0 + reach * 0.6).clamp(FLIGHT_MS.0, FLIGHT_MS.1) as u64
@@ -423,6 +508,31 @@ mod tests {
         assert_eq!(flight_ms(0.0), 450);
         assert!(flight_ms(600.0) > flight_ms(300.0));
         assert_eq!(flight_ms(5000.0), 900);
+    }
+
+    #[test]
+    fn a_fainted_cursor_hops_falls_and_stays_on_the_floor() {
+        let mut cursor = Faint {
+            x: 500.0,
+            y: 200.0,
+            vx: 0.1,
+            vy: -FAINT_HOP,
+            floor: 1000.0,
+        };
+        let mut highest = cursor.y;
+        let mut touched = 0;
+        let mut ms = 0.0;
+        while cursor.fall(16.0) {
+            highest = highest.min(cursor.y);
+            touched += u32::from(cursor.y == cursor.floor);
+            ms += 16.0;
+            assert!(cursor.y <= cursor.floor);
+            assert!(ms < 3000.0, "it has to end");
+        }
+        assert!(highest < 200.0 && highest > 150.0);
+        assert!(touched >= 2, "it bounces");
+        assert_eq!(cursor.y, 1000.0);
+        assert!(cursor.x > 500.0 && cursor.x < 700.0);
     }
 
     #[test]

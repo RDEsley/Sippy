@@ -22,11 +22,14 @@ vi.mock("pixi.js", async (original) => {
   class AlphaFilter {
     alpha = 1;
   }
+  class ColorMatrixFilter {
+    matrix: number[] = [];
+  }
   // Gradients are painted on a canvas: a plain color will do here.
   const FillGradient = function () {
     return { color: 0xffffff };
   };
-  return { ...pixi, Text, AlphaFilter, FillGradient };
+  return { ...pixi, Text, AlphaFilter, ColorMatrixFilter, FillGradient };
 });
 
 /** A pet on an empty stage that keeps track of the props still on it. */
@@ -82,6 +85,8 @@ function stage(id: string, x = 400) {
     say: vi.fn(),
     react: vi.fn(),
     pushCursor: vi.fn(),
+    dropCursor: vi.fn(() => true),
+    chaseCursor: () => ({ x: 900, y: 500 }),
     takeKeys: () => 0,
     drawHat: () => new Container(),
   };
@@ -105,7 +110,7 @@ const hobbies = Object.entries(MOVES).flatMap(([id, set]) =>
 );
 
 /** The ones that are only around for an event come with more to do. */
-const EVENT_PETS = ["elf", "mage", "ghost", "slime", "reindeer"];
+const EVENT_PETS = ["elf", "mage", "ghost", "slime", "reindeer", "pirate"];
 
 describe("Pets' moves", () => {
   it("are three hobbies and an ultimate for every pet, and six hobbies for the event ones", () => {

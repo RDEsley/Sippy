@@ -137,6 +137,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     message:
       "I've tied a thousand threads in my life, and the strongest one goes from me to you. Level 99, little hero. 💜",
   },
+  pirate: {
+    colors: [0xd0122c, 0xffd166, 0xffffff, 0x6fc8f5],
+    shape: "star",
+    opening: "Everybody on deck! Tonight the whole sea is watching. 🏴‍☠️",
+    message:
+      "They told me a captain needs two arms. Then you came along, one glass at a time, and I never needed another hand. Level 99. There's a place on my ship with your name on it. ❤️",
+  },
 };
 
 /** How dark the night gets, so each world stands out over any window. */

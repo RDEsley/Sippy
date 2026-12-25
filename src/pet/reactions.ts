@@ -549,4 +549,36 @@ export const REACTIONS: Readonly<Record<string, Reactions>> = {
       splat: ["I'm fine. I'm a doctor, I'd know."],
     },
   },
+  pirate: {
+    cheers: [
+      "Dahahaha! That's how a captain drinks!",
+      "One more for the logbook. Fair winds!",
+      "Now THAT'S treasure going down the right hatch.",
+      "The whole crew saw that. They're clapping. I'm doing my half.",
+      "A glass like that deserves a banquet. Everything does. 🥤",
+    ],
+    moods: {
+      reminding: [
+        "Captain's orders: one glass of water. Please.",
+        "The tide's low in there. Fill it up. 🥤",
+        "I crossed three seas to remind you of this one glass.",
+      ],
+      pouting: [
+        "I've waited out storms shorter than this.",
+        "*looks at the glass, looks at you, looks at the glass*",
+        "Even the parrot I don't have is disappointed.",
+      ],
+      mischievous: [
+        "I'll have to board that cursor. Nothing personal. 😏",
+        "Drop the pointer and nobody gets thirsty.",
+      ],
+      hungry: ["I don't get angry easily. That dry glass is getting close. 😠"],
+    },
+    moments: {
+      wall: ["The wall moved first. I respect that.", "Ran aground!"],
+      nudge: ["Make way, little arrow. Ship coming through."],
+      sniff: ["Are you a compass? You keep pointing at things."],
+      nagApp: ["New island, same rule: water first."],
+    },
+  },
 };

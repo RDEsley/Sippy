@@ -158,6 +158,15 @@ const CUDDLES: Record<string, Cuddle> = {
     },
     lines: ["*clank* ...Sorry, that was my chest plate. ♥", "Cold steel outside, warm knight inside. ♥"],
   },
+  // One arm is plenty, and the cape does the rest.
+  pirate: {
+    hug: (pet, t, side) => {
+      squeeze(pet, t, 0.07);
+      pet.pose.lean = side * 0.15 * hold(t);
+    },
+    after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xd0122c, 0xffd166, 0xffffff]),
+    lines: ["One arm is all you need for a good hug. ♥", "Under the cape. It's warmer here. ♥"],
+  },
   bunny: {
     hug: (pet, t, side) => {
       squeeze(pet, t, 0.14);

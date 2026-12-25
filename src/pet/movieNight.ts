@@ -88,6 +88,7 @@ export const MOVIE_OWN: Readonly<Record<string, readonly string[]>> = {
   knight: ["Terrible guard. He left his whole left side open."],
   zombie: ["They made the zombies the bad guys again. Typical. 🧟"],
   bunny: ["What did they pay for those tickets? No, don't tell me. 🪙"],
+  pirate: ["The pirate's the bad guy again. Just once, I'd like him to do the dishes. 🏴‍☠️"],
 };
 
 /** A striped bucket full of popcorn, standing on (0, 0). */

@@ -35,6 +35,8 @@ import { offerQuestion } from "./ultimateOffer";
 import pastimesSource from "./pastimes.ts?raw";
 import bunnySource from "./bunnyPlay.ts?raw";
 import knightSource from "./knightPlay.ts?raw";
+import xaksSource from "./xaksPlay.ts?raw";
+import willSource from "./xaksWill.ts?raw";
 import companionSource from "./companion.ts?raw";
 import slimeSource from "./slimeLife.ts?raw";
 import { SHIFT_LINES } from "./shapeshift";
@@ -243,6 +245,8 @@ describe("Portuguese translations", () => {
       kabooSource,
       lumiSource,
       knightSource,
+      xaksSource,
+      willSource,
       bunnySource,
       specialsSource,
       treatsSource,

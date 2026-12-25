@@ -105,6 +105,8 @@ export interface PetOptions {
   record: (event: PetEvent) => void;
   /** Pushes the cursor, for hobbies like lightning or a frog's tongue. */
   pushCursor: (dx: number, dy: number) => void;
+  /** Lets the cursor fall to `floor`, sliding `vx` px per ms to the side. */
+  dropCursor?: (floor: number, vx: number) => void;
   /** The user clicked the pet while it has the cursor: ask for it back. */
   onLetGo?: () => void;
   /** The user postponed the water reminder from the pet's bubble. */
@@ -410,6 +412,8 @@ export class Pet {
   private curious = true;
   private hobbyLevel = 1;
   private temper = TEMPERS.normal;
+  /** Until when the cursor is asked for many times a second. */
+  private chasingUntilMs = 0;
   private paused = false;
   private presence: Presence = "here";
   private userName = "";
@@ -630,6 +634,11 @@ export class Pet {
   /** Whether the pet is busy with the cursor and wants frequent updates. */
   get isGrabbing(): boolean {
     return this.belly !== "empty";
+  }
+
+  /** Whether something follows the cursor's every move (a hat on it...). */
+  get isChasing(): boolean {
+    return this.clockMs < this.chasingUntilMs;
   }
 
   /** Whether a stone is flying at the cursor (so it has to be tracked closely). */
@@ -4602,6 +4611,17 @@ export class Pet {
       },
       pushCursor: (dx, dy) => {
         if (pet.temper.push > 0) pet.options.pushCursor(dx * pet.temper.push, dy * pet.temper.push);
+      },
+      dropCursor: () => {
+        const { cursor } = pet;
+        if (!cursor || pet.temper.push <= 0 || !pet.options.dropCursor) return false;
+        const away = Math.sign(cursor.x - pet.view.x) || 1;
+        pet.options.dropCursor(pet.screens.groundAt(cursor.x), away * 0.09);
+        return true;
+      },
+      chaseCursor: () => {
+        pet.chasingUntilMs = pet.clockMs + 200;
+        return pet.cursor;
       },
       takeKeys: () => {
         const taps = pet.keyTaps;

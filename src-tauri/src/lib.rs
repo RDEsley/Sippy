@@ -87,6 +87,7 @@ pub fn run() {
             focus::foreground_activity,
             focus::key_presses,
             mischief::push_cursor,
+            mischief::drop_cursor,
             mischief::let_go,
             settings_window::open_settings,
             settings_window::quit_app,

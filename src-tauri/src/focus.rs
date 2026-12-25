@@ -205,6 +205,23 @@ pub fn key_presses() -> u32 {
     0
 }
 
+/// Whether a mouse button is down right now: dragging, selecting...
+#[cfg(windows)]
+pub fn mouse_held() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+
+    [0x01, 0x02, 0x04]
+        .into_iter()
+        // Safety: the call has no preconditions and only returns a value.
+        // Negative: the button is down.
+        .any(|button| unsafe { GetAsyncKeyState(button) } < 0)
+}
+
+#[cfg(not(windows))]
+pub fn mouse_held() -> bool {
+    false
+}
+
 /// When the last keyboard or mouse input was, in Windows ticks.
 #[cfg(windows)]
 fn last_input_tick() -> Option<u32> {

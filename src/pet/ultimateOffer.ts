@@ -134,6 +134,10 @@ export const OFFERS: Readonly<Record<string, readonly [ask: string, yes: string]
   knight: ["Shall I show you my final strike?", "Stay behind me."],
   zombie: ["Want to meet my friends? They're... downstairs. 🧟", "Rise and shine, everybody!"],
   bunny: ["Want to see my ultimate? It's the shiny kind. 🪙", "Get your pockets ready!"],
+  pirate: [
+    "Want to see what a king's will looks like? Hold on to your glass. 🌊",
+    "Don't blink. And stay close to me.",
+  ],
 };
 
 /** What each pet says to a no. It hurts a little. */
@@ -154,6 +158,7 @@ export const REFUSED: Readonly<Record<string, string>> = {
   knight: "As you wish. ...I shall polish the sword. Alone.",
   zombie: "Okay. I'll tell them to keep sleeping. All of them. 🥺",
   bunny: "Oh... no refunds on hurt feelings, you know. 🐰",
+  pirate: "Ha... fair enough. I'll tell the sea to go back to bed. ⛵",
 };
 
 /** The question itself. `show` runs on a yes. */

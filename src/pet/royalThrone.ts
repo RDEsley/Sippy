@@ -13,7 +13,7 @@ const LINE = 0x2a1a0c;
 const STONE = 0x221e2c;
 const STONE_LIGHT = 0x453e58;
 
-type Guardian = "lion" | "flower" | "cat" | "wisp" | "stag";
+type Guardian = "lion" | "flower" | "cat" | "wisp" | "stag" | "dragon";
 
 interface Court {
   velvet: number;
@@ -29,6 +29,7 @@ const COURTS: Readonly<Record<string, Court>> = {
   mage: { velvet: 0x8a1030, fold: 0x430416, sheen: 0xd04560, gem: 0xff7a2a, guardian: "cat" },
   ghost: { velvet: 0x0f5a5c, fold: 0x052c33, sheen: 0x3fa89c, gem: 0x9dffe0, guardian: "wisp" },
   reindeer: { velvet: 0x9d2f66, fold: 0x561236, sheen: 0xe07aa8, gem: 0x6fc8ff, guardian: "stag" },
+  pirate: { velvet: 0x7a1626, fold: 0x37060f, sheen: 0xc8485a, gem: 0x3fb8d8, guardian: "dragon" },
 };
 
 export const hasRoyalThrone = (pet: string): boolean => pet in COURTS;
@@ -146,6 +147,23 @@ function guardian(court: Court, x: number, y: number): Graphics {
       g.ellipse(x + s * 4, y - 1, 0.8, 2.6).fill(LINE);
     }
     g.poly([x - 1.5, y + 3, x + 1.5, y + 3, x, y + 4.8]).fill(0xff8fa0);
+  } else if (court.guardian === "dragon") {
+    // The dragon of his ship: two horns, a frill and a long snout.
+    for (const s of [-1, 1]) {
+      g.poly([x + s * 3, y - 6, x + s * 11, y - 15, x + s * 8, y - 3])
+        .fill(LIGHT)
+        .stroke(ink(1.3));
+      g.poly([x + s * 6, y - 3, x + s * 13, y - 1, x + s * 8, y + 2, x + s * 11, y + 7, x + s * 5, y + 6])
+        .fill(court.velvet)
+        .stroke(ink(1.2));
+    }
+    g.poly([x - 7, y - 6, x + 7, y - 6, x + 8, y, x + 5, y + 9, x - 5, y + 9, x - 8, y])
+      .fill(GOLD)
+      .stroke(ink(1.4));
+    for (const s of [-1, 1]) {
+      g.poly([x + s * 6, y - 3.4, x + s * 1.8, y - 0.6, x + s * 5.4, y + 0.6]).fill(court.gem);
+      g.circle(x + s * 2, y + 5.6, 0.9).fill(LINE);
+    }
   } else if (court.guardian === "wisp") {
     g.moveTo(x, y - 14)
       .bezierCurveTo(x + 3, y - 7, x + 10, y - 4, x + 9, y + 3)

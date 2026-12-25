@@ -12,6 +12,7 @@ import { PALETTE } from "./palette";
 import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { climbOut, sinkIn } from "./zombiePlay";
+import { makeEntrance, sailAway } from "./xaksPlay";
 
 const GOODBYES = [
   "See you later! 👋",
@@ -292,6 +293,8 @@ export function vanish(pet: PetHandle): Activity {
       );
     case "zombie":
       return sinkIn(pet, () => goodbye("Going back to bed. Drink your water! 🧟"));
+    case "pirate":
+      return sailAway(pet, () => goodbye("The sea is calling. Drink some water while I'm gone! ⛵"));
     case "bunny":
       return zipAway(pet, () => goodbye("Zipping off! Drink some water! 👋"));
     case "rock":
@@ -509,6 +512,12 @@ export function appear(pet: PetHandle): Activity {
       );
     case "zombie":
       return climbOut(pet, () => hello(pick(["Good morning! ...What year is it? 🧟", "I smelled fresh water. 🧟"])));
+    case "pirate":
+      return makeEntrance(pet, () =>
+        hello(
+          pick(["Sorry I'm late. Did somebody say water? 🏴‍☠️", "Permission to come aboard? ...I'm already here. 🏴‍☠️"]),
+        ),
+      );
     case "bunny":
       return unzip(pet, () =>
         hello(pick(["Found you! You were on the other side of the zipper. 🐰", "Zip! I'm here. 🐰"])),

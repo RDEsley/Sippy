@@ -49,6 +49,9 @@ import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { armBackOn, brainSnack, bringTheGang, towardsTheLight } from "./zombiePlay";
 import { blackFlame, caveTaster, demonWings, littleTown, shadowWolf, stormFriend } from "./slimeLife";
+import { friendInNeed, justALook, splitTheSky } from "./xaksDeeds";
+import { banquet, lendHat, setSail, treasureMap } from "./xaksPlay";
+import { kingsWill } from "./xaksWill";
 import {
   familyReunion,
   geyser,
@@ -128,6 +131,12 @@ const GANG = announced(
   [0x241d3f, 0x4f8a4a, 0xf5a04a],
   { eyes: "star", mouth: "laugh", brows: "raised" },
   bringTheGang,
+);
+const CONQUERORS_HAKI = announced(
+  "Conqueror's Haki",
+  [0x14020a, 0xd0122c, 0xffd9a0],
+  { eyes: "normal", mouth: "flat", brows: "angry" },
+  kingsWill,
 );
 
 export const MOVES: Readonly<Record<string, MoveSet>> = {
@@ -370,6 +379,33 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🎶", "Front row", "Waves two glow sticks at a concert only it can hear.", frontRow),
     ],
     ultimate: move("🪙", "Coin rush", "Runs from side to side dropping coins everywhere. Just for show!", coinRush),
+  },
+  pirate: {
+    hobbies: [
+      move(
+        "⛵",
+        "Set sail",
+        "His ship takes him across your screen, and a little sea monster swims after it.",
+        setSail,
+      ),
+      move("👒", "The straw hat", "Lends his favourite hat to your cursor. It looks good on it.", lendHat),
+      move(
+        "🦀",
+        "Just a look",
+        "Pour water on him and he laughs. Point a sword at your cursor, and nobody stays on their feet.",
+        justALook,
+      ),
+      move("🗡️", "That's far enough", "A fist of fire falls on your cursor. He gets there first.", friendInNeed),
+      move("🥤", "Captain's banquet", "Water for everybody, because your cursor just got its first bounty.", banquet),
+      move("🗺️", "Treasure hunt", "X marks the spot of the greatest treasure in the world.", treasureMap),
+    ],
+    ultimate: move(
+      "👁️",
+      "Conqueror's Haki",
+      "The sea rises, a monster comes out of it, and he only looks at it. Then one swing parts the night.",
+      CONQUERORS_HAKI,
+    ),
+    encore: splitTheSky,
   },
 };
 
