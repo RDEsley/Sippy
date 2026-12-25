@@ -711,7 +711,7 @@ export type IconName = keyof typeof ICONS;
 
 // prettier-ignore
 /** Which drawing stands for each emoji in the app's texts. */
-export const EMOJI_ICONS: Readonly<Record<string, IconName>> = {
+const EMOJI_ICONS: Readonly<Record<string, IconName>> = {
   "💧": "drop", "💦": "drop", "🌊": "wave", "🥤": "glass", "🫗": "spill",
   "✨": "sparkle", "✦": "sparkle", "🌟": "star", "⭐": "star", "🌠": "star",
   "💖": "heart", "💗": "heart", "♥": "heart", "🧡": "heart", "💛": "heart", "💙": "heartCare", "💞": "hearts",

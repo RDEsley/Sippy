@@ -7,8 +7,8 @@ import { num } from "./i18n";
 
 /** Average sip: 250 ml takes about 8 to 12 sips. */
 const SIP_ML = { small: 21, big: 31 } as const;
-export const MIN_INTERVAL = 15;
-export const MAX_INTERVAL = 180;
+const MIN_INTERVAL = 15;
+const MAX_INTERVAL = 180;
 /** A comfortable gap between reminders, used for suggestions. */
 const IDEAL_INTERVAL = 50;
 const TOO_OFTEN = 25;

@@ -30,7 +30,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 };
 
 /** "just now", "5 min ago", "3 h ago", or a date. */
-export function timeAgo(ms: number, now = Date.now()): string {
+function timeAgo(ms: number, now = Date.now()): string {
   const minutes = Math.floor((now - ms) / 60_000);
   if (minutes < 1) return L("just now", "agora mesmo");
   if (minutes < 60) return L(`${minutes} min ago`, `há ${minutes} min`);

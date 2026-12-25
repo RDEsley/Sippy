@@ -30,7 +30,7 @@ const COAT = 0x3c5ea9,
 /** Its head is a little narrower than it was drawn. */
 const HEAD_WIDTH = 0.94;
 /** The hand that holds the tiny slime. */
-export const HAND = { x: 28, y: -38 };
+const HAND = { x: 28, y: -38 };
 
 /** A fluffy band: soft tufts all around an ellipse. */
 function fluff(g: Graphics, x: number, y: number, rx: number, ry: number, n: number, d: number) {
@@ -148,11 +148,7 @@ export class PersonBody extends SwayBody {
   }
 }
 
-/** The tiny slime it carries, on its own, standing on (0, 0). */
-export function drawTinySlime(): Graphics {
-  return tinySlime(new Graphics(), 0, 0);
-}
-
+/** The tiny slime it carries. */
 function tinySlime(g: Graphics, x: number, y: number): Graphics {
   const dome = () =>
     g

@@ -137,7 +137,7 @@ function standing(x: number, cut: number, lean: number, y: number): SwordPose {
 }
 
 /** Asleep on its feet: its back against the sword, arms and legs crossed. */
-export const DOZING: KnightPose = {
+const DOZING: KnightPose = {
   view: "front",
   y: 1.5,
   lean: -0.09,

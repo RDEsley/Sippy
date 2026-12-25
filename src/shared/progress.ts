@@ -74,7 +74,7 @@ function dayKey(time: number): string {
  * The pats that earn XP: the first one, then the first one at least two
  * hours after the last pat that counted. Petting more often is just love.
  */
-export function rewardedPets(times: readonly number[]): number[] {
+function rewardedPets(times: readonly number[]): number[] {
   const rewarded: number[] = [];
   let last = -Infinity;
   for (const time of [...times].sort((a, b) => a - b)) {

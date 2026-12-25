@@ -155,7 +155,6 @@ export const PT_LINES: Record<string, string> = {
     "Os servidores do Sippy não responderam. Tente de novo mais tarde.",
   "Turn all on": "Ligar todos",
   "Turn all off": "Desligar todos",
-  "Chest open! Come back for new quests.": "Baú aberto! Volte pra pegar missões novas.",
   "Just one more to open the chest!": "Falta só uma pra abrir o baú!",
   "Until new quests arrive": "Até chegarem missões novas",
   "For its person shape. It lifts it to show how it feels":

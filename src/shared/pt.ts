@@ -233,8 +233,6 @@ export const PT: Record<string, string> = {
   Character: "Personagem",
   "Choose your pet": "Escolha seu pet",
   Accessories: "Acessórios",
-  "Unlock more by levelling up and winning trophies, or with drops":
-    "Desbloqueie mais subindo de nível, ganhando troféus ou com gotas",
   Appearance: "Aparência",
   Size: "Tamanho",
   "How big the pet is on the desktop": "O tamanho do pet na área de trabalho",
@@ -373,8 +371,6 @@ export const PT: Record<string, string> = {
   Add: "Adicionar",
   "On / off": "Liga / desliga",
   Delete: "Apagar",
-  "No other reminders yet. Pick one below or write your own.":
-    "Nenhum outro lembrete ainda. Escolha um abaixo ou escreva o seu.",
   "Time to stretch!": "Hora de alongar!",
   "Look at something far away for 20 seconds.": "Olhe para algo longe por 20 segundos.",
   "Check your posture!": "Confira sua postura!",
@@ -392,7 +388,6 @@ export const PT: Record<string, string> = {
   "What your pet talks about besides water, and the lines you hid":
     "Do que seu pet fala além de água, e as falas que você ocultou",
   Choose: "Escolher",
-  "How far the pet may go when you ignore it.": "Até onde o pet pode ir quando você ignora ele.",
   "Most disruptive mood": "Humor mais bagunceiro",
   Polite: "Educado",
   "Only asks, with a glass in hand.": "Só pede, com um copo na mão.",
@@ -413,8 +408,6 @@ export const PT: Record<string, string> = {
   "Comments on the app you're using and asks how you are. Nothing leaves your computer.":
     "Comenta o app que você está usando e pergunta como você está. Nada sai do seu computador.",
   Hobbies: "Hobbies",
-  "How often your pet shows off (lightning, spells, bubbles...)":
-    "Com que frequência seu pet se exibe (raios, magias, bolhas...)",
   Never: "Nunca",
   Sometimes: "Às vezes",
   Often: "Sempre",
@@ -500,8 +493,6 @@ export const PT: Record<string, string> = {
   Thunderstorm: "Tempestade",
   "Flies up, rains a little and zaps your cursor with lightning.":
     "Voa, chove um pouco e acerta um raio no seu cursor.",
-  "A sleepy elf mage who has lived a thousand years. Still forgets to drink water.":
-    "Uma maga elfa sonolenta de mil anos. Ainda esquece de beber água.",
   "A frog who loves water more than anyone. And flies. Mostly flies.":
     "Um sapo que ama água mais que todo mundo. E moscas. Principalmente moscas.",
   "Fly catcher": "Pega-moscas",
@@ -724,8 +715,6 @@ export const PT: Record<string, string> = {
   "Is it hot where you are?": "Tá calor aí onde você está?",
   "🔥 Hot": "🔥 Calor",
   "❄️ Cold": "❄️ Frio",
-  "Welcome back! Did you drink water while you were away? 👀":
-    "Bem-vindo de volta! Bebeu água enquanto estava fora? 👀",
   "Good human! Logged it. ✍️": "Bom humano! Anotado. ✍️",
   "No...": "Não...",
   "Then that's your next mission! 🥤": "Então essa é sua próxima missão! 🥤",
@@ -821,7 +810,6 @@ export const PT: Record<string, string> = {
   "*munch munch*": "*nhac nhac*",
   "Storm incoming! ⛈️": "Lá vem tempestade! ⛈️",
   "Feeling a bit... charged. ⚡": "Tô meio... carregado. ⚡",
-  "Behold, a thousand years of magic!": "Contemple mil anos de magia!",
   "Hehe, oops. ✨": "Hehe, ops. ✨",
   "Still got it.": "Ainda mando bem.",
   "Was that too much? ...No.": "Foi demais? ...Não.",
@@ -1012,8 +1000,6 @@ export const PT: Record<string, string> = {
   "Dances when you reach your goal.": "Dança quando você bate a meta.",
   Stardust: "Poeira estelar",
   "Leaves a trail of stars when thrown.": "Deixa um rastro de estrelas quando é jogado.",
-  "Mastery: a show across your whole screen, a trophy and a title.":
-    "Maestria: um show pela tela toda, um troféu e um título.",
   "No other reminders yet. Write one below: a break, rest time, a snack...":
     "Nenhum outro lembrete ainda. Crie um abaixo: um intervalo, horário de descanso, um lanche...",
   "e.g. Break, rest time or snack": "Ex.: Intervalo, horário de descanso ou lanche",
@@ -1297,7 +1283,6 @@ export const PT: Record<string, string> = {
   "Evening. Another day, gone in a blink.": "Anoitecendo. Mais um dia, passou num piscar.",
   "The sun is setting. It does that every day. Still pretty.":
     "O sol está se pondo. Faz isso todo dia. Continua bonito.",
-  "Not now": "Agora não",
   "How long have we known each other?": "Faz quanto tempo que a gente se conhece?",
   Forever: "Desde sempre",
   "Not quite. But it already feels important.": "Nem tanto. Mas já parece importante.",
@@ -1508,7 +1493,6 @@ export const PT: Record<string, string> = {
   "YEAH! 🙌 Best hand ever.": "ISSO! 🙌 Melhor mão do mundo.",
   "🙅 Leave you hanging": "🙅 Te deixar no vácuo",
   "...My hand is still up. Forever. 😢": "...Minha mão continua levantada. Pra sempre. 😢",
-  "Show me!": "Mostra!",
   "Would you rather live on a cloud or under the sea?": "Você prefere morar numa nuvem ou no fundo do mar?",
   "☁️ Cloud": "☁️ Nuvem",
   "🌊 Sea": "🌊 Mar",

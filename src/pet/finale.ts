@@ -159,7 +159,7 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
 // --- Shells ------------------------------------------------------------------
 
 /** The outline of a shape as points around (0, 0), about 1 in size. */
-export function shapePoints(shape: ShellShape, count = 40): Point[] {
+function shapePoints(shape: ShellShape, count = 40): Point[] {
   const around = (at: (a: number, i: number) => Point): Point[] =>
     Array.from({ length: count }, (_, i) => at((i / count) * TAU, i));
   const polar = (radius: (a: number) => number): Point[] =>

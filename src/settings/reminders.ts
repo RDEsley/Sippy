@@ -12,7 +12,7 @@ const $ = <T extends Element = HTMLElement>(selector: string): T => {
 const clock = (minutes: number): string =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-export function describe(reminder: Pick<CustomReminder, "kind" | "minutes">): string {
+function describe(reminder: Pick<CustomReminder, "kind" | "minutes">): string {
   if (reminder.kind === "daily")
     return L(`Every day at ${clock(reminder.minutes)}`, `Todo dia às ${clock(reminder.minutes)}`);
   const hours = reminder.minutes / 60;

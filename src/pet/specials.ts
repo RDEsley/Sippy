@@ -968,7 +968,7 @@ export function silkBungee(pet: PetHandle): Activity {
 }
 
 /** A stuffed mouse with a squeaker inside, standing on (0, 0) and facing left. */
-export function drawToyMouse(): Graphics {
+function drawToyMouse(): Graphics {
   const line = { width: 3, color: 0x2f5d78, join: "round", cap: "round" } as const;
   const thread = { width: 1.8, color: 0x2f5d78, cap: "round" } as const;
   const g = new Graphics()

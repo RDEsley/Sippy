@@ -213,7 +213,7 @@ export interface DrinkResult {
 /** From this much water in a day, the app and the pet warn about it... */
 export const WARN_ML = 5_000;
 /** ...and from this much, more firmly. Glasses are still logged. */
-export const STRONG_WARN_ML = 9_000;
+const STRONG_WARN_ML = 9_000;
 
 /** Logs a glass (a second click within a few seconds is the same one). */
 export function confirmDrink(): Promise<DrinkResult> {

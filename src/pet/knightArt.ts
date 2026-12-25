@@ -23,7 +23,7 @@ export const STEEL = {
 const C = STEEL;
 
 const ROUND = { cap: "round", join: "round" } as const;
-export const pen = (width = 1.5, color: number = C.ink) => ({ width, color, ...ROUND });
+const pen = (width = 1.5, color: number = C.ink) => ({ width, color, ...ROUND });
 
 /** Lengths of its limbs, from joint to joint. */
 export const LIMB = { thigh: 12.5, shin: 12.5, arm: 13.5, forearm: 13.5 } as const;
@@ -545,7 +545,7 @@ export function drawSideCape(g: Graphics, wind: number, flutter: number): Graphi
 // --- The greatsword ---------------------------------------------------------------
 
 /** From the middle of the grip to the tip of the blade. */
-export const BLADE = 106;
+const BLADE = 106;
 
 /**
  * Drawn around the middle of its grip, blade up. `cut` hides that much of the

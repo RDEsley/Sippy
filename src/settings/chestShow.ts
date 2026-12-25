@@ -42,7 +42,7 @@ const hex = (rarity: Rarity): string => `#${RARITY_COLORS[rarity].toString(16).p
 const calm = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-export function lootCard(item: Found, { name, icon, image }: LootLook, big = false): HTMLElement {
+function lootCard(item: Found, { name, icon, image }: LootLook, big = false): HTMLElement {
   const card = element("span", `found rarity-${item.rarity}${big ? " is-big" : ""}`);
   const art = element("span", "found-art");
   if (big) art.append(element("span", "found-rays"));

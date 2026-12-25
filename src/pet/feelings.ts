@@ -72,7 +72,7 @@ const WEIGHTS = {
 /** Where each bond begins, in points, from the worst to the best. */
 const BOND_FROM: Record<Bond, number> = { hurt: -120, wary: -50, neutral: -15, fond: 40, devoted: 100 };
 /** As close as it gets. */
-export const FULL_HEART = 200;
+const FULL_HEART = 200;
 /** This many bumps in a day weigh on it right now, whatever the long run says. */
 const ROUGH_DAY = 6;
 
@@ -97,7 +97,7 @@ function weigh(times: readonly number[] | undefined, now: number, perDay: number
   return total;
 }
 
-export function bondFor(score: number): Bond {
+function bondFor(score: number): Bond {
   return [...BONDS].reverse().find((bond) => score >= BOND_FROM[bond]) ?? "hurt";
 }
 

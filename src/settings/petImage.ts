@@ -67,7 +67,7 @@ function alphaOf(image: ImageBitmap): Alpha {
  * the first that isn't a pose), and the rest line up with it: they all have
  * to be drawn on a canvas of the same size, with the feet in the same place.
  */
-export async function readPictures(files: readonly File[]): Promise<PetImage | PictureProblem> {
+async function readPictures(files: readonly File[]): Promise<PetImage | PictureProblem> {
   const isPupils = (file: File): boolean => /pupil/i.test(file.name);
   const main =
     files.find((file) => poseFromFile(file.name) === "idle") ??

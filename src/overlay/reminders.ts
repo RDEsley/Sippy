@@ -15,7 +15,7 @@ const DAILY_KEY = "pdsw.reminder-day.";
 /** The reminder on screen, unanswered: it stays (even across a restart) until done or snoozed. */
 const PENDING_KEY = "pdsw.reminder-pending";
 /** When each interval reminder is next due, for the dashboard's "Coming up". */
-export const DUE_KEY = "pdsw.reminders-due";
+const DUE_KEY = "pdsw.reminders-due";
 
 export interface ReminderHooks {
   /** Shows the reminder and holds it until answered; false if the pet can't right now. */

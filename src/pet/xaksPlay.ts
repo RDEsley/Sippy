@@ -43,7 +43,7 @@ export function roomySide(pet: PetHandle): 1 | -1 {
 }
 
 /** A barrel to sit on. */
-export function barrelFor(pet: PetHandle, props: Props): { sit(t: number, hop?: number): void; view: Container } {
+function barrelFor(pet: PetHandle, props: Props): { sit(t: number, hop?: number): void; view: Container } {
   const s = pet.scale;
   const view = props.add(drawBarrel(), { x: pet.x, y: pet.ground });
   view.scale.set(s * 1.3, 0.01);
