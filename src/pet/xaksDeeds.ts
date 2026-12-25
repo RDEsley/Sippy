@@ -202,7 +202,6 @@ export function protectHer(pet: PetHandle): Activity {
           hold(pet, { rest: "hilt", will: 1 });
           unleash(pet, 1, 3900);
           sounds.play("bigBoom");
-          sounds.play("greatBeam");
         },
         tick: (t, deltaMs) => {
           restless *= 0.9;
@@ -219,7 +218,6 @@ export function protectHer(pet: PetHandle): Activity {
             if (one.out) continue;
             one.out = true;
             one.show("out");
-            if (one.i % 2 === 0) sounds.play("pop");
           }
           if (!fell && t > 0.16) {
             fell = true;
@@ -345,8 +343,7 @@ export function neverHit(pet: PetHandle, hard: boolean): Activity {
           2600,
         );
         unleash(pet, 0.85, 2900);
-        sounds.play("bigBoom");
-        sounds.play("greatBeam");
+        sounds.play("boom");
       },
       tick: (t, deltaMs) => {
         aura?.update(1 - easeIn(part(t, 0.6, 1)), deltaMs);
@@ -579,7 +576,6 @@ export function friendInNeed(pet: PetHandle): Activity {
           hold(pet, null);
           pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 3200);
           pet.effects.sparkles(pet.toGlobal({ x: 30, y: -60 }), 8, 40 * s, [0x8fd8ff, 0xffffff]);
-          sounds.play("chime");
           pet.say(
             pick([
               "This fight is over. Go have some water. 💧",
@@ -720,7 +716,6 @@ export function splitTheSky(pet: PetHandle): Activity {
             2800,
           );
           pet.effects.petals({ x, y: top + 60 }, 24, width * 0.2, [0xffe2a0, 0xffffff, 0xff9aa6]);
-          sounds.play("chime");
         },
         tick: (t) => {
           rays.rotation = TAU / 26 + t * (TAU / 26);

@@ -22,6 +22,7 @@ export type Sound =
   | "pierce"
   | "gather"
   | "greatBeam"
+  | "haki"
   | "boom"
   | "bigBoom"
   | "levelUp"
@@ -279,6 +280,11 @@ const RECIPES: Record<Sound, Recipe> = {
       [2349, 1.45],
     ])
       s.tone(t + late, { from: pitch, ms: 1900, gain: 0.05 });
+  },
+  /** Xaks' will: one long, low rumble under everything. No notes, and no second blow. */
+  haki: (s, t) => {
+    s.tone(t, { from: 58, to: 27, ms: 5200, gain: 0.42 });
+    s.hiss(t, { ms: 5600, from: 260, to: 50, type: "lowpass", gain: 0.36 });
   },
   boom: (s, t) => {
     s.tone(t, { from: 120, to: 40, ms: 500, gain: 0.6 });

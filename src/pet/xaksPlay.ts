@@ -387,7 +387,6 @@ export function banquet(pet: PetHandle): Activity {
           hold(pet, { hand: { x: -28, y: -70 } });
           cheers({ x: -28, y: -70 });
           pet.effects.confetti(pet.headTop(), 34);
-          sounds.play("chime");
           pet.react({ eyes: "happy", mouth: "laugh", brows: "none", blush: true }, 2900);
           pet.say(
             pick([
@@ -524,7 +523,7 @@ export function treasureMap(pet: PetHandle): Activity {
       {
         ms: 3300,
         enter: () => {
-          sounds.play("levelUp");
+          sounds.play("pop");
           pet.effects.sparkles({ x: spot, y: glass.y - 12 * s }, 18, 44 * s, [0xffe9a0, 0xffffff, 0x8fd3ff]);
           pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 3200);
           pet.say(
@@ -632,7 +631,6 @@ export function makeEntrance(pet: PetHandle, hello: () => void): Activity {
           pulse(pet, 1.7, 6);
           pet.effects.shake(6, 520);
           sounds.play("boom");
-          sounds.play("greatBeam");
           pet.react({ eyes: "normal", mouth: "flat", brows: "focused" }, 1400);
         },
         tick: (t, deltaMs) => aura.update(1 - easeIn(part(t, 0.55, 1)), deltaMs),

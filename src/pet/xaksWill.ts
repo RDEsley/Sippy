@@ -170,8 +170,6 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
     waves.release(heart(), far * (0.5 + 0.14 * n), 1900 + n * 170, 0.5 + n * 0.12);
     pet.effects.shake(17 + n * 5, 1500);
     pet.effects.flash(300, n === 3 ? 0xffffff : 0xffb0a8, 0.34 + n * 0.12);
-    sounds.play(n % 2 ? "boom" : "bigBoom");
-    if (n) sounds.play("greatBeam");
     for (let i = 0; i < 2; i++)
       pet.effects.thing(
         drawCrack((70 + n * 34) * unit, true),
@@ -338,7 +336,6 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
         // The last thing most people remember.
         ms: 1900,
         ...cut(() => {
-          sounds.play("greatBeam");
           return shadowShot(pet, stage, L("Get lost.", "Suma daqui."));
         }),
       },
@@ -358,7 +355,8 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
           pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 11_000);
           hold(pet, { will: 1 }, true);
           beats = 0;
-          sounds.play("greatBeam");
+          // One blow (just before this) and one rumble, however many waves there are.
+          sounds.play("haki");
           for (const [x, size] of [
             [0, 130],
             [-210, 84],
@@ -581,7 +579,6 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
           props.remove(little.view);
           pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 2400);
           pet.effects.confetti(pet.headTop(), 36);
-          sounds.play("fanfare");
           pet.say(
             victim
               ? pick([
