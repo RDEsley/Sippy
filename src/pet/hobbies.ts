@@ -13,6 +13,7 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
+import { KnightBody, typingAt } from "./knightBody";
 import { PALETTE } from "./palette";
 import { drawBurrow, drawPeek, HOLE, raiseBurrow, earthBurst, throughTheHole } from "./burrow";
 import { drawWeb, hangThread, type Thread } from "./silk";
@@ -1420,6 +1421,11 @@ export function focusMode(pet: PetHandle): Activity {
   const glassX = -side * (halfBody + 6 * s);
   const codeColors = [0x7cf0ff, 0xffd166, 0xff8fb1, 0x8ef0a8, 0xb48cff];
 
+  const kbWidth = Math.min(halfBody * 1.6, 70 * s);
+  const kbTop = deskTop - 7 * s;
+  // Ferris types with its own arms: the paws are its hands.
+  const knight = pet.body instanceof KnightBody ? pet.body : null;
+
   const rig = new Container(); // desk, keyboard, monitor: in front of the pet
   const back = new Graphics(); // the chair's backrest: behind the pet
   const desk = new Graphics();
@@ -1502,8 +1508,6 @@ export function focusMode(pet: PetHandle): Activity {
 
   /** Keyboard, paws and the code on the screen, which change while typing. */
   const drawLive = (): void => {
-    const kbWidth = Math.min(halfBody * 1.6, 70 * s);
-    const kbTop = deskTop - 7 * s;
     paws.clear();
     paws
       .roundRect(-kbWidth / 2, kbTop, kbWidth, 7 * s, 3 * s)
@@ -1598,6 +1602,7 @@ export function focusMode(pet: PetHandle): Activity {
         ms: 700,
         enter: () => {
           drawStatic();
+          knight?.hold(typingAt((kbWidth * 0.22) / s, (kbTop - 2 * s + seat) / s));
           pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: 3 * 60 * 60_000, fade: "none" });
           pet.front.addChild(rig);
           pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
@@ -1657,6 +1662,7 @@ export function focusMode(pet: PetHandle): Activity {
     () => {
       pet.effects.remove(back);
       rig.destroy({ children: true });
+      knight?.hold(null);
       pet.pose.hover = 0;
       pet.pose.scaleY = 1;
     },
