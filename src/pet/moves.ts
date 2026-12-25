@@ -49,7 +49,7 @@ import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { armBackOn, brainSnack, bringTheGang, towardsTheLight } from "./zombiePlay";
 import { blackFlame, caveTaster, demonWings, littleTown, shadowWolf, stormFriend } from "./slimeLife";
-import { bedtime, friendInNeed, splitTheSky } from "./xaksDeeds";
+import { friendInNeed, protectHer, splitTheSky } from "./xaksDeeds";
 import { at } from "./xaksScenes";
 import { banquet, lendHat, setSail, treasureMap } from "./xaksPlay";
 import { kingsWill } from "./xaksWill";
@@ -397,9 +397,9 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       ),
       move(
         "🌙",
-        "Bedtime",
-        "His daughter is asleep, and a marching band of crabs is coming. He asks for silence, his way.",
-        at("bedtime", bedtime),
+        "My daughter",
+        "A whole navy came for his daughter. He stands in front of her, and tells them once.",
+        at("cove", protectHer),
       ),
       move(
         "🗡️",

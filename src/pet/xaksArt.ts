@@ -536,77 +536,175 @@ export function drawFist(): Graphics {
   return g;
 }
 
-// --- Bedtime ----------------------------------------------------------------------------
+// --- His daughter ------------------------------------------------------------------------
 
-/** Iara, his daughter, fast asleep in a rowing boat under a yellow raincoat, with a whale to hug. */
+/**
+ * Iara, his daughter, fast asleep under a yellow raincoat with a whale to hug.
+ * Half of her hair is as red as his and the other half is sea foam, in two
+ * long tails tied with gold. She lies on y = 0, her head on the left.
+ */
 export function drawSleeper(): { view: Container; breathe(ms: number, restless?: number): void } {
-  const [skin, blush, hair, coat, fold] = [0xb87a55, 0xd98268, 0x33221f, 0xf6c545, 0xcf9524];
-  const bed = new Graphics();
-  trace(bed, "M-62,-26 Q0,-16 62,-26 L58,-20 Q0,-10 -58,-20 Z", 0x5a3220);
-  trace(bed, "M-54,-28 Q-46,-40 -28,-38 Q-14,-36 -14,-22 Q-34,-18 -54,-22 Z", 0xeaf4fb, pen(ink, 1.7));
-  // Two puffs of curls, one of them squashed by the pillow.
-  const head = new Graphics();
-  for (const [x, y, r] of [
-    [-44, -45, 9],
-    [-24, -54, 9.5],
-  ])
-    head.circle(x, y, r).fill(hair).stroke(pen(ink, 1.4));
-  head.circle(-30, -40, 14.5).fill(hair).stroke(pen(ink, 1.6));
-  head.ellipse(-28, -37, 12, 11).fill(skin);
-  trace(head, "M-41,-38 Q-40,-52 -27,-51 Q-16,-50 -15,-38 Q-20,-46 -27,-44 Q-34,-47 -41,-38 Z", hair);
-  head.ellipse(-35, -32.6, 3, 1.9).ellipse(-20, -32.6, 3, 1.9).fill({ color: blush, alpha: 0.8 });
-  for (const [x, y] of [
-    [-44, -47],
-    [-24, -57],
-  ])
-    head.circle(x, y, 2.2).fill(0xf2705c).stroke(pen(ink, 1));
+  const [skin, blush, red, foam, coat, fold] = [0xe9b48f, 0xe58a72, 0xc9283a, 0xbfeee2, 0xf6c545, 0xcf9524];
+  const [redLine, foamLine] = [0x8a1626, 0x74bfb0];
+  // Two tails, from her head down over the edge of the stone. Each ends in a loop.
+  const tail = (color: number, shade: number, x: number, y: number, turn: number): Graphics => {
+    const g = new Graphics();
+    trace(g, "M-4,0 C-11,8 -10,17 -3,23 L3,23 C10,17 11,8 4,0 Z", color, pen(ink, 1.5));
+    trace(g, "M-3,24 C-10,31 -9,39 -3,44 L3,44 C9,39 10,31 3,24 Z", color, pen(ink, 1.5));
+    trace(g, "M0,45 C-15,54 -9,68 0,68 C9,68 15,54 0,45 Z", undefined, pen(ink, 7));
+    trace(g, "M0,45 C-15,54 -9,68 0,68 C9,68 15,54 0,45 Z", undefined, pen(color, 4.2));
+    trace(g, "M-3,6 Q-6,13 -1,20 M2,29 Q5,35 1,41", undefined, pen(shade, 1.2));
+    for (const tie of [0, 23.5, 44.5])
+      g.roundRect(-4.6, tie - 1.8, 9.2, 3.6, 1.6)
+        .fill(gold)
+        .stroke(pen(ink, 1.1));
+    g.position.set(x, y);
+    g.rotation = turn;
+    g.scale.set(0.74);
+    return g;
+  };
+  const tails = [tail(red, redLine, -57, -9, 0.95), tail(foam, foamLine, -34, -5, 0.16)];
+
+  const head = new Container();
+  const skull = new Graphics();
+  trace(skull, "M-46,-36 C-60,-38 -66,-26 -64,-14 C-62,-3 -54,0 -46,0 Z", red);
+  trace(skull, "M-46,-36 C-32,-38 -25,-27 -27,-15 C-28,-4 -37,0 -46,0 Z", foam);
+  trace(
+    skull,
+    "M-46,-36 C-60,-38 -66,-26 -64,-14 C-62,-3 -54,0 -46,0 C-37,0 -28,-4 -27,-15 C-25,-27 -32,-38 -46,-36 Z",
+    undefined,
+    pen(ink, 1.8),
+  );
+  skull.ellipse(-45.5, -13, 14.5, 12).fill(skin);
+  skull.ellipse(-54, -8.4, 3.2, 2).ellipse(-37, -8.4, 3.2, 2).fill({ color: blush, alpha: 0.75 });
   const look = new Graphics();
+  const fringe = new Graphics();
+  trace(
+    fringe,
+    "M-46,-34 C-58,-35 -64,-24 -62,-10 Q-59,-14 -58,-19 Q-55,-15 -54,-18 Q-51,-14 -50,-19 Q-47,-17 -46,-21 Z",
+    red,
+    pen(redLine, 1),
+  );
+  trace(
+    fringe,
+    "M-46,-34 C-34,-35 -28,-25 -29,-10 Q-32,-14 -33,-19 Q-36,-15 -38,-18 Q-41,-14 -42,-19 Q-45,-17 -46,-21 Z",
+    foam,
+    pen(foamLine, 1),
+  );
+  head.addChild(skull, look, fringe);
+
   const cover = new Graphics();
-  trace(cover, "M-20,-24 C-14,-42 8,-44 26,-36 C42,-33 52,-30 56,-23 Q18,-13 -20,-24 Z", coat, pen(ink, 1.9));
-  trace(cover, "M-4,-34 Q4,-26 0,-19 M18,-37 Q26,-28 22,-18 M38,-32 Q42,-26 40,-20", undefined, pen(fold, 1.8));
-  for (const x of [-9, 10, 30]) cover.circle(x, -24, 1.9).fill(0xffffff).stroke(pen(fold, 1));
+  trace(cover, "M-30,0 C-32,-20 -14,-27 6,-25 C26,-24 52,-18 60,-8 Q63,-1 56,0 Z", coat, pen(ink, 1.9));
+  trace(cover, "M-6,-24 Q2,-14 -2,-2 M18,-23 Q26,-13 22,-2 M40,-18 Q45,-10 42,-2", undefined, pen(fold, 1.8));
+  for (const x of [-16, 8, 32]) cover.circle(x, -5, 1.9).fill(0xffffff).stroke(pen(fold, 1));
   // Her whale.
   const toy = trace(
     new Graphics(),
-    "M-16,-26 C-18,-37 -4,-41 6,-35 Q11,-32 14,-37 Q19,-38 17,-32 Q16,-24 4,-22 Q-10,-20 -16,-26 Z",
+    "M-28,-12 C-30,-23 -16,-27 -6,-21 Q-1,-18 2,-23 Q7,-24 5,-18 Q4,-10 -8,-8 Q-22,-6 -28,-12 Z",
     0x6fb6e2,
     pen(ink, 1.6),
   );
-  trace(toy, "M-15,-26 Q-4,-21 9,-25 Q2,-21.4 -6,-21.6 Q-12,-22 -15,-26 Z", 0xeaf6ff);
-  trace(toy, "M-11,-30 q1.6,1.7 3.2,0", undefined, pen(ink, 1.3));
-  toy.ellipse(-3, -24, 4.4, 3).fill(skin).stroke(pen(ink, 1.3));
-  const boat = new Graphics();
-  trace(boat, "M-68,-30 Q0,-14 68,-30 Q62,-4 40,0 L-40,0 Q-62,-4 -68,-30 Z", 0xe9826a, pen(ink, 2.2));
-  trace(boat, "M-68,-30 Q0,-14 68,-30 L66,-22 Q0,-6 -66,-22 Z", IVORY, pen(ink, 1.6));
-  trace(boat, "M-58,-11 Q0,3 58,-11", undefined, pen(0xb9553f, 1.8));
-  const view = new Container({ children: [bed, head, look, cover, toy, boat] });
+  trace(toy, "M-27,-12 Q-16,-7 -3,-11 Q-10,-7.4 -18,-7.6 Q-24,-8 -27,-12 Z", 0xeaf6ff);
+  trace(toy, "M-23,-16 q1.6,1.7 3.2,0", undefined, pen(ink, 1.3));
+  toy.ellipse(-13, -10, 4.4, 3).fill(skin).stroke(pen(ink, 1.3));
+
+  const view = new Container({ children: [...tails, head, cover, toy] });
   const breathe = (ms: number, restless = 0): void => {
     const breath = Math.sin(ms / 900);
     cover.scale.y = 1 + breath * 0.035;
-    cover.y = breath * 0.8;
     toy.y = breath * 0.7;
-    const toss = restless * Math.sin(ms / 90) * 1.1;
-    head.x = look.x = toss;
+    head.x = restless * Math.sin(ms / 90) * 0.9;
+    tails.forEach((g, i) => (g.skew.x = Math.sin(ms / 1100 + i * 1.4) * 0.05));
     look.clear();
-    trace(look, "M-37,-37 q3,2.6 6,0 M-25,-37 q3,2.6 6,0", undefined, pen(ink, 1.6));
-    if (restless > 0.3) {
-      trace(look, "M-37.6,-42.6 L-31.4,-40.6 M-18.4,-42.6 L-24.6,-40.6", undefined, pen(ink, 1.4));
-      trace(look, "M-30.6,-30.4 q2.6,-2 5.2,0", undefined, pen(ink, 1.4));
-    } else trace(look, "M-30.6,-31.4 q2.6,2.2 5.2,0", undefined, pen(ink, 1.4));
+    trace(look, "M-55,-12 q3.4,3 6.8,0 M-42.6,-12 q3.4,3 6.8,0", undefined, pen(ink, 1.6));
+    trace(look, restless > 0.3 ? "M-47.6,-5 q2,-1.6 4,0" : "M-47.8,-6 q2.2,2 4.4,0", undefined, pen(ink, 1.3));
   };
   breathe(0);
   return { view, breathe };
 }
 
-/** A drum bigger than whoever carries it, or a trumpet that has seen better days. Held at (0, 0). */
-export function drawInstrument(kind: "drum" | "horn"): Graphics {
+/** The stone he stands on: flat on top, `ROCK` high, its foot on y = 0. */
+export const ROCK = 46;
+export function drawRock(): Graphics {
   const g = new Graphics();
-  if (kind === "drum") {
-    trace(g, "M-13,-9 L13,-9 L12,10 L-12,10 Z", CRIMSON, pen(ink, 1.7));
-    trace(g, "M-12,-7 L-4,9 L4,-7 L12,9", undefined, pen(gold, 1.5));
-    g.ellipse(0, -9, 13.5, 4.2).fill(IVORY).stroke(pen(ink, 1.6));
+  trace(
+    g,
+    "M-152,4 C-150,-12 -138,-16 -132,-30 Q-126,-46 -104,-46 L92,-46 Q116,-46 122,-28 C128,-16 146,-14 150,4 Z",
+    0x6b6f8c,
+    pen(ink, 2.2),
+  );
+  trace(g, "M-128,-37 Q-122,-46 -104,-46 L92,-46 Q110,-46 116,-37 Q60,-30 0,-34 Q-70,-38 -128,-37 Z", 0x969bb8);
+  trace(
+    g,
+    "M-92,-32 L-80,-14 L-90,2 M-28,-32 L-34,-18 L-20,-4 M46,-32 L58,-20 L52,-2 M96,-32 L104,-14",
+    undefined,
+    pen(0x474b68, 1.8),
+  );
+  for (const [x, y, w] of [
+    [-124, 0, 20],
+    [14, 1, 26],
+    [118, 0, 18],
+  ])
+    g.ellipse(x, y, w, 5).fill(0x4f8a6a);
+  return g;
+}
+
+export type SailorFace = "cross" | "scared" | "out" | "sorry";
+export interface Sailor {
+  view: Container;
+  show(face: SailorFace): void;
+  /** `ms` of marching: 0 to stand. */
+  step(ms: number): void;
+}
+
+/** A sailor of a very serious navy, about 62 tall, its feet on y = 0. It looks to the right. */
+export function drawSailor(skin: number, hair: number, officer = false): Sailor {
+  const [cloth, navy] = officer ? [0x2c3f6e, 0x1c2a4e] : [0xf7f9fd, 0x2f5a94];
+  const legs = [-5, 5].map((x) => {
+    const g = new Graphics();
+    trace(g, "M-3.6,0 L3.6,0 L3.8,11 L-3.8,11 Z", 0x2f4a78, pen(ink, 1.4));
+    trace(g, "M-3.8,10 L4,10 Q7.4,11 7.4,14 L-3.8,14 Z", 0x262334, pen(ink, 1.2));
+    g.position.set(x, -14);
     return g;
-  }
-  trace(g, "M-14,2 L8,-3 Q15,-6 20,-13 L23,9 Q15,3 8,2.4 L-13,5 Z", gold, pen(ink, 1.7));
-  return trace(g, "M-6,2 q4,9 9,-2", undefined, pen(goldLine, 1.8));
+  });
+  const body = new Graphics();
+  trace(body, "M-9,-30 Q0,-33 9,-30 L10.6,-12 Q0,-9 -10.6,-12 Z", cloth, pen(ink, 1.7));
+  trace(body, "M-9,-30 L0,-20 L9,-30 L6,-33 L-6,-33 Z", navy, pen(ink, 1.3));
+  trace(body, "M0,-21 L-4,-14 L0,-16 L4,-14 Z", officer ? gold : 0xe0584a, pen(ink, 1.1));
+  if (officer) for (const x of [-9, 9]) body.ellipse(x, -29, 4.4, 2.4).fill(gold).stroke(pen(ink, 1.1));
+  // A spyglass, held like something much more dangerous.
+  const arm = new Graphics();
+  trace(arm, "M12,-24 L27,-29 L29,-23 L14,-18.6 Z", 0xb5803a, pen(ink, 1.3));
+  trace(arm, "M25,-30 L33,-32.4 L35.4,-23 L27.6,-20.8 Z", gold, pen(ink, 1.3));
+  trace(arm, "M7,-28 Q13,-28 16,-21", undefined, pen(ink, 6.6));
+  trace(arm, "M7,-28 Q13,-28 16,-21", undefined, pen(cloth, 4));
+  arm.circle(16.6, -20.6, 3).fill(skin).stroke(pen(ink, 1.2));
+
+  const head = new Graphics();
+  head.circle(0, -43, 14).fill(hair).stroke(pen(ink, 1.7));
+  head.ellipse(1.6, -40.6, 12, 10.6).fill(skin);
+  const look = new Graphics();
+  const cap = new Graphics();
+  trace(cap, "M-14,-50 Q-19,-61 0,-62 Q19,-61 14,-50 Z", officer ? cloth : 0xffffff, pen(ink, 1.7));
+  trace(cap, "M-14,-51 Q0,-46.6 14,-51 L13.4,-46.6 Q0,-42.4 -13.4,-46.6 Z", navy, pen(ink, 1.4));
+  // A drop, like everything important around here.
+  trace(cap, "M1,-60 Q5.4,-55.4 1,-53 Q-3.4,-55.4 1,-60 Z", officer ? gold : 0x57b6ea, pen(ink, 0.9));
+  const show = (face: SailorFace): void => {
+    look.clear();
+    for (const x of [-3, 6.4]) {
+      if (face === "out") trace(look, `M${x - 2},-42 l4,4 M${x + 2},-42 l-4,4`, undefined, pen(ink, 1.5));
+      else if (face === "scared") {
+        look.circle(x, -40, 3.3).fill(0xffffff).stroke(pen(ink, 1.1));
+        look.circle(x, -40, 0.9).fill(ink);
+      } else look.ellipse(x, -40, 1.7, 2.3).fill(ink);
+    }
+    if (face === "cross") trace(look, "M-6,-45 L-0.6,-43 M9.6,-45 L4,-43", undefined, pen(ink, 1.5));
+    if (face === "sorry") trace(look, "M-6,-43.4 L-1,-45 M9.6,-43.4 L4.6,-45", undefined, pen(ink, 1.3));
+    if (face === "scared") look.ellipse(1.8, -34, 1.8, 2.2).fill(0x5b1420);
+    else trace(look, face === "cross" ? "M-0.6,-34 L4,-34" : "M-0.6,-33.6 q2.3,-1.6 4.6,0", undefined, pen(ink, 1.3));
+  };
+  show("cross");
+  const step = (ms: number): void =>
+    legs.forEach((g, i) => (g.rotation = ms ? Math.sin(ms / 95 + i * Math.PI) * 0.5 : 0));
+  return { view: new Container({ children: [...legs, body, head, look, cap, arm] }), show, step };
 }

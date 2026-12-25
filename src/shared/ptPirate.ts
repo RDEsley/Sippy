@@ -179,16 +179,15 @@ export const PT_PIRATE: Record<string, string> = {
   "The sea is calling. Drink some water while I'm gone! ⛵": "O mar tá chamando. Bebe água enquanto eu tô fora! ⛵",
   "Sorry I'm late. Did somebody say water? 🏴‍☠️": "Foi mal o atraso. Alguém falou em água? 🏴‍☠️",
   "Permission to come aboard? ...I'm already here. 🏴‍☠️": "Permissão pra subir a bordo? ...Já tô aqui. 🏴‍☠️",
-  // --- Bedtime, and flying lessons ----------------------------------------------------
+  // --- His daughter, and flying lessons ----------------------------------------------------
   "The Good Tide takes him to the other end of your screen, with a little sea monster in its wake.":
     "O Boa Maré leva ele até o outro lado da sua tela, com um monstrinho do mar logo atrás.",
-  Bedtime: "Hora de dormir",
-  "His daughter is asleep, and a marching band of crabs is coming. He asks for silence, his way.":
-    "A filha dele tá dormindo, e lá vem uma fanfarra de caranguejos. Ele pede silêncio, do jeito dele.",
-  "Shhh. That's Iara, my daughter. It took me nine stories to get her to sleep.":
-    "Shhh. Essa é a Iara, minha filha. Precisei contar nove histórias pra ela dormir.",
-  "Boys. I'm only going to whisper this once.": "Pessoal. Eu só vou sussurrar isso uma vez.",
-  "...Bedtime.": "...Hora de dormir.",
+  "My daughter": "Minha filha",
+  "A whole navy came for his daughter. He stands in front of her, and tells them once.":
+    "Uma marinha inteira veio buscar a filha dele. Ele fica na frente dela, e avisa uma vez só.",
+  "Sleep, Iara. I'm right here.": "Dorme, Iara. Eu tô bem aqui.",
+  "This girl is my daughter. She's my family... If you want to take her from me, you'll have to get through me first.":
+    "Essa menina é a minha filha. Ela é a minha família... Se quiserem tirar ela de mim, vão ter que passar por mim primeiro.",
   "Oh no. Not you! ...Sorry. Sorry!": "Ah, não. Você não! ...Desculpa. Desculpa!",
   "...She didn't even blink. That's my girl.": "...Ela nem piscou. Essa é a minha garota.",
   "There. You can stay, if you whisper. 💧": "Pronto. Pode ficar, se for sussurrando. 💧",

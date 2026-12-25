@@ -1,6 +1,6 @@
 /**
- * The days when Xaks stops smiling: what happens to a marching band at
- * bedtime and to whoever throws him at a wall, who gets to your cursor before a fist of fire does, and
+ * The days when Xaks stops smiling: what happens to whoever
+ * comes for his daughter and to whoever throws him at a wall, who gets to your cursor before a fist of fire does, and
  * what one swing does to a bad sky. His ultimate is in xaksWill.ts.
  */
 import { Container, Graphics } from "pixi.js";
@@ -8,9 +8,9 @@ import { Container, Graphics } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { clamp, pick, randomBetween } from "../shared/math";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
-import { easeIn, easeOut, glow, overshoot, part, Props, stageFor, TAU } from "./showKit";
+import { easeIn, easeOut, glow, part, Props, stageFor, TAU } from "./showKit";
 import { sounds } from "./sounds";
-import { drawCrab, drawFist, drawGlass, drawInstrument, drawRays, drawSleeper } from "./xaksArt";
+import { drawFist, drawGlass, drawRays, drawRock, drawSailor, drawSleeper, ROCK } from "./xaksArt";
 import { FaintedCursor, throwWater } from "./xaksFaint";
 import { Aura, Blaze, HAKI, haze, Lightning, pulse, slash, unleash } from "./xaksHaki";
 import { atEase, carry, hold, roomySide } from "./xaksPlay";
@@ -61,37 +61,46 @@ function rescue(pet: PetHandle, victim: () => FaintedCursor | null, words: strin
   };
 }
 
-// --- Bedtime -------------------------------------------------------------------------
+// --- His daughter ---------------------------------------------------------------------
+
+const CREW = [
+  [0xf0c39c, 0x3a2a24],
+  [0x9a6240, 0x1f1a22],
+  [0xf6d3b4, 0xc98a3c],
+  [0xc68a5e, 0x2a2230],
+  [0xe8b48c, 0x7a3f2a],
+] as const;
 
 /**
- * His daughter finally fell asleep. Then a marching band of crabs comes down
- * the beach. He doesn't raise his voice: he raises everything else. It's the
- * quietest explosion you'll ever see, and your cursor was standing in it.
+ * Sailors from one end of your screen to the other, and they came for his
+ * daughter. She sleeps on a stone in the middle, and he's standing in front
+ * of her. He tells them once. Your cursor was standing too close.
  */
-export function bedtime(pet: PetHandle): Activity {
+export function protectHer(pet: PetHandle): Activity {
   const props = new Props(pet);
   const s = pet.scale;
   const side = roomySide(pet);
   const area = pet.screens.areaAt(pet.x);
-  /** Room for the boat behind him. */
-  const post = side > 0 ? Math.max(pet.x, area.x + 190 * s) : Math.min(pet.x, area.x + area.width - 190 * s);
-  const cradle = drawSleeper();
-  const band = (
-    [
-      [0xe8604a, 0x2f6fc0, 1.2, "horn"],
-      [0xf09a3e, 0x3fae7a, 1, "drum"],
-      [0x9a6fd0, 0xf0c659, 0.92, "horn"],
-      [0x4fa8a0, 0xe8604a, 1.04, "drum"],
-      [0xd8608a, 0x5a7fd0, 0.86, "horn"],
-    ] as const
-  ).map(([shell, scarf, size, kind], i) => {
-    const crab = drawCrab(shell, scarf, i === 0);
-    const tool = drawInstrument(kind);
-    tool.position.set(kind === "drum" ? 0 : 12, kind === "drum" ? -4 : -9);
-    crab.view.addChild(tool);
-    return { ...crab, tool, kind, i, size: size * s, x: post + side * (150 + i * 62) * s, out: false };
+  const [left, right] = [area.x, area.x + area.width];
+  /** Never too close to an edge: there have to be sailors on both sides. */
+  const post = clamp(pet.x, left + area.width * 0.32, right - area.width * 0.32);
+  const middle = post - side * 34 * s;
+  const rock = drawRock();
+  const girl = drawSleeper();
+  const crew = ([-1, 1] as const).flatMap((way) => {
+    const from = 196 * s;
+    const room = (way > 0 ? right - middle : middle - left) - from - 24 * s;
+    const count = clamp(Math.floor(room / (54 * s)) + 1, 2, 8);
+    return Array.from({ length: count }, (_, i) => {
+      const [skin, hair] = CREW[(i * 2 + (way > 0 ? 1 : 0)) % CREW.length];
+      const sailor = drawSailor(skin, hair, i === 0);
+      const back = i % 2 === 1;
+      const size = s * (i === 0 ? 1.12 : back ? 0.86 : 1);
+      const x = middle + way * (from + (count > 1 ? (i / (count - 1)) * Math.max(0, room) : 0));
+      return { ...sailor, way, i, size, x, y: pet.ground - (back ? 7 * s : 0), out: false };
+    });
   });
-  const far = Math.min(520 * s, area.width * 0.4);
+  const walk = 420 * s;
   let aura: Aura;
   let victim: FaintedCursor | null = null;
   let fell = false;
@@ -100,106 +109,98 @@ export function bedtime(pet: PetHandle): Activity {
 
   const sleep = (deltaMs: number): void => {
     ms += deltaMs;
-    cradle.breathe(ms, restless);
+    girl.breathe(ms, restless);
     victim?.update(deltaMs);
   };
-  const zzz = every(1300, () => {
-    if (restless < 0.3) pet.effects.emote({ x: post - side * 122 * s, y: pet.ground - 62 * s }, "z", 0xdfe8ff);
-  });
-  /** One, two, one, two. */
-  const march = (loud: number, step: number): void => {
-    for (const { view, tool, kind, i, out } of band) {
-      if (out) continue;
-      view.y = pet.ground - Math.abs(Math.sin(ms / 130 + i)) * 7 * loud * s;
-      tool.rotation = Math.sin(ms / 130 + i) * (kind === "drum" ? 0.08 : 0.22) * loud;
-      view.rotation = Math.sin(ms / 260 + i) * 0.06 * loud * step;
-    }
+  const zzz = every(1500, () =>
+    pet.effects.emote({ x: middle - side * 62 * s, y: pet.ground - (ROCK + 40) * s }, "z", 0xdfe8ff),
+  );
+  /** The stone comes out of the ground with both of them on it. */
+  const raise = (k: number): void => {
+    rock.scale.y = Math.max(0.01, k) * s;
+    girl.view.y = pet.ground - ROCK * k * s;
+    girl.view.alpha = part(k, 0.4, 0.9);
+    pet.pose.hover = ROCK * k * s;
   };
-  const racket = every(230, () => {
-    const { x, kind, size } = pick(band);
-    const at = { x, y: pet.ground - 40 * size };
-    pet.effects.note(at);
-    pet.effects.ring(at, kind === "drum" ? 0xffd98a : 0xffffff, 46 * s, 420, 3);
-    sounds.play(kind === "drum" ? "knock1" : "boing");
-  });
 
   return new Sequence(
     [
-      { ms: 2600, until: (deltaMs) => pet.walkTowards(post, 0.13 * s, deltaMs) },
+      { ms: 6000, until: (deltaMs) => pet.walkTowards(post, 0.16 * s, deltaMs) },
       {
-        ms: 2700,
+        ms: 2600,
         enter: () => {
-          cradle.view.scale.set(side * s, 0.01);
-          props.add(cradle.view, { x: post - side * 100 * s, y: pet.ground });
-          pet.react({ eyes: "half", mouth: "smile", brows: "none", blush: true }, 2700);
-          pet.say("Shhh. That's Iara, my daughter. It took me nine stories to get her to sleep.", 3000);
+          rock.scale.set(s, 0.01);
+          props.add(rock, { x: middle, y: pet.ground });
+          girl.view.scale.set(side * s, s);
+          props.add(girl.view, { x: middle - side * 34 * s, y: pet.ground });
+          pet.react({ eyes: "half", mouth: "smile", brows: "none", blush: true }, 2600);
+          pet.say("Sleep, Iara. I'm right here.", 2500);
+          sounds.play("knock1");
         },
         tick: (t, deltaMs) => {
-          cradle.view.scale.y = Math.max(0.01, s * overshoot(part(t, 0, 0.24)));
+          raise(ease(part(t, 0, 0.3)));
           sleep(deltaMs);
           zzz(t, deltaMs);
         },
       },
       {
-        // Here comes the band.
-        ms: 3300,
+        // They come from everywhere.
+        ms: 3000,
         enter: () => {
-          for (const { view, size, x, show } of band) {
-            view.scale.set(-side * size, size);
-            show("laugh");
-            props.add(view, { x: x + side * far, y: pet.ground }, { front: true });
+          for (const { view, size, x, y, way } of crew) {
+            view.scale.set(-way * size, size);
+            view.alpha = 0;
+            props.add(view, { x: x + way * walk, y }, { front: true });
           }
-          pet.react({ eyes: "wide", mouth: "flat", brows: "raised", sweat: true }, 2600);
+          pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 3200);
         },
         tick: (t, deltaMs) => {
           sleep(deltaMs);
-          for (const { view, x, scuttle, i } of band) {
-            const k = part(t, i * 0.04, 0.8 + i * 0.05);
-            view.x = x + side * far * (1 - k);
-            view.alpha = part(t, 0, 0.12);
-            scuttle(k < 0.99 ? ms * 0.5 : 0);
+          for (const { view, x, y, way, i, step } of crew) {
+            const k = part(t, i * 0.03, 0.72 + i * 0.03);
+            view.x = x + way * walk * (1 - k);
+            view.y = y - (k < 1 ? Math.abs(Math.sin(ms / 95 + i)) * 3 * s : 0);
+            view.alpha = part(t, i * 0.03, 0.14 + i * 0.03);
+            step(k < 1 ? ms + i * 60 : 0);
           }
-          march(1, 1);
-          racket(t, deltaMs);
-          restless = ease(part(t, 0.5, 1));
+          restless = ease(part(t, 0.4, 1));
         },
       },
       {
-        // He asks nicely. Once.
-        ms: 2500,
+        // He tells them. Once.
+        ms: 6400,
         enter: () => {
           aura = new Aura(pet, props);
-          pet.react({ eyes: "closed", mouth: "flat", brows: "focused" }, 2600);
-          pet.say("Boys. I'm only going to whisper this once.", 2400);
-          hold(pet, { rest: "hilt", will: 0.35 });
+          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 6600);
+          pet.say(
+            "This girl is my daughter. She's my family... If you want to take her from me, you'll have to get through me first.",
+            6300,
+          );
+          hold(pet, { rest: "hilt", will: 0.3 });
         },
         tick: (t, deltaMs) => {
           sleep(deltaMs);
-          march(1.2, 1);
-          racket(t, deltaMs);
-          aura.update(0.4 * ease(t), deltaMs);
-          if (t > 0.72) for (const { show } of band) show("cross");
+          aura.update(0.15 + 0.4 * ease(t), deltaMs);
+          if (t > 0.8) for (const { show } of crew) show("scared");
+          if (t > 0.8) for (const { view, x, i } of crew) view.x = x + Math.sin(ms / 28 + i) * 1.3 * s;
         },
       },
       {
-        ms: 420,
+        ms: 480,
         enter: () => {
-          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 5200);
-          pet.say("...Bedtime.", 2600);
-          for (const { show } of band) show("scared");
+          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 5000);
           sounds.play("gather");
         },
         tick: (t, deltaMs) => {
           sleep(deltaMs);
-          aura.update(0.4 + 0.6 * t, deltaMs);
+          aura.update(0.55 + 0.45 * t, deltaMs);
         },
       },
       {
-        // The quietest explosion in the world.
-        ms: 4000,
+        ms: 4200,
         enter: () => {
           hold(pet, { rest: "hilt", will: 1 });
-          unleash(pet, 1, 3700);
+          unleash(pet, 1, 3900);
           sounds.play("bigBoom");
           sounds.play("greatBeam");
         },
@@ -207,19 +208,18 @@ export function bedtime(pet: PetHandle): Activity {
           restless *= 0.9;
           sleep(deltaMs);
           aura.update(1 - easeIn(part(t, 0.65, 1)), deltaMs);
-          for (const crab of band) {
-            const k = part(t, 0.05 + crab.i * 0.05, 0.2 + crab.i * 0.05);
+          // The wave reaches the closest ones first.
+          for (const one of crew) {
+            const from = 0.04 + one.i * 0.035;
+            const k = part(t, from, from + 0.13);
             if (k <= 0) continue;
-            // Off its feet, over, and down.
-            crab.view.x = crab.x + side * easeOut(k) * 34 * s;
-            crab.view.rotation = side * easeIn(k) * PI;
-            crab.view.y = pet.ground - Math.sin(k * PI) * 64 * s - k * 24 * crab.size;
-            if (crab.out) continue;
-            crab.out = true;
-            crab.show("out");
-            sounds.play("pop");
-            // What it was playing breaks in the air.
-            pet.effects.sparkles({ x: crab.x, y: pet.ground - 40 * s }, 7, 34 * s, [0xffffff, 0xffb0a8, HAKI.bright]);
+            one.view.x = one.x + one.way * easeOut(k) * 26 * s;
+            one.view.rotation = one.way * easeIn(k) * (PI / 2);
+            one.view.y = one.y - Math.sin(k * PI) * 34 * s - k * 10 * one.size;
+            if (one.out) continue;
+            one.out = true;
+            one.show("out");
+            if (one.i % 2 === 0) sounds.play("pop");
           }
           if (!fell && t > 0.16) {
             fell = true;
@@ -254,34 +254,32 @@ export function bedtime(pet: PetHandle): Activity {
             tick?.(t, deltaMs);
             // It has already been told about the cursor.
             ms += deltaMs;
-            cradle.breathe(ms, 0);
+            girl.breathe(ms, 0);
           },
         };
       })(),
       {
-        // On the tips of their claws.
-        ms: 3000,
+        // They wake up with a headache, and leave on tiptoe.
+        ms: 3400,
         enter: () => {
           atEase(pet);
-          pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 3000);
-          for (const { show, view, size, tool } of band) {
-            show("scared");
-            view.scale.set(side * size, size);
-            view.rotation = 0;
-            tool.rotation = 0;
-          }
+          pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 3400);
+          for (const { show } of crew) show("sorry");
         },
         tick: (t, deltaMs) => {
           sleep(deltaMs);
           zzz(t, deltaMs);
-          for (const { view, x, i, scuttle } of band) {
-            const k = part(t, i * 0.03, 1);
-            view.x = x + side * (34 * s + ease(k) * far);
-            view.y = pet.ground - Math.abs(Math.sin(ms / 170 + i)) * 4 * s;
-            scuttle(ms * 0.4);
-            view.alpha = 1 - part(t, 0.7, 0.92);
+          for (const { view, x, y, way, i, size, step } of crew) {
+            const up = ease(part(t, 0, 0.16));
+            const k = part(t, 0.2, 0.86);
+            view.rotation = way * (1 - up) * (PI / 2);
+            view.scale.x = (up < 1 ? -way : way) * size;
+            view.x = x + way * (26 * s + k * walk);
+            view.y = y - (1 - up) * 10 * size - (k > 0 ? Math.abs(Math.sin(ms / 170 + i)) * 4 * s : 0);
+            step(k > 0 ? ms * 0.6 : 0);
+            view.alpha = 1 - part(t, 0.66, 0.86);
           }
-          cradle.view.scale.y = Math.max(0.01, s * (1 - easeIn(part(t, 0.86, 1))));
+          raise(1 - ease(part(t, 0.86, 1)));
         },
       },
     ],
