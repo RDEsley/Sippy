@@ -1,6 +1,7 @@
 /**
- * Where Xaks takes your desktop while he's busy: a painted sky behind each of
- * his hobbies. It comes and goes by itself, whatever happens to the hobby.
+ * Where Xaks is while he's busy: a strip of scenery along the floor behind
+ * each of his hobbies, melting into your desktop above it. It comes and goes
+ * by itself, whatever happens to the hobby.
  * Every one hides a small surprise for whoever looks twice.
  */
 import { Container, Graphics } from "pixi.js";
@@ -11,9 +12,12 @@ import { easeOut, part, stageFor, TAU, type Stage } from "./showKit";
 import { blend, haze } from "./xaksHaki";
 import { trace } from "./xaksLook";
 
-export type Place = "voyage" | "headland" | "bedtime" | "volcano" | "harbour" | "island";
+export type Place = "voyage" | "headland" | "cove" | "volcano" | "harbour" | "island";
 
 type Live = (ms: number) => void;
+/** How tall the strip is, and how big the things in it are, next to the screen. */
+const HIGH = 340;
+const SMALLER = 0.5;
 const FADE_IN_MS = 1000;
 const FADE_OUT_MS = 800;
 /** Longer than any hobby. It goes away then even if nobody remembered to leave. */
@@ -25,16 +29,18 @@ const pen = (width: number, color: number, alpha = 1) =>
 const band = (g: Graphics, width: number, from: number, to: number): Graphics =>
   g.rect(-40, Math.round(from), width + 80, Math.round(to) - Math.round(from));
 
-/** From the top of the screen to `end` (0 to 1), through all of `colors`. */
+/** From the top of the scenery to `end` (0 to 1), through all of `colors`. It starts out see-through. */
 function sky({ width, height }: Stage, colors: readonly number[], end = 1): Graphics {
   const g = new Graphics();
   const bands = 44;
   for (let i = 0; i < bands; i++) {
     const at = (i / (bands - 1)) * (colors.length - 1);
     const n = Math.min(colors.length - 2, Math.floor(at));
-    band(g, width, (i / bands) * height * end, ((i + 1) / bands) * height * end).fill(
-      blend(colors[n], colors[n + 1], at - n),
-    );
+    const k = Math.min(1, (i + 0.5) / (bands * 0.62));
+    band(g, width, (i / bands) * height * end, ((i + 1) / bands) * height * end).fill({
+      color: blend(colors[n], colors[n + 1], at - n),
+      alpha: k * k * (3 - 2 * k),
+    });
   }
   return g;
 }
@@ -288,7 +294,7 @@ const PLACES: Readonly<Record<Place, (view: Container, stage: Stage) => Live[]>>
   },
 
   /** A beach at night. Join the dots over the sea: somebody left a glass of water up there. */
-  bedtime: (view, stage) => {
+  cove: (view, stage) => {
     const { width, height, unit } = stage;
     const horizon = height * 0.7;
     const at = width * 0.74;
@@ -477,12 +483,15 @@ const PLACES: Readonly<Record<Place, (view: Container, stage: Stage) => Live[]>>
 
 /** Opens a place behind him. Call the result to leave it. */
 export function openPlace(pet: PetHandle, place: Place): () => void {
-  const stage = stageFor(pet);
-  const { left, top, width, height } = stage;
+  const whole = stageFor(pet);
+  const height = HIGH * whole.unit;
+  const top = whole.floor - height;
+  const { left, width } = whole;
+  const stage: Stage = { ...whole, top, height, unit: whole.unit * SMALLER };
   const view = new Container();
   const live = PLACES[place](view, stage);
-  // A little more than the screen: it shakes.
-  const mask = new Graphics().rect(-24, -24, width + 48, height + 184).fill(0xffffff);
+  // A little wider than the screen: it shakes.
+  const mask = new Graphics().rect(-24, -24, width + 48, height + 28).fill(0xffffff);
   view.addChild(mask);
   view.mask = mask;
   view.alpha = 0;
