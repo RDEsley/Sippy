@@ -188,8 +188,8 @@ describe("pets that aren't out yet", () => {
       expect(isPetVisible(pet, { testerMode: false })).toBe(false);
       expect(isPetVisible(pet, { testerMode: true })).toBe(true);
       expect(missionFor(pet)).toBeUndefined();
-      expect(petRarity(pet)).toBe("special");
     }
+    expect(petRarity("zombie")).toBe("rare");
     expect(isPetVisible("droplet", { testerMode: false })).toBe(true);
   });
 });

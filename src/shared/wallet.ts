@@ -10,7 +10,6 @@ import { L } from "./i18n";
 import { petLevel } from "./petLevel";
 import { achievements, dailyQuests, experience, levelFor, startOfWeek, weeklyQuests } from "./progress";
 import { bestStreak, responseTimes } from "./stats";
-import { UPCOMING_PETS } from "./upcoming";
 
 /** Pets everyone has from the start. */
 export const STARTER_PETS: readonly string[] = ["droplet", "rock", "cloud"];
@@ -24,11 +23,7 @@ export type PetRarity = "common" | "rare" | "special";
 
 /** How rare a pet is. Only the rare ones and up get the band across the screen in their ultimate. */
 export function petRarity(pet: string): PetRarity {
-  return SPECIAL_PETS.includes(pet) || UPCOMING_PETS.includes(pet)
-    ? "special"
-    : COMMON_PETS.includes(pet)
-      ? "common"
-      : "rare";
+  return SPECIAL_PETS.includes(pet) ? "special" : COMMON_PETS.includes(pet) ? "common" : "rare";
 }
 
 export const petRarityName = (rarity: PetRarity): string =>
