@@ -2,6 +2,9 @@
 export const PT_LAB: Record<string, string> = {
   "Everything it can do": "Tudo o que ele sabe fazer",
 
+  // --- Switching pets ------------------------------------------------------------
+  "Switch pet": "Trocar de pet",
+
   // --- Groups -------------------------------------------------------------------
   "Big moves": "Movimentos grandes",
   "Day to day": "Dia a dia",

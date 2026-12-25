@@ -460,6 +460,9 @@ async function main(): Promise<void> {
     toast,
   });
   shop.render();
+  const labPick = $<HTMLSelectElement>("#lab-pick");
+  labPick.append(...CHARACTERS.map(({ id, name }) => new Option(name, id)));
+  labPick.addEventListener("change", () => update({ character: labPick.value }));
 
   const renderPetImage = setUpPetImage({ pet: () => settings.character, has: hasPetImage, toast });
   await onPetImagesChanged(async () => {
@@ -713,6 +716,7 @@ async function main(): Promise<void> {
     labTab.hidden = !settings.testerMode;
     $("#tester-pill").hidden = !settings.testerMode;
     $("#quit").hidden = !settings.testerMode;
+    labPick.value = settings.character;
     renderLabExtras(settings, update);
     if (labTab.hidden && labTab.getAttribute("aria-selected") === "true") showTab("general");
     shop?.render();
