@@ -60,9 +60,10 @@ export interface SwordPose extends Point {
   /** 0: blade up. */
   turn: number;
   /**
-   * `held`: in front of the chest, under the hands. `back`: behind the body.
+   * `held`: in front of the chest, under the hands. `over`: closer still, in
+   * front of the shoulders and the helmet. `back`: behind the body.
    */
-  layer?: "held" | "back";
+  layer?: "held" | "over" | "back";
   /** How much of its tip is in the ground. */
   cut?: number;
   glow?: boolean;
@@ -96,16 +97,16 @@ const ease = (t: number): number => t * t * (3 - 2 * t);
 /** Ankles at rest, feet flat on the floor. */
 const flat = (x: number, y = 0): Foot => ({ x, y: y - SOLE });
 
-/** Standing, the greatsword on its shoulder. */
+/** Standing, hands free: the greatsword rests across its back, the grip over one shoulder. */
 export const STAND: KnightPose = {
   view: "front",
   feet: [flat(-8), flat(8)],
   hands: [
     { x: -20.5, y: -26 },
-    { x: 21, y: -31 },
+    { x: 20.5, y: -26 },
   ],
-  elbows: [0.45, -0.6],
-  sword: { x: 24, y: -30, turn: 0.6 },
+  elbows: [0.45, -0.45],
+  sword: { x: 34, y: -73, turn: PI + 0.85, layer: "back" },
 };
 
 /** On a cushion, hands on his knees, at ease for once. */
@@ -122,16 +123,26 @@ const SEATED: KnightPose = {
   sword: null,
 };
 
+/** At a desk: its own hands, on the keyboard `y` high and `x` to each side. */
+export const typingAt = (x: number, y: number): KnightPose => ({
+  ...SEATED,
+  hands: [
+    { x: -x, y },
+    { x, y },
+  ],
+  elbows: [0.8, -0.8],
+});
+
 /** On guard: the sword's tip in the ground, both hands on the grip. */
 export const GUARD: KnightPose = {
   view: "front",
   feet: [flat(-12), flat(12)],
   hands: [
-    { x: -2.5, y: -40 },
-    { x: 3, y: -33 },
+    { x: -2.5, y: -34 },
+    { x: 3, y: -27 },
   ],
   elbows: [0.75, -0.75],
-  sword: { x: 0, y: -36, turn: PI, cut: 67 },
+  sword: { x: 0, y: -30, turn: PI, cut: 73, layer: "over" },
 };
 
 /** Coming down from the sky, blade first. */
@@ -143,12 +154,12 @@ export const PLUNGE: KnightPose = {
   ],
   knees: [0.8, -0.8],
   hands: [
-    { x: -3, y: -40 },
-    { x: 4, y: -33 },
+    { x: -3, y: -34 },
+    { x: 4, y: -27 },
   ],
   elbows: [0.75, -0.75],
   lift: 1.25,
-  sword: { x: 0, y: -37, turn: PI },
+  sword: { x: 0, y: -31, turn: PI, layer: "over" },
 };
 
 /** The moment the blade goes into the ground. */
@@ -158,10 +169,10 @@ export const LANDED: KnightPose = {
   knees: [0.9, -0.9],
   y: 9,
   lift: 1.1,
-  sword: { x: 0, y: -38, turn: PI, cut: 74 },
+  sword: { x: 0, y: -31, turn: PI, cut: 81, layer: "over" },
 };
 
-/** In the air: one hand for the sword, the other for balance. */
+/** In the air: both arms out for balance. */
 const TOSSED: KnightPose = {
   ...STAND,
   feet: [
@@ -170,8 +181,8 @@ const TOSSED: KnightPose = {
   ],
   knees: [0.8, -0.8],
   hands: [
-    { x: -29, y: -48 },
-    { x: 21, y: -31 },
+    { x: -34, y: -48 },
+    { x: 34, y: -45 },
   ],
   elbows: [0.6, -0.6],
 };
@@ -263,19 +274,22 @@ class Arm extends Container {
   private readonly sleeve = drawSleeve(LIMB.arm, 7);
   private readonly plate = drawPlate(LIMB.forearm, 4.7, 4.1);
   private readonly elbow = drawElbow();
-  private readonly fist = drawFist();
+  /** Can come in front of the shoulder plates, when the rest of the arm stays under them. */
+  readonly fist = drawFist();
 
   constructor() {
     super();
     this.addChild(this.sleeve, this.plate, this.elbow, this.fist);
   }
 
-  reach(shoulder: Point, hand: Point, bend: number): void {
+  /** Returns how far the upper arm turned from hanging straight down. */
+  reach(shoulder: Point, hand: Point, bend: number): number {
     const elbow = jointOf(shoulder, hand, LIMB.arm, LIMB.forearm, bend);
-    span(this.sleeve, shoulder, elbow, LIMB.arm);
+    const angle = span(this.sleeve, shoulder, elbow, LIMB.arm);
     this.fist.rotation = span(this.plate, elbow, hand, LIMB.forearm);
     this.elbow.position.set(elbow.x, elbow.y);
     this.fist.position.set(hand.x, hand.y);
+    return angle;
   }
 }
 
@@ -354,6 +368,12 @@ function blend<T>(from: T, to: T, k: number): T {
   return out as T;
 }
 
+/** Which piece covers which above the hips, from the front. */
+const DEPTH = { held: 1, arm: 2, pauldron: 3, fist: 4, head: 5, over: 6, grip: 7 } as const;
+/** How the upper arm hangs at rest, and how much of its swing the shoulder plate follows. */
+const HANG = 0.46;
+const FOLLOW = 0.62;
+
 /** Ms a pose takes to settle in, a stride to catch up, and a turn to the side. */
 const SETTLE_MS = 60;
 const TURN_MS = 130;
@@ -367,6 +387,7 @@ export class KnightBody extends Container {
 
   private readonly cape = new Graphics();
   private readonly arms = [new Arm(), new Arm()] as const;
+  private readonly pauldrons = [drawPauldron(), drawPauldron()] as const;
   private readonly legs = [new Leg(false), new Leg(false)] as const;
   private readonly helm = new Graphics();
   private readonly plume = drawPlume();
@@ -404,14 +425,13 @@ export class KnightBody extends Container {
   constructor() {
     super();
     const [back, up] = this.frontUp;
-    const shoulders = [-1, 1].map((s) => {
-      const plate = drawPauldron();
-      plate.position.set(s * 16, -49);
-      return plate;
-    });
     this.head.addChild(this.plume, this.helm);
     back.addChild(this.cape);
-    up.addChild(drawTorso(), ...this.arms, ...shoulders, this.head);
+    up.sortableChildren = true;
+    this.head.zIndex = DEPTH.head;
+    for (const arm of this.arms) arm.zIndex = DEPTH.arm;
+    for (const plate of this.pauldrons) plate.zIndex = DEPTH.pauldron;
+    up.addChild(drawTorso(), ...this.arms, ...this.arms.map((arm) => arm.fist), ...this.pauldrons, this.head);
     this.front.addChild(back, ...this.legs, up);
 
     this.farPauldron.position.set(5, SHOULDER - 1);
@@ -445,8 +465,9 @@ export class KnightBody extends Container {
     if (way) this.held = null;
   }
 
-  /** Hides the crest under a hat. */
+  /** Hides the crest under a hat, and takes the cape off or puts it back on. */
   dress(worn: Accessories): void {
+    this.cape.visible = this.sideCape.visible = !worn.capeless;
     this.plume.visible = this.sidePlume.visible = !worn.hat;
   }
 
@@ -469,6 +490,8 @@ export class KnightBody extends Container {
     // The breeze never quite stops.
     const breeze = Math.sin(this.clockMs / 900) * 0.05 + Math.sin(this.clockMs / 370) * 0.02;
     if (next.view === "front") goal.wind += breeze;
+    // The sword goes from one pose to the next the short way round.
+    this.now.sword.turn += TAU * Math.round((goal.sword.turn - this.now.sword.turn) / TAU);
     const striding = next.view === "side" && !this.held;
     const k = turned ? 1 : 1 - Math.exp(-deltaMs / (striding ? 14 : SETTLE_MS));
     this.now = blend(this.now, goal, k);
@@ -556,7 +579,8 @@ export class KnightBody extends Container {
     if (view === "front") {
       const [back, up] = this.frontUp;
       if (behind) back.addChild(this.sword);
-      else up.addChildAt(this.sword, 1);
+      else up.addChild(this.sword);
+      this.sword.zIndex = sword?.layer === "over" ? DEPTH.over : DEPTH.held;
       return;
     }
     const [back, up] = this.sideUp;
@@ -579,7 +603,7 @@ export class KnightBody extends Container {
     [-1, 1].forEach((s, i) => {
       const hip = { x: s * 6, y: HIP + now.y };
       this.legs[i].stand(hip, now.feet[i], now.knees[i], Math.abs(now.turn) > 2 ? Math.sign(now.turn) : s);
-      this.arms[i].reach({ x: s * 15.5, y: -48 }, now.hands[i], now.elbows[i]);
+      this.raise(i, s, now);
     });
     drawCape(this.cape, now.wind, now.lift);
     // Only redrawn when it looks somewhere else.
@@ -589,6 +613,19 @@ export class KnightBody extends Container {
     this.head.rotation = now.head;
     this.plume.rotation = clamp(-now.wind * 0.08, -0.12, 0.12);
     this.front.scale.x = this.narrow;
+  }
+
+  /** One arm from the front, and the plate on its shoulder, which goes where the arm goes. */
+  private raise(i: number, s: number, now: Numbers): void {
+    const arm = this.arms[i];
+    const plate = this.pauldrons[i];
+    const angle = arm.reach({ x: s * 15.5, y: -48 }, now.hands[i], now.elbows[i]);
+    // Up and out for the left arm is a positive turn, and a negative one for the right.
+    const out = Math.atan2(Math.sin(-s * angle - HANG), Math.cos(-s * angle - HANG));
+    const turn = clamp(out, -1.2, 2) * FOLLOW;
+    plate.rotation = -s * turn;
+    plate.position.set(s * (16 + Math.max(0, turn) * 1.5), -49 - Math.max(0, turn) * 1.5);
+    arm.fist.zIndex = this.pose.sword?.layer === "over" ? DEPTH.grip : DEPTH.fist;
   }
 
   private drawSide(now: Numbers): void {

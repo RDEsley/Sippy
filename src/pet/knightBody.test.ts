@@ -1,7 +1,9 @@
 import { Container } from "pixi.js";
 import { describe, expect, it } from "vitest";
 
-import { footAt, KnightBody, NECK, strideFor } from "./knightBody";
+import { footAt, GUARD, KnightBody, LANDED, NECK, PLUNGE, STAND, strideFor } from "./knightBody";
+import { LIMB } from "./knightArt";
+import { ADMIRE, SALUTE } from "./knightPlay";
 import { characterById } from "./characters";
 import type { BodyMotion } from "./spiderBody";
 import { VisorFace } from "./VisorFace";
@@ -63,6 +65,59 @@ describe("Ferris's body", () => {
     // Leaning into a run, the head goes ahead of the feet.
     expect(face.position.x).toBeGreaterThan(2);
     expect(outfit.position.x).toBeCloseTo(face.position.x);
+  });
+
+  it("carries the sword on its back facing you, with the tip off the floor", () => {
+    const { body, front, run } = build();
+    for (const airborne of [false, true]) {
+      run({ airborne });
+      // The first part of the front view is what goes behind the body.
+      expect(front.children[0].children).toHaveLength(2);
+      expect(body.tip().y).toBeLessThan(0);
+      expect(body.tip().x).toBeLessThan(0);
+    }
+  });
+
+  it("takes its cape off, from the front and from the side", () => {
+    const { body, front, side, run } = build();
+    const capes = () => {
+      run({ gait: 1, dx: 1 });
+      const fromTheSide = side.children[0].children[0].visible;
+      run({});
+      return [front.children[0].children[0].visible, fromTheSide];
+    };
+    const worn = { hat: "", face: "", neck: "" };
+    body.dress({ ...worn, capeless: true });
+    expect(capes()).toEqual([false, false]);
+    body.dress(worn);
+    expect(capes()).toEqual([true, true]);
+  });
+
+  it("moves its shoulder plates with its arms, over the arms and under the fists", () => {
+    const { body, front, run } = build();
+    // Torso, arms, fists, shoulder plates, head.
+    const [, leftArm, rightArm, leftFist, rightFist, leftPlate, rightPlate] = [...front.children[3].children];
+    run({});
+    expect(leftPlate.rotation).toBeCloseTo(0, 1);
+    run({ airborne: true });
+    expect(leftPlate.rotation).toBeGreaterThan(0.3);
+    expect(rightPlate.rotation).toBeLessThan(-0.3);
+    for (const pose of [null, SALUTE, ADMIRE, GUARD]) {
+      body.hold(pose, 1, true);
+      run({ airborne: !pose });
+      for (const arm of [leftArm, rightArm]) expect(arm.zIndex).toBeLessThan(leftPlate.zIndex);
+      for (const fist of [leftFist, rightFist]) expect(fist.zIndex).toBeGreaterThan(rightPlate.zIndex);
+    }
+  });
+
+  it("never stretches an arm, nor puts the pommel in its helmet", () => {
+    for (const { hands, sword } of [STAND, GUARD, PLUNGE, LANDED, SALUTE, ADMIRE]) {
+      hands.forEach((hand, i) =>
+        expect(Math.hypot(hand.x - (i ? 15.5 : -15.5), hand.y + 48)).toBeLessThanOrEqual(LIMB.arm + LIMB.forearm),
+      );
+      // The pommel ends 19 below the grip, or above it with the blade down.
+      if (sword && sword.layer !== "back") expect(sword.y + 19 * Math.cos(sword.turn)).toBeGreaterThan(NECK);
+    }
   });
 
   it("holds the pose of a hobby until it's let go", () => {

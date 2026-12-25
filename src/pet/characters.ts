@@ -1231,6 +1231,7 @@ const knight: Character = {
     ],
   },
   drawBody: () => new KnightBody(),
+  cape: true,
   // Wearing one of the user's pictures, it has no armour to move.
   dress: (body, worn) => {
     if (body instanceof KnightBody) body.dress(worn);
