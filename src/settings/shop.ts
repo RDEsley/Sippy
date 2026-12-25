@@ -217,7 +217,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const shelfOf = (id: string): HTMLElement | null =>
       UPCOMING_PETS.includes(id)
         ? isPetVisible(id, context.settings())
-          ? shelves.special
+          ? shelves.locked
           : null
         : owns(id)
           ? shelves.owned
@@ -254,11 +254,6 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const special = shelves.special.childElementCount;
     shelves.locked.hidden = locked === 0;
     document.querySelector<HTMLElement>("#special-pets")!.hidden = special === 0;
-    // The countdown is only about the pets of the event going on.
-    const event = [...shelves.special.children].some(
-      (tile) => !UPCOMING_PETS.includes((tile as HTMLElement).dataset.id!),
-    );
-    for (const id of ["#event-left", "#event-note"]) document.querySelector<HTMLElement>(id)!.hidden = !event;
     document.querySelector<HTMLElement>("#shop-empty")!.hidden = locked > 0 || (special > 0 && !eventOver(wallet));
   };
 
