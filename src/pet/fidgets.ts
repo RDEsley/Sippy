@@ -648,11 +648,35 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
   ],
 };
 
-/** Starts one of the pet's fidgets, or null if it has none. */
-export function startFidget(pet: PetHandle): Activity | null {
+/** What each one is called in the test lab, in the same order. */
+const NAMES: Record<string, readonly string[]> = {
+  droplet: ["Jelly wobble", "One bubble"],
+  mochi: ["Stretchy yawn", "Kneads itself"],
+  cloud: ["Accidental drizzle", "Puffs itself up"],
+  elf: ["Lights the staff", "Nods off"],
+  frog: ["Proud croak", "Looks for flies"],
+  penguin: ["Flaps hard", "Shakes the snow off"],
+  mage: ["Strikes a pose", "Evil giggle"],
+  slime: ["Melts a little", "Little burp", "Puffs up like a balloon", "A drop hops out", "Peekaboo"],
+  person: ["Waves at you", "Forgets it's solid", "Rocks on its feet"],
+  ghost: ["Lazy somersault", "Peekaboo", "Eats a donut", "Moon gazing"],
+  fox: ["Heard something", "Catches a snowflake", "Long stretch"],
+  reindeer: ["Listens to its heart", "Shy little dance", "Heavy antlers"],
+  knight: ["Fist to the chest", "Admires the blade", "Nods off standing"],
+  bunny: ["Pricks up its ears", "Checks the zipper", "Looks both ways"],
+  spider: ["Counts its legs", "Hero pose"],
+  rock: ["Slow blink", "A leaf lands on it"],
+};
+
+/** The names of a pet's fidgets, by whose gestures it has (`Character.act`, or its id). */
+export const fidgetNames = (act: string): readonly string[] => NAMES[act] ?? [];
+export const fidgetCount = (act: string): number => FIDGETS[act]?.length ?? 0;
+
+/** Starts one of the pet's fidgets (`asked`, or any of them), or null if it has none. */
+export function startFidget(pet: PetHandle, asked?: number): Activity | null {
   const own = FIDGETS[pet.character.act ?? pet.character.id];
   return own
-    ? new Sequence(pick(own)(pet), () => {
+    ? new Sequence((own[asked ?? -1] ?? pick(own))(pet), () => {
         atEase(pet);
         packUp(pet);
       })

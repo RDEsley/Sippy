@@ -3868,6 +3868,26 @@ kbd {
   border-style: dashed;
 }
 
+/* Its actions, by kind: the name of each kind on the left, its buttons beside it. */
+.lab-group {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+}
+
+.lab-group + .lab-group {
+  border-top: 2px dotted var(--line);
+}
+
+.lab-group h3 {
+  margin: 7px 0 0;
+  font-family: var(--display);
+  font-size: 14px;
+  line-height: 1.2;
+}
+
 .lab-buttons {
   display: flex;
   flex-wrap: wrap;

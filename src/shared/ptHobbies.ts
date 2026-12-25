@@ -37,8 +37,6 @@ export const PT_HOBBIES: Record<string, string> = {
   "It gets more insistent the longer you wait, and never goes past the one you pick.":
     "Quanto mais você demora, mais ele insiste, mas nunca passa do que você escolher.",
   "When it's time to drink": "Na hora de beber",
-  "🎨 Any hobby": "🎨 Um hobby qualquer",
-  "✨ Ultimate": "✨ Ultimate",
   "What to see about your pet": "O que ver do seu pet",
   Adjust: "Ajustes",
   Pets: "Pets",

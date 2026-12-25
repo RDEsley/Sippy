@@ -28,6 +28,8 @@ import { BOND_LINES, MOMENT_LINES } from "./feelings";
 import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
 import { FINALES } from "./finale";
+import { fidgetNames } from "./fidgets";
+import { actionsFor, LAB_FACES } from "./labActions";
 import { formHobbies, MOVES } from "./moves";
 import { offerQuestion } from "./ultimateOffer";
 import pastimesSource from "./pastimes.ts?raw";
@@ -212,6 +214,16 @@ describe("Portuguese translations", () => {
     const lessons = [...TOPICS.flatMap((topic) => [topic.name, topic.description]), ...Object.values(LESSONS).flat()];
     for (const topic of TOPICS) expect(LESSONS[topic.id].length).toBeGreaterThanOrEqual(25);
     expect(missing([...feelings, ...lessons])).toEqual([]);
+  });
+
+  it("cover everything in the test lab", () => {
+    const actions = CHARACTERS.flatMap((pet) => [
+      ...actionsFor(pet).flatMap(({ name, actions }) => [name, ...actions.map((action) => action.name)]),
+      ...fidgetNames(pet.id),
+      ...fidgetNames(pet.form?.act ?? pet.id),
+    ]);
+    const extra = ["Just testing your reminder!", "Just testing how I give you news! ✨"];
+    expect(missing([...actions, ...extra, ...LAB_FACES.map(({ name }) => name)])).toEqual([]);
   });
 
   it("cover accessory names", () => {

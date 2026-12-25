@@ -264,7 +264,7 @@ async function main(): Promise<void> {
       const shown = visiting ? { ...settings, character: visiting, testerMode: false } : settings;
       renderPetLevel(history, shown);
       renderMoves(history, shown, (move) => void askForMove("pet:test", move));
-      renderLab(settings, (hobby) => void askForMove("pet:test", { hobby }));
+      renderLab(settings, (move) => void askForMove("pet:test", move));
       const growth = renderGrowth(history, settings);
       renderThrone(history, settings);
       preview?.setLevel(visiting ? 0 : growth);
@@ -863,9 +863,6 @@ async function main(): Promise<void> {
       await testMood(mood);
       toast("Look at your desktop! ✨");
     });
-  }
-  for (const button of document.querySelectorAll<HTMLButtonElement>("#lab-moves button")) {
-    button.addEventListener("click", () => void askForMove("pet:test", button.dataset.move));
   }
 
   // --- Live updates ----------------------------------------------------
