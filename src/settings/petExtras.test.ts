@@ -15,7 +15,7 @@ describe("What only some pets have", () => {
         ([, ids]) => ids.length,
       ),
     );
-    expect(own).toEqual({ slime: ["cape", "mask"], ghost: ["cape"], fox: ["growth"] });
+    expect(own).toEqual({ slime: ["cape", "mask"], ghost: ["cape"], fox: ["growth"], knight: ["cape"] });
   });
 
   it("starts as the pet comes, and keeps the rest of the outfit", () => {

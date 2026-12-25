@@ -57,15 +57,15 @@ const lit = (pose: KnightPose): KnightPose => ({ ...pose, sword: pose.sword && {
 
 const flat = (x: number) => ({ x, y: -5 });
 
-/** Both hands over its head, about to bring the point down. */
+/** The sword lifted off the floor in front of it, about to bring the point down. */
 const RAISED: KnightPose = {
   ...GUARD,
   hands: [
-    { x: -3, y: -60 },
-    { x: 4, y: -53 },
+    { x: -3, y: -47 },
+    { x: 4, y: -40 },
   ],
   lift: 0.4,
-  sword: { x: 0, y: -62, turn: PI, cut: 40 },
+  sword: { x: 0, y: -44, turn: PI, cut: 62, layer: "over" },
 };
 
 /** Pushes the sword into the ground next to it. */
@@ -88,8 +88,8 @@ const SITTING: KnightPose = {
   feet: [flat(14), flat(24)],
   knees: [-1, -1],
   hands: [
-    { x: 9, y: -34 },
-    { x: 31, y: -39 },
+    { x: 9, y: -37 },
+    { x: 39, y: -42 },
   ],
   elbows: [0.45, -0.5],
   sword: null,
@@ -179,16 +179,17 @@ export const SALUTE: KnightPose = {
   elbows: [1, -0.6],
 };
 
-/** The blade upright in front of it, to see itself in the steel. */
+/** The blade across its waist, resting on one hand, to see itself in the steel. */
 export const ADMIRE: KnightPose = {
   ...STAND,
   turn: 4,
+  head: 0.07,
   hands: [
-    { x: 24, y: -38 },
-    { x: 33, y: -36 },
+    { x: -15, y: -25 },
+    { x: 25, y: -30 },
   ],
-  elbows: [0.5, -0.7],
-  sword: { x: 34, y: -36, turn: 0.04 },
+  elbows: [0.7, -0.6],
+  sword: { x: -15, y: -25, turn: 1.43 },
 };
 
 // --- Shared pieces ---------------------------------------------------------------
@@ -381,8 +382,8 @@ export function campfire(pet: PetHandle): Activity {
               ...SITTING,
               head: Math.sin(clock / 700) * 0.03,
               hands: [
-                { x: 9 + rub, y: -34 },
-                { x: 31 - rub, y: -39 },
+                { x: SITTING.hands[0].x + rub, y: SITTING.hands[0].y },
+                { x: SITTING.hands[1].x - rub, y: SITTING.hands[1].y },
               ],
             }),
           );
