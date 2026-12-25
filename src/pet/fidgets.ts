@@ -11,6 +11,7 @@ import { checkStash, packUp } from "./bunnyPlay";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
 import { ADMIRE, atEase, SALUTE } from "./knightPlay";
 import { KnightBody } from "./knightBody";
+import { checkBlade, windRises } from "./xaksPlay";
 import { PersonBody } from "./personBody";
 import { castCircle } from "./spellCircle";
 import { STAND as ZOMBIE_STAND, ZombieBody } from "./zombieBody";
@@ -59,6 +60,7 @@ function drawMoon(): Graphics {
 }
 
 const FIDGETS: Record<string, readonly Fidget[]> = {
+  pirate: [windRises, checkBlade],
   droplet: [
     // A jelly wobble, for the joy of it.
     (pet) => [
@@ -710,6 +712,7 @@ const NAMES: Record<string, readonly string[]> = {
   reindeer: ["Listens to its heart", "Shy little dance", "Heavy antlers"],
   knight: ["Fist to the chest", "Admires the blade", "Nods off standing"],
   zombie: ["Big yawn", "Head tips over", "Sleepwalks on the spot"],
+  pirate: ["Wind in his cape", "Checks the blade"],
   bunny: ["Pricks up its ears", "Checks the zipper", "Looks both ways"],
   spider: ["Counts its legs", "Hero pose"],
   rock: ["Slow blink", "A leaf lands on it"],

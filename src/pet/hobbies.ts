@@ -44,6 +44,10 @@ export interface PetHandle {
   /** Steps towards `x`; true once there. */
   walkTowards(x: number, speed: number, deltaMs: number): boolean;
   pushCursor(dx: number, dy: number): void;
+  /** The cursor faints and falls to the floor, if it can. The user can pick it up at any moment. */
+  dropCursor(): boolean;
+  /** Where the cursor is, for whatever has to stay on it: call it every frame, and it's never out of date. */
+  chaseCursor(): Point | null;
   /** Key presses since the last call (just a count, never which keys). */
   takeKeys(): number;
   /** Drawn in front of the pet, in overlay coordinates (a desk...). */

@@ -163,6 +163,23 @@ const AMMO: Record<string, () => Ammo> = {
       effects.sparkles(at, 8, 24, [0xfff3a6, 0xffffff]);
     },
   }),
+  // A cannonball full of water.
+  pirate: () => ({
+    draw: (radius) =>
+      new Graphics()
+        .circle(0, 0, radius)
+        .fill(0x3d4358)
+        .stroke({ width: Math.max(1.8, radius * 0.14), color: 0x14151f })
+        .ellipse(-radius * 0.36, -radius * 0.4, radius * 0.28, radius * 0.17)
+        .fill({ color: 0xffffff, alpha: 0.75 }),
+    light: 0x9bd8f7,
+    line: 0x2f6fa8,
+    solid: true,
+    halfHeight: round,
+    noise: ["boom"],
+    sounds: ["KABOOM!"],
+    burst: (effects, at) => effects.splash(at, 0, -1, 0x7fd0f7, 14),
+  }),
   elf: () => spell(0xffffff, 0xc9a8ff, 0x7a5cc4, ["PING!"], "sparkle"),
   mage: () => ({
     ...spell(0xfff3c4, 0xff9a4c, 0xc0392b, ["BOOM!"], "boom"),

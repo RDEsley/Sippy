@@ -229,19 +229,20 @@ class Chain implements Activity {
 }
 
 /** Puts the opening in front of an attack, and tidies up after it. */
-function ultimate(style: Style, ...acts: (Attack | { play: (pet: PetHandle) => Activity })[]) {
+function ultimate(style: Style, ...acts: (Attack | { play: Play })[]) {
   return (pet: PetHandle): Activity => {
     const scene: Scene = { pet, stage: stageFor(pet), props: new Props(pet) };
     const { width, height } = scene.stage;
-    const veil = new Graphics().rect(0, 0, width, height).fill(style.colors[0]);
+    const veil = new Graphics().rect(-40, -40, width + 80, height + 40).fill(style.colors[0]);
     veil.alpha = 0;
+    let dark = 0;
     const common = petRarity(pet.character.id) === "common";
     const steps = (attack: Attack) => (): Activity => new Sequence(attack(scene));
     return new Chain(
       [
         () => new Sequence([(common ? plainStart : cutIn)(scene, style, veil)]),
-        ...acts.map((act) => (typeof act === "function" ? steps(act) : () => act.play(pet))),
-        () => new Sequence([{ ms: 500, tick: (t) => (veil.alpha = 0.55 * (1 - t)) }]),
+        ...acts.map((act) => (typeof act === "function" ? steps(act) : () => act.play(pet, veil))),
+        () => new Sequence([{ ms: 500, enter: () => (dark = veil.alpha), tick: (t) => (veil.alpha = dark * (1 - t)) }]),
       ],
       () => {
         scene.props.clear();
@@ -2560,7 +2561,8 @@ export const spears = ultimate(
   skyOfSpears,
 );
 
-type Play = (pet: PetHandle) => Activity;
+/** `veil` is what darkens the desktop during the show. */
+type Play = (pet: PetHandle, veil?: Graphics) => Activity;
 /** The opening alone, for attacks that already are a whole show. */
 export const announced = (name: string, colors: Style["colors"], face: Expression, play: Play): Play =>
   ultimate({ name, colors, face }, { play });

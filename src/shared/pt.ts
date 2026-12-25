@@ -4,6 +4,7 @@
  */
 import { PT_BUNNY } from "./ptBunny";
 import { PT_KNIGHT } from "./ptKnight";
+import { PT_PIRATE } from "./ptPirate";
 import { PT_HOBBIES } from "./ptHobbies";
 import { PT_LAB } from "./ptLab";
 import { PT_LINES } from "./ptLines";
@@ -27,6 +28,7 @@ export const PT: Record<string, string> = {
   ...PT_SHOW,
   ...PT_REACTIONS,
   ...PT_KNIGHT,
+  ...PT_PIRATE,
   ...PT_MAGIC,
   ...PT_BUNNY,
   ...PT_ZOMBIE,

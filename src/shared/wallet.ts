@@ -16,7 +16,7 @@ import { UPCOMING_PETS } from "./upcoming";
 export const STARTER_PETS: readonly string[] = ["droplet", "rock", "cloud"];
 
 /** Event pets, shown apart from the rest (the core decides until when they can join). */
-export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime", "reindeer"];
+export const SPECIAL_PETS: readonly string[] = ["elf", "mage", "ghost", "slime", "reindeer", "pirate"];
 
 const COMMON_PETS: readonly string[] = ["bunny", "frog", "mochi", "penguin", "rock", "spider"];
 
@@ -116,6 +116,12 @@ export const MISSIONS: readonly Mission[] = [
     icon: "🔥",
     text: () => L("Reach your daily goal 10 days in a row", "Bata sua meta 10 dias seguidos"),
     progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 10 }),
+  },
+  {
+    pet: "pirate",
+    icon: "🏴‍☠️",
+    text: () => L("Reach your daily goal 14 days in a row", "Bata sua meta 14 dias seguidos"),
+    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 14 }),
   },
 ];
 

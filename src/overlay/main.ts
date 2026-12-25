@@ -38,6 +38,7 @@ import {
   onUpdateAvailable,
   openSettings,
   pushCursor,
+  dropCursor,
   recordEvent,
   reminderStatus,
   screenLayout,
@@ -72,6 +73,8 @@ import { RewardCards, type RewardCard } from "../pet/RewardCards";
 const CURSOR_POLL_MS = 120;
 /** Faster polling while the pet is busy with the cursor. */
 const CURSOR_POLL_GRABBING_MS = 33;
+/** Something is worn by the cursor: any slower, and it would stutter behind it. */
+const CURSOR_POLL_CHASING_MS = 8;
 /** How often the pet checks which app you're in and whether you're away. */
 const ACTIVITY_POLL_MS = 5000;
 const KEY_POLL_MS = 50;
@@ -128,6 +131,7 @@ async function main(): Promise<void> {
     onOpenSettings: () => void openSettings(),
     record: (event) => void recordEvent(event).catch(() => {}),
     pushCursor: (dx, dy) => void pushCursor(dx, dy).catch(() => {}),
+    dropCursor: (floor, vx) => void dropCursor(floor, vx).catch(() => {}),
     onLetGo: () => void letGo().catch(() => {}),
     onPostpone: () => void postponeReminder().catch(() => {}),
     onUseItem: (item) => useItem(item).catch(() => false),
@@ -453,7 +457,8 @@ async function main(): Promise<void> {
     } catch {
       // Not fatal: the pet just keeps looking where it last saw the cursor.
     }
-    setTimeout(pollCursor, pet.isGrabbing || pet.isAiming ? CURSOR_POLL_GRABBING_MS : CURSOR_POLL_MS);
+    const busy = pet.isGrabbing || pet.isAiming ? CURSOR_POLL_GRABBING_MS : CURSOR_POLL_MS;
+    setTimeout(pollCursor, pet.isChasing ? CURSOR_POLL_CHASING_MS : busy);
   };
   void pollCursor();
 

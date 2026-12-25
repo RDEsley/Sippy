@@ -379,6 +379,11 @@ export function pushCursor(dx: number, dy: number): Promise<void> {
   return invoke("push_cursor", { dx, dy });
 }
 
+/** The cursor faints: it falls to `floor` (CSS px), sliding `vx` px per ms, unless the user moves it. */
+export function dropCursor(floor: number, vx: number): Promise<void> {
+  return invoke("drop_cursor", { floor, vx });
+}
+
 /** One of the user's own reminders is on screen (true) or answered (false). */
 export function taskReminder(showing: boolean): Promise<void> {
   return invoke("task_reminder", { showing });

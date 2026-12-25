@@ -10,6 +10,7 @@ import type { Character } from "./characters";
 import { Face, type Expression } from "./Face";
 import { choosePose, POSES, type Action, type Pose } from "./poses";
 import { VisorFace } from "./VisorFace";
+import { XaksFace } from "./XaksFace";
 
 interface Look {
   body: Texture;
@@ -149,5 +150,6 @@ export function bodyOf(character: Character): Container {
 export function faceOf(character: Character): Face {
   const look = looks.get(character.id);
   if (look) return new PictureFace(character, look);
+  if (character.face.captain) return new XaksFace(character.face);
   return character.face.visor ? new VisorFace(character.face) : new Face(character.face);
 }

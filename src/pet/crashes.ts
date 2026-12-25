@@ -154,6 +154,11 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     floor: ["Splut! 💧", "We are many now!", "Gloop-gloop-gloop!"],
     back: ["Gloop reassembled! 💧", "Back in one blob!", "Did you count us? All here!"],
   },
+  pirate: {
+    wall: ["Shipwrecked!", "Who put a cliff there?!", "The wall wins this one."],
+    floor: ["Land ho... ouch.", "Found the bottom of the sea.", "Anchor down!"],
+    back: [],
+  },
 };
 
 export const crashLines = (id: string, surface: Surface): string[] | undefined => CRASH_LINES[id]?.[surface];

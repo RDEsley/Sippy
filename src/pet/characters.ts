@@ -18,6 +18,7 @@ import { GRANITE } from "./stones";
 import { SwayBody } from "./swayBody";
 import { drawWisp } from "./wispBody";
 import { ZOMBIE_FACE, ZombieBody } from "./zombieBody";
+import { XaksBody } from "./xaksBody";
 
 /** How a pet moves and reacts to physics. */
 export interface Traits {
@@ -1331,6 +1332,63 @@ const zombie: Character = {
   },
 };
 
+/** A one-armed pirate captain, the kind who protects people (see xaksBody.ts). */
+const pirate: Character = {
+  id: "pirate",
+  name: "Xaks",
+  tagline: "A pirate captain with one arm, three scars and a whole sea of courage. He only ever steals your excuses.",
+  size: 1.02,
+  height: 108,
+  crown: 122,
+  halfWidth: 34,
+  mouth: { x: 0, y: -61 },
+  belly: { x: 0, y: -34 },
+  face: {
+    eyesY: -75,
+    eyeSpacing: 10.4,
+    mouthY: -61,
+    cheekX: 14,
+    cheekY: -67.5,
+    cheekScale: 0.42,
+    skin: 0xf3c39c,
+    captain: true,
+  },
+  color: 0xc3202f,
+  head: { x: 0, y: -102 },
+  hatScale: 0.95,
+  neck: { x: 0, y: -50 },
+  traits: traits({ base: 14, squish: 0.6, gravity: 1.05, bounce: 0.32 }),
+  inhale: "vortex",
+  lines: {
+    poke: [
+      "Careful. That's the finger you drink with.",
+      "Hm? You've got nerve. I like that.",
+      "Poke me all you want. Just don't touch my friends.",
+      "*doesn't move an inch*",
+      "Ha! Braver than half the crews I've met.",
+      "You want a duel? Fine. First one to finish a glass of water wins.",
+    ],
+    idle: [
+      "I lost an arm once, protecting a kid. Cheapest deal I ever made.",
+      "People ask how I do it all with one arm. Same as you: one thing at a time.",
+      "You can spill a drink on me and I'll laugh. Hurt a friend of mine, and I won't.",
+      "The sea covers most of the world, and nobody can drink it. Funny, isn't it? You have a glass right there.",
+      "A captain isn't the strongest on the ship. It's the one who goes last to the lifeboat.",
+      "I once lent someone my favourite hat. Best investment of my life. 👒",
+      "Good pirates exist. We just get less press.",
+      "Some days the wind doesn't come. On those days, we row. Slowly also counts.",
+    ],
+  },
+  drawBody: () => new XaksBody(),
+  // Wearing one of the user's pictures, he has no cape to move.
+  dress: (body, worn) => {
+    if (body instanceof XaksBody) body.setCape(!worn.capeless);
+  },
+  animate: (body, motion) => {
+    if (body instanceof XaksBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1348,6 +1406,7 @@ export const CHARACTERS: readonly Character[] = [
   knight,
   bunny,
   zombie,
+  pirate,
 ];
 
 export function characterById(id: string): Character {

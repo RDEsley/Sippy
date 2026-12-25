@@ -24,7 +24,7 @@ pub const STARTER_PETS: [&str; 3] = ["droplet", "rock", "cloud"];
 pub const DROPS_PER_GLASS: u64 = 5;
 
 /// What each locked pet costs in the shop. Lumi and Kaboo are the stars.
-const PRICES: [(&str, u64); 12] = [
+const PRICES: [(&str, u64); 13] = [
     ("mochi", 300),
     ("frog", 400),
     ("penguin", 500),
@@ -37,6 +37,7 @@ const PRICES: [(&str, u64); 12] = [
     ("knight", 900),
     ("elf", 1800),
     ("mage", 2000),
+    ("pirate", 2000),
 ];
 
 /// How many drops a rare coin stands for when it buys a pet: coins are much
@@ -45,7 +46,7 @@ const DROPS_PER_COIN: u64 = 250;
 
 /// Event pets, of the Special rarity: they can only join until the event
 /// ends. Whoever has one by then keeps it for good.
-pub const EVENT_PETS: [&str; 5] = ["elf", "mage", "ghost", "slime", "reindeer"];
+pub const EVENT_PETS: [&str; 6] = ["elf", "mage", "ghost", "slime", "reindeer", "pirate"];
 
 /// Pets that aren't out yet: testers can try them, and nobody can get one.
 /// The UI has the same list (`UPCOMING_PETS` in src/shared/wallet.ts).

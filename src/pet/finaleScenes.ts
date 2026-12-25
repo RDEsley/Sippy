@@ -14,6 +14,7 @@ import { bodyOf, faceOf } from "./petImages";
 import { caption, easeIn, easeOut, glow, lotus, overshoot, part, TAU } from "./showKit";
 import { drawCitizen, drawDragon, drawFlag, drawHouse, drawLantern, drawWing, drawWolf, waveFlag } from "./slimeArt";
 import { spellCircle } from "./spellCircle";
+import { drawShip, flyFlag } from "./xaksArt";
 
 /** The empty stage a world is built on. (0, 0) is the screen's top left corner. */
 export interface SceneSet {
@@ -2064,6 +2065,103 @@ const goldenConcert: Scene = (set) => {
   );
 };
 
+// --- Xaks: a banquet at sea ------------------------------------------------------
+
+/** A golden moon, a dark sea and every ship he ever made friends with, all lit up. */
+const banquetAtSea: Scene = (set) => {
+  const { view, w, h, u } = set;
+  const sky = stars(set, 80, 0.55, 0xffe9d0);
+  const lune = view.addChild(moon(h * 0.2, 0xffe2a0, 0xe8b96a));
+  const horizon = h * 0.7;
+  /** One row of sea: it rolls sideways, so it's painted once and only moved. */
+  const row = (y: number, high: number, length: number, color: number, rim: number): Graphics => {
+    const g = new Graphics();
+    const crest = (): void => {
+      for (let x = -length; x <= w + length; x += length / 14) {
+        const at = y + Math.sin((x / length) * TAU) * high;
+        if (x === -length) g.moveTo(x, at);
+        else g.lineTo(x, at);
+      }
+    };
+    crest();
+    g.lineTo(w + length, h * 1.3)
+      .lineTo(-length, h * 1.3)
+      .closePath()
+      .fill(color);
+    crest();
+    return g.stroke({ width: 3 * u, color: rim, alpha: 0.7 });
+  };
+  const back = view.addChild(row(horizon, 5 * u, 260 * u, 0x173a63, 0xffdf9e));
+  // The moon's road on the water.
+  const glints = Array.from({ length: 16 }, (_, i) => {
+    const k = i / 15;
+    const half = (40 + k * 130) * u * randomBetween(0.5, 1);
+    const g = new Graphics().roundRect(-half, 0, half * 2, (3 + k * 4) * u, 3).fill({ color: 0xffe2a0, alpha: 0.75 });
+    g.position.set(w / 2 + randomBetween(-40, 40) * u, horizon + (12 + k * 210) * u);
+    return { g: view.addChild(g), phase: randomBetween(0, TAU) };
+  });
+  const middle = new Graphics();
+  const fleet = (
+    [
+      [0.1, 0.735, 0.95, 1],
+      [0.27, 0.72, 0.66, 1],
+      [0.76, 0.722, 0.7, -1],
+      [0.92, 0.745, 1.05, -1],
+      [0.18, 0.88, 1.9, 1],
+      [0.84, 0.885, 2, -1],
+    ] as const
+  ).map(([x, y, size, way], i) => {
+    if (i === 4) view.addChild(middle);
+    const { back: rig, front: hull, flag } = drawShip();
+    const ship = new Container({ children: [rig, hull] });
+    ship.scale.set(size * way * u, size * u);
+    // Lanterns from the mast to both ends of the ship.
+    const lanterns = [-1, 1].flatMap((side) =>
+      [0.3, 0.6, 0.9].map((t, n) => {
+        const one = drawLantern([0xffc65c, 0xff8a6b, 0x9fe0ff][(n + i) % 3]);
+        one.position.set(-6 + side * (56 + n * 13), -152 + t * 92);
+        ship.addChild(one);
+        return one;
+      }),
+    );
+    return { ship: view.addChild(ship), flag, lanterns, x: w * x, y: h * y, size, way, i };
+  });
+  middle.addChild(row(h * 0.79, 9 * u, 340 * u, 0x12304f, 0x7fc4ea));
+  const front = view.addChild(row(h * 0.915, 13 * u, 420 * u, 0x0b213a, 0x5fa9d6));
+  const sparks = drift(
+    set,
+    40,
+    (i) => new Graphics().circle(0, 0, randomBetween(2, 4) * u).fill([0xffc65c, 0xff8a6b, 0xffe9d0][i % 3]),
+    { vy: -0.03, sway: 16 * u, blink: true, top: 0.15 },
+  );
+  return together(
+    sky,
+    sparks,
+    rising(front, h * 0.3),
+    rising(middle, h * 0.3, 2400, 200),
+    rising(back, h * 0.4),
+    (ms) => {
+      const up = easeOut(ms / 3600);
+      lune.position.set(w / 2, h * (0.95 - 0.55 * up));
+      back.x = Math.sin(ms / 2600) * 26 * u;
+      middle.x = Math.sin(ms / 2100 + 2) * 34 * u;
+      front.x = Math.sin(ms / 1700 + 4) * 42 * u;
+      for (const { g, phase } of glints) {
+        g.alpha = part(ms, 1800, 3400) * (0.55 + 0.45 * Math.sin(ms / 420 + phase));
+        g.scale.x = 0.8 + 0.25 * Math.sin(ms / 600 + phase);
+      }
+      for (const one of fleet) {
+        const sail = easeOut((ms - 500 - one.i * 260) / 3800);
+        const beat = ms / 760 + one.i * 1.3;
+        one.ship.position.set(one.x - one.way * (1 - sail) * w * 0.45, one.y + Math.sin(beat) * 5 * one.size * u);
+        one.ship.rotation = Math.sin(beat - 0.7) * 0.03;
+        flyFlag(one.flag, ms + one.i * 300);
+        one.lanterns.forEach((lantern, n) => (lantern.rotation = Math.sin(beat * 1.4 + n) * 0.22));
+      }
+    },
+  );
+};
+
 export const SCENES: Record<string, Scene> = {
   droplet: ocean,
   mochi: cherryNight,
@@ -2081,4 +2179,5 @@ export const SCENES: Record<string, Scene> = {
   knight: dawnOfSwords,
   bunny: goldenConcert,
   zombie: pumpkinNight,
+  pirate: banquetAtSea,
 };
