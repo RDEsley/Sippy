@@ -1842,6 +1842,115 @@ const dawnOfSwords: Scene = (set) => {
   );
 };
 
+// --- Remi: the pumpkin patch wakes up under a harvest moon ---------------------------------------------------------
+
+/** A pumpkin standing on (0, 0), and the light inside its face. */
+function pumpkin(size: number, grin: number): { view: Container; light: Graphics } {
+  const s = size;
+  const line = { width: s * 0.06, color: 0x5a2410, join: "round", cap: "round" } as const;
+  const shell = new Graphics()
+    .moveTo(-s * 0.05, -s * 1.2)
+    .quadraticCurveTo(-s * 0.02, -s * 1.5, s * 0.2, -s * 1.6)
+    .lineTo(s * 0.3, -s * 1.48)
+    .quadraticCurveTo(s * 0.14, -s * 1.4, s * 0.14, -s * 1.2)
+    .closePath()
+    .fill(0x5f8a45)
+    .stroke(line);
+  for (const [x, half, color] of [
+    [-0.55, 0.42, 0xd96a1f],
+    [0.55, 0.42, 0xd96a1f],
+    [-0.28, 0.44, 0xe87a28],
+    [0.28, 0.44, 0xe87a28],
+    [0, 0.42, 0xf58a3c],
+  ])
+    shell
+      .ellipse(x * s, -s * 0.62, half * s, s * (0.62 - Math.abs(x) * 0.1))
+      .fill(color)
+      .stroke(line);
+  const cuts = (g: Graphics): Graphics => {
+    for (const side of [-1, 1])
+      g.poly([side * s * 0.52, -s * 0.66, side * s * 0.16, -s * 0.66, side * s * 0.36, -s * 0.98]);
+    return g
+      .moveTo(-s * 0.55, -s * 0.48)
+      .quadraticCurveTo(0, -s * (0.3 - grin * 0.1), s * 0.55, -s * 0.48)
+      .lineTo(s * 0.34, -s * 0.24)
+      .lineTo(s * 0.2, -s * 0.3)
+      .lineTo(0, -s * 0.12)
+      .lineTo(-s * 0.2, -s * 0.3)
+      .lineTo(-s * 0.34, -s * 0.24)
+      .closePath();
+  };
+  cuts(shell).fill(0x4a1c0c);
+  const light = cuts(new Graphics().circle(0, -s * 0.55, s * 1.3).fill({ color: 0xffb84d, alpha: 0.16 })).fill(
+    0xffdd6b,
+  );
+  const view = new Container();
+  view.addChild(shell, light);
+  return { view, light };
+}
+
+/** A bat with its wings open, around (0, 0). */
+const bat = (size: number): Graphics => {
+  const g = new Graphics()
+    .ellipse(0, 0, size * 0.22, size * 0.34)
+    .poly([
+      -size * 0.2,
+      -size * 0.2,
+      -size * 0.16,
+      -size * 0.56,
+      0,
+      -size * 0.3,
+      size * 0.16,
+      -size * 0.56,
+      size * 0.2,
+      -size * 0.2,
+    ]);
+  for (const s of [-1, 1])
+    g.moveTo(0, -size * 0.1)
+      .quadraticCurveTo(s * size * 0.5, -size * 0.7, s * size * 1.2, -size * 0.36)
+      .quadraticCurveTo(s * size * 0.98, -size * 0.1, s * size * 0.94, size * 0.2)
+      .quadraticCurveTo(s * size * 0.74, -size * 0.06, s * size * 0.54, size * 0.26)
+      .quadraticCurveTo(s * size * 0.36, 0, 0, size * 0.26)
+      .closePath();
+  return g.fill(0x1a1230);
+};
+
+const pumpkinNight: Scene = (set) => {
+  const { view, w, h, u } = set;
+  const sky = stars(set, 60, 0.6, 0xffd9a8);
+  const disc = view.addChild(moon(h * 0.3, 0xffc978, 0xe59a4a));
+  const flock = drift(set, 9, (i) => bat((26 + (i % 3) * 14) * u), { vx: 0.09, vy: -0.012, sway: 26 * u, top: 0.05 });
+  const hills = [
+    land(set, (x) => h * 0.76 - Math.sin((x / w) * TAU + 0.6) * 36 * u, 0x33294f, 0x7d6ab0),
+    land(set, (x) => h * 0.85 - Math.sin((x / w) * TAU + 3) * 26 * u, 0x2b3b3c, 0x7fa86a),
+  ];
+  view.addChild(...hills);
+  const patch = Array.from({ length: 22 }, (_, i) => {
+    const depth = i / 22;
+    const x = 0.5 + (i % 2 ? 1 : -1) * (0.09 + 0.42 * ((i * 0.618) % 1));
+    const one = pumpkin((26 + depth * 46) * u, i % 3);
+    one.view.position.set(w * x, h * (0.87 + depth * 0.11));
+    view.addChild(one.view);
+    return { ...one, y: one.view.y, wait: 1300 + ((i * 7) % 22) * 110, tilt: Math.sin(i * 5.1) * 0.12 };
+  });
+  const sparks = drift(set, 26, () => new Graphics().circle(0, 0, 3 * u).fill(0xc6f29a), {
+    vy: -0.022,
+    sway: 24 * u,
+    blink: true,
+    top: 0.4,
+  });
+  return together(sky, flock, sparks, ...hills.map((g, i) => rising(g, h * 0.4, 2300, i * 160)), (ms) => {
+    disc.position.set(w / 2, h * (1.15 - 0.72 * easeOut(ms / 4200)));
+    for (const { view: one, light, y, wait, tilt } of patch) {
+      one.y = y + h * 0.3 * (1 - easeOut((ms - 500) / 1900));
+      // They light up one by one, and flicker.
+      const on = part(ms, wait, wait + 260);
+      light.alpha = on * (0.86 + 0.14 * Math.sin(ms / 130 + wait));
+      one.rotation = tilt + Math.sin(on * Math.PI * 3) * 0.12 * (1 - on);
+    }
+  });
+};
+
 // --- Zip: a concert on a hill of coins, and everybody came --------------------------------------------------------
 
 /** Someone in the crowd seen from behind: two ears, and a glow stick up in the air. */
@@ -1971,4 +2080,5 @@ export const SCENES: Record<string, Scene> = {
   reindeer: pinkSnow,
   knight: dawnOfSwords,
   bunny: goldenConcert,
+  zombie: pumpkinNight,
 };

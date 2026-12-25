@@ -145,6 +145,11 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     floor: ["Poff! 🧸", "*jingle* ...There go my savings.", "Squashed, but stylish."],
     back: [],
   },
+  zombie: {
+    wall: ["SPLAT! 🧟", "Wait. Where's my ear? ...Found it.", "The wall is... very solid."],
+    floor: ["Thump. Home sweet ground.", "I'm fine! I was already dead!", "One... two arms. All here."],
+    back: [],
+  },
   slime: {
     floor: ["Splut! 💧", "We are many now!", "Gloop-gloop-gloop!"],
     back: ["Gloop reassembled! 💧", "Back in one blob!", "Did you count us? All here!"],

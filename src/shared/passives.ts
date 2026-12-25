@@ -39,5 +39,6 @@ export const PASSIVES: Readonly<Record<string, Passive>> = {
     description: "+3 drops when you answer a reminder within 5 minutes.",
   },
   knight: { icon: "🛡️", name: "Oath Kept", description: "+10 drops for the glass that reaches your daily goal." },
+  zombie: { icon: "🎃", name: "Night Owl", description: "+4 drops for glasses between midnight and 4 in the morning." },
   bunny: { icon: "🎁", name: "Digs It Up", description: "+20% drops from chests." },
 };

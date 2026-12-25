@@ -129,6 +129,8 @@ export const GAITS: Record<string, Gait> = {
   },
   // Seen from the side, heel to toe: the legs do it all (knightBody.ts).
   knight: { cycleMs: 640, at: () => ({ ...STILL }) },
+  // From the side, arms first, dragging a leg (zombieBody.ts).
+  zombie: { cycleMs: 900, at: () => ({ ...STILL }) },
   // Short plush legs in a hurry (bunnyBody.ts), with a bounce in every step.
   bunny: {
     cycleMs: 440,

@@ -72,6 +72,26 @@ export interface Beak {
   line: number;
 }
 
+/** The colors of a boyish iris, that burns from dark at the top to light at the bottom. */
+export interface IrisTones {
+  /** From the top to the bottom. */
+  bands: readonly [number, number, number, number];
+  rays: number;
+  shade: number;
+  halo: number;
+  pupil: number;
+  edge: number;
+}
+
+const AMBER: IrisTones = {
+  bands: [0xb9480f, 0xe27a17, 0xf5a727, 0xffd45c],
+  rays: 0x8a3d10,
+  shade: 0x3a1214,
+  halo: 0x8a2a10,
+  pupil: 0x240b12,
+  edge: 0x4a1a10,
+};
+
 /** Where a character's features sit, relative to its feet at (0, 0). */
 export interface FaceLayout {
   eyesY: number;
@@ -91,6 +111,8 @@ export interface FaceLayout {
   plainEyes?: boolean;
   /** A delicate face with amber eyes, no flick in the lashes and mouths of its own (Wisp). */
   boyish?: boolean;
+  /** Other colors than amber for boyish eyes, left and right (Remi's don't match). */
+  irises?: readonly [left: IrisTones, right: IrisTones];
   /** Scales the eyes and the brows above them (1: normal). */
   eyeScale?: number;
   /** Scales the rosy cheeks, for narrow faces (1: normal). */
@@ -542,6 +564,7 @@ class Eye extends Container {
   private readonly skin: number;
   private readonly iris?: number;
   private readonly boyish: boolean;
+  private readonly tones: IrisTones;
   private readonly slits: boolean;
   private readonly delicate: boolean;
   private readonly bead?: BeadEyes;
@@ -560,6 +583,7 @@ class Eye extends Container {
     this.skin = layout.skin;
     this.iris = layout.iris;
     this.boyish = layout.boyish ?? false;
+    this.tones = layout.irises?.[side < 0 ? 0 : 1] ?? AMBER;
     this.slits = layout.slits ?? false;
     this.delicate = layout.delicate ?? false;
     this.bead = layout.bead;
@@ -687,6 +711,7 @@ class Eye extends Container {
         .lineTo(x(-3), y(6))
         .bezierCurveTo(x(-5.2), y(5.4), x(-6.2), y(3.4), x(-6.2), y(0.4 + drop))
         .closePath();
+    const { bands, rays, shade: top, halo, pupil, edge } = this.tones;
     outline(this.shape.clear()).fill(0xfffaf6);
     outline(this.irisMask.clear()).fill(0xffffff);
     const k = style === "wide" ? 0.86 : 1,
@@ -694,27 +719,27 @@ class Eye extends Container {
       ry = 6.1 * size * k,
       i = this.irisShape.clear();
     i.ellipse(0, 0, rx, ry)
-      .fill(0xb9480f)
+      .fill(bands[0])
       .ellipse(0, ry * 0.2, rx * 0.93, ry * 0.76)
-      .fill(0xe27a17)
+      .fill(bands[1])
       .ellipse(0, ry * 0.4, rx * 0.82, ry * 0.54)
-      .fill(0xf5a727)
+      .fill(bands[2])
       .ellipse(0, ry * 0.58, rx * 0.64, ry * 0.34)
-      .fill(0xffd45c);
+      .fill(bands[3]);
     for (const a of [0.55, 0.95, 1.35, 1.8, 2.2, 2.6])
       i.moveTo(Math.cos(a) * rx * 0.74, Math.sin(a) * ry * 0.74).lineTo(
         Math.cos(a) * rx * 0.93,
         Math.sin(a) * ry * 0.93,
       );
-    i.stroke({ width: 0.4, color: 0x8a3d10, alpha: 0.7 })
+    i.stroke({ width: 0.4, color: rays, alpha: 0.7 })
       .ellipse(0, -ry * 0.62, rx * 0.96, ry * 0.4)
-      .fill({ color: 0x3a1214, alpha: 0.9 })
+      .fill({ color: top, alpha: 0.9 })
       .ellipse(0, -ry * 0.18, rx * 0.68, ry * 0.52)
-      .fill({ color: 0x8a2a10, alpha: 0.85 })
+      .fill({ color: halo, alpha: 0.85 })
       .ellipse(0, -ry * 0.24, rx * 0.5, ry * 0.46)
-      .fill(0x240b12)
+      .fill(pupil)
       .ellipse(0, 0, rx, ry)
-      .stroke({ width: 0.9, color: 0x4a1a10 });
+      .stroke({ width: 0.9, color: edge });
     const shineY = -ry * 0.3 + drop * 0.75 * size;
     if (style === "sparkle") i.star(-rx * 0.35, shineY, 4, 2.6 * size, size).fill(0xffffff);
     else i.circle(-rx * 0.4, shineY, 1.1 * size).fill(0xffffff);

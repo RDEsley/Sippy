@@ -47,6 +47,7 @@ import {
 } from "./pastimes";
 import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
+import { armBackOn, brainSnack, bringTheGang, towardsTheLight } from "./zombiePlay";
 import { blackFlame, caveTaster, demonWings, littleTown, shadowWolf, stormFriend } from "./slimeLife";
 import {
   familyReunion,
@@ -120,6 +121,13 @@ const GREATSWORD_STORM = announced(
   [0x1c1f2c, 0xc9283a, 0xf1f5fb],
   { eyes: "normal", mouth: "flat", brows: "angry" },
   thousandCuts,
+);
+
+const GANG = announced(
+  "Bring the gang",
+  [0x241d3f, 0x4f8a4a, 0xf5a04a],
+  { eyes: "star", mouth: "laugh", brows: "raised" },
+  bringTheGang,
 );
 
 export const MOVES: Readonly<Record<string, MoveSet>> = {
@@ -335,6 +343,24 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       "Greatsword storm",
       "The runes light up, and five blows follow, each one bigger.",
       GREATSWORD_STORM,
+    ),
+  },
+  zombie: {
+    hobbies: [
+      move(
+        "💡",
+        "Towards the light",
+        "Sees a light bulb, walks to it as if in a dream and gives it a hug.",
+        towardsTheLight,
+      ),
+      move("💪", "Some assembly required", "His arm falls off. He picks it up and clicks it back in.", armBackOn),
+      move("🧠", "Brain break", "Pulls a brain out of his pocket and eats it. It's jelly!", brainSnack),
+    ],
+    ultimate: move(
+      "🧟",
+      "Bring the gang",
+      "Night falls and a whole gang of zombies comes out for a walk with him.",
+      GANG,
     ),
   },
   bunny: {

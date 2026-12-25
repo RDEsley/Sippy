@@ -422,6 +422,42 @@ export const VOICES: Record<string, Voice> = {
       fetching: ["A quest! I'll be back with water!", "Guard the desktop while I'm gone!"],
     },
   },
+  zombie: {
+    poke: [
+      "Boo? Is that how it goes?",
+      "Press here to rewind me. Just kidding. Please don't.",
+      "You've got warm hands. Mine are room temperature.",
+    ],
+    idle: [
+      "I came out for Halloween and forgot to go back.",
+      "One green eye, one pink eye. That way I never lose at matching socks.",
+      "The word 'zombie' came from Haiti. I came from under the flower bed.",
+      "I walk slowly because I like the view. And because of the leg.",
+      "Somebody sewed me back together. I hope you have somebody like that too.",
+      "My tie? It came with the shirt. The shirt came with the hole.",
+    ],
+    moments: {
+      petted: [
+        "Mmmh. Careful with the seam ♥",
+        "Nobody has patted me since 1893 ♥",
+        "My heart just did a thing. It hasn't done a thing in ages ♥",
+        "*leans in slowly, very slowly* ♥",
+      ],
+      thrown: ["Hold on to my aaaarm!", "I'm in ONE piece! For now!", "Zombies are NOT aerodynamic!"],
+      dizzy: ["My eyes are spinning. Both colors. 😵‍💫", "Is my head on backwards?", "Ground... I miss the ground..."],
+      scared: [
+        "The stitches! Think of the stitches! 😱",
+        "I only just got back up!",
+        "This is how I lost the first leg!",
+      ],
+      wakeUp: ["Is it Halloween yet?", "Braaai... oh. Morning.", "*sits up* I had the longest nap."],
+      spill: ["Nooo... it went back into the ground.", "Even I know that was a waste. 😭", "My fingers slipped. Off."],
+      shaken: ["Something came loose! Several somethings!", "Don't shake the zombie!", "There goes a button!"],
+      carried: ["Finally, no walking.", "My leg says thank you.", "So this is what tall feels like."],
+      refilled: ["Water. Full glass. All my fingers. 💧", "I carried it veeery carefully. 💧"],
+      fetching: ["I'll get it. See you... in a while.", "Slow and steady gets the glass!"],
+    },
+  },
   bunny: {
     poke: [
       "One poke, one coin. I'll put it on your tab.",

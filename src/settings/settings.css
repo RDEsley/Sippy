@@ -2916,6 +2916,10 @@ kbd {
   font-weight: 800;
 }
 
+.event-left[hidden] {
+  display: none;
+}
+
 .event-count {
   display: flex;
   min-width: 38px;

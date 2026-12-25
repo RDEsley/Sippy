@@ -232,9 +232,12 @@ impl Default for Profile {
 }
 
 impl Settings {
-    /// A pet that no longer exists hands over to the default one.
+    /// A pet that no longer exists hands over to the default one. So does one
+    /// that isn't out yet, except for testers.
     pub fn replace_retired_pet(&mut self) {
-        if !crate::wallet::is_pet(&self.character) {
+        use crate::wallet::{is_pet, is_upcoming};
+        let trying = self.tester_mode && is_upcoming(&self.character);
+        if !is_pet(&self.character) && !trying {
             self.character = Self::default().character;
         }
     }
@@ -816,6 +819,20 @@ mod tests {
         data.settings.character = "frog".into();
         data.settings.replace_retired_pet();
         assert_eq!(data.settings.character, "frog");
+    }
+
+    #[test]
+    fn a_pet_that_isnt_out_yet_stays_only_with_testers() {
+        let mut settings = Settings {
+            character: "zombie".into(),
+            tester_mode: true,
+            ..Settings::default()
+        };
+        settings.replace_retired_pet();
+        assert_eq!(settings.character, "zombie");
+        settings.tester_mode = false;
+        settings.replace_retired_pet();
+        assert_eq!(settings.character, Settings::default().character);
     }
 
     #[test]

@@ -9,9 +9,11 @@ import {
   MISSIONS,
   newRewards,
   ownsPet,
+  petRarity,
   sortPets,
   STARTER_PETS,
 } from "./wallet";
+import { isPetVisible, UPCOMING_PETS } from "./upcoming";
 
 const empty: History = {
   drinks: [],
@@ -176,5 +178,18 @@ describe("sortPets", () => {
     expect(down).toEqual(["mochi", "rock", "droplet", "slime", "spider"]);
     const up = sortPets(pets, { by: "level", descending: false }, wallet, undefined);
     expect(up).toEqual(pets);
+  });
+});
+
+describe("pets that aren't out yet", () => {
+  it("shows them to testers only, and nobody can unlock one", () => {
+    expect(UPCOMING_PETS).toContain("zombie");
+    for (const pet of UPCOMING_PETS) {
+      expect(isPetVisible(pet, { testerMode: false })).toBe(false);
+      expect(isPetVisible(pet, { testerMode: true })).toBe(true);
+      expect(missionFor(pet)).toBeUndefined();
+      expect(petRarity(pet)).toBe("special");
+    }
+    expect(isPetVisible("droplet", { testerMode: false })).toBe(true);
   });
 });

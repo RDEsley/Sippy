@@ -14,6 +14,7 @@ import { PT_CHESTS } from "./ptChests";
 import { PT_LESSONS } from "./ptLessons";
 import { PT_OFFER } from "./ptOffer";
 import { PT_SLIME } from "./ptSlime";
+import { PT_ZOMBIE } from "./ptZombie";
 
 export const PT: Record<string, string> = {
   ...PT_CHESTS,
@@ -28,6 +29,7 @@ export const PT: Record<string, string> = {
   ...PT_KNIGHT,
   ...PT_MAGIC,
   ...PT_BUNNY,
+  ...PT_ZOMBIE,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",
   Sippy: "Sippy",

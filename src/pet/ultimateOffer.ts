@@ -132,6 +132,7 @@ export const OFFERS: Readonly<Record<string, readonly [ask: string, yes: string]
   fox: ["Want to see my ultimate? Nine flames, one very handsome fox. 🔥", "Eyes on me!"],
   reindeer: ["W-want to see my ultimate? It's not like I practised for you!", "O-okay! Here goes!"],
   knight: ["Shall I show you my final strike?", "Stay behind me."],
+  zombie: ["Want to meet my friends? They're... downstairs. 🧟", "Rise and shine, everybody!"],
   bunny: ["Want to see my ultimate? It's the shiny kind. 🪙", "Get your pockets ready!"],
 };
 
@@ -151,6 +152,7 @@ export const REFUSED: Readonly<Record<string, string>> = {
   fox: "Fine. My ears aren't drooping. They're resting. 🥺",
   reindeer: "I-it's not like I wanted to show you... *sniff*",
   knight: "As you wish. ...I shall polish the sword. Alone.",
+  zombie: "Okay. I'll tell them to keep sleeping. All of them. 🥺",
   bunny: "Oh... no refunds on hurt feelings, you know. 🐰",
 };
 

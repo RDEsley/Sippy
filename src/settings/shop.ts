@@ -35,6 +35,7 @@ import {
   sortPets,
   type PetSort,
 } from "../shared/wallet";
+import { isPetVisible, UPCOMING_PETS } from "../shared/upcoming";
 
 export interface ShopContext {
   picker: HTMLElement;
@@ -212,11 +213,24 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
 
   /** Your pets on one side; the ones still to unlock wait in the shop. Testers have them all, new ones included. */
   const arrange = (): void => {
-    const shelfOf = (id: string): HTMLElement =>
-      owns(id) ? shelves.owned : SPECIAL_PETS.includes(id) ? shelves.special : shelves.locked;
+    // Pets that aren't out yet stay locked in the shop, and only testers see them.
+    const shelfOf = (id: string): HTMLElement | null =>
+      UPCOMING_PETS.includes(id)
+        ? isPetVisible(id, context.settings())
+          ? shelves.special
+          : null
+        : owns(id)
+          ? shelves.owned
+          : SPECIAL_PETS.includes(id)
+            ? shelves.special
+            : shelves.locked;
     // Only when something changed, so nobody loses their place with the keyboard.
     if (tiles.some((tile) => tile.parentElement !== shelfOf(tile.dataset.id ?? ""))) {
-      for (const tile of tiles) shelfOf(tile.dataset.id ?? "").append(tile);
+      for (const tile of tiles) {
+        const shelf = shelfOf(tile.dataset.id ?? "");
+        if (shelf) shelf.append(tile);
+        else tile.remove();
+      }
     }
     const mine = tiles.filter((tile) => tile.parentElement === shelves.owned);
     const order = sortPets(
@@ -240,6 +254,11 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const special = shelves.special.childElementCount;
     shelves.locked.hidden = locked === 0;
     document.querySelector<HTMLElement>("#special-pets")!.hidden = special === 0;
+    // The countdown is only about the pets of the event going on.
+    const event = [...shelves.special.children].some(
+      (tile) => !UPCOMING_PETS.includes((tile as HTMLElement).dataset.id!),
+    );
+    for (const id of ["#event-left", "#event-note"]) document.querySelector<HTMLElement>(id)!.hidden = !event;
     document.querySelector<HTMLElement>("#shop-empty")!.hidden = locked > 0 || (special > 0 && !eventOver(wallet));
   };
 
@@ -275,7 +294,8 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     for (const button of tiles) {
       const id = button.dataset.id ?? "";
       const character = characterById(id);
-      const owned = owns(id);
+      const upcoming = UPCOMING_PETS.includes(id);
+      const owned = owns(id) && !upcoming;
       button.classList.toggle("is-locked", !owned);
       button.classList.toggle("is-gone", !owned && gone(id));
       button.querySelector(".char-tag")?.remove();
@@ -290,16 +310,18 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
       } else {
         const price = priceOf(id, wallet);
         const coins = coinPriceOf(id, wallet);
-        level.textContent = gone(id)
-          ? L("Unavailable", "Indisponível")
-          : [price !== undefined && `💧 ${num(price)}`, coins !== undefined && `🪙 ${coins}`]
-              .filter(Boolean)
-              .join("  ");
+        level.textContent = upcoming
+          ? L("Coming soon", "Em breve")
+          : gone(id)
+            ? L("Unavailable", "Indisponível")
+            : [price !== undefined && `💧 ${num(price)}`, coins !== undefined && `🪙 ${coins}`]
+                .filter(Boolean)
+                .join("  ");
         const mission = missionFor(id);
         button.title = mission ? `${character.name} · ${mission.text()}` : character.name;
       }
       // Tester mode picks anything, but the shop can still be tried from a tag.
-      if (tester && !reallyOwns(id)) {
+      if (tester && !upcoming && !reallyOwns(id)) {
         const tag = element("span", "char-tag", "🧪");
         tag.title = L("Try the shop (no real drops)", "Testar a loja (sem gotas de verdade)");
         tag.addEventListener("click", (event) => {

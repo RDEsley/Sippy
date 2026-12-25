@@ -154,7 +154,7 @@ export const DOZING: KnightPose = {
 };
 
 /** At a desk: its own hands, on the keyboard `y` high and `x` to each side. */
-export const typingAt = (x: number, y: number): KnightPose => ({
+const typingAt = (x: number, y: number): KnightPose => ({
   ...SEATED,
   hands: [
     { x: -x, y },
@@ -487,6 +487,11 @@ export class KnightBody extends Container {
     this.take(pose);
     this.now = numbersOf(pose, this.lastSword);
     this.draw();
+  }
+
+  /** At a desk: its own hands on the keyboard, `y` high and `x` to each side. */
+  typeAt(x: number, y: number): void {
+    this.hold(typingAt(x, y));
   }
 
   /** Steps along with however far it's moved, for as long as it's asked to. */

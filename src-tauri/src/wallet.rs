@@ -47,6 +47,10 @@ const DROPS_PER_COIN: u64 = 250;
 /// ends. Whoever has one by then keeps it for good.
 pub const EVENT_PETS: [&str; 5] = ["elf", "mage", "ghost", "slime", "reindeer"];
 
+/// Pets that aren't out yet: testers can try them, and nobody can get one.
+/// The UI has the same list (`UPCOMING_PETS` in src/shared/wallet.ts).
+const UPCOMING_PETS: [&str; 1] = ["zombie"];
+
 /// When the event ends: the end of January 31, 2027, in Brasília.
 pub const EVENT_ENDS_MS: u64 = 1_801_450_800_000;
 
@@ -298,6 +302,11 @@ impl Wallet {
 /// A pet this version has. Saves may still name one that was retired (Boba).
 pub fn is_pet(pet: &str) -> bool {
     STARTER_PETS.contains(&pet) || price_of(pet).is_some()
+}
+
+/// Whether a pet is still being tried out by testers.
+pub fn is_upcoming(pet: &str) -> bool {
+    UPCOMING_PETS.contains(&pet)
 }
 
 /// Whether a pet can't join any more, because its event ended.
@@ -672,6 +681,26 @@ mod tests {
         assert!(!wallet.owns("boba"));
         assert_eq!(wallet.owned(), STARTER_PETS);
         assert_eq!(wallet.buy("boba", DURING), Err(BuyError::NotForSale));
+    }
+
+    #[test]
+    fn a_pet_that_isnt_out_yet_cant_be_had_in_any_way() {
+        for pet in UPCOMING_PETS {
+            assert!(!is_pet(pet) && !EVENT_PETS.contains(&pet));
+            assert_eq!(pet_coin_price(pet), None);
+            let mut wallet: Wallet =
+                serde_json::from_str(r#"{"drops":99999,"bag":{"gained":{"coin":99}}}"#).unwrap();
+            // A tester spent time with it, and opens the wallet for the first time.
+            wallet.open(&settings(pet), &history(0, &[(pet, 60_000)]));
+            assert_eq!(wallet.buy(pet, DURING), Err(BuyError::NotForSale));
+            assert_eq!(
+                wallet.buy_pet_with_coins(pet, DURING),
+                Err(BuyError::NotForSale)
+            );
+            let unlock = [format!("unlock:{pet}")];
+            assert!(wallet.claim(&unlock, DURING, "frog").is_empty());
+            assert_eq!(wallet.owned(), STARTER_PETS);
+        }
     }
 
     #[test]

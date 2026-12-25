@@ -116,6 +116,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     message:
       "I've knelt before kings and none of them drank enough water. You, I'd follow anywhere. Level 99, and my sword is still yours. ❤️",
   },
+  zombie: {
+    colors: [0xf58a3c, 0xc6e09a, 0xb48cff, 0xffd08a],
+    shape: "moon",
+    opening: "The moon is full, and so are the pumpkins. Look up. 🎃",
+    message:
+      "They told me zombies don't have a heartbeat. Then you came back, day after day, and I heard one. Level 99. Whatever I'm made of, all my pieces are yours. 🧡",
+  },
   bunny: {
     colors: [0xffcf4d, 0xcf2433, 0xff6fae, 0xffffff],
     shape: "star",
