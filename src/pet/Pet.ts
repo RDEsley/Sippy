@@ -682,6 +682,11 @@ export class Pet {
     return this.fetch?.phase === "away" && this.mode !== "ceiling";
   }
 
+  /** Asleep, or somewhere you can't see it: it isn't watching the cursor. */
+  get isResting(): boolean {
+    return this.frameRate <= 15;
+  }
+
   /** Away while reminders are paused: nothing to see or click. */
   get isGone(): boolean {
     return this.presence === "gone";

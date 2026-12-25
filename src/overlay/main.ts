@@ -55,6 +55,7 @@ import { characterById } from "../pet/characters";
 import { Effects } from "../pet/Effects";
 import { Pet } from "../pet/Pet";
 import { loadPetImages } from "../pet/petImages";
+import { Pace } from "./pace";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
@@ -71,6 +72,8 @@ import { RewardCards, type RewardCard } from "../pet/RewardCards";
 
 /** How often the pet checks where the cursor is (it follows it with its eyes). */
 const CURSOR_POLL_MS = 120;
+/** Slower while it is asleep or away: nobody sees its eyes move. */
+const CURSOR_POLL_RESTING_MS = 500;
 /** Faster polling while the pet is busy with the cursor. */
 const CURSOR_POLL_GRABBING_MS = 33;
 /** Something is worn by the cursor: any slower, and it would stutter behind it. */
@@ -421,7 +424,9 @@ async function main(): Promise<void> {
   await onSettingsChanged(applySettings);
 
   const bounds = new BoundsReporter(updatePetBounds);
+  const pace = new Pace(navigator.hardwareConcurrency);
   app.ticker.add((ticker) => {
+    pace.frame(ticker.elapsedMS, ticker.maxFPS);
     // An error here would stop the ticker for good, and the pet would freeze
     // or stay off the screen until the app restarts.
     try {
@@ -433,10 +438,15 @@ async function main(): Promise<void> {
       pet.recover();
     }
     // Only as many frames as the moment needs (particles get the most), and
-    // never more than the user's choice of smooth (60) or light (30).
+    // never more than the user's choice of smooth (60) or light (30), or
+    // than the computer can draw.
     const most = settings.frameRate === 30 ? 30 : 60;
-    const fps = Math.min(most, effects.count > 0 || cards.busy ? 60 : pet.frameRate);
+    const fps = pace.fps(Math.min(most, effects.count > 0 || cards.busy ? 60 : pet.frameRate));
     if (ticker.maxFPS !== fps) ticker.maxFPS = fps;
+    const resolution = pace.resolution(window.devicePixelRatio);
+    if (app.renderer.resolution !== resolution) {
+      app.renderer.resize(app.screen.width, app.screen.height, resolution);
+    }
     // While dragging, or while the cursor is in the pet's belly, capture the
     // whole overlay: a fast flick can't drop the pointer-up event, and the
     // swallowed cursor stays hidden wherever it goes.
@@ -457,7 +467,8 @@ async function main(): Promise<void> {
     } catch {
       // Not fatal: the pet just keeps looking where it last saw the cursor.
     }
-    const busy = pet.isGrabbing || pet.isAiming ? CURSOR_POLL_GRABBING_MS : CURSOR_POLL_MS;
+    const calm = pet.isResting ? CURSOR_POLL_RESTING_MS : CURSOR_POLL_MS;
+    const busy = pet.isGrabbing || pet.isAiming ? CURSOR_POLL_GRABBING_MS : calm;
     setTimeout(pollCursor, pet.isChasing ? CURSOR_POLL_CHASING_MS : busy);
   };
   void pollCursor();

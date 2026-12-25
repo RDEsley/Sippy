@@ -186,7 +186,19 @@ select {
 
 /* While the window is in the background, its endless animations rest. Only
    those: a page or a dialog frozen halfway through appearing stays invisible. */
-body.is-idle :is(.wave, .surface, .glass-bubble, .unlock-dot, .shop-rays, .shop-art img) {
+body.is-idle
+  :is(
+    .wave,
+    .surface,
+    .glass-bubble,
+    .unlock-dot,
+    .shop-rays,
+    .shop-art img,
+    .chest,
+    .chest-tile .chest-svg,
+    .legendary
+  ),
+body.is-idle .has-news::after {
   animation-play-state: paused !important;
 }
 
@@ -4294,10 +4306,6 @@ kbd {
   inset: -40%;
   background: repeating-conic-gradient(from 0deg, var(--sun-soft) 0 12deg, transparent 12deg 24deg);
   opacity: 0;
-}
-
-.shop-label {
-  margin-top: 6px;
 }
 
 .shop-mission {

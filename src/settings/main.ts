@@ -122,7 +122,7 @@ async function main(): Promise<void> {
     for (const page of document.querySelectorAll<HTMLElement>(".page")) page.hidden = page.dataset.page !== name;
     if (name !== "pet" && visiting) visit(null);
     if (name === "pet") preview?.resize();
-    preview?.setActive(name === "pet");
+    preview?.setActive(name === "pet" && !document.hidden);
     $(".content").scrollTop = 0;
   };
   for (const tab of tabs) {
@@ -890,15 +890,22 @@ async function main(): Promise<void> {
   });
   await onStatusChanged(() => void refresh());
   await onMoodChanged(() => void refresh());
-  window.setInterval(() => void refresh(), REFRESH_MS);
+  window.setInterval(() => {
+    if (!document.hidden) void refresh();
+  }, REFRESH_MS);
   // Nobody watches the waves in the glass of a window in the background:
   // pausing them lets the window use next to no CPU there.
   const rest = (): void => {
     document.body.classList.toggle("is-idle", !document.hasFocus() || document.hidden);
+    const tab = document.querySelector<HTMLElement>('.tab[aria-selected="true"]')?.dataset.tab;
+    preview?.setActive(tab === "pet" && !document.hidden && document.hasFocus());
   };
   window.addEventListener("blur", rest);
   window.addEventListener("focus", rest);
-  document.addEventListener("visibilitychange", rest);
+  document.addEventListener("visibilitychange", () => {
+    rest();
+    if (!document.hidden) void refresh();
+  });
   rest();
 
   const version = await getVersion().catch(() => "");
