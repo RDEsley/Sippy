@@ -5,6 +5,7 @@
 import { PT_BUNNY } from "./ptBunny";
 import { PT_KNIGHT } from "./ptKnight";
 import { PT_HOBBIES } from "./ptHobbies";
+import { PT_LAB } from "./ptLab";
 import { PT_LINES } from "./ptLines";
 import { PT_SHOW } from "./ptShow";
 import { PT_REACTIONS } from "./ptReactions";
@@ -20,6 +21,7 @@ export const PT: Record<string, string> = {
   ...PT_OFFER,
   ...PT_SLIME,
   ...PT_HOBBIES,
+  ...PT_LAB,
   ...PT_LINES,
   ...PT_SHOW,
   ...PT_REACTIONS,
@@ -280,12 +282,7 @@ export const PT: Record<string, string> = {
   "😈 Mischievous": "😈 Travesso",
   "😠 Furious": "😠 Furioso",
   Moves: "Golpes",
-  "Plays it now on the desktop": "Faz agora na área de trabalho",
   "💃 Dance": "💃 Dança",
-  "👑 Grand finale": "👑 Grande final",
-  "⭐ Level up": "⭐ Subir de nível",
-  "🪑 Sit or stand up": "🪑 Sentar ou levantar",
-  "🌀 Change shape": "🌀 Mudar de forma",
   "Special options": "Opções especiais",
   "Only what this pet has": "Só o que este pet tem",
   "Leave tester mode": "Sair do modo teste",

@@ -36,7 +36,8 @@ import {
 } from "./dialogue";
 import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
-import { startFidget } from "./fidgets";
+import { fidgetCount, startFidget } from "./fidgets";
+import { LAB_FACES, type LabMove } from "./labActions";
 import { landsBetween, strideAt, strideStep } from "./gaits";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, type Activity, type PetHandle, type Pose } from "./hobbies";
@@ -226,8 +227,18 @@ const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
 /** Between hobbies, in minutes, whatever the temper: 1 is "Sometimes", 2 is "Often". */
 const HOBBY_MINUTES: Record<number, [number, number]> = { 1: [15, 25], 2: [5, 10] };
-/** What tester mode can play on demand: a hobby of its choice, any of them ("trick"), or another move. */
-export type TestMove = "trick" | "special" | "dance" | "finale" | "levelUp" | "sit" | "shape" | { hobby: number };
+/** What tester mode can play on demand: a hobby, a small gesture or a face of its choice, or any other move. */
+export type TestMove = LabMove | { hobby: number } | { gesture: number } | { face: number };
+/** What a tester asks for stays out of the stats for this long, bumps and spills included. */
+const TEST_MS = 20_000;
+const TEST_REMINDER: CustomReminder = {
+  id: "test-lab",
+  emoji: "⏰",
+  text: "Just testing your reminder!",
+  kind: "every",
+  minutes: 60,
+  enabled: true,
+};
 
 /** With ultimates on their own, the share of hobby turns that become one. */
 const AUTO_SPECIAL_CHANCE = 0.08;
@@ -478,6 +489,8 @@ export class Pet {
     home: number;
     /** You drank meanwhile: it still comes back, but has nothing to add. */
     done?: boolean;
+    /** A tester is waiting for it: only a moment off the screen. */
+    quick?: boolean;
   } | null = null;
   /** The leaving or arriving animation of a pet that doesn't walk to the water (see trips.ts). */
   private travel: Activity | null = null;
@@ -506,7 +519,14 @@ export class Pet {
   private hobbyInMs = 0;
   /** The hobby it did last, so the next one is another. */
   private lastHobby = -1;
-  /** Tester mode: hobbies can be asked for. */
+  /** Tester mode: until when nothing counts, what comes next, and when it's back after a goodbye. */
+  private testUntil = -Infinity;
+  private testSteps: { inMs: number; run: () => void }[] = [];
+  private backInMs = 0;
+  /** Only pretends to have the cursor: the real one stays free. */
+  private pretending = false;
+  /** Whether Lumi blinks away from the next crash or brakes; null: whatever she feels like. */
+  private blinks: boolean | null = null;
   private surpriseUltimate = false;
   /** When to ask if you want to see the ultimate. */
   private readonly offer = new UltimateOffer();
@@ -619,7 +639,7 @@ export class Pet {
 
   /** Whether the cursor is in the pet's belly (and so should be hidden). */
   get hasCursorInside(): boolean {
-    return this.belly === "full" || this.belly === "heavy";
+    return !this.pretending && (this.belly === "full" || this.belly === "heavy");
   }
 
   /**
@@ -644,6 +664,11 @@ export class Pet {
     return this.asleep ? 15 : 30; // Films included: they can go on for hours.
   }
 
+  /** Out getting water or on a stroll. Up on the ceiling, it's in plain sight. */
+  private get offScreen(): boolean {
+    return this.fetch?.phase === "away" && this.mode !== "ceiling";
+  }
+
   /** Away while reminders are paused: nothing to see or click. */
   get isGone(): boolean {
     return this.presence === "gone";
@@ -664,11 +689,6 @@ export class Pet {
       width: Math.max(figure.x + figure.width, bubble.x + bubble.width) - x,
       height: Math.max(figure.y + figure.height, bubble.y + bubble.height) - y,
     };
-  /** Out getting water or on a stroll. Up on the ceiling, it's in plain sight. */
-  private get offScreen(): boolean {
-    return this.fetch?.phase === "away" && this.mode !== "ceiling";
-  }
-
   }
 
   /** Where to put something next to it, or null while it can't be seen. */
@@ -816,6 +836,11 @@ export class Pet {
     this.jiggle = 0.2;
     const middle = { x: this.view.x, y: this.view.y - this.height / 2 };
     this.effects.splash(middle, 0, -0.6, this.character.color, 14, 1.4);
+  }
+
+  /** Straight into the shape that a hobby or a gesture belongs to. */
+  private takeShape(other: boolean): void {
+    if (this.chosen.form && other !== this.shifted) this.shift(other);
   }
 
   /** Changes shape with the whole show: two bounces one way, a jump the other. */
@@ -1105,32 +1130,297 @@ export class Pet {
     this.cancelActivity();
     this.enterIdle();
     this.activity = grandFirework(this.handle);
-    this.options.record("trick");
+    this.record("trick");
   }
 
-  /** Tester mode: plays a move on demand, in any mood, without counting it in the stats. */
+  // --- Tester mode -------------------------------------------------------
+
+  /** Counts something in the stats, unless a tester asked for it. */
+  private record(kind: Parameters<PetOptions["record"]>[0]): void {
+    if (this.clockMs >= this.testUntil) this.options.record(kind);
+  }
+
+  /** Plays a move on demand, in any mood, without counting it in the stats. */
   test(move: TestMove): void {
-    if (this.presence !== "here") return;
+    if (this.presence !== "here" || this.mode === "dragging") return;
+    // It really has the cursor: that comes first.
+    if (this.belly !== "empty" && !this.pretending) return;
+    this.testUntil = this.clockMs + TEST_MS;
+    this.stopForTest(move);
+    if (typeof move === "string") return this.testMove(move);
+    if ("hobby" in move) return this.doTrick(false, move.hobby);
+    if ("face" in move) return this.react(LAB_FACES[move.face].expression, 3500);
+    const own = fidgetCount(this.chosen.act ?? this.chosen.id);
+    this.takeShape(move.gesture >= own);
+    this.activity = startFidget(this.handle, this.shifted ? move.gesture - own : move.gesture);
+    this.fidgeting = this.activity !== null;
+  }
+
+  /** Whatever it's in the middle of makes way, so the next thing can be seen right away. */
+  private stopForTest(next: TestMove): void {
+    this.testSteps = [];
+    this.parties = [];
+    this.pendingDanceMs = this.pendingSpecialMs = this.pendingFinaleMs = 0;
+    this.menu.close();
     this.hush();
-    if (move === "trick") return this.doTrick(false);
-    if (typeof move === "object") return this.doTrick(false, move.hobby);
-    if (move === "sit" || move === "shape") {
-      if (this.belly !== "empty" || this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching")
-        return;
-      if (move === "shape") return this.chosen.form && this.changeShape();
-      this.wake();
+    this.dropStone();
+    if (this.task?.reminder.id === TEST_REMINDER.id) this.dropReminder();
+    // Asking for these again is how they end.
+    const again = (next === "work" && this.focusing) || (next === "movie" && this.watching);
+    if (!again) {
+      if (this.watching || this.movieAsked) {
+        this.movieAsked = false;
+        this.moviePassed = true;
+      }
       this.cancelActivity();
-      return this.toggleSit();
     }
-    if (move !== "levelUp") return this.perform(move, false);
-    this.wake();
-    this.hop();
-    levelUpBurst(this.handle, this.level);
-    sounds.play("levelUp");
-    this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
+    this.digest();
+    this.cancelFetch();
+    if (this.crash) this.clearCrash();
+    this.dizzyMs = 0;
+    if (this.mode === "gliding" || this.mode === "walking") this.enterIdle();
+    else if (this.mode !== "idle") this.landNow();
+    this.float.reset();
+    this.view.y = this.groundY;
+    if (next !== "sit") this.sitting = false;
+    this.reaction = null;
+    if (next !== "wakeUp") this.wake();
+  }
+
+  /** Does `run` in a moment, unless something else is asked for first. */
+  private later(inMs: number, run: () => void): void {
+    this.testSteps.push({ inMs, run });
+  }
+
+  private updateTest(deltaMs: number): void {
+    if (this.testSteps.length === 0) return;
+    for (const step of this.testSteps) step.inMs -= deltaMs;
+    const due = this.testSteps.filter(({ inMs }) => inMs <= 0);
+    this.testSteps = this.testSteps.filter(({ inMs }) => inMs > 0);
+    for (const { run } of due) run();
+  }
+
+  private testMove(move: LabMove): void {
+    const head = this.headTop();
+    const { left, right } = this.screens.span;
+    /** Towards the side with more room, so there's a flight to see. */
+    const side = this.view.x - left < right - this.view.x ? 1 : -1;
+    const party = (kind: RewardParty["kind"]): void => {
+      this.partyInMs = 0;
+      this.rewarded([{ kind, drops: 0, text: "" }]);
+    };
+    /** The whole act with the cursor, only for show: the real one stays free. */
+    const eat = (heavy: boolean): void => {
+      this.onMischief({ kind: "inhale" });
+      this.pretending = true;
+      this.later(1500, () => {
+        if (this.belly !== "inhaling") return;
+        this.onMischief({ kind: "swallow", heavy, count: 1 });
+        this.body.cursor = "grab";
+      });
+      this.later(3400, () => this.pretending && this.onMischief({ kind: "struggle" }));
+      this.later(5200, () => this.pretending && this.onMischief({ kind: "spit", dx: side * 160, dy: -60 }));
+    };
+
+    switch (move) {
+      // Big moves
+      case "trick":
+        return this.doTrick(false);
+      case "special":
+      case "dance":
+      case "finale":
+        return this.perform(move, false);
+      case "encore": {
+        this.takeShape(false);
+        this.enterIdle();
+        this.activity = movesOf(this.chosen.id).encore?.(this.handle) ?? null;
+        return;
+      }
+      case "firework":
+        this.enterIdle();
+        this.activity = grandFirework(this.handle);
+        return;
+      case "shape":
+        if (this.chosen.form) this.changeShape();
+        return;
+
+      // Day to day
+      case "walk":
+        this.targetX = clamp(this.view.x + side * 420, left + EDGE_MARGIN, right - EDGE_MARGIN);
+        this.mode = "walking";
+        return;
+      case "hop":
+        return this.hop();
+      case "sit":
+        return this.toggleSit();
+      case "sleep":
+        this.enterIdle();
+        this.asleep = true;
+        return;
+      case "wakeUp":
+        this.asleep = true;
+        return this.poke();
+      case "work":
+        return this.focusing ? this.stopFocus() : this.startFocus();
+      case "movie":
+        return this.watching ? this.stopWatching() : this.startWatching();
+
+      // With you
+      case "pat":
+        this.lastPetMs = this.lastPetLineMs = -Infinity;
+        return this.petted();
+      case "pats":
+        this.petStreak = PET_STREAK - 1;
+        this.lastPetMs = this.clockMs;
+        return this.petted();
+      case "cuddle":
+        return this.comfort();
+      case "poke":
+        return this.poke();
+      case "talk":
+        return this.talk();
+      case "chatter": {
+        const line = this.lesson() ?? this.line("poke");
+        this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 2200);
+        return this.say(line, readingMs(line));
+      }
+      case "question":
+        return this.ask(this.question());
+      case "offer":
+        return this.ask(offerQuestion(this.character.id));
+      case "sniff":
+        return this.sniff(this.cursor ?? { x: this.view.x + side * 300, y: this.view.y });
+      case "cursorShake":
+        return this.noticeShaking();
+      case "phase":
+        this.lastPhaseLineMs = -Infinity;
+        return this.phaseThrough();
+
+      // Coming and going
+      case "leave":
+        this.leave(false);
+        this.backInMs = 1200;
+        return;
+      case "arrive":
+        return this.arrive(false);
+      case "glass":
+      case "wander":
+      case "ceiling":
+        this.startTrip(move);
+        if (this.fetch) this.fetch.quick = true;
+        if (move === "glass") this.say(this.line("fetching"), 2000);
+        return;
+
+      // Throws and falls
+      case "tossUp":
+        return this.launch(side * 0.15, -1.9);
+      case "bump":
+        return this.launch(side * 0.7, -0.9);
+      case "wall":
+        // From the middle of its way there, already as fast as it gets.
+        this.view.y = this.groundY - 160;
+        return this.launch(side * 3, -0.35);
+      case "brake":
+      case "blink":
+        this.view.y = this.groundY - 160;
+        this.launch(side * 2.4, -0.35);
+        this.blinks = move === "blink";
+        return;
+      case "floor":
+        this.takeShape(false);
+        this.view.y = Math.max(this.groundY - 500, this.screens.areaAt(this.view.x).y + this.height);
+        return this.launch(side * 0.1, 2.2);
+      case "wallShape":
+        this.view.y = this.groundY - 120;
+        this.wallShift = true;
+        return this.launch(side * 1.3, -0.5);
+      case "float":
+        this.view.y = this.groundY - 40;
+        return this.glide(side * 0.35, -0.9);
+      case "dizzy":
+        this.dizzyMs = DIZZY_MS * 1.5;
+        return this.say(this.line("dizzy"), 2200);
+      case "spill":
+        this.dropGlass(side);
+        return;
+
+      // Mischief with the cursor
+      case "throwStone":
+        this.onMischief({ kind: "throw", windup: 700, flight: 500 });
+        return this.later(1200, () => this.onMischief({ kind: "nudge", dx: side * 40, dy: 0 }));
+      case "nudge":
+        return this.onMischief({ kind: "nudge", dx: side * 40, dy: 0 });
+      case "swallow":
+        return eat(false);
+      case "swallowHeavy":
+        return eat(true);
+      case "letEscape":
+        this.onMischief({ kind: "inhale" });
+        this.pretending = true;
+        return this.later(1500, () => this.pretending && this.onMischief({ kind: "release" }));
+
+      // Water and reminders
+      case "drink":
+        return this.celebrate(1, Math.max(2, this.dailyGoal));
+      case "goal":
+        return this.celebrate(this.dailyGoal, this.dailyGoal);
+      case "tooMuch":
+        return this.caution(
+          L(
+            "That's a lot of water today! Too much at once can be harmful. Let's slow down 💙",
+            "Já é muita água hoje! Demais de uma vez pode fazer mal. Vamos com calma 💙",
+          ),
+        );
+      case "sulk":
+        return this.sulk();
+      case "reminder":
+        this.remind(
+          TEST_REMINDER,
+          () => {},
+          () => {},
+        );
+        return;
+      case "welcome":
+        this.hop();
+        return this.ask(welcomeBack(2 * 3_600_000, this.feelings?.bond ?? "neutral", this.userName));
+      case "news":
+        return this.announce("Just testing how I give you news! ✨");
+
+      // Celebrations
+      case "levelUp":
+        this.hop();
+        levelUpBurst(this.handle, this.level);
+        sounds.play("levelUp");
+        return this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 2000);
+      case "quest":
+      case "weekly":
+      case "trophy":
+      case "dailies":
+      case "weeklies":
+        return party(move);
+      case "friend":
+        this.effects.star(head);
+        return this.welcomeFriends([this.chosen.name]);
+    }
+  }
+
+  /** Drops a glass it was holding just for this, and goes to get another. */
+  private dropGlass(side: number): void {
+    const at = this.glass.getGlobalPosition();
+    const copy = this.glass.snapshot();
+    copy.scale.set(this.figure.scale.x);
+    this.effects.flyingGlass(copy, at, side * 0.5, -0.4);
+    this.effects.splash(at, side * 0.5, -0.4, PALETTE.water, 18);
+    this.say(this.line("spill"), 2000);
+    this.startTrip("glass");
+    this.glassGone = true;
+    if (this.fetch) Object.assign(this.fetch, { phase: "sad", ms: 1400 });
+    this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1400);
   }
 
   private leave(quietly: boolean): void {
+    this.backInMs = 0;
+    this.testSteps = [];
     this.press = null;
     this.bubble.clear();
     this.menu.close();
@@ -1829,7 +2119,7 @@ export class Pet {
 
   /** An honest answer: something it remembers about you two, or how it feels. */
   private tellHowItFeels(): void {
-    this.options.record("chat");
+    this.record("chat");
     const bond = this.feelings?.bond ?? "neutral";
     const felt = BOND_LINES[bond].length > 0 ? BOND_LINES[bond] : DOING_FINE;
     const remembered = this.feelings && Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal) : null;
@@ -1855,7 +2145,7 @@ export class Pet {
     const topic = topicOf(lesson);
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 2200);
     if (topic) this.effects.emote(this.headTop(), topic.icon);
-    this.options.record("chat");
+    this.record("chat");
     this.say(lesson, readingMs(lesson), true);
   }
 
@@ -1866,7 +2156,7 @@ export class Pet {
     const hurting = bond === "hurt" || bond === "wary";
     const line =
       (hurting || Math.random() < 0.35 ? this.feelingLine("comfort", 1) : null) ?? pick(cuddleLines(this.character.id));
-    this.options.record("comfort");
+    this.record("comfort");
     const free =
       this.presence === "here" && this.belly === "empty" && (this.mode === "idle" || this.mode === "walking");
     if (free && !this.focusing) {
@@ -1886,7 +2176,7 @@ export class Pet {
   private hurt(): void {
     if (this.clockMs - this.lastHurtMs < 4000) return;
     this.lastHurtMs = this.clockMs;
-    this.options.record("hurt");
+    this.record("hurt");
   }
 
   /** A line that depends on how it feels about you, now and then; null otherwise. */
@@ -2012,7 +2302,11 @@ export class Pet {
 
   update(deltaMs: number): void {
     this.clockMs += deltaMs;
-    if (this.presence === "gone") return;
+    if (this.presence === "gone") {
+      if (this.backInMs > 0 && (this.backInMs -= deltaMs) <= 0) this.arrive(false);
+      return;
+    }
+    this.updateTest(deltaMs);
     this.dizzyMs = Math.max(0, this.dizzyMs - deltaMs);
     this.wobbleMs = Math.max(0, this.wobbleMs - deltaMs);
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
@@ -2290,6 +2584,7 @@ export class Pet {
   /** Sends the pet flying with a velocity in px per ms. */
   private launch(vx: number, vy: number): void {
     this.mode = "flying";
+    this.blinks = null;
     this.vx = vx;
     this.vy = vy;
     this.spin = vx * SPIN * (this.character.id === "ghost" ? 0.3 : 1);
@@ -2302,7 +2597,7 @@ export class Pet {
   private updateFlying(deltaMs: number): void {
     const t = this.traits;
     this.flightMs += deltaMs;
-    if (t.levitates && !this.brake && this.aboutToCrash() && Math.random() < BLINK_CHANCE) {
+    if (t.levitates && !this.brake && this.aboutToCrash() && (this.blinks ?? Math.random() < BLINK_CHANCE)) {
       // Now and then she doesn't bother braking: she just blinks away.
       const side = this.brake!.side;
       this.brake = null;
@@ -2762,7 +3057,7 @@ export class Pet {
     if (!this.glass.isFull && !this.spillPending) {
       this.spillPending = true;
       this.glassGone = true;
-      this.options.record("spill");
+      this.record("spill");
       this.react({ eyes: "teary", mouth: "wavy", brows: "worried", tears: true }, 1500);
       this.say(this.line("spill"), 2000);
     }
@@ -2779,7 +3074,7 @@ export class Pet {
     this.glass.empty();
     this.glassGone = true;
     this.spillPending = true;
-    this.options.record("spill");
+    this.record("spill");
     this.react({ eyes: "tiny", mouth: "scream", brows: "worried", sweat: true }, 900);
     this.say(this.line("spill"), 2000);
   }
@@ -2823,7 +3118,9 @@ export class Pet {
           this.bubble.clear(); // Nobody left there to say it.
           fetch.ms =
             fetch.kind === "wander"
-              ? randomBetween(20_000, 60_000)
+              ? fetch.quick
+                ? 1500
+                : randomBetween(20_000, 60_000)
               : fetch.kind === "ceiling"
                 ? 1200
                 : fetch.done
@@ -3025,6 +3322,7 @@ export class Pet {
   /** Back to an empty belly; a pet left in the air falls down. */
   private digest(): void {
     this.belly = "empty";
+    this.pretending = false;
     this.swallowed.visible = false;
     this.body.cursor = "grab";
     if (this.mode === "carried" || (this.mode !== "flying" && this.view.y < this.groundY - 1)) {
@@ -3247,10 +3545,7 @@ export class Pet {
     this.cancelActivity();
     this.enterIdle();
     // Each shape has its own hobbies: a tester asking for one gets the shape it needs.
-    if (asked !== undefined) {
-      const other = !!this.chosen.form && asked >= movesOf(this.chosen.id).hobbies.length;
-      if (other !== this.shifted) this.shift(other);
-    }
+    if (asked !== undefined) this.takeShape(asked >= movesOf(this.chosen.id).hobbies.length);
     const own = movesOf(this.character.id).hobbies;
     const hobbies = (this.shifted && formHobbies(this.character.id)) || own;
     this.lastHobby =
@@ -3262,7 +3557,7 @@ export class Pet {
     const surprise = asked === undefined && !this.shifted && encore && Math.random() < ENCORE_CHANCE;
     this.activity = (surprise ? encore : hobbies[this.lastHobby].play)(this.handle);
     this.focusing = false;
-    if (record) this.options.record("trick");
+    if (record) this.record("trick");
   }
 
   private cancelActivity(): void {
@@ -3298,7 +3593,7 @@ export class Pet {
       question.choices.map((choice) => ({
         label: choice.label,
         onPick: () => {
-          this.options.record("chat");
+          this.record("chat");
           const reply = typeof choice.reply === "function" ? choice.reply() : choice.reply;
           this.say(reply, 3500);
           if (choice.expression) this.react(choice.expression, 2500);
@@ -3419,7 +3714,7 @@ export class Pet {
           : grandFinale(this.handle);
     this.focusing = false;
     if (!record) return;
-    this.options.record("trick");
+    this.record("trick");
     if (move === "special") this.offer.seen();
   }
 
@@ -3464,9 +3759,7 @@ export class Pet {
     if (reversals >= 4 && now - this.lastCursorShakeMs > 90_000 && this.canChat()) {
       this.lastCursorShakeMs = now;
       this.cursorTrail = [];
-      this.react({ eyes: "confused", mouth: "o", brows: "confused" }, 2000);
-      this.effects.emote(this.headTop(), "?!");
-      this.say(this.line("cursorShake"), 2500);
+      this.noticeShaking();
     }
 
     // A cursor resting near the pet gets sniffed.
@@ -3482,14 +3775,24 @@ export class Pet {
     ) {
       this.lastSniffMs = now;
       this.cursorStillMs = 0;
-      this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
-      this.effects.emote(this.headTop(), "?");
-      this.say(this.line("sniff"), 2200);
-      if (this.traits.walks) {
-        this.targetX = clamp(cursor.x, this.screens.span.left + EDGE_MARGIN, this.screens.span.right - EDGE_MARGIN);
-        this.mode = "walking";
-      }
+      this.sniff(cursor);
     }
+  }
+
+  private noticeShaking(): void {
+    this.react({ eyes: "confused", mouth: "o", brows: "confused" }, 2000);
+    this.effects.emote(this.headTop(), "?!");
+    this.say(this.line("cursorShake"), 2500);
+  }
+
+  /** Goes over to see what the cursor is up to. */
+  private sniff(cursor: Point): void {
+    this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
+    this.effects.emote(this.headTop(), "?");
+    this.say(this.line("sniff"), 2200);
+    if (!this.traits.walks) return;
+    this.targetX = clamp(cursor.x, this.screens.span.left + EDGE_MARGIN, this.screens.span.right - EDGE_MARGIN);
+    this.mode = "walking";
   }
 
   /** Whether the cursor is on the pet. The overlay can't tell when it leaves, so this goes by where it is. */
@@ -3598,7 +3901,7 @@ export class Pet {
         break;
     }
     this.persona?.flair.petted?.(this.effects, head);
-    this.options.record("pet");
+    this.record("pet");
 
     if (this.petStreak > 0 && this.petStreak % PET_STREAK === 0) {
       // A long petting session: it melts.
@@ -4229,7 +4532,7 @@ export class Pet {
     this.wallShift = true;
     if (this.shakes.said) this.dizzyMs = DIZZY_MS;
     if (speed > 0.8) {
-      this.options.record("throw");
+      this.record("throw");
       const worried = this.feelings?.bond === "hurt" || this.feelings?.bond === "wary";
       if (this.mood === "calm" && (vy < -0.4 || worried) && this.character.id !== "rock" && Math.random() < 0.5) {
         this.say(this.feelingLine("thrown") ?? this.line("thrown"), 1200);

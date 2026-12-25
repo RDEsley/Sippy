@@ -4,7 +4,10 @@ import { L, tr } from "../shared/i18n";
 import { PASSIVES } from "../shared/passives";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS, petLevel, timeTogether, type PetUnlock } from "../shared/petLevel";
 import { characterById } from "../pet/characters";
+import { fidgetNames } from "../pet/fidgets";
+import { actionsFor, LAB_FACES, type LabMove } from "../pet/labActions";
 import { formHobbies, movesOf, type Move } from "../pet/moves";
+import type { TestMove } from "../pet/Pet";
 import { iconElement } from "../shared/icons";
 import { element } from "./dom";
 import { petExtras } from "./petExtras";
@@ -223,14 +226,42 @@ export function renderMoves(
   show();
 }
 
-/** The test lab's hobbies: the same ones, each with a button that plays it now. */
-export function renderLab(settings: Settings, play: (index: number) => void): void {
-  if (!settings.testerMode) return $("lab-hobbies").replaceChildren();
+/** What the lab's buttons were last drawn for: they stay put while the page refreshes. */
+let labDrawn = "";
+
+/** The test lab: a button for everything this pet can do. */
+export function renderLab(settings: Settings, play: (move: TestMove) => void): void {
+  const boxes = ["lab-moves", "lab-hobbies", "lab-gestures", "lab-faces"].map($);
+  const drawn = settings.testerMode ? `${settings.character} ${settings.language}` : "";
+  if (drawn === labDrawn) return;
+  labDrawn = drawn;
+  if (!settings.testerMode) return boxes.forEach((box) => box.replaceChildren());
+  const [moves, , gestures, faces] = boxes;
+  const pet = characterById(settings.character);
+  const chip = (text: string, move: TestMove): HTMLButtonElement => {
+    const chip = button(text, "btn ghost", () => play(move));
+    chip.dataset.move = "";
+    return chip;
+  };
+  moves.replaceChildren(
+    ...actionsFor(pet).map(({ name, actions }) => {
+      const group = element("section", "lab-group");
+      const row = element("div", "lab-buttons");
+      row.append(...actions.map(({ id, icon, name }) => chip(`${icon} ${tr(name)}`, id as LabMove)));
+      group.append(element("h3", "", tr(name)), row);
+      return group;
+    }),
+  );
+  // In both shapes, if it has two.
+  const names = [...fidgetNames(pet.act ?? pet.id), ...(pet.form?.act ? fidgetNames(pet.form.act) : [])];
+  gestures.replaceChildren(...names.map((name, gesture) => chip(tr(name), { gesture })));
+  faces.replaceChildren(...LAB_FACES.map(({ icon, name }, face) => chip(`${icon} ${tr(name)}`, { face })));
+
   const hobbies = hobbiesOf(settings.character);
   $("lab-pet").textContent = characterById(settings.character).name;
   const tiles = hobbyTiles(settings);
   tiles.forEach((tile, index) => {
-    const start = button(L("▶ Play", "▶ Ver"), "btn ghost small", () => play(index));
+    const start = button(L("▶ Play", "▶ Ver"), "btn ghost small", () => play({ hobby: index }));
     start.setAttribute("aria-label", `${L("Play", "Ver")}: ${tr(hobbies[index].name)}`);
     tile.append(start);
   });
@@ -241,7 +272,6 @@ export function renderLab(settings: Settings, play: (index: number) => void): vo
 export function renderLabExtras(settings: Settings, change: (changes: Partial<Settings>) => void): void {
   const box = $("lab-extras");
   if (!settings.testerMode) return box.replaceChildren();
-  $("lab-shape").hidden = !characterById(settings.character).form;
   const focused = [...box.children].findIndex((tile) => tile.contains(document.activeElement));
   const tiles = petExtras(settings).map((extra) => {
     const tile = element("li", "");
