@@ -892,7 +892,7 @@ mod tests {
 
     #[test]
     fn a_damaged_save_comes_back_from_its_backup() {
-        let dir = test_dir("backup");
+        let dir = test_dir("damaged");
         let path = dir.join("data.json");
         let store = store_at(path.clone());
         store.record(Event::Drink);
