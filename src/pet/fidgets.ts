@@ -8,6 +8,7 @@ import { Graphics } from "pixi.js";
 import { pick } from "../shared/math";
 import { BunnyBody } from "./bunnyBody";
 import { checkStash, packUp } from "./bunnyPlay";
+import { freshAir, holster, quickDraw, twirl } from "./burgPlay";
 import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
 import { ADMIRE, atEase, SALUTE } from "./knightPlay";
 import { KnightBody } from "./knightBody";
@@ -61,6 +62,7 @@ function drawMoon(): Graphics {
 
 const FIDGETS: Record<string, readonly Fidget[]> = {
   pirate: [windRises, checkBlade],
+  guardian: [twirl, quickDraw, freshAir],
   droplet: [
     // A jelly wobble, for the joy of it.
     (pet) => [
@@ -713,6 +715,7 @@ const NAMES: Record<string, readonly string[]> = {
   knight: ["Fist to the chest", "Admires the blade", "Nods off standing"],
   zombie: ["Big yawn", "Head tips over", "Sleepwalks on the spot"],
   pirate: ["Wind in his cape", "Checks the blade"],
+  guardian: ["Twirls a pistol", "Quick draw", "Lifts the mask for air"],
   bunny: ["Pricks up its ears", "Checks the zipper", "Looks both ways"],
   spider: ["Counts its legs", "Hero pose"],
   rock: ["Slow blink", "A leaf lands on it"],
@@ -729,6 +732,7 @@ export function startFidget(pet: PetHandle, asked?: number): Activity | null {
     ? new Sequence((own[asked ?? -1] ?? pick(own))(pet), () => {
         atEase(pet);
         packUp(pet);
+        holster(pet);
         pullTogether(pet);
       })
     : null;

@@ -5,6 +5,7 @@
  */
 import { pick } from "../shared/math";
 import { unzip, zipAway } from "./bunnyPlay";
+import { lineIn, lineOut } from "./burgPlay";
 import { burrowWay } from "./burrow";
 import { ease, every, Sequence, SLIDE_HEIGHT, type Activity, type PetHandle, type Step } from "./hobbies";
 import { atEase, dropIn, walkOff } from "./knightPlay";
@@ -295,6 +296,8 @@ export function vanish(pet: PetHandle): Activity {
       return sinkIn(pet, () => goodbye("Going back to bed. Drink your water! 🧟"));
     case "pirate":
       return sailAway(pet, () => goodbye("The sea is calling. Drink some water while I'm gone! ⛵"));
+    case "guardian":
+      return lineOut(pet, skyHeight(pet), () => goodbye("Patrol time. Drink your water, partner! 🍔"));
     case "bunny":
       return zipAway(pet, () => goodbye("Zipping off! Drink some water! 👋"));
     case "rock":
@@ -517,6 +520,10 @@ export function appear(pet: PetHandle): Activity {
         hello(
           pick(["Sorry I'm late. Did somebody say water? 🏴‍☠️", "Permission to come aboard? ...I'm already here. 🏴‍☠️"]),
         ),
+      );
+    case "guardian":
+      return lineIn(pet, skyHeight(pet), () =>
+        hello(pick(["Your guardian is here. I brought... I ate it on the way. 🍔", "Area secured. Hi! 🍔"])),
       );
     case "bunny":
       return unzip(pet, () =>

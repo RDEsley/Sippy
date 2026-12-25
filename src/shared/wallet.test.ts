@@ -151,7 +151,7 @@ describe("ownsPet", () => {
   it("has a mission for every pet that isn't a starter or only for sale", () => {
     const locked = ["frog", "mochi", "penguin", "slime", "ghost", "fox", "reindeer", "spider", "elf", "mage", "pirate"];
     expect(MISSIONS.map((mission) => mission.pet).sort()).toEqual([...locked].sort());
-    for (const pet of [...STARTER_PETS, "knight", "bunny"]) expect(missionFor(pet)).toBeUndefined();
+    for (const pet of [...STARTER_PETS, "knight", "bunny", "guardian"]) expect(missionFor(pet)).toBeUndefined();
   });
 });
 

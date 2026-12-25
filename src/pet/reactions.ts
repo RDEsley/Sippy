@@ -467,6 +467,35 @@ export const REACTIONS: Readonly<Record<string, Reactions>> = {
       nagApp: ["New window. Same empty glass. 🧟"],
     },
   },
+  guardian: {
+    cheers: [
+      "Target hydrated! Good work, partner. 🎯",
+      "One glass down. The city sleeps easier.",
+      "That goes great with a burger. Everything does. 🍔",
+      "Mission complete! You're the hero of this one.",
+      "Smooth. I'd tip my helmet, but it's a bit stuck.",
+    ],
+    moods: {
+      reminding: [
+        "Your glass is out there, alone and defenceless. Rescue it. 🥤",
+        "Partner, we have a situation: you're dry.",
+        "No drink, no combo meal. Rules of the house. 🍔",
+      ],
+      pouting: [
+        "I've stopped villains faster than you've picked up that glass.",
+        "*crosses arms* ...They don't reach. But I'm trying.",
+        "My fries are getting cold. My heart, too.",
+      ],
+      mischievous: ["Suspicious arrow spotted. Moving it along. 😏", "Your cursor is coming with me for questioning."],
+      hungry: ["No water, no burger... that cursor looks crunchy. 😠"],
+    },
+    moments: {
+      wall: ["The wall resisted arrest.", "*pomf* Good padding. Great helmet."],
+      nudge: ["Move along, move along!"],
+      sniff: ["Hmm. Doesn't smell like burger."],
+      nagApp: ["New window, same mission: water. 🎯"],
+    },
+  },
   bunny: {
     cheers: [
       "Cha-ching! One glass in the bank! 🪙",

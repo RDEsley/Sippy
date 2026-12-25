@@ -45,6 +45,7 @@ import {
   silkYoyo,
   snowDay,
 } from "./pastimes";
+import { burgerTime, lastOrder, nightWatch, targetPractice } from "./burgPlay";
 import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { armBackOn, brainSnack, bringTheGang, towardsTheLight } from "./zombiePlay";
@@ -138,6 +139,13 @@ const CONQUERORS_HAKI = announced(
   [0x14020a, 0xd0122c, 0xffd9a0],
   { eyes: "normal", mouth: "flat", brows: "angry" },
   kingsWill,
+);
+
+const LAST_ORDER = announced(
+  "Last order",
+  [0x2a1014, 0xd23c36, 0xffd36b],
+  { eyes: "normal", mouth: "flat", brows: "angry" },
+  lastOrder,
 );
 
 export const MOVES: Readonly<Record<string, MoveSet>> = {
@@ -380,6 +388,29 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🎶", "Front row", "Waves two glow sticks at a concert only it can hear.", frontRow),
     ],
     ultimate: move("🪙", "Coin rush", "Runs from side to side dropping coins everywhere. Just for show!", coinRush),
+  },
+  guardian: {
+    hobbies: [
+      move(
+        "🍔",
+        "Burger time",
+        "Sits down, lifts his mask and eats a burger with all the respect it deserves.",
+        burgerTime,
+      ),
+      move("🎯", "Target practice", "Three tins on a crate, and two pistols that almost never miss.", targetPractice),
+      move(
+        "🌙",
+        "Night watch",
+        "Keeps an eye on your desktop from a rooftop. Something is hiding up there.",
+        nightWatch,
+      ),
+    ],
+    ultimate: move(
+      "🛎️",
+      "Last order",
+      "Shadows surround him, he takes them all down, and each one turns out to be an ingredient.",
+      LAST_ORDER,
+    ),
   },
   pirate: {
     hobbies: [

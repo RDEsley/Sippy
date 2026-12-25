@@ -458,6 +458,50 @@ export const VOICES: Record<string, Voice> = {
       fetching: ["I'll get it. See you... in a while.", "Slow and steady gets the glass!"],
     },
   },
+  guardian: {
+    poke: [
+      "I felt that in my stuffing.",
+      "Is this an interrogation? I'll talk. For fries.",
+      "The helmet stays on. Unless there's food.",
+    ],
+    idle: [
+      "Extra cheese isn't a luxury. It's a safety measure.",
+      "I tried rolling to a crime scene once. Fast, but I missed the scene.",
+      "The people who look after everyone forget to look after themselves. So, how are you doing?",
+      "My aim is perfect. It's the targets that move. Even the ones that don't.",
+      "I polish the pistols on Mondays and the helmet every day. You have to look the part.",
+      "A quiet night is the best kind of victory. Nobody claps for it, but it counts.",
+    ],
+    moments: {
+      petted: [
+        "On the helmet? ...Fine. A bit to the left ♥",
+        "Guardians don't giggle. That was a squeak ♥",
+        "*wobbles happily* ♥",
+        "You're softer than a fresh bun ♥",
+      ],
+      thrown: ["I'm a cannonball! A plush one!", "Incoming guardian!", "Hold my burgerrrr!"],
+      dizzy: [
+        "I see two of everything. Two burgers? Good.",
+        "My stuffing went to one side... 😵‍💫",
+        "Stop the city, I'm getting off...",
+      ],
+      scared: ["I don't have a cape! Why don't I have a cape?! 😱", "Tell my burger I loved it!", "Round things FALL!"],
+      wakeUp: [
+        "Who called for a hero? ...Five more minutes.",
+        "I was guarding my eyelids.",
+        "Mmh... extra pickles? No!",
+      ],
+      spill: [
+        "The victim was so full of life. And water. 😭",
+        "I'm soaked! I weigh a ton now!",
+        "We lost a good glass today.",
+      ],
+      shaken: ["My lunch is getting mixed!", "I'm a guardian, not a milkshake!", "The label says do NOT tumble!"],
+      carried: ["Air support! Finally!", "To the burger place, please.", "I can patrol from up here."],
+      refilled: ["One glass of water, escorted safely. 💧", "Special delivery, guarded all the way. 💧"],
+      fetching: ["Water run! Cover me!", "Moving out! I'll be back with a full glass."],
+    },
+  },
   bunny: {
     poke: [
       "One poke, one coin. I'll put it on your tab.",

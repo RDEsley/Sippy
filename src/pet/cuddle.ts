@@ -167,6 +167,14 @@ const CUDDLES: Record<string, Cuddle> = {
     after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xd0122c, 0xffd166, 0xffffff]),
     lines: ["One arm is all you need for a good hug. ♥", "Under the cape. It's warmer here. ♥"],
   },
+  guardian: {
+    hug: (pet, t, side) => {
+      squeeze(pet, t, 0.14);
+      pet.pose.lean = side * 0.13 * hold(t);
+    },
+    after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xffc94d, 0xe4574f, 0xffffff]),
+    lines: ["You're officially under my protection. ♥", "Round arms... I mean, short arms. Round me. ♥"],
+  },
   bunny: {
     hug: (pet, t, side) => {
       squeeze(pet, t, 0.14);

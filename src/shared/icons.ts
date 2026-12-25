@@ -700,6 +700,14 @@ export const ICONS = {
     line("M9 3.800v14M15 6.200v14", INK, 1.2) +
     line("M5 13.600l2-1.600M10.800 11.400l2 .8", INK, 1.4) +
     line("M16.600 10.400l2.800 2.800M19.400 10.400l-2.800 2.800", CORAL, 2),
+  burger:
+    shape("M3.6 15.8h16.8v1.4c0 1.8-1.400 3-3.200 3H6.800c-1.800 0-3.200-1.200-3.200-3z", "#e9a44c") +
+    flat("M3.2 12.4h17.6v3.2H3.2z", "#7a4630") +
+    flat("M2.8 11c1.6 2 3 2 4.600 0 1.600 2 3 2 4.600 0 1.600 2 3 2 4.600 0 1.600 2 3 2 4.600 0z", "#6fbf3f") +
+    shape("M3.6 10.800C3.600 6.200 7.200 3.800 12 3.800s8.400 2.400 8.400 7z", "#f0b05a") +
+    dot(9, 7.4, 0.8) +
+    dot(12.6, 6.2, 0.8) +
+    dot(15.4, 8.2, 0.8),
   pirate:
     line("M5.200 2.800v18.400", WOOD, 2.6) +
     shape("M6.400 4c4-1.600 8 1.600 14 0v11c-6 1.600-10-1.600-14 0z", INK) +
@@ -734,7 +742,7 @@ const EMOJI_ICONS: Readonly<Record<string, IconName>> = {
   "🐈\u200d⬛": "cat", "🧹": "broom", "💥": "explosion", "⚫": "blackFlame", "💎": "gem", "🐉": "dragon", "🐺": "wolf",
   "👁": "eye", "👻": "ghost", "🚪": "door", "🧿": "talisman", "🕊": "bird", "🐦": "bird", "🌕": "moon", "⛰": "mountain",
   "🕸": "web", "🪀": "yoyo", "🕳": "hole", "🦋": "butterfly", "🍂": "leaf", "🍭": "candy", "🪵": "log", "🧶": "yarn",
-  "⛵": "ship", "👒": "strawHat", "🦀": "crab", "🗺": "map", "🏴\u200d☠": "pirate",
+  "🍔": "burger", "🛎": "bell", "⛵": "ship", "👒": "strawHat", "🦀": "crab", "🗺": "map", "🏴\u200d☠": "pirate",
   "🟡": "sun", "🗡": "swords", "📡": "radar",
   "🙂": "smile", "😊": "smile", "😌": "calm", "🥰": "love", "😏": "smirk", "😈": "devil", "😗": "pout",
   "😟": "sad", "🥺": "sad", "😕": "sad", "😠": "angry", "😤": "angry", "🤤": "hungry", "🤪": "silly",

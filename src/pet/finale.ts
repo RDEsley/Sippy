@@ -130,6 +130,13 @@ export const FINALES: Record<string, FinaleStyle> = {
     message:
       "All this time I was hunting for treasure, and it was sitting right there, drinking its water. Level 99. I wouldn't trade you for all the coins in the world. 💛",
   },
+  guardian: {
+    colors: [0xe4574f, 0xffc94d, 0x86c950, 0xffffff],
+    shape: "star",
+    opening: "They lit the signal. Somebody needs me... or lunch is ready. 🍔",
+    message:
+      "I've guarded this city for a long time and never knew who I was doing it for. Then you sat down, had some water, and stayed. Level 99. The last bite is always yours. ❤️",
+  },
   spider: {
     colors: [0xa58be8, 0x46d3c3, 0xffc45c, 0xffffff],
     shape: "star",

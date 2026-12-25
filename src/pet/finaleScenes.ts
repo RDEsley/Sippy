@@ -9,6 +9,7 @@ import type { Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { pick, randomBetween } from "../shared/math";
 import { drawCoin } from "./bunnyArt";
+import { drawBigBurger, LAYER_HEIGHT, LAYERS } from "./burgArt";
 import type { PetHandle } from "./hobbies";
 import { bodyOf, faceOf } from "./petImages";
 import { caption, easeIn, easeOut, glow, lotus, overshoot, part, TAU } from "./showKit";
@@ -2162,6 +2163,58 @@ const banquetAtSea: Scene = (set) => {
   );
 };
 
+// --- Burg: the city he guards, and the signal it lights for him ------------------------------------------------------
+
+const burgerSignal: Scene = (set) => {
+  const { view, w, h, u } = set;
+  const sky = stars(set, 80, 0.6);
+  // To one side: the middle of the sky is for his giant self and his crown.
+  const at = { x: w * 0.2, y: h * 0.3 };
+  const r = 150 * u;
+  const beams = [0.04, 0.42].map((x) => {
+    const from = { x: w * x, y: h * 0.9 };
+    const beam = view.addChild(
+      new Graphics()
+        .poly([
+          from.x - 14 * u,
+          from.y,
+          at.x - r * 0.8,
+          at.y - r * 0.2,
+          at.x + r * 0.8,
+          at.y + r * 0.2,
+          from.x + 14 * u,
+          from.y,
+        ])
+        .fill({ color: 0xffe9a8, alpha: 0.13 }),
+    );
+    return beam;
+  });
+  const light = view.addChild(new Container());
+  light.position.set(at.x, at.y);
+  light.addChild(
+    new Graphics()
+      .circle(0, 0, r * 1.25)
+      .fill({ color: 0xffd36b, alpha: 0.14 })
+      .circle(0, 0, r)
+      .fill(0xffe9a8)
+      .stroke({ width: 5 * u, color: 0xffc94d }),
+  );
+  const size = r * 1.25;
+  const burger = light.addChild(drawBigBurger(size));
+  burger.y = (LAYERS.reduce((sum, layer) => sum + LAYER_HEIGHT[layer], 0) * size) / 2;
+  const far = view.addChild(skyline(set, 0x2a3260, 0xffd98a, 0.42));
+  const near = view.addChild(skyline(set, 0x161c3d, 0xffc94d, 0.24));
+  return together(sky, rising(far, h * 0.5), rising(near, h * 0.35, 2000, 300), (ms) => {
+    // The lamps warm up, flicker, and there it is.
+    const on = part(ms, 1500, 2300);
+    const flicker = on > 0 && on < 1 ? 0.55 + 0.45 * Math.sin(ms / 28) : 1;
+    beams.forEach((beam, i) => (beam.alpha = on * flicker * (0.85 + 0.15 * Math.sin(ms / 500 + i))));
+    light.alpha = on * flicker;
+    light.scale.set(0.8 + 0.2 * overshoot(on));
+    light.rotation = Math.sin(ms / 1700) * 0.04;
+  });
+};
+
 export const SCENES: Record<string, Scene> = {
   droplet: ocean,
   mochi: cherryNight,
@@ -2180,4 +2233,5 @@ export const SCENES: Record<string, Scene> = {
   bunny: goldenConcert,
   zombie: pumpkinNight,
   pirate: banquetAtSea,
+  guardian: burgerSignal,
 };

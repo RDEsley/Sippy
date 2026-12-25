@@ -32,6 +32,7 @@ pub fn glass_bonus(pet: &str, glass: Glass) -> u64 {
         "zombie" if glass.hour < 4 => 4,
         "knight" if glass.before_today + 1 == glass.daily_goal => 10,
         "pirate" if glass.before_today >= 4 => 3,
+        "guardian" if (11..14).contains(&glass.hour) || (18..21).contains(&glass.hour) => 4,
         _ => 0,
     }
 }
@@ -156,6 +157,17 @@ mod tests {
         };
         assert_eq!(glass_bonus("pirate", fifth), 3);
         assert_eq!(glass_bonus("pirate", glass()), 0);
+        for (hour, drops) in [
+            (10, 0),
+            (11, 4),
+            (13, 4),
+            (14, 0),
+            (18, 4),
+            (20, 4),
+            (21, 0),
+        ] {
+            assert_eq!(glass_bonus("guardian", Glass { hour, ..glass() }), drops);
+        }
     }
 
     #[test]

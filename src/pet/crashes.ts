@@ -140,6 +140,11 @@ export const CRASH_LINES: Record<string, { wall?: string[]; floor?: string[]; ba
     floor: ["CLONK!", "A tactical landing.", "The armour's fine. The knight, less so."],
     back: [],
   },
+  guardian: {
+    wall: ["Bonk! Helmet: worth every penny.", "The wall had an accomplice.", "I meant to lean on it. Fast."],
+    floor: ["Pomf! Round lands best.", "I bounced. Heroically.", "Ground secured. With my face."],
+    back: [],
+  },
   bunny: {
     wall: ["Poff! 🧸", "Soft landing. For the wall.", "Good thing I'm stuffed."],
     floor: ["Poff! 🧸", "*jingle* ...There go my savings.", "Squashed, but stylish."],

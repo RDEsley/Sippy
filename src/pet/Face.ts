@@ -66,6 +66,13 @@ export interface BeadEyes {
   color: number;
 }
 
+/** White eyeballs with a big pupil and no shine (Burg). Only the pupil rolls towards the cursor. */
+export interface BallEyes {
+  /** Radius of the white and of the pupil, in px at scale 1. */
+  radius: number;
+  pupil: number;
+}
+
 /** A beak instead of a mouth (Waddle): it can only open and close. */
 export interface Beak {
   color: number;
@@ -123,6 +130,10 @@ export interface FaceLayout {
   facing?: number;
   /** Glossy bead eyes, for every other pet. */
   bead?: BeadEyes;
+  /** White eyeballs (Burg). */
+  ball?: BallEyes;
+  /** Wears a mask with no mouth on it: the mouth only shows once it's lifted (see `Face.unmask`). */
+  masked?: boolean;
   /** Scales the mouth, for small faces (1: normal). */
   mouthScale?: number;
   /** A light edge around the brows, for pets with dark fur or hair behind them. */
@@ -151,6 +162,7 @@ const SLIT: ReadonlySet<Eyes> = new Set(["normal", "half", "teary"]);
 /** Mouths that aren't worth drawing on a calm face with slits. */
 const QUIET: ReadonlySet<Mouth> = new Set(["smile", "flat", "full"]);
 const SLIT_INK = 0x0b0b0f;
+const BALL_INK = 0x1c1420;
 /** Which way brows would tilt the slits: 1 for a frown, -1 for a worried look. */
 const tiltOf = (brows: Brows): number => (brows === "angry" || brows === "focused" ? 1 : brows === "worried" ? -1 : 0);
 
@@ -214,7 +226,7 @@ export class Face extends Container {
   constructor(private readonly layout: FaceLayout) {
     super();
     this.x = layout.facing ?? 0;
-    const kind: EyeKind = layout.iris !== undefined ? "anime" : layout.bead ? "bead" : "plain";
+    const kind: EyeKind = layout.iris !== undefined ? "anime" : layout.bead ? "bead" : layout.ball ? "ball" : "plain";
     this.leftEye = new Eye(-1, layout, kind);
     this.rightEye = new Eye(1, layout, kind);
     this.eyes.position.set(0, layout.eyesY);
@@ -225,6 +237,7 @@ export class Face extends Container {
     this.eyes.addChild(this.leftEye, this.rightEye);
     this.mouth.position.set(0, layout.mouthY);
     this.mouth.scale.set(layout.mouthScale ?? 1);
+    this.mouth.visible = !layout.masked;
 
     const nose = new Graphics();
     if (layout.delicate) {
@@ -242,6 +255,11 @@ export class Face extends Container {
   /** What the face shows right now, if anything yet. */
   get expression(): Readonly<Expression> | null {
     return this.current;
+  }
+
+  /** Shows the mouth behind a lifted mask, or hides it again (only for `masked` faces). */
+  unmask(open: boolean): void {
+    if (this.layout.masked) this.mouth.visible = open;
   }
 
   /** A beak opens and shuts while the pet talks; other mouths keep their expression. */
@@ -435,11 +453,15 @@ export class Face extends Container {
 
   private strokeBrows(brows: Brows, style?: ReturnType<typeof browStyle>): void {
     const g = this.brows;
-    const bead = this.layout.bead;
+    const { bead, ball } = this.layout;
     // Brows sit just above the eyes and are as wide as them: smaller eyes, smaller brows.
-    const y = bead ? this.layout.eyesY - bead.ry - 4 : this.layout.eyesY - 12 * (this.layout.eyeScale ?? 1);
-    const k = bead ? Math.max(0.7, Math.min(1, (bead.rx + 1.5) / 6)) : 1;
-    const line = style ?? browStyle(bead ? 2.2 : 2.5);
+    const y = bead
+      ? this.layout.eyesY - bead.ry - 4
+      : ball
+        ? this.layout.eyesY - ball.radius - 2.2
+        : this.layout.eyesY - 12 * (this.layout.eyeScale ?? 1);
+    const k = bead ? Math.max(0.7, Math.min(1, (bead.rx + 1.5) / 6)) : ball ? 0.72 : 1;
+    const line = style ?? browStyle(bead ? 2.2 : ball ? 1.9 : 2.5);
     const s = this.layout.eyeSpacing;
     // Points are written as if the brow were 12 px wide, then narrowed by `k` around each eye.
     const at = (side: -1 | 1, dx: number): number => side * s + dx * k;
@@ -544,8 +566,8 @@ const ANIME: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "
 /** Open-eye styles that bead eyes draw as a glossy bead (the rest are shared drawings). */
 const BEAD: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "wink", "confused", "tiny"]);
 
-/** Anime eyes with lashes (Lumi, Kaboo), plain ink eyes (Ribbit) or bead eyes (everyone else). */
-type EyeKind = "anime" | "plain" | "bead";
+/** Anime eyes with lashes (Lumi, Kaboo), plain ink eyes (Ribbit), eyeballs (Burg) or bead eyes (everyone else). */
+type EyeKind = "anime" | "plain" | "bead" | "ball";
 
 /** Mixes a color towards white (amount > 0) or black (amount < 0). */
 function shade(color: number, amount: number): number {
@@ -570,10 +592,13 @@ class Eye extends Container {
   private readonly slits: boolean;
   private readonly delicate: boolean;
   private readonly bead?: BeadEyes;
+  private readonly ball?: BallEyes;
   private style: Eyes = "normal";
   /** Whether only an inner part (iris or bead) follows the cursor. */
   private anime = false;
   private beaded = false;
+  /** How far the pupil of an eyeball may roll without leaving the white. */
+  private roll = 0;
 
   /** @param side -1 for the left eye, 1 for the right one. */
   constructor(
@@ -589,11 +614,12 @@ class Eye extends Container {
     this.slits = layout.slits ?? false;
     this.delicate = layout.delicate ?? false;
     this.bead = layout.bead;
+    this.ball = layout.ball;
     this.addChild(this.shape);
     if (kind === "anime") {
       this.addChild(this.irisMask, this.irisShape, this.lids);
       this.irisShape.mask = this.irisMask;
-    } else if (kind === "bead") {
+    } else if (kind === "bead" || kind === "ball") {
       this.addChild(this.irisShape, this.lids);
     }
   }
@@ -997,6 +1023,32 @@ class Eye extends Container {
     }
   }
 
+  /** Eyeball: surprise shrinks the pupil, hunger makes it huge, and a lid comes halfway down when it's unimpressed. */
+  private drawBall(style: Eyes): void {
+    const { radius, pupil } = this.ball!;
+    const small = style === "confused" && this.side < 0;
+    const r = radius * (style === "wide" || style === "tiny" ? 1.12 : small ? 0.72 : 1);
+    const p =
+      pupil * (style === "wide" ? 0.82 : style === "tiny" ? 0.4 : style === "sparkle" ? 1.14 : small ? 0.72 : 1);
+    const line = ink(1.5);
+    this.shape.scale.set(1);
+    this.roll = Math.max(0, r - p - 0.5);
+    this.shape.clear().circle(0, 0, r).fill(0xffffff).stroke(line);
+    this.irisShape.clear().circle(0, 0, p).fill(BALL_INK);
+    const lid = this.lids.clear();
+    if (style === "half")
+      lid
+        .arc(0, 0, r, Math.PI + 0.1, -0.1)
+        .closePath()
+        .fill(shade(this.skin, -0.14))
+        .stroke(line);
+    if (style === "teary")
+      lid
+        .moveTo(-r, r * 0.72)
+        .quadraticCurveTo(0, r * 1.5, r, r * 0.72)
+        .stroke({ width: 1.5, color: PALETTE.sweat, cap: "round" });
+  }
+
   /** Clears the iris or bead layers, for the shared drawings (stars, hearts, > <...). */
   private clearInner(): void {
     if (this.kind === "plain") return;
@@ -1028,6 +1080,11 @@ class Eye extends Container {
       this.drawBead(style === "wink" ? "normal" : style);
       return;
     }
+    if (this.kind === "ball" && BEAD.has(style) && open) {
+      this.drawBall(style === "wink" ? "normal" : style);
+      return;
+    }
+    this.roll = 0;
     this.clearInner();
     const g = this.shape.clear();
     if (this.slits && this.drawSlit(style, tilt)) return;
@@ -1035,6 +1092,7 @@ class Eye extends Container {
     if (this.delicate && this.drawDelicateShut(style)) return;
     this.shape.scale.set(this.bead ? Math.max(0.7, Math.min(1.15, this.bead.ry / 7)) : 1);
     if (this.delicate) this.shape.scale.set(0.8);
+    if (this.ball) this.shape.scale.set(0.78);
 
     switch (style) {
       case "normal":
@@ -1137,6 +1195,11 @@ class Eye extends Container {
       this.shape.position.set(0, 0);
       this.irisShape.position.set(x * BEAD_REACH, y * BEAD_REACH);
       this.lids.position.set(x * GLINT_REACH, y * GLINT_REACH);
+      return;
+    }
+    if (this.kind === "ball") {
+      this.shape.position.set(0, 0);
+      this.irisShape.position.set((x / LOOK_RANGE.x) * this.roll, (y / LOOK_RANGE.y) * this.roll);
       return;
     }
     this.shape.position.set(BLINKING.has(this.style) ? x : 0, BLINKING.has(this.style) ? y : 0);

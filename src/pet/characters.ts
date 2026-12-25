@@ -4,6 +4,7 @@ import type { Accessories, Point } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import type { FaceLayout } from "./Face";
 import { AZUL_FACE, AzulBody, drawTopHat } from "./azulBody";
+import { BURG_FACE, BurgBody } from "./burgBody";
 import { BUNNY_FACE, BunnyBody } from "./bunnyBody";
 import { FoxBody, MAX_TAILS, tailsAt } from "./foxBody";
 import { KNIGHT_FACE, KnightBody } from "./knightBody";
@@ -1389,6 +1390,48 @@ const pirate: Character = {
   },
 };
 
+/** A round plush guardian in a red helmet, who takes his burgers very seriously (see burgBody.ts). */
+const guardian: Character = {
+  id: "guardian",
+  name: "Burg",
+  tagline: "A round plush guardian with a red helmet and two pistols. Protects the city, one burger at a time.",
+  height: 102,
+  halfWidth: 40,
+  mouth: { x: 0, y: -75 },
+  belly: { x: 0, y: -44 },
+  face: BURG_FACE,
+  color: 0xe4574f,
+  head: { x: 0, y: -99 },
+  hatScale: 0.85,
+  neck: { x: 0, y: -67 },
+  traits: traits({ base: 18, squish: 0.9, gravity: 1.1, bounce: 0.5 }),
+  inhale: "breath",
+  lines: {
+    poke: [
+      "Hands off the jacket. It's real leather. The rest of me is stuffing.",
+      "That's my burger storage you're poking.",
+      "You've got quick fingers. I respect that.",
+      "Careful. I'm armed. And ticklish.",
+      "Identify yourself! ...Oh. It's you. Carry on.",
+      "*squeaks* ...You didn't hear that.",
+    ],
+    idle: [
+      "This helmet has never lost a fight. I've lost a few. The helmet, never.",
+      "I walk like this on purpose. It confuses the enemy.",
+      "Protecting people is mostly waiting. And snacks. Nobody tells you about the snacks.",
+      "Two pistols, because a burger also takes two hands. It's about balance.",
+      "A burger is like a good team: every layer does its part, and the bun keeps them together.",
+      "Being brave on an empty stomach is overrated. Eat something today.",
+      "The label on my side says: hand wash only. It's the only thing I'm afraid of.",
+    ],
+  },
+  drawBody: () => new BurgBody(),
+  // Wearing one of the user's pictures, he has no arms to move.
+  animate: (body, motion) => {
+    if (body instanceof BurgBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1407,6 +1450,7 @@ export const CHARACTERS: readonly Character[] = [
   bunny,
   zombie,
   pirate,
+  guardian,
 ];
 
 export function characterById(id: string): Character {

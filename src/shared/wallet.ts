@@ -46,7 +46,7 @@ function topPetLevel(history: History): number {
   return Math.max(1, ...Object.values(history.petTime ?? {}).map((ms) => petLevel(ms).level));
 }
 
-/** One mission per locked pet, roughly from the quickest to the hardest. Ferris and Zip have none: they're only for sale. */
+/** One mission per locked pet, roughly from the quickest to the hardest. Ferris, Zip and Burg have none: they're only for sale. */
 export const MISSIONS: readonly Mission[] = [
   {
     pet: "frog",

@@ -33,6 +33,7 @@ import { actionsFor, LAB_FACES } from "./labActions";
 import { formHobbies, MOVES } from "./moves";
 import { offerQuestion } from "./ultimateOffer";
 import pastimesSource from "./pastimes.ts?raw";
+import burgSource from "./burgPlay.ts?raw";
 import bunnySource from "./bunnyPlay.ts?raw";
 import knightSource from "./knightPlay.ts?raw";
 import xaksSource from "./xaksPlay.ts?raw";
@@ -248,6 +249,7 @@ describe("Portuguese translations", () => {
       xaksSource,
       willSource,
       bunnySource,
+      burgSource,
       specialsSource,
       treatsSource,
       ultimatesSource,

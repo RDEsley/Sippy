@@ -3,6 +3,7 @@
  * English. Texts with numbers or names in them use `L()` in the code instead.
  */
 import { PT_BUNNY } from "./ptBunny";
+import { PT_BURG } from "./ptBurg";
 import { PT_KNIGHT } from "./ptKnight";
 import { PT_PIRATE } from "./ptPirate";
 import { PT_HOBBIES } from "./ptHobbies";
@@ -31,6 +32,7 @@ export const PT: Record<string, string> = {
   ...PT_PIRATE,
   ...PT_MAGIC,
   ...PT_BUNNY,
+  ...PT_BURG,
   ...PT_ZOMBIE,
   // --- App window: navigation and dashboard ---------------------------------
   Sections: "Seções",

@@ -133,6 +133,8 @@ export const GAITS: Record<string, Gait> = {
   zombie: { cycleMs: 900, at: () => ({ ...STILL }) },
   // From the side too: a captain is never late, so he never hurries (xaksStroll.ts).
   pirate: { cycleMs: 760, at: () => ({ ...STILL }) },
+  // Too round for his own legs: he tips from one foot to the other (burgBody.ts lifts them).
+  guardian: waddle(680, 0.15, 1.5),
   // Short plush legs in a hurry (bunnyBody.ts), with a bounce in every step.
   bunny: {
     cycleMs: 440,

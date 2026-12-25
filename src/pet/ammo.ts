@@ -8,6 +8,7 @@ import { Container, Graphics } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { pick, randomBetween } from "../shared/math";
 import { drawCoin } from "./bunnyArt";
+import { drawPickle } from "./burgArt";
 import type { Effects } from "./Effects";
 import { PALETTE } from "./palette";
 import type { Sound } from "./sounds";
@@ -292,6 +293,17 @@ const AMMO: Record<string, () => Ammo> = {
     noise: ["clack"],
     sounds: ["BONK!"],
     burst: (effects, at, nx, ny) => effects.chips(at, nx, ny, 6, [0xfffaf0, 0xc6e09a, 0xf58a3c]),
+  }),
+  // Always asks for no pickles. This is why.
+  guardian: () => ({
+    draw: (radius) => drawPickle(radius),
+    light: 0xb5d96b,
+    line: 0x37591c,
+    solid: false,
+    halfHeight: (radius) => radius,
+    noise: ["spit"],
+    sounds: ["PICKLE!"],
+    burst: (effects, at) => effects.sparkles(at, 9, 22, [0x6fa83a, 0xb5d96b, 0xffffff]),
   }),
   // Loose change.
   bunny: () => ({
