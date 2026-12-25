@@ -17,8 +17,9 @@ const TAU = PI * 2;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
-const THIGH = 11.2;
-const SHIN = 11.2;
+// Barely longer than the way down: his legs stay straight, and only give a little as they swing.
+const THIGH = 10.05;
+const SHIN = 10.05;
 /** From the ankle down to the sole, back to the heel and out to the toes. */
 const ANKLE = 4.4;
 const HEEL = 4.8;
@@ -30,7 +31,7 @@ interface Step extends Point {
 
 /** How long his steps are at `speed`, in body units per ms. He never hurries. */
 export function strideOf(speed: number): { reach: number; planted: number; length: number } {
-  const reach = clamp(8.4 + speed * 26, 8.4, 13);
+  const reach = clamp(7.2 + speed * 22, 7.2, 11);
   const planted = clamp(0.62 - speed * 0.6, 0.46, 0.6);
   return { reach, planted, length: (reach * 2) / planted };
 }
@@ -50,7 +51,7 @@ function stepAt(phase: number, speed: number): Step {
   }
   const u = (p - planted) / (1 - planted);
   const turn = mix(0.52, -0.3, ease(u));
-  return { x: mix(-reach, reach, ease(u)), y: rest(turn) - Math.sin(PI * u) * (3.6 + speed * 14), turn };
+  return { x: mix(-reach, reach, ease(u)), y: rest(turn) - Math.sin(PI * u) * (1.7 + speed * 8), turn };
 }
 
 /** The knee between a hip and an ankle: always forward. */
@@ -58,7 +59,7 @@ function kneeOf(hip: Point, ankle: Point): Point {
   const [dx, dy] = [ankle.x - hip.x, ankle.y - hip.y];
   const far = Math.hypot(dx, dy) || 0.01;
   // Short legs, long steps: they stretch a little when they have to.
-  const k = Math.max(1, far / (THIGH + SHIN - 0.3));
+  const k = Math.max(1, far / (THIGH + SHIN - 0.05));
   const [l1, l2] = [THIGH * k, SHIN * k];
   const along = (l1 * l1 - l2 * l2 + far * far) / (2 * far);
   const out = Math.sqrt(Math.max(0, l1 * l1 - along * along));
