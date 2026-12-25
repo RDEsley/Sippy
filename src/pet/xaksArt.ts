@@ -39,56 +39,136 @@ function drawEmblem(size: number, color = 0xffffff): Graphics {
 /** How high its deck is above the water line, at size 1. */
 export const DECK = 34;
 
-/** A little ship heading right, its water line at (0, 0). The sails go behind whoever's on deck. */
-export function drawShip(): { back: Container; front: Container; flag: Graphics } {
-  const rig = new Graphics()
-    .rect(-9, -178, 6, 150)
-    .fill(WOOD)
-    .stroke(pen())
-    .roundRect(-62, -160, 112, 5, 2)
-    .fill(WOOD)
-    .stroke(pen(ink, 1.8));
-  const sail = trace(
-    new Graphics(),
-    "M-58,-155 L46,-155 C56,-128 54,-92 42,-62 Q-6,-50 -54,-62 C-46,-92 -46,-128 -58,-155 Z",
-    0xfbf3e4,
-    pen(),
-  );
-  trace(sail, "M-47,-64 C-40,-92 -40,-128 -50,-153 M36,-64 C46,-92 47,-128 38,-153", undefined, pen(0xd9c9b0, 2));
-  trace(sail, "M-50,-76 Q-6,-65 45,-76 L42,-62 Q-6,-50 -54,-62 Z", CRIMSON);
-  const mark = drawEmblem(12, 0x8fd3ff);
-  mark.position.set(24, -136);
-  // The jib, and ropes to hold it all.
-  const ropes = trace(new Graphics(), "M-6,-176 L88,-44 M-6,-176 L-84,-48", undefined, pen(0x5a4632, 1.4));
-  trace(ropes, "M12,-146 Q58,-96 82,-52 Q50,-62 34,-66 Q30,-110 12,-146 Z", 0xf0e2c8, pen(ink, 1.6));
-  const flag = new Graphics();
-  flag.position.set(-6, -178);
-  const back = new Container({ children: [ropes, rig, sail, mark, flag] });
+const HULL = 0x1f5c6b;
+const HULL_DEEP = 0x143f4c;
+const IVORY = 0xf6ecd8;
+const CORAL = 0xe8735a;
+const WHALE = 0x5d86b8;
 
-  const hull = trace(
-    new Graphics(),
-    "M-96,-52 L-62,-52 L-56,-36 L58,-36 L84,-48 C84,-26 74,-4 58,10 L-66,10 C-84,-4 -92,-26 -96,-52 Z",
-    CRIMSON,
-    pen(ink, 2.4),
+/** A square sail full of wind, hanging from a yard in the middle of (x, y). */
+function hoist(g: Graphics, x: number, y: number, wide: number, high: number): void {
+  const [l, r, end] = [x - wide / 2, x + wide / 2, y + high];
+  const belly = wide * 0.1;
+  const outline = `M${l + 3},${y} L${r - 3},${y} C${r + belly},${y + high * 0.34} ${r + belly},${y + high * 0.7} ${r + 2},${end} Q${x + 4},${end - high * 0.2} ${l - 3},${end} C${l + belly},${y + high * 0.7} ${l + belly},${y + high * 0.3} ${l + 3},${y} Z`;
+  trace(g, outline, IVORY);
+  // The shade of its own fold, and the seams.
+  trace(
+    g,
+    `M${l + 3},${y} L${l + wide * 0.2},${y} C${l + wide * 0.3},${y + high * 0.4} ${l + wide * 0.26},${y + high * 0.7} ${l + wide * 0.18},${end - high * 0.08} L${l - 3},${end} C${l + belly},${y + high * 0.7} ${l + belly},${y + high * 0.3} ${l + 3},${y} Z`,
+    0xdccfb8,
   );
-  trace(hull, "M-90,-28 Q-6,-16 79,-30 L76,-22 Q-6,-8 -88,-19 Z", gold, pen(goldLine, 1.4));
-  trace(hull, "M-82,-9 Q-4,2 69,-10 M-77,1 Q-4,10 62,0", undefined, pen(0x7a1220, 2));
-  trace(hull, "M-97,-58 L-60,-58 L-61,-51 L-96,-51 Z M-57,-41 L62,-41 L61,-35 L-56,-35 Z", WOOD_LIGHT, pen(ink, 1.8));
-  for (const x of [-44, -14, 16]) hull.circle(x, -25, 5).fill(0x2a1a22).stroke(pen(gold, 2));
-  hull.roundRect(-88, -46, 15, 12, 3).fill(0xffe08a).stroke(pen(goldLine, 2));
-  // A dragon at the prow, with very good manners.
-  const neck =
-    "M62,-30 C78,-34 84,-48 82,-62 C81,-76 92,-86 106,-82 L124,-76 C130,-73 129,-66 123,-66 L108,-66 C100,-66 100,-58 100,-50 C99,-32 84,-16 66,-14 Z";
-  trace(hull, neck, 0xd8a23c, pen(ink, 2.2));
-  trace(hull, "M100,-66 L122,-65 Q118,-59 108,-60 Z", 0xf4cf78, pen(ink, 1.6));
+  for (const k of [0.36, 0.54, 0.72, 0.88]) {
+    const at = l + wide * k;
+    trace(
+      g,
+      `M${at},${y + 2} C${at + belly * 0.9},${y + high * 0.36} ${at + belly * 0.9},${y + high * 0.66} ${at + 1},${end - high * 0.11}`,
+      undefined,
+      pen(0xcabb9f, 1.1),
+    );
+  }
+  // A wave along the hem.
+  trace(
+    g,
+    `M${l},${end - 9} Q${x + 4},${end - high * 0.2 - 9} ${r + 4},${end - 9} L${r + 2},${end} Q${x + 4},${end - high * 0.2} ${l - 3},${end} Z`,
+    0x4fb3bf,
+  );
+  trace(g, outline, undefined, pen(ink, 1.9));
+  g.roundRect(l - 5, y - 4, wide + 10, 5, 2.5)
+    .fill(WOOD)
+    .stroke(pen(ink, 1.5));
+}
+
+/**
+ * The Good Tide: three masts, more sail than sense and a whale at the prow.
+ * It heads right, its water line at (0, 0). The sails go behind whoever's on
+ * deck.
+ */
+export function drawShip(): { back: Container; front: Container; flag: Graphics } {
+  const rig = new Graphics();
+  trace(
+    rig,
+    "M-6,-292 L78,-40 M-6,-292 L-92,-52 M74,-236 L150,-62 M74,-236 L22,-40 M-88,-222 L-136,-66 M-88,-222 L-40,-40",
+    undefined,
+    pen(0x5a4632, 1.3),
+  );
+  for (const [x, top] of [
+    [-88, -224],
+    [74, -238],
+    [-6, -296],
+  ])
+    rig
+      .rect(x - 3.5, top, 7, -top - 30)
+      .fill(WOOD)
+      .stroke(pen(ink, 1.6));
+  // The jib, then every sail from the stern to the bow.
+  trace(rig, "M80,-214 Q128,-138 146,-70 Q118,-84 86,-88 Q92,-150 80,-214 Z", 0xe9dcc4, pen(ink, 1.7));
+  for (const [x, y, wide, high] of [
+    [-88, -206, 54, 48],
+    [-88, -150, 68, 66],
+    [74, -220, 58, 56],
+    [74, -156, 74, 74],
+    [-6, -274, 58, 50],
+    [-6, -216, 82, 60],
+    [-6, -148, 104, 84],
+  ])
+    hoist(rig, x, y, wide, high);
+  const mark = drawEmblem(17, 0x58b9e8);
+  mark.position.set(2, -187);
+  // Crow's nests, for whoever drew the short straw.
+  for (const [x, y] of [
+    [-6, -280],
+    [74, -226],
+  ])
+    trace(rig, `M${x - 11},${y} L${x + 11},${y} L${x + 8},${y + 9} L${x - 8},${y + 9} Z`, WOOD_LIGHT, pen(ink, 1.6));
+  const flag = new Graphics();
+  flag.position.set(-6, -296);
+  const back = new Container({ children: [rig, mark, flag] });
+
+  const hull = new Graphics();
+  // The stern castle, with a light on in the captain's cabin.
+  trace(hull, "M-148,-92 L-92,-86 L-88,-34 L-130,-30 Z", WOOD_LIGHT, pen(ink, 2.2));
+  trace(hull, "M-153,-98 L-90,-91 L-91,-84 L-150,-90 Z", IVORY, pen(ink, 1.7));
+  for (const x of [-134, -113]) {
+    hull.roundRect(x, -78, 14, 20, 6).fill(0xffd98a).stroke(pen(goldLine, 2));
+    trace(hull, `M${x + 7},-77 v18 M${x + 1},-68 h12`, undefined, pen(goldLine, 1.2));
+  }
+  const side =
+    "M-136,-52 L-88,-46 L-82,-36 L74,-36 C100,-38 122,-46 146,-62 C146,-34 124,-6 92,10 L-98,10 C-122,-4 -132,-26 -136,-52 Z";
+  trace(hull, side, HULL);
+  trace(hull, "M-128,-18 Q-10,2 128,-24 C120,-10 108,2 92,10 L-98,10 C-114,2 -123,-8 -128,-18 Z", HULL_DEEP);
+  trace(hull, "M-134,-40 Q-10,-20 140,-46 L137,-37 Q-10,-11 -132,-31 Z", IVORY, pen(ink, 1.4));
+  trace(hull, "M-124,-13 Q-10,6 118,-18 M-112,-3 Q-10,11 102,-7 M-60,-34 v5 M20,-34 v5", undefined, pen(0x0e303b, 1.5));
+  // Little waves painted along the ivory.
+  for (let i = 0; i < 13; i++) {
+    const x = -118 + i * 19;
+    const y = -29 - ((x + 4) / 132) ** 2 * 11 + (x > 60 ? -1 : 0);
+    trace(hull, `M${x},${y} q4.5,-6 9,0 q-4,-1.6 -5,1.6`, undefined, pen(CORAL, 1.8));
+  }
+  trace(hull, side, undefined, pen(ink, 2.4));
+  for (const x of [-70, -30, 10, 50]) {
+    hull.circle(x, -11, 6).fill(0x0d2730).stroke(pen(gold, 2.2));
+    hull.circle(x - 1.6, -12.6, 1.6).fill({ color: 0xffe9b0, alpha: 0.9 });
+  }
+  // The rail he leans on.
+  trace(hull, "M-88,-43 L76,-43 L76,-37 L-88,-37 Z", WOOD_LIGHT, pen(ink, 1.7));
+  // A whale at the prow. It has never missed a departure.
+  trace(hull, "M120,-66 L176,-84", undefined, pen(ink, 7));
+  trace(hull, "M120,-66 L176,-84", undefined, pen(WOOD_LIGHT, 4));
   trace(
     hull,
-    "M88,-80 Q80,-94 68,-96 Q78,-86 82,-74 Z M97,-83 Q94,-98 84,-104 Q90,-94 90,-82 Z",
-    0xfff0c4,
-    pen(ink, 1.6),
+    "M104,-30 C104,-58 122,-76 146,-74 C168,-72 178,-56 172,-42 C166,-28 142,-20 118,-14 C110,-14 104,-20 104,-30 Z",
+    WHALE,
+    pen(ink, 2.3),
   );
-  trace(hull, "M76,-26 Q90,-34 91,-50 M80,-20 Q96,-30 96,-48", undefined, pen(0x9a6a1c, 1.6));
-  hull.circle(105, -75, 2.6).fill(ink).circle(104.2, -75.8, 0.9).fill(0xffffff);
+  trace(hull, "M174,-48 C166,-28 142,-20 118,-14 Q112,-15 108,-20 Q142,-28 174,-48 Z", IVORY, pen(ink, 1.6));
+  trace(hull, "M124,-20 L154,-32 M120,-17.6 L142,-25", undefined, pen(0xc9bfae, 1.2));
+  trace(hull, "M112,-34 Q100,-26 96,-10 Q114,-14 126,-26 Z", 0x4a6f9e, pen(ink, 1.8));
+  hull.ellipse(153, -50, 3, 3.8).fill(ink).circle(152, -51.4, 1.2).fill(0xffffff);
+  hull.ellipse(146, -43, 4, 2.2).fill({ color: CORAL, alpha: 0.6 });
+  // A lantern at the stern.
+  trace(hull, "M-148,-94 L-154,-112", undefined, pen(ink, 3));
+  hull.circle(-155, -118, 13).fill({ color: 0xffd98a, alpha: 0.2 });
+  hull.roundRect(-160, -125, 10, 13, 3).fill(0xffe08a).stroke(pen(goldLine, 2));
   return { back, front: new Container({ children: [hull] }), flag };
 }
 
@@ -454,4 +534,79 @@ export function drawFist(): Graphics {
   ])
     trace(g, `M${x - size},${y - 12} Q${x},${y - 18} ${x + size},${y - 12} Q${x + size},${y + size} ${x},${y + size} Q${x - size},${y + size} ${x - size},${y - 12} Z`, LAVA, pen(0x7a1408, 2)); // prettier-ignore
   return g;
+}
+
+// --- Bedtime ----------------------------------------------------------------------------
+
+/** Iara, his daughter, fast asleep in a rowing boat under a yellow raincoat, with a whale to hug. */
+export function drawSleeper(): { view: Container; breathe(ms: number, restless?: number): void } {
+  const [skin, blush, hair, coat, fold] = [0xb87a55, 0xd98268, 0x33221f, 0xf6c545, 0xcf9524];
+  const bed = new Graphics();
+  trace(bed, "M-62,-26 Q0,-16 62,-26 L58,-20 Q0,-10 -58,-20 Z", 0x5a3220);
+  trace(bed, "M-54,-28 Q-46,-40 -28,-38 Q-14,-36 -14,-22 Q-34,-18 -54,-22 Z", 0xeaf4fb, pen(ink, 1.7));
+  // Two puffs of curls, one of them squashed by the pillow.
+  const head = new Graphics();
+  for (const [x, y, r] of [
+    [-44, -45, 9],
+    [-24, -54, 9.5],
+  ])
+    head.circle(x, y, r).fill(hair).stroke(pen(ink, 1.4));
+  head.circle(-30, -40, 14.5).fill(hair).stroke(pen(ink, 1.6));
+  head.ellipse(-28, -37, 12, 11).fill(skin);
+  trace(head, "M-41,-38 Q-40,-52 -27,-51 Q-16,-50 -15,-38 Q-20,-46 -27,-44 Q-34,-47 -41,-38 Z", hair);
+  head.ellipse(-35, -32.6, 3, 1.9).ellipse(-20, -32.6, 3, 1.9).fill({ color: blush, alpha: 0.8 });
+  for (const [x, y] of [
+    [-44, -47],
+    [-24, -57],
+  ])
+    head.circle(x, y, 2.2).fill(0xf2705c).stroke(pen(ink, 1));
+  const look = new Graphics();
+  const cover = new Graphics();
+  trace(cover, "M-20,-24 C-14,-42 8,-44 26,-36 C42,-33 52,-30 56,-23 Q18,-13 -20,-24 Z", coat, pen(ink, 1.9));
+  trace(cover, "M-4,-34 Q4,-26 0,-19 M18,-37 Q26,-28 22,-18 M38,-32 Q42,-26 40,-20", undefined, pen(fold, 1.8));
+  for (const x of [-9, 10, 30]) cover.circle(x, -24, 1.9).fill(0xffffff).stroke(pen(fold, 1));
+  // Her whale.
+  const toy = trace(
+    new Graphics(),
+    "M-16,-26 C-18,-37 -4,-41 6,-35 Q11,-32 14,-37 Q19,-38 17,-32 Q16,-24 4,-22 Q-10,-20 -16,-26 Z",
+    0x6fb6e2,
+    pen(ink, 1.6),
+  );
+  trace(toy, "M-15,-26 Q-4,-21 9,-25 Q2,-21.4 -6,-21.6 Q-12,-22 -15,-26 Z", 0xeaf6ff);
+  trace(toy, "M-11,-30 q1.6,1.7 3.2,0", undefined, pen(ink, 1.3));
+  toy.ellipse(-3, -24, 4.4, 3).fill(skin).stroke(pen(ink, 1.3));
+  const boat = new Graphics();
+  trace(boat, "M-68,-30 Q0,-14 68,-30 Q62,-4 40,0 L-40,0 Q-62,-4 -68,-30 Z", 0xe9826a, pen(ink, 2.2));
+  trace(boat, "M-68,-30 Q0,-14 68,-30 L66,-22 Q0,-6 -66,-22 Z", IVORY, pen(ink, 1.6));
+  trace(boat, "M-58,-11 Q0,3 58,-11", undefined, pen(0xb9553f, 1.8));
+  const view = new Container({ children: [bed, head, look, cover, toy, boat] });
+  const breathe = (ms: number, restless = 0): void => {
+    const breath = Math.sin(ms / 900);
+    cover.scale.y = 1 + breath * 0.035;
+    cover.y = breath * 0.8;
+    toy.y = breath * 0.7;
+    const toss = restless * Math.sin(ms / 90) * 1.1;
+    head.x = look.x = toss;
+    look.clear();
+    trace(look, "M-37,-37 q3,2.6 6,0 M-25,-37 q3,2.6 6,0", undefined, pen(ink, 1.6));
+    if (restless > 0.3) {
+      trace(look, "M-37.6,-42.6 L-31.4,-40.6 M-18.4,-42.6 L-24.6,-40.6", undefined, pen(ink, 1.4));
+      trace(look, "M-30.6,-30.4 q2.6,-2 5.2,0", undefined, pen(ink, 1.4));
+    } else trace(look, "M-30.6,-31.4 q2.6,2.2 5.2,0", undefined, pen(ink, 1.4));
+  };
+  breathe(0);
+  return { view, breathe };
+}
+
+/** A drum bigger than whoever carries it, or a trumpet that has seen better days. Held at (0, 0). */
+export function drawInstrument(kind: "drum" | "horn"): Graphics {
+  const g = new Graphics();
+  if (kind === "drum") {
+    trace(g, "M-13,-9 L13,-9 L12,10 L-12,10 Z", CRIMSON, pen(ink, 1.7));
+    trace(g, "M-12,-7 L-4,9 L4,-7 L12,9", undefined, pen(gold, 1.5));
+    g.ellipse(0, -9, 13.5, 4.2).fill(IVORY).stroke(pen(ink, 1.6));
+    return g;
+  }
+  trace(g, "M-14,2 L8,-3 Q15,-6 20,-13 L23,9 Q15,3 8,2.4 L-13,5 Z", gold, pen(ink, 1.7));
+  return trace(g, "M-6,2 q4,9 9,-2", undefined, pen(goldLine, 1.8));
 }

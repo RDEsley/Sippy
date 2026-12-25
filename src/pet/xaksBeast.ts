@@ -806,6 +806,9 @@ export class LittleThirst {
   private readonly head = new Container();
   private readonly look = new Graphics();
   private mood: LittleMood | null = null;
+  private readonly shut = drawLittleHead();
+  private readonly sipping = drawLittleHead(true);
+  private readonly jaw = drawLittleJaw();
 
   /** `side`: which way it looks. */
   constructor(private readonly side: 1 | -1) {
@@ -815,14 +818,22 @@ export class LittleThirst {
     all.mask = surface;
     this.view.addChild(surface, all);
     this.head.pivot.set(8, -112);
-    this.head.addChild(drawLittleHead(), this.look);
+    this.head.addChild(this.jaw, this.sipping, this.shut, this.look);
     this.show("shy");
+    this.sip(0);
     this.pose({ up: 0, ms: 0 });
   }
 
   /** The tip of its snout, from the water line. */
   get mouth(): Point {
     return { x: this.side * (92 - this.head.x) * 0.42, y: (this.head.y - 2) * 0.42 };
+  }
+
+  /** Opens its long jaws to drink, from 0 (shut) to 1. */
+  sip(open: number): void {
+    this.shut.visible = open < 0.03;
+    this.jaw.visible = this.sipping.visible = !this.shut.visible;
+    this.jaw.rotation = -0.36 * open;
   }
 
   show(mood: LittleMood): void {
@@ -899,7 +910,7 @@ export class LittleThirst {
 const down = (mood: LittleMood): number => (mood === "happy" ? 0.8 : 0.45);
 
 /** A head as big as the rest of it, with a snout it hasn't grown into. */
-function drawLittleHead(): Graphics {
+function drawLittleHead(open = false): Graphics {
   const g = new Graphics();
   // Its sail is still a tuft.
   const crest = [
@@ -908,20 +919,46 @@ function drawLittleHead(): Graphics {
     "M52,-190 L74,-216 Q84,-202 86,-186 L62,-168 Z",
   ];
   crest.forEach((d, i) => trace(g, d, SAIL[i % 2], line(INK, 3)));
-  const head =
-    "M-58,-152 C-64,-196 -34,-220 4,-219 C46,-217 70,-186 65,-148 C62,-122 46,-104 22,-97 C2,-91 -22,-89 -42,-93 C-66,-94 -90,-100 -94,-120 C-96,-138 -78,-150 -58,-152 Z";
+  // With its jaws open, everything under the line of the mouth is the other half (see `drawLittleJaw`).
+  const chin = open
+    ? "C10,-94 0,-95 -8,-100 L-6,-117 Q-22,-108 -42,-106 Q-68,-102 -91,-111"
+    : "C2,-91 -22,-89 -42,-93 C-66,-94 -90,-100 -94,-120";
+  const head = `M-58,-152 C-64,-196 -34,-220 4,-219 C46,-217 70,-186 65,-148 C62,-122 46,-104 22,-97 ${chin} C-96,-138 -78,-150 -58,-152 Z`;
   trace(g, head, SKIN);
   trace(g, "M-50,-176 C-44,-204 -20,-214 4,-213 C22,-212 38,-204 47,-192 C22,-204 -26,-206 -50,-176 Z", LIGHT);
   trace(
     g,
-    "M65,-148 C62,-122 46,-104 22,-97 C2,-91 -22,-89 -42,-93 C-66,-94 -86,-99 -92,-112 C-60,-100 -20,-102 10,-108 C38,-114 54,-128 65,-148 Z",
+    open
+      ? "M65,-148 C62,-122 46,-104 22,-97 C10,-94 0,-95 -8,-100 L-6,-117 Q34,-116 65,-148 Z"
+      : "M65,-148 C62,-122 46,-104 22,-97 C2,-91 -22,-89 -42,-93 C-66,-94 -86,-99 -92,-112 C-60,-100 -20,-102 10,-108 C38,-114 54,-128 65,-148 Z",
     SHADE,
   );
   trace(g, "M26,-206 C24,-196 26,-190 32,-184 M36,-202 L31,-190", undefined, line(FOLD, 2.4));
   trace(g, head, undefined, line(INK, 4));
   // A mouth that tries to look dangerous.
-  trace(g, "M-90,-111 Q-66,-101 -40,-106 Q-20,-110 -8,-118 Q-2,-122 2,-119", undefined, line(INK, 3.4));
-  trace(g, "M-80,-108 L-77,-120 L-69,-105 Z M-34,-107 L-27,-119 L-22,-110 Z", TOOTH, line(INK, 2.4));
+  if (!open) trace(g, "M-90,-111 Q-66,-101 -40,-106 Q-20,-110 -8,-118 Q-2,-122 2,-119", undefined, line(INK, 3.4));
+  trace(
+    g,
+    open
+      ? "M-80,-107 L-75,-95 L-69,-105 Z M-40,-106 L-34,-95 L-29,-107 Z"
+      : "M-80,-108 L-77,-120 L-69,-105 Z M-34,-107 L-27,-119 L-22,-110 Z",
+    TOOTH,
+    line(INK, 2.4),
+  );
   g.ellipse(-83, -128, 2.6, 3.2).ellipse(-68, -131, 2.8, 3.4).fill(INK);
+  return g;
+}
+
+/** The lower half of its snout: flat and plain, like a crocodile's. It hangs from the corner of the mouth. */
+function drawLittleJaw(): Graphics {
+  const g = new Graphics();
+  trace(
+    g,
+    "M-4,-116 Q-22,-107 -42,-105 Q-66,-102 -86,-108 C-90,-99 -72,-93 -42,-92 C-20,-90 2,-91 10,-97 Z",
+    SHADE,
+    line(INK, 3.6),
+  );
+  g.pivot.set(-6, -106);
+  g.position.set(-6, -106);
   return g;
 }

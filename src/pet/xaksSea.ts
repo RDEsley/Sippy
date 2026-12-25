@@ -134,7 +134,7 @@ export class Voyage {
     this.front = props.add(this.ship.front, at, { front: true });
     this.water = props.add(new Graphics(), at, { front: true });
     this.masks = [this.back, this.front].map((half, i) => {
-      const mask = new Graphics().rect(-400, -700, 800, 696).fill(0xffffff);
+      const mask = new Graphics().rect(-600, -900, 1200, 896).fill(0xffffff);
       half.mask = props.add(mask, at, { front: i === 1 });
       return mask;
     });
@@ -147,7 +147,7 @@ export class Voyage {
     this.clock += deltaMs;
     const bob = Math.sin(this.clock / 420) * 3 * size * up;
     const roll = Math.sin(this.clock / 560) * 0.035 * up - speed * direction * 0.05;
-    const sink = (1 - up) * 215 * size;
+    const sink = (1 - up) * 340 * size;
     for (const part of [this.back, this.front]) {
       part.position.set(pet.x, pet.ground - 8 * size + bob + sink);
       part.scale.set(size * direction, size);
@@ -162,7 +162,7 @@ export class Voyage {
     this.wake -= deltaMs * speed;
     if (this.wake <= 0 && speed > 0.2) {
       this.wake = 70;
-      const bow = { x: pet.x + direction * 66 * size, y: pet.ground - 16 * size };
+      const bow = { x: pet.x + direction * 128 * size, y: pet.ground - 16 * size };
       pet.effects.sparkles(bow, 2, 12 * size, SPRAY);
     }
   }
@@ -172,7 +172,7 @@ export class Voyage {
     if (tide <= 0) return;
     const { size, clock } = this;
     this.water.position.set(this.pet.x, this.pet.ground);
-    const half = 175 * size;
+    const half = 250 * size;
     for (const [height, color, alpha, shift] of [
       [27, 0x2f8fd0, 0.75, 0],
       [19, 0x55bdf5, 0.9, 1.9],

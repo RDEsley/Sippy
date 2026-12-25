@@ -97,19 +97,8 @@ export const PT_PIRATE: Record<string, string> = {
   "Are you a compass? You keep pointing at things.": "Você é uma bússola? Vive apontando pras coisas.",
   "New island, same rule: water first.": "Ilha nova, mesma regra: água primeiro.",
   // --- Hobbies ---------------------------------------------------------------------
-  "His ship takes him across your screen, and a little sea monster swims after it.":
-    "O navio leva ele pela sua tela, e um monstrinho do mar vai nadando atrás.",
   "He's following us again.": "Ele tá seguindo a gente de novo.",
   "Hey, little guy! Race you to the next island!": "Ei, pequeno! Quem chegar por último na próxima ilha lava a louça!",
-  "Pour water on him and he laughs. Point a sword at your cursor, and nobody stays on their feet.":
-    "Joga água nele, e ele ri. Aponta uma espada pro seu cursor, e ninguém fica de pé.",
-  "Dahahaha! A free shower! Thanks!": "Dahahaha! Banho grátis! Valeu!",
-  "Dahahaha! Relax. It's only water, and I love water!": "Dahahaha! Relaxa. É só água, e eu adoro água!",
-  "Water on my head? I laugh.": "Água na minha cabeça? Eu dou risada.",
-  "A sword at my friend? I don't.": "Espada no meu amigo? Aí não.",
-  "...Wait, you too?! Sorry, sorry!": "...Pera, você também?! Foi mal, foi mal!",
-  "Ah. ...I may have looked in your direction.": "Ah. ...Acho que olhei pro seu lado sem querer.",
-  "There. Water fixes everything. 💧": "Pronto. Água resolve tudo. 💧",
   "That's far enough": "Já chega",
   "A fist of fire falls on your cursor. He gets there first.":
     "Um punho de fogo cai em cima do seu cursor. Ele chega antes.",
@@ -146,11 +135,6 @@ export const PT_PIRATE: Record<string, string> = {
   "Next time, bring it back when you've had eight glasses. That's our promise.":
     "Da próxima vez, me devolve quando tiver bebido oito copos. É a nossa promessa.",
   "It suits you. I'll lend it again. 👒": "Ficou bem em você. Empresto de novo. 👒",
-  "Just a look": "Só um olhar",
-  "Oops. ...They're only napping. 🦀": "Opa. ...Eles só tão cochilando. 🦀",
-  "I only looked at them. I'll bring them some water later.": "Eu só olhei pra eles. Depois levo uma água.",
-  "Never raise a sword at someone unless you're ready to be looked at.":
-    "Nunca aponte uma espada pra alguém se não aguenta um olhar.",
   "There. Blue sky.": "Pronto. Céu azul.",
   "One swing. Don't tell the weather.": "Um golpe só. Não conta pra previsão do tempo.",
   "Captain's banquet": "Banquete do capitão",
@@ -171,8 +155,6 @@ export const PT_PIRATE: Record<string, string> = {
   "The sea rises, a monster comes out of it, and he only looks at it. Then one swing parts the night.":
     "O mar sobe, um monstro sai dele, e ele só olha. Depois, um golpe parte a noite ao meio.",
   "...Do you hear that? Something is very thirsty.": "...Tá ouvindo? Tem alguma coisa com muita sede.",
-  "Leave.": "Vá embora.",
-  "Now... let's do something about this night.": "Agora... vamos dar um jeito nesta noite.",
   "It was only thirsty. Aren't we all? 💧": "Ele só tava com sede. Quem nunca? 💧",
   "Dahahaha! Banquet! Water for everyone!": "Dahahaha! Banquete! Água pra todo mundo!",
   "Storm's over. Who's having a glass with me?": "A tempestade passou. Quem bebe um copo comigo?",
@@ -197,4 +179,26 @@ export const PT_PIRATE: Record<string, string> = {
   "The sea is calling. Drink some water while I'm gone! ⛵": "O mar tá chamando. Bebe água enquanto eu tô fora! ⛵",
   "Sorry I'm late. Did somebody say water? 🏴‍☠️": "Foi mal o atraso. Alguém falou em água? 🏴‍☠️",
   "Permission to come aboard? ...I'm already here. 🏴‍☠️": "Permissão pra subir a bordo? ...Já tô aqui. 🏴‍☠️",
+  // --- Bedtime, and flying lessons ----------------------------------------------------
+  "The Good Tide takes him to the other end of your screen, with a little sea monster in its wake.":
+    "O Boa Maré leva ele até o outro lado da sua tela, com um monstrinho do mar logo atrás.",
+  Bedtime: "Hora de dormir",
+  "His daughter is asleep, and a marching band of crabs is coming. He asks for silence, his way.":
+    "A filha dele tá dormindo, e lá vem uma fanfarra de caranguejos. Ele pede silêncio, do jeito dele.",
+  "Shhh. That's Iara, my daughter. It took me nine stories to get her to sleep.":
+    "Shhh. Essa é a Iara, minha filha. Precisei contar nove histórias pra ela dormir.",
+  "Boys. I'm only going to whisper this once.": "Pessoal. Eu só vou sussurrar isso uma vez.",
+  "...Bedtime.": "...Hora de dormir.",
+  "Oh no. Not you! ...Sorry. Sorry!": "Ah, não. Você não! ...Desculpa. Desculpa!",
+  "...She didn't even blink. That's my girl.": "...Ela nem piscou. Essa é a minha garota.",
+  "There. You can stay, if you whisper. 💧": "Pronto. Pode ficar, se for sussurrando. 💧",
+  "Nobody wakes her up. Not even the sea.": "Ninguém acorda ela. Nem o mar.",
+  "Behind you.": "Atrás de você.",
+  "You threw my shadow.": "Você jogou a minha sombra.",
+  "Nice throw. Wrong place.": "Belo arremesso. Lugar errado.",
+  "That's not how you greet a captain.": "Não é assim que se cumprimenta um capitão.",
+  "My turn.": "Minha vez.",
+  "The sea tried that once. Ask it how it went.": "O mar já tentou isso uma vez. Pergunta pra ele como foi.",
+  "Up you get. No hard feelings. 💧": "Levanta aí. Sem ressentimentos. 💧",
+  "No hard feelings. Just warn me next time.": "Sem ressentimentos. Só avisa da próxima vez.",
 };

@@ -49,7 +49,8 @@ import { coinRush, frontRow, roomService, treasureHunt } from "./bunnyPlay";
 import { campfire, practiceCharge, standGuard, thousandCuts } from "./knightPlay";
 import { armBackOn, brainSnack, bringTheGang, towardsTheLight } from "./zombiePlay";
 import { blackFlame, caveTaster, demonWings, littleTown, shadowWolf, stormFriend } from "./slimeLife";
-import { friendInNeed, justALook, splitTheSky } from "./xaksDeeds";
+import { bedtime, friendInNeed, splitTheSky } from "./xaksDeeds";
+import { at } from "./xaksScenes";
 import { banquet, lendHat, setSail, treasureMap } from "./xaksPlay";
 import { kingsWill } from "./xaksWill";
 import {
@@ -385,19 +386,34 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move(
         "⛵",
         "Set sail",
-        "His ship takes him across your screen, and a little sea monster swims after it.",
-        setSail,
+        "The Good Tide takes him to the other end of your screen, with a little sea monster in its wake.",
+        at("voyage", setSail),
       ),
-      move("👒", "The straw hat", "Lends his favourite hat to your cursor. It looks good on it.", lendHat),
       move(
-        "🦀",
-        "Just a look",
-        "Pour water on him and he laughs. Point a sword at your cursor, and nobody stays on their feet.",
-        justALook,
+        "👒",
+        "The straw hat",
+        "Lends his favourite hat to your cursor. It looks good on it.",
+        at("headland", lendHat),
       ),
-      move("🗡️", "That's far enough", "A fist of fire falls on your cursor. He gets there first.", friendInNeed),
-      move("🥤", "Captain's banquet", "Water for everybody, because your cursor just got its first bounty.", banquet),
-      move("🗺️", "Treasure hunt", "X marks the spot of the greatest treasure in the world.", treasureMap),
+      move(
+        "🌙",
+        "Bedtime",
+        "His daughter is asleep, and a marching band of crabs is coming. He asks for silence, his way.",
+        at("bedtime", bedtime),
+      ),
+      move(
+        "🗡️",
+        "That's far enough",
+        "A fist of fire falls on your cursor. He gets there first.",
+        at("volcano", friendInNeed),
+      ),
+      move(
+        "🥤",
+        "Captain's banquet",
+        "Water for everybody, because your cursor just got its first bounty.",
+        at("harbour", banquet),
+      ),
+      move("🗺️", "Treasure hunt", "X marks the spot of the greatest treasure in the world.", at("island", treasureMap)),
     ],
     ultimate: move(
       "👁️",

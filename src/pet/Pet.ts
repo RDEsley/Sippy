@@ -21,6 +21,7 @@ import { dressUp, NO_ACCESSORIES, wearBack } from "./accessories";
 import { Recent, SubjectDeck, type Subject } from "./chatter";
 import { createSwallowedCursor, type Character } from "./characters";
 import { drinkCheer } from "./cheers";
+import { neverHit, vanishFrom } from "./xaksDeeds";
 import { crackAt, crashFor, crashLines, type Crash, type Surface } from "./crashes";
 import { cuddleLines, startCuddle } from "./cuddle";
 import {
@@ -156,6 +157,9 @@ const THROW_SAMPLE_MS = 90; // how far back the release velocity is measured
 const DIZZY_LANDING_SPEED = 1.6;
 const SPLAT_SPEED = 2.1; // wall hits faster than this stick for a moment
 const SHIFT_SPEED = 0.25; // wall hits faster than this change the shape of a pet that has two
+/** Xaks slips away from walls and ceilings he meets faster than this, and answers above the other. */
+const SLIP_SPEED = 0.6;
+const ANSWER_SPEED = 1.6;
 const CRASH_SPEED = 1.7; // wall hits faster than this play the pet's own crash
 const FLOOR_CRASH_SPEED = 1.75; // and floor hits faster than this
 /** Lumi blinks away instead of braking this often. */
@@ -2648,6 +2652,7 @@ export class Pet {
     if (this.view.y < ceiling && this.vy < 0) {
       this.view.y = ceiling;
       const speed = -this.vy;
+      if (this.slipAway(speed)) return;
       this.vy = speed * t.bounce;
       this.impact(0, -1, speed);
     }
@@ -2826,8 +2831,22 @@ export class Pet {
     this.land();
   }
 
+  /**
+   * Xaks is never where the wall is: he's gone before the hit, and back on
+   * his feet somewhere else. Thrown hard, he answers. Whether he did it.
+   */
+  private slipAway(speed: number): boolean {
+    if (this.character.id !== "pirate" || speed < SLIP_SPEED || this.presence !== "here") return false;
+    vanishFrom(this.handle, { x: this.view.x, y: this.view.y - this.height / 2 });
+    this.view.x = this.screens.randomX(this.view.x, EDGE_MARGIN * 2);
+    this.landNow();
+    this.activity = neverHit(this.handle, speed > ANSWER_SPEED);
+    return true;
+  }
+
   private hitWall(side: -1 | 1): void {
     const speed = Math.abs(this.vx);
+    if (this.slipAway(speed)) return;
     if (this.wallShift && speed > SHIFT_SPEED && this.chosen.form && !hasPetImage(this.chosen.id)) {
       this.wallShift = false;
       this.shiftOnWall(side, speed);

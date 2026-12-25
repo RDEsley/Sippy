@@ -18,7 +18,7 @@ import { sounds } from "./sounds";
 import { drawGlass, drawRays } from "./xaksArt";
 import { Beast, LittleThirst } from "./xaksBeast";
 import { FaintedCursor, throwWater } from "./xaksFaint";
-import { blend, Blaze, Focus, HAKI, haze, Lightning, Rubble } from "./xaksHaki";
+import { blend, Blaze, Focus, HAKI, haze, Lightning, Rubble, Shockwaves } from "./xaksHaki";
 import { atEase, hold } from "./xaksPlay";
 import { drawHalfNight, drawMoon, Sea } from "./xaksSea";
 import { impactShot, nameCard, shadowShot, stareDown, steelShot, type Shot } from "./xaksShots";
@@ -60,6 +60,9 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
   const sea = new Sea(width, height, unit);
   const blaze = new Blaze(720 * unit, 330 * unit, 15);
   const storm = new Lightning(1.15 * unit, floor + 6);
+  const waves = new Shockwaves(1.25 * unit, floor + 4);
+  /** His will, as a thing you could touch: it grows until there's no screen left. */
+  const dome = new Graphics();
   const rubble = [new Rubble(14, 900 * unit, 340 * unit, 8 * unit), new Rubble(6, 640 * unit, 250 * unit, 11 * unit)];
   const lamps = [-1, 1].map((i) => ({ view: haze(30 * unit, 0xff2a30, 0.09, 12), i }));
 
@@ -112,6 +115,7 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
     blaze.view.position.set(pet.x, floor);
     blaze.burn(clock, fire);
     storm.update(deltaMs);
+    waves.update(deltaMs);
     for (const stones of rubble) {
       stones.view.position.set(pet.x, floor);
       stones.float(float, clock);
@@ -133,12 +137,66 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
     );
   };
   /** Black lightning, from him to every corner of the screen. */
+  let rage = 0;
   const crackle = every(105, () => {
-    storm.burst(heart(), { x: 26 * s, y: 44 * s }, 3, width * 0.42, 17 * unit, randomBetween(170, 330));
+    storm.burst(
+      heart(),
+      { x: 26 * s, y: 44 * s },
+      3,
+      width * (0.3 + 0.42 * rage),
+      (13 + 9 * rage) * unit,
+      randomBetween(220, 430),
+    );
     storm.burst(heart(), { x: 30 * s, y: 46 * s }, 3, 170 * unit, 7 * unit);
+    // Some of it doesn't even start at him any more.
+    if (rage > 0.55 && Math.random() < 0.7)
+      storm.strike(
+        { x: left + randomBetween(0.04, 0.96) * width, y: top - 20 },
+        PI / 2 + randomBetween(-0.4, 0.4),
+        height * randomBetween(0.5, 0.95),
+        15 * unit,
+        randomBetween(200, 360),
+      );
   });
   const bolts = (t: number, deltaMs: number): void => {
-    if (t < 0.82) crackle(t, deltaMs);
+    if (t < 0.86) crackle(t, deltaMs);
+  };
+  /** Four beats of the same heart, each one bigger than the last. */
+  const BEATS: readonly number[] = [0, 0.15, 0.32, 0.5];
+  let beats = 0;
+  const beat = (n: number): void => {
+    const far = Math.hypot(width, height);
+    waves.release(heart(), far * (0.62 + 0.16 * n), 1500 + n * 170, 0.9 + n * 0.32);
+    waves.release(heart(), far * (0.5 + 0.14 * n), 1900 + n * 170, 0.5 + n * 0.12);
+    pet.effects.shake(17 + n * 5, 1500);
+    pet.effects.flash(300, n === 3 ? 0xffffff : 0xffb0a8, 0.34 + n * 0.12);
+    sounds.play(n % 2 ? "boom" : "bigBoom");
+    if (n) sounds.play("greatBeam");
+    for (let i = 0; i < 2; i++)
+      pet.effects.thing(
+        drawCrack((70 + n * 34) * unit, true),
+        { x: pet.x + (i ? 1 : -1) * (150 + n * 170) * unit, y: floor },
+        { lifeMs: 5200, fade: "end" },
+      );
+  };
+  const swell = (t: number): void => {
+    dome.clear();
+    const grown = BEATS.reduce(
+      (sum, from, n) => sum + [0.1, 0.18, 0.3, 0.6][n] * easeOut(part(t, from, from + 0.16)),
+      0,
+    );
+    const r = grown * Math.hypot(width, height) * (1 + 0.012 * Math.sin(clock / 45));
+    const alpha = 1 - part(t, 0.78, 1);
+    if (alpha <= 0) return;
+    const { x, y } = heart();
+    for (const [k, color, strength] of [
+      [1, HAKI.red, 0.16],
+      [0.9, HAKI.bright, 0.1],
+      [0.74, HAKI.black, 0.16],
+    ])
+      dome.circle(x, y, r * k).fill({ color, alpha: strength * alpha });
+    dome.circle(x, y, r).stroke({ width: 7 * unit, color: HAKI.bright, alpha: 0.8 * alpha });
+    dome.circle(x, y, r * 0.985).stroke({ width: 2.4 * unit, color: 0xffffff, alpha: 0.7 * alpha });
   };
   /** The scene from up close, over the whole screen. */
   const cut = (make: () => Shot): { enter: () => void; tick: (t: number, deltaMs: number) => void } => ({
@@ -188,6 +246,8 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
           props.add(sea.back, { x: left, y: floor });
           props.add(blaze.view, { x: pet.x, y: floor });
           props.add(rubble[0].view, { x: pet.x, y: floor });
+          props.add(dome, { x: 0, y: 0 });
+          props.add(waves.view);
           props.add(storm.view);
           props.add(sea.front, { x: left, y: floor }, { front: true });
           props.add(rubble[1].view, { x: pet.x, y: floor }, { front: true });
@@ -290,28 +350,15 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
         }),
       },
       {
-        // The will of a king.
-        ms: 3900,
+        // The will of a king. It goes on until there's nowhere left to go.
+        ms: 8200,
         enter: () => {
           wide();
           wrath = 1;
-          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 9000);
+          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 11_000);
           hold(pet, { will: 1 }, true);
-          pet.effects.flash(420, 0xffd9d4, 0.7);
-          pet.effects.shake(22, 3300);
+          beats = 0;
           sounds.play("greatBeam");
-          for (let i = 0; i < 5; i++) {
-            const reach = width * (0.3 + i * 0.19);
-            pet.effects.ring(
-              { x: pet.x, y: floor - 4 },
-              i % 2 ? HAKI.black : HAKI.bright,
-              reach,
-              900 + i * 260,
-              12,
-              0.24,
-            );
-            if (i < 3) pet.effects.ring(heart(), i % 2 ? HAKI.black : HAKI.bright, reach * 0.8, 700 + i * 240, 10);
-          }
           for (const [x, size] of [
             [0, 130],
             [-210, 84],
@@ -322,7 +369,7 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
             pet.effects.thing(
               drawCrack(size * unit, true),
               { x: pet.x + x * unit, y: floor },
-              { lifeMs: 5600, fade: "end" },
+              { lifeMs: 9000, fade: "end" },
             );
           beast?.show("frozen");
           if (beast) beast.glare = 0;
@@ -331,6 +378,9 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
         },
         tick: (t, deltaMs) => {
           dark = 0.92;
+          if (beats < BEATS.length && t >= BEATS[beats]) beat(beats++);
+          rage = easeOut(part(t, 0, 0.55));
+          swell(t);
           fire = 0.5 * (1 - part(t, 0.8, 1)) + 0.75 * overshoot(part(t, 0, 0.12)) * (1 - part(t, 0.7, 1));
           float = 0.6 + 0.4 * easeOut(part(t, 0, 0.16));
           respect = (95 + 190 * easeOut(part(t, 0, 0.2))) * s;
@@ -338,9 +388,9 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
           focus.view.position.set(pet.x, heart().y);
           focus.shout(deltaMs, { x: 270 * unit, y: 220 * unit }, width, HAKI.bright, 0.34 * (1 - part(t, 0.75, 1)));
           bolts(t, deltaMs);
-          if (fell && !victim && t > 0.24) victim = new FaintedCursor(pet, props);
+          if (fell && !victim && t > 0.12) victim = new FaintedCursor(pet, props);
           // It shakes, makes itself small, and remembers an appointment at the bottom of the sea.
-          const away = easeIn(part(t, 0.56, 0.98));
+          const away = easeIn(part(t, 0.62, 0.92));
           beast?.pose({
             up: 1 - away,
             ms: clock,
@@ -502,6 +552,11 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
           const up = easeOut(part(t, 0.02, 0.2)) * (1 - easeIn(part(t, 0.88, 0.97)));
           little.show(t < 0.24 ? "shy" : t < 0.52 ? "thirsty" : "happy");
           little.pose({ up, ms: clock, fear: 1 - part(t, 0.2, 0.3) });
+          // It opens up for the glass, and gulps.
+          const gulp = part(t, 0.41, 0.57);
+          little.sip(
+            ease(part(t, 0.3, 0.36)) * (1 - ease(part(t, 0.56, 0.6))) * (1 - 0.45 * Math.sin(gulp * PI * 3) ** 2),
+          );
           tide = 0.34 * (1 - part(t, 0.93, 1));
           if (t > 0.38 && t < 0.42) hold(pet, null);
           if (t > 0.54 && t < 0.86 && Math.random() < 0.05)

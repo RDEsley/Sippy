@@ -7,6 +7,8 @@ import { grandFinale } from "./finale";
 import { SCENES } from "./finaleScenes";
 import { NEUTRAL_POSE, type Activity, type PetHandle } from "./hobbies";
 import { formHobbies, MOVES, nextHobby } from "./moves";
+import { neverHit } from "./xaksDeeds";
+import { openPlace } from "./xaksScenes";
 
 // Text and filters need a browser; here they only have to take up a place.
 vi.mock("pixi.js", async (original) => {
@@ -131,6 +133,28 @@ describe("Pets' moves", () => {
       expect(pet.x).toBeGreaterThanOrEqual(0);
       expect(pet.x).toBeLessThanOrEqual(1600);
     }
+  });
+
+  it.each([true, false])("Xaks gets away from a wall, and only answers a hard throw (hard: %s)", (hard) => {
+    const { pet, props } = stage("pirate");
+    expect(finish(neverHit(pet, hard))).toBe(true);
+    expect(pet.dropCursor).toHaveBeenCalledTimes(hard ? 1 : 0);
+    expect(props.size).toBe(0);
+    expect(pet.pose.alpha).toBe(1);
+  });
+
+  it("leave the place they opened, with a fade", () => {
+    const { pet } = stage("pirate");
+    type Motion = Parameters<Effects["thing"]>[2];
+    let motion: Motion | undefined;
+    const effects = { thing: (_view: Container, _at: unknown, given: Motion) => void (motion = given) };
+    const leave = openPlace({ ...pet, effects } as unknown as PetHandle, "voyage");
+    const particle = { lifeMs: 50_000 } as Parameters<NonNullable<Motion["tick"]>>[0];
+    motion!.tick!(particle, 16);
+    expect(particle.lifeMs).toBe(50_000);
+    leave();
+    motion!.tick!(particle, 16);
+    expect(particle.lifeMs).toBeLessThan(1000);
   });
 
   it.each(hobbies)("$id: $name can be interrupted at any moment", ({ id, play }) => {

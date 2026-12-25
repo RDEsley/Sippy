@@ -252,6 +252,189 @@ export class Focus {
   }
 }
 
+// --- Shock waves ------------------------------------------------------------------------
+
+/**
+ * Walls of sound that leave him and don't stop until the edge of the screen.
+ * Behind each front the air shivers in broken arcs, and where it passes, it
+ * cracks like glass for a moment.
+ */
+export class Shockwaves {
+  readonly view = new Container();
+  private readonly fronts = new Graphics();
+  private readonly waves: { at: Point; reach: number; ms: number; lifeMs: number; wide: number; seed: number }[] = [];
+  private readonly cracks: { g: Graphics; ms: number }[] = [];
+  private crackMs = 0;
+
+  /** `floor`: nothing goes below it. */
+  constructor(
+    private readonly size: number,
+    private readonly floor: number,
+  ) {
+    this.view.addChild(this.fronts);
+  }
+
+  release(at: Point, reach: number, lifeMs: number, wide = 1): void {
+    this.waves.push({ at, reach, ms: 0, lifeMs, wide, seed: Math.random() * TAU });
+  }
+
+  get busy(): boolean {
+    return this.waves.length + this.cracks.length > 0;
+  }
+
+  update(deltaMs: number): void {
+    const { size, floor } = this;
+    this.fronts.clear();
+    this.crackMs -= deltaMs;
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const wave = this.waves[i];
+      wave.ms += deltaMs;
+      const t = wave.ms / wave.lifeMs;
+      if (t >= 1) {
+        this.waves.splice(i, 1);
+        continue;
+      }
+      const r = wave.reach * (1 - (1 - t) ** 2.1);
+      const fade = 1 - t ** 3;
+      const thick = size * wave.wide * (1 - 0.45 * t);
+      this.front(wave.at, r, wave.seed, thick, fade);
+      if (this.crackMs <= 0 && r > 90 * size && t < 0.8) {
+        this.crackMs = 70;
+        const a = randomBetween(Math.PI, TAU);
+        const at = { x: wave.at.x + Math.cos(a) * r, y: Math.min(floor, wave.at.y + Math.sin(a) * r) };
+        this.crack(at, randomBetween(46, 110) * size);
+      }
+    }
+    for (let i = this.cracks.length - 1; i >= 0; i--) {
+      const crack = this.cracks[i];
+      crack.ms += deltaMs;
+      crack.g.alpha = 1 - (crack.ms / 420) ** 2;
+      if (crack.ms < 420) continue;
+      crack.g.destroy();
+      this.cracks.splice(i, 1);
+    }
+  }
+
+  private front({ x, y }: Point, r: number, seed: number, thick: number, fade: number): void {
+    const g = this.fronts;
+    // How far down the circle goes before it meets the floor.
+    const dip = Math.asin(clamp((this.floor - y) / Math.max(1, r), 0, 1));
+    const [from, to] = [Math.PI - dip, TAU + dip];
+    const ring = (radius: number, rough: number, start = from, end = to): void => {
+      const steps = Math.max(5, Math.ceil(((end - start) / TAU) * 170));
+      for (let i = 0; i <= steps; i++) {
+        const a = start + ((end - start) * i) / steps;
+        const shiver = Math.sin(a * 23 + seed + radius / 40) * Math.sin(a * 9 - seed) * rough;
+        const d = Math.max(1, radius + shiver);
+        const [px, py] = [x + Math.cos(a) * d, Math.min(this.floor, y + Math.sin(a) * d)];
+        if (i) g.lineTo(px, py);
+        else g.moveTo(px, py);
+      }
+    };
+    for (const [back, width, color, alpha] of [
+      [0, 54, HAKI.bright, 0.1],
+      [0, 26, HAKI.bright, 0.26],
+      [9, 13, HAKI.black, 0.85],
+      [0, 6, HAKI.bright, 1],
+      [-5, 2.4, 0xffffff, 0.95],
+    ]) {
+      ring(r - back * thick, 7 * thick);
+      g.stroke({ width: width * thick, color, alpha: alpha * fade, join: "round", cap: "round" });
+    }
+    // The sound comes after, in pieces.
+    for (let n = 1; n <= 3; n++) {
+      const behind = r - (34 + n * 30) * thick;
+      if (behind < 40) break;
+      for (let i = 0; i < 9; i++) {
+        const a = from + ((to - from) * (i + 0.5 + 0.3 * Math.sin(seed + i * 4 + n))) / 9;
+        const half = 0.05 + 0.05 * Math.sin(seed * 3 + i * 2.7 + n);
+        ring(behind, 12 * thick, a - half, a + half);
+      }
+      g.stroke({
+        width: (6 - n * 1.3) * thick,
+        color: n === 2 ? HAKI.hot : HAKI.bright,
+        alpha: fade * (0.75 - n * 0.16),
+        join: "round",
+        cap: "round",
+      });
+    }
+  }
+
+  /** The air, broken: a few lines from one spot, and the shards between them. */
+  private crack(at: Point, r: number): void {
+    const g = new Graphics();
+    const arms = Array.from({ length: 7 }, (_, i) => {
+      const a = ((i + randomBetween(-0.3, 0.3)) / 7) * TAU;
+      const bend = a + randomBetween(-0.3, 0.3);
+      const long = r * randomBetween(0.5, 1);
+      const middle = { x: Math.cos(a) * long * 0.45, y: Math.sin(a) * long * 0.45 };
+      return {
+        middle,
+        end: { x: middle.x + Math.cos(bend) * long * 0.55, y: middle.y + Math.sin(bend) * long * 0.55 },
+      };
+    });
+    arms.forEach(({ middle, end }, i) => {
+      const next = arms[(i + 1) % arms.length].middle;
+      if (i % 2) g.poly([0, 0, middle.x, middle.y, next.x, next.y]).fill({ color: 0xffffff, alpha: 0.16 });
+      g.moveTo(0, 0).lineTo(middle.x, middle.y).lineTo(end.x, end.y).moveTo(middle.x, middle.y).lineTo(next.x, next.y);
+    });
+    g.stroke({ width: Math.max(1.4, r * 0.03), color: 0xffe6e2, alpha: 0.95, join: "round", cap: "round" });
+    g.position.copyFrom(at);
+    this.view.addChild(g);
+    this.cracks.push({ g, ms: 0 });
+  }
+}
+
+/** His will, let go all over somebody's screen: waves, lightning up to the edges and a red sky. It ends by itself. */
+export function unleash(pet: PetHandle, power = 1, lasts = 2600): void {
+  const { x, y, width, height } = pet.screens.areaAt(pet.x);
+  const s = pet.scale;
+  const unit = clamp(height / 1000, 0.6, 1.8);
+  const heart = pet.toGlobal({ x: 0, y: -52 });
+  const waves = new Shockwaves(unit * 1.5, pet.ground + 2);
+  const storm = new Lightning(unit, pet.ground + 3);
+  const sky = new Graphics().rect(x, y, width, pet.ground - y + 120).fill(HAKI.deep);
+  sky.alpha = 0;
+  const view = new Container({
+    children: [sky, haze(420 * unit * power, HAKI.bright, 0.022, 22), waves.view, storm.view],
+  });
+  view.children[1].position.copyFrom(heart);
+  const reach = Math.hypot(width, height) * 0.92 * power;
+  let last = 0;
+  let next = 0;
+  let strikeMs = 0;
+  pet.effects.shake(17 * power, lasts * 0.85);
+  pet.effects.flash(340, 0xffd9d4, 0.42 * power);
+  pet.effects.thing(
+    view,
+    { x: 0, y: 0 },
+    {
+      lifeMs: lasts,
+      fade: "none",
+      tick: (p) => {
+        const age = p.maxLifeMs - p.lifeMs;
+        const t = age / lasts;
+        const deltaMs = age - last;
+        last = age;
+        sky.alpha = 0.5 * power * easeOut(part(t, 0, 0.08)) * (1 - part(t, 0.55, 1));
+        view.children[1].alpha = 1 - part(t, 0.5, 0.95);
+        if (t < 0.52 && age >= next * 260) {
+          waves.release(heart, reach * (0.72 + 0.28 * Math.min(1, next / 2)), lasts * 0.44, next ? 0.8 : 1.25);
+          next++;
+        }
+        strikeMs -= deltaMs;
+        if (t < 0.7 && strikeMs <= 0) {
+          strikeMs = 95;
+          storm.burst(heart, { x: 24 * s, y: 42 * s }, 3, width * (0.2 + 0.3 * part(t, 0, 0.3)) * power, 14 * unit);
+          storm.burst(heart, { x: 26 * s, y: 40 * s }, 3, 150 * unit, 6 * unit);
+        }
+        waves.update(deltaMs);
+        storm.update(deltaMs);
+      },
+    },
+  );
+}
+
 // --- On somebody's desktop --------------------------------------------------------------------
 
 /** One wave of it: rings along the floor and black lightning out of him, over in less than a second. */

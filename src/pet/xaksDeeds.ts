@@ -1,299 +1,287 @@
 /**
- * The days when Xaks stops smiling: what happens to whoever points a sword at
- * a friend of his, who gets to your cursor before a fist of fire does, and
+ * The days when Xaks stops smiling: what happens to a marching band at
+ * bedtime and to whoever throws him at a wall, who gets to your cursor before a fist of fire does, and
  * what one swing does to a bad sky. His ultimate is in xaksWill.ts.
  */
 import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { clamp, pick, randomBetween } from "../shared/math";
-import { ease, every, Sequence, type Activity, type PetHandle } from "./hobbies";
-import { easeIn, easeOut, glow, part, Props, stageFor, TAU } from "./showKit";
+import { ease, every, Sequence, type Activity, type PetHandle, type Step } from "./hobbies";
+import { easeIn, easeOut, glow, overshoot, part, Props, stageFor, TAU } from "./showKit";
 import { sounds } from "./sounds";
-import { drawCrab, drawFist, drawGlass, drawMug, drawRays } from "./xaksArt";
+import { drawCrab, drawFist, drawGlass, drawInstrument, drawRays, drawSleeper } from "./xaksArt";
 import { FaintedCursor, throwWater } from "./xaksFaint";
-import { Aura, Blaze, HAKI, haze, Lightning, pulse, slash } from "./xaksHaki";
-import { atEase, barrelFor, carry, hold, roomySide } from "./xaksPlay";
+import { Aura, Blaze, HAKI, haze, Lightning, pulse, slash, unleash } from "./xaksHaki";
+import { atEase, carry, hold, roomySide } from "./xaksPlay";
 
 const PI = Math.PI;
-const WATER = 0x8fd8ff;
 
-// --- Just a look ---------------------------------------------------------------------
+// --- Water fixes everything -------------------------------------------------------------
+
+/** He throws a glass of water on whoever fainted by accident. Nothing happens if nobody did. */
+function rescue(pet: PetHandle, victim: () => FaintedCursor | null, words: string, otherwise: string): Step {
+  const s = pet.scale;
+  const lasts = 2700;
+  let thrown = false;
+  return {
+    ms: lasts,
+    enter: () => {
+      carry(pet, drawGlass());
+      hold(pet, { hand: { x: -28, y: -52 } });
+      pet.react({ eyes: "normal", mouth: "smile", brows: "raised" }, 2600);
+      sounds.play("pop");
+    },
+    tick: (t, deltaMs) => {
+      const friend = victim();
+      friend?.update(deltaMs);
+      if (!friend) {
+        if (t > 0.3 && !thrown) {
+          thrown = true;
+          pet.say(otherwise, 2600);
+        }
+        return;
+      }
+      if (friend.awake) return;
+      const from = pet.toGlobal({ x: -8, y: -86 });
+      const far = Math.hypot(friend.at.x - from.x, friend.at.y - from.y);
+      const flight = 0.17 + Math.min(0.2, far / 5000);
+      if (t > 0.26 && !thrown) {
+        thrown = true;
+        hold(pet, { hand: { x: -4, y: -80 } });
+        carry(pet, null);
+        throwWater(pet, from, () => friend.at, flight * lasts, clamp(far * 0.24, 50 * s, 230 * s));
+        sounds.play("whoosh");
+      } else if (t > 0.26 + flight) {
+        friend.wake();
+        pet.say(words, 2400);
+        pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 2400);
+      }
+    },
+  };
+}
+
+// --- Bedtime -------------------------------------------------------------------------
 
 /**
- * Three crabs with swords. They pour water on him, and he laughs. Then they
- * point one at your cursor. The wave doesn't ask who's on whose side, so your
- * cursor goes down with them.
+ * His daughter finally fell asleep. Then a marching band of crabs comes down
+ * the beach. He doesn't raise his voice: he raises everything else. It's the
+ * quietest explosion you'll ever see, and your cursor was standing in it.
  */
-export function justALook(pet: PetHandle): Activity {
+export function bedtime(pet: PetHandle): Activity {
   const props = new Props(pet);
   const s = pet.scale;
   const side = roomySide(pet);
-  const gang = (
+  const area = pet.screens.areaAt(pet.x);
+  /** Room for the boat behind him. */
+  const post = side > 0 ? Math.max(pet.x, area.x + 190 * s) : Math.min(pet.x, area.x + area.width - 190 * s);
+  const cradle = drawSleeper();
+  const band = (
     [
-      [0xe8604a, 0x2f6fc0, 1.24],
-      [0xf09a3e, 0x3fae7a, 0.96],
-      [0x9a6fd0, 0xf0c659, 0.86],
+      [0xe8604a, 0x2f6fc0, 1.2, "horn"],
+      [0xf09a3e, 0x3fae7a, 1, "drum"],
+      [0x9a6fd0, 0xf0c659, 0.92, "horn"],
+      [0x4fa8a0, 0xe8604a, 1.04, "drum"],
+      [0xd8608a, 0x5a7fd0, 0.86, "horn"],
     ] as const
-  ).map(([shell, scarf, size], i) => ({
-    ...drawCrab(shell, scarf, i === 0),
-    i,
-    size: size * s,
-    x: pet.x + side * (122 + i * 62) * s,
-    fall: 0,
-    out: false,
-  }));
-  const [boss] = gang;
-  const barrel = barrelFor(pet, props);
-  const mug = drawMug();
+  ).map(([shell, scarf, size, kind], i) => {
+    const crab = drawCrab(shell, scarf, i === 0);
+    const tool = drawInstrument(kind);
+    tool.position.set(kind === "drum" ? 0 : 12, kind === "drum" ? -4 : -9);
+    crab.view.addChild(tool);
+    return { ...crab, tool, kind, i, size: size * s, x: post + side * (150 + i * 62) * s, out: false };
+  });
+  const far = Math.min(520 * s, area.width * 0.4);
   let aura: Aura;
   let victim: FaintedCursor | null = null;
   let fell = false;
-  let thrown = false;
   let ms = 0;
-  let wave = 0;
+  let restless = 0;
 
-  /** Laughing, or shaking: they never stand still. */
-  const hop = (high: number, beat: number): void => {
-    for (const { view, i, out } of gang)
-      if (!out) view.y = pet.ground - Math.abs(Math.sin(ms / beat + i * 1.3)) * high * s;
+  const sleep = (deltaMs: number): void => {
+    ms += deltaMs;
+    cradle.breathe(ms, restless);
+    victim?.update(deltaMs);
   };
-  const drip = every(110, () => {
-    const at = pet.toGlobal({ x: randomBetween(-24, 24), y: randomBetween(-82, -60) });
-    pet.effects.drip(at);
+  const zzz = every(1300, () => {
+    if (restless < 0.3) pet.effects.emote({ x: post - side * 122 * s, y: pet.ground - 62 * s }, "z", 0xdfe8ff);
   });
-  /** Where the boss points its sword, whatever side it's drawn on. */
-  const aimAt = ({ x, y }: Point): void => {
-    const [dx, dy] = [(x - boss.x) * -side, y - (pet.ground - 14 * s)];
-    boss.aim(Math.atan2(dy, dx));
+  /** One, two, one, two. */
+  const march = (loud: number, step: number): void => {
+    for (const { view, tool, kind, i, out } of band) {
+      if (out) continue;
+      view.y = pet.ground - Math.abs(Math.sin(ms / 130 + i)) * 7 * loud * s;
+      tool.rotation = Math.sin(ms / 130 + i) * (kind === "drum" ? 0.08 : 0.22) * loud;
+      view.rotation = Math.sin(ms / 260 + i) * 0.06 * loud * step;
+    }
   };
+  const racket = every(230, () => {
+    const { x, kind, size } = pick(band);
+    const at = { x, y: pet.ground - 40 * size };
+    pet.effects.note(at);
+    pet.effects.ring(at, kind === "drum" ? 0xffd98a : 0xffffff, 46 * s, 420, 3);
+    sounds.play(kind === "drum" ? "knock1" : "boing");
+  });
 
   return new Sequence(
     [
+      { ms: 2600, until: (deltaMs) => pet.walkTowards(post, 0.13 * s, deltaMs) },
       {
-        // A quiet glass of water. For now.
-        ms: 2600,
+        ms: 2700,
         enter: () => {
-          for (const { view, size, x } of gang) {
-            // They're drawn with the sword on the right.
+          cradle.view.scale.set(side * s, 0.01);
+          props.add(cradle.view, { x: post - side * 100 * s, y: pet.ground });
+          pet.react({ eyes: "half", mouth: "smile", brows: "none", blush: true }, 2700);
+          pet.say("Shhh. That's Iara, my daughter. It took me nine stories to get her to sleep.", 3000);
+        },
+        tick: (t, deltaMs) => {
+          cradle.view.scale.y = Math.max(0.01, s * overshoot(part(t, 0, 0.24)));
+          sleep(deltaMs);
+          zzz(t, deltaMs);
+        },
+      },
+      {
+        // Here comes the band.
+        ms: 3300,
+        enter: () => {
+          for (const { view, size, x, show } of band) {
             view.scale.set(-side * size, size);
-            props.add(view, { x: x + side * 280 * s, y: pet.ground }, { front: true });
+            show("laugh");
+            props.add(view, { x: x + side * far, y: pet.ground }, { front: true });
           }
-          mug.scale.set(0.8 * s);
-          props.add(mug, { x: boss.x, y: pet.ground }, { front: true });
-          carry(pet, drawMug());
-          hold(pet, { hand: { x: -25, y: -44 } });
-          pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 4000);
+          pet.react({ eyes: "wide", mouth: "flat", brows: "raised", sweat: true }, 2600);
         },
         tick: (t, deltaMs) => {
-          ms += deltaMs;
-          barrel.sit(part(t, 0, 0.22), 26);
-          for (const { view, x, i, scuttle } of gang) {
-            const k = easeOut(part(t, 0.12 + i * 0.08, 0.82 + i * 0.08));
-            view.x = x + side * 280 * s * (1 - k);
-            view.rotation = Math.sin(ms / 60 + i) * 0.07 * (1 - k);
-            scuttle(k < 0.98 ? ms : 0);
+          sleep(deltaMs);
+          for (const { view, x, scuttle, i } of band) {
+            const k = part(t, i * 0.04, 0.8 + i * 0.05);
+            view.x = x + side * far * (1 - k);
+            view.alpha = part(t, 0, 0.12);
+            scuttle(k < 0.99 ? ms * 0.5 : 0);
           }
-          mug.position.set(boss.view.x + side * 25 * s * 1.24, pet.ground - 34 * s);
+          march(1, 1);
+          racket(t, deltaMs);
+          restless = ease(part(t, 0.5, 1));
         },
       },
       {
-        // "Oops."
-        ms: 1500,
-        enter: () => sounds.play("whoosh"),
-        tick: (t, deltaMs) => {
-          ms += deltaMs;
-          const from = { x: boss.view.x + side * 31 * s, y: pet.ground - 34 * s };
-          const head = pet.toGlobal({ x: 0, y: -102 });
-          const k = part(t, 0.1, 0.46);
-          mug.position.set(from.x + (head.x - from.x) * k, from.y + (head.y - from.y) * k - Math.sin(k * PI) * 76 * s);
-          mug.rotation = -side * k * PI * 1.1;
-          mug.visible = k < 1;
-          if (k >= 1 && wave === 0) {
-            wave = 1;
-            sounds.play("splash");
-            pet.effects.splash(head, 0, -1, WATER, 26, 1.5);
-            pet.effects.puddle({ x: pet.x, y: pet.ground }, WATER, 60);
-            pet.react({ eyes: "closed", mouth: "flat", brows: "none" }, 1600);
-            for (const { show } of gang) show("laugh");
-          }
-          if (k >= 1) {
-            drip(t, deltaMs);
-            hop(9, 90);
-          }
-        },
-      },
-      {
-        // Anybody else would be angry.
+        // He asks nicely. Once.
         ms: 2500,
         enter: () => {
-          pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 2500);
-          pet.say(
-            pick(["Dahahaha! A free shower! Thanks!", "Dahahaha! Relax. It's only water, and I love water!"]),
-            2500,
-          );
-        },
-        tick: (t, deltaMs) => {
-          ms += deltaMs;
-          pet.pose.lean = Math.sin(t * PI * 9) * 0.045;
-          drip(t, deltaMs);
-          hop(7, 100);
-        },
-      },
-      {
-        // Then the boss notices you.
-        ms: 2100,
-        enter: () => {
-          pet.pose.lean = 0;
-          for (const { show } of gang) show("cross");
-          sounds.play("clack");
-          pet.effects.emote({ x: boss.x, y: pet.ground - 66 * s }, "💢");
-          pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 2600);
-        },
-        tick: (t, deltaMs) => {
-          ms += deltaMs;
-          const at = pet.chaseCursor() ?? { x: pet.x, y: pet.ground - 300 * s };
-          aimAt(at);
-          if (t > 0.3 && fell === false && pet.cursor) {
-            fell = true;
-            pet.effects.emote({ x: at.x, y: at.y - 24 }, "❗", HAKI.bright);
-          }
-          hop(4, 130);
-        },
-      },
-      {
-        // The barrel is empty now.
-        ms: 1900,
-        enter: () => {
-          carry(pet, null);
-          hold(pet, { rest: "hilt", will: 0.35 });
           aura = new Aura(pet, props);
-          pet.say("Water on my head? I laugh.", 1700);
-          pet.react({ eyes: "closed", mouth: "flat", brows: "focused" }, 2000);
+          pet.react({ eyes: "closed", mouth: "flat", brows: "focused" }, 2600);
+          pet.say("Boys. I'm only going to whisper this once.", 2400);
+          hold(pet, { rest: "hilt", will: 0.35 });
+        },
+        tick: (t, deltaMs) => {
+          sleep(deltaMs);
+          march(1.2, 1);
+          racket(t, deltaMs);
+          aura.update(0.4 * ease(t), deltaMs);
+          if (t > 0.72) for (const { show } of band) show("cross");
+        },
+      },
+      {
+        ms: 420,
+        enter: () => {
+          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 5200);
+          pet.say("...Bedtime.", 2600);
+          for (const { show } of band) show("scared");
           sounds.play("gather");
         },
         tick: (t, deltaMs) => {
-          ms += deltaMs;
-          barrel.sit(1 - part(t, 0, 0.3), 14);
-          aura.update(0.42 * ease(t), deltaMs);
-          if (t > 0.4) for (const { show } of gang) show("scared");
-          hop(2, 26);
+          sleep(deltaMs);
+          aura.update(0.4 + 0.6 * t, deltaMs);
         },
       },
       {
-        // Only a look.
-        ms: 2900,
+        // The quietest explosion in the world.
+        ms: 4000,
         enter: () => {
-          wave = 0;
-          fell = false;
           hold(pet, { rest: "hilt", will: 1 });
-          pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 2900);
-          pet.say("A sword at my friend? I don't.", 2700);
-          pulse(pet, 2, 6);
-          pet.effects.shake(7, 700);
-          pet.effects.flash(260, HAKI.bright, 0.18);
+          unleash(pet, 1, 3700);
           sounds.play("bigBoom");
           sounds.play("greatBeam");
         },
         tick: (t, deltaMs) => {
-          ms += deltaMs;
-          aura.update(1 - easeIn(part(t, 0.7, 1)), deltaMs);
-          if (wave < 3 && t > 0.16 * (wave + 1)) {
-            wave++;
-            pulse(pet, 2 + wave * 0.5, 3);
-            sounds.play("boom");
-          }
-          // One after the other, the closest first.
-          for (const crab of gang) {
-            const k = part(t, 0.1 + crab.i * 0.09, 0.24 + crab.i * 0.09);
+          restless *= 0.9;
+          sleep(deltaMs);
+          aura.update(1 - easeIn(part(t, 0.65, 1)), deltaMs);
+          for (const crab of band) {
+            const k = part(t, 0.05 + crab.i * 0.05, 0.2 + crab.i * 0.05);
             if (k <= 0) continue;
+            // Off its feet, over, and down.
+            crab.view.x = crab.x + side * easeOut(k) * 34 * s;
             crab.view.rotation = side * easeIn(k) * PI;
-            crab.view.y = pet.ground - Math.sin(k * PI) * 30 * s - k * 24 * crab.size;
+            crab.view.y = pet.ground - Math.sin(k * PI) * 64 * s - k * 24 * crab.size;
             if (crab.out) continue;
             crab.out = true;
-            crab.aim(null);
             crab.show("out");
             sounds.play("pop");
-            pet.effects.dust({ x: crab.x, y: pet.ground }, 0, -1, 5, 18 * s);
+            // What it was playing breaks in the air.
+            pet.effects.sparkles({ x: crab.x, y: pet.ground - 40 * s }, 7, 34 * s, [0xffffff, 0xffb0a8, HAKI.bright]);
           }
-          // And then everybody else.
-          if (!fell && t > 0.42) {
+          if (!fell && t > 0.16) {
             fell = true;
             if (pet.dropCursor()) victim = new FaintedCursor(pet, props);
           }
-          victim?.update(deltaMs);
         },
       },
       {
-        ms: 2300,
+        ms: 2500,
         enter: () => {
           aura.remove();
           hold(pet, null);
-          pet.react({ eyes: "wide", mouth: "o", brows: "raised", sweat: true }, 2300);
-          pet.say(
-            victim
-              ? pick(["...Wait, you too?! Sorry, sorry!", "Ah. ...I may have looked in your direction."])
-              : pick(["Oops. ...They're only napping. 🦀", "I only looked at them. I'll bring them some water later."]),
-            2500,
-          );
-        },
-        tick: (_t, deltaMs) => victim?.update(deltaMs),
-      },
-      {
-        // Water fixes everything.
-        ms: 2700,
-        enter: () => {
-          carry(pet, drawGlass());
-          hold(pet, { hand: { x: -28, y: -52 } });
-          pet.react({ eyes: "normal", mouth: "grin", brows: "raised" }, 2600);
-          sounds.play("pop");
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised", sweat: true }, 2400);
+          pet.say(victim ? "Oh no. Not you! ...Sorry. Sorry!" : "...She didn't even blink. That's my girl.", 2500);
         },
         tick: (t, deltaMs) => {
-          if (victim && !victim.awake) {
-            const from = pet.toGlobal({ x: -8, y: -86 });
-            const far = Math.hypot(victim.at.x - from.x, victim.at.y - from.y);
-            const flight = 0.17 + Math.min(0.2, far / 5000);
-            if (t > 0.26 && !thrown) {
-              thrown = true;
-              hold(pet, { hand: { x: -4, y: -80 } });
-              carry(pet, null);
-              throwWater(pet, from, () => victim!.at, flight * 2700, clamp(far * 0.24, 50 * s, 230 * s));
-              sounds.play("whoosh");
-            } else if (t > 0.26 + flight) {
-              victim.wake();
-              pet.say("There. Water fixes everything. 💧", 2400);
-              pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 2400);
-            }
-          } else if (!victim && t > 0.3 && !thrown) {
-            thrown = true;
-            pet.say("Never raise a sword at someone unless you're ready to be looked at.", 2600);
-          }
-          victim?.update(deltaMs);
+          sleep(deltaMs);
+          zzz(t, deltaMs);
         },
       },
+      (() => {
+        const step = rescue(
+          pet,
+          () => victim,
+          "There. You can stay, if you whisper. 💧",
+          "Nobody wakes her up. Not even the sea.",
+        );
+        const { tick } = step;
+        return {
+          ...step,
+          tick: (t: number, deltaMs: number) => {
+            tick?.(t, deltaMs);
+            // It has already been told about the cursor.
+            ms += deltaMs;
+            cradle.breathe(ms, 0);
+          },
+        };
+      })(),
       {
-        // The brave ones remember something they left in the oven.
-        ms: 1800,
+        // On the tips of their claws.
+        ms: 3000,
         enter: () => {
           atEase(pet);
-          pet.react({ eyes: "happy", mouth: "laugh", brows: "none" }, 1800);
-          for (const { show, view, size } of gang) {
+          pet.react({ eyes: "happy", mouth: "smile", brows: "none", blush: true }, 3000);
+          for (const { show, view, size, tool } of band) {
             show("scared");
             view.scale.set(side * size, size);
             view.rotation = 0;
+            tool.rotation = 0;
           }
-          sounds.play("whoosh");
         },
         tick: (t, deltaMs) => {
-          ms += deltaMs;
-          for (const { view, i, x, scuttle } of gang) {
-            view.x = x + side * easeIn(part(t, i * 0.06, 1)) * 520 * s;
-            view.y = pet.ground - Math.abs(Math.sin(ms / 50 + i)) * 7 * s;
-            scuttle(ms);
-            view.alpha = 1 - part(t, 0.72, 0.94);
+          sleep(deltaMs);
+          zzz(t, deltaMs);
+          for (const { view, x, i, scuttle } of band) {
+            const k = part(t, i * 0.03, 1);
+            view.x = x + side * (34 * s + ease(k) * far);
+            view.y = pet.ground - Math.abs(Math.sin(ms / 170 + i)) * 4 * s;
+            scuttle(ms * 0.4);
+            view.alpha = 1 - part(t, 0.7, 0.92);
           }
-          if (Math.random() < 0.3) pet.effects.dust({ x: boss.view.x, y: pet.ground }, side, -1, 1, 10 * s);
-          victim?.update(deltaMs);
+          cradle.view.scale.y = Math.max(0.01, s * (1 - easeIn(part(t, 0.86, 1))));
         },
       },
     ],
@@ -302,6 +290,92 @@ export function justALook(pet: PetHandle): Activity {
       atEase(pet);
     },
   );
+}
+
+// --- You can't throw a captain ---------------------------------------------------------------
+
+/** Where he was a moment ago: a cut in the air, and a few red sparks. */
+export function vanishFrom(pet: PetHandle, at: Point): void {
+  const s = pet.scale;
+  for (const [dx, dy] of [
+    [-46, -58],
+    [52, -34],
+    [-20, 62],
+  ])
+    slash(pet, { x: at.x - dx * s, y: at.y - dy * s }, { x: at.x + dx * s, y: at.y + dy * s }, 13 * s, 340);
+  pet.effects.ring(at, HAKI.bright, 74 * s, 380, 5);
+  pet.effects.sparkles(at, 12, 46 * s, [HAKI.bright, 0xffffff, HAKI.black]);
+  sounds.play("pierce");
+}
+
+/**
+ * Somebody threw him at a wall, or at the top of the screen. He was never
+ * there. And if they threw him hard, he'd like a word with their cursor.
+ */
+export function neverHit(pet: PetHandle, hard: boolean): Activity {
+  const props = new Props(pet);
+  let aura: Aura | null = null;
+  let victim: FaintedCursor | null = null;
+  let fell = false;
+  const arrive: Step = {
+    ms: hard ? 700 : 1700,
+    enter: () => {
+      pet.pose.alpha = 0;
+      vanishFrom(pet, pet.toGlobal({ x: 0, y: -52 }));
+      hold(pet, { will: hard ? 0.5 : 0.35, rest: "hilt" }, true);
+      pet.react(
+        hard ? { eyes: "closed", mouth: "flat", brows: "focused" } : { eyes: "half", mouth: "smirk", brows: "raised" },
+        hard ? 1100 : 1900,
+      );
+      if (!hard) pet.say(pick(["Behind you.", "You threw my shadow.", "Nice throw. Wrong place."]), 1800);
+    },
+    tick: (t, deltaMs) => {
+      pet.pose.alpha = part(t, 0.02, hard ? 0.2 : 0.09);
+      if (!hard) return;
+      aura ??= new Aura(pet, props);
+      aura.update(0.7 * ease(t), deltaMs);
+    },
+  };
+  const answer: Step[] = [
+    {
+      ms: 3200,
+      enter: () => {
+        hold(pet, { rest: "hilt", will: 1 });
+        pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 3000);
+        pet.say(
+          pick(["That's not how you greet a captain.", "My turn.", "The sea tried that once. Ask it how it went."]),
+          2600,
+        );
+        unleash(pet, 0.85, 2900);
+        sounds.play("bigBoom");
+        sounds.play("greatBeam");
+      },
+      tick: (t, deltaMs) => {
+        aura?.update(1 - easeIn(part(t, 0.6, 1)), deltaMs);
+        if (!fell && t > 0.06) {
+          fell = true;
+          if (pet.dropCursor()) victim = new FaintedCursor(pet, props);
+        }
+        victim?.update(deltaMs);
+      },
+    },
+    {
+      ms: 1700,
+      enter: () => {
+        aura?.remove();
+        hold(pet, null);
+        pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1700);
+      },
+      tick: (_t, deltaMs) => victim?.update(deltaMs),
+    },
+    rescue(pet, () => victim, "Up you get. No hard feelings. 💧", "No hard feelings. Just warn me next time."),
+    { ms: 900, enter: () => atEase(pet), tick: (_t, deltaMs) => victim?.update(deltaMs) },
+  ];
+  return new Sequence(hard ? [arrive, ...answer] : [arrive], () => {
+    pet.pose.alpha = 1;
+    props.clear();
+    atEase(pet);
+  });
 }
 
 // --- That's enough ----------------------------------------------------------------------
@@ -506,7 +580,7 @@ export function friendInNeed(pet: PetHandle): Activity {
           stand();
           hold(pet, null);
           pet.react({ eyes: "happy", mouth: "grin", brows: "none" }, 3200);
-          pet.effects.sparkles(pet.toGlobal({ x: 30, y: -60 }), 8, 40 * s, [WATER, 0xffffff]);
+          pet.effects.sparkles(pet.toGlobal({ x: 30, y: -60 }), 8, 40 * s, [0x8fd8ff, 0xffffff]);
           sounds.play("chime");
           pet.say(
             pick([

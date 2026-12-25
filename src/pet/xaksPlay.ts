@@ -63,11 +63,15 @@ export function barrelFor(pet: PetHandle, props: Props): { sit(t: number, hop?: 
 
 export function setSail(pet: PetHandle): Activity {
   const props = new Props(pet);
-  const direction = roomySide(pet);
   const area = pet.screens.areaAt(pet.x);
   const from = pet.x;
-  const margin = 190 * pet.scale;
-  const to = clamp(from + direction * Math.min(area.width * 0.5, 760), area.x + margin, area.x + area.width - margin);
+  const margin = 150 * pet.scale;
+  const shores = { [-1]: Math.min(from, area.x + margin), 1: Math.max(from, area.x + area.width - margin) };
+  // Left or right, whatever the wind says, all the way to the end. Unless he's already there.
+  const wind = pick([-1, 1] as const);
+  const direction = Math.abs(shores[wind] - from) > area.width * 0.22 ? wind : roomySide(pet);
+  const to = shores[direction];
+  const crossing = clamp(Math.abs(to - from) / 0.2, 5200, 11_000);
   let ship: Voyage;
   const start = (): Voyage => (ship = new Voyage(pet, props, direction));
   // Somebody follows every ship he sails.
@@ -77,7 +81,7 @@ export function setSail(pet: PetHandle): Activity {
   let noticed = false;
   const swim = (up: number, deltaMs: number): void => {
     ms += deltaMs;
-    const behind = 158 + Math.sin(ms / 900) * 14;
+    const behind = 222 + Math.sin(ms / 900) * 14;
     friend.view.position.set(pet.x - direction * behind * size, pet.ground + 1);
     friend.view.rotation = -direction * Math.sin(ms / 300) * 0.07;
     friend.pose({ up: up * (0.78 + 0.22 * Math.sin(ms / 300)), ms });
@@ -95,17 +99,17 @@ export function setSail(pet: PetHandle): Activity {
         pet.react({ eyes: "normal", mouth: "grin", brows: "raised" }, 1600);
       }),
       {
-        ms: 6400,
+        ms: crossing,
         enter: () => {
           hold(pet, { hand: { x: -20, y: -72 }, will: 0.3 });
-          pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, 5000);
+          pet.react({ eyes: "sparkle", mouth: "grin", brows: "none" }, crossing * 0.8);
           sounds.play("whoosh");
         },
         tick: (t, deltaMs) => {
           pet.setX(from + (to - from) * ease(t));
           ship.sail(1, deltaMs, Math.sin(t * PI));
           swim(easeOut(part(t, 0.12, 0.3)), deltaMs);
-          if (t > 0.34 && !noticed) {
+          if (t > 0.3 && !noticed) {
             noticed = true;
             pet.say(pick(["He's following us again.", "Hey, little guy! Race you to the next island!"]), 2400);
             friend.show("happy");
