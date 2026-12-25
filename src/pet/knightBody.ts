@@ -61,9 +61,10 @@ export interface SwordPose extends Point {
   turn: number;
   /**
    * `held`: in front of the chest, under the hands. `over`: closer still, in
-   * front of the shoulders and the helmet. `back`: behind the body.
+   * front of the shoulders and the helmet. `back`: behind the body. `behind`:
+   * behind the cape too.
    */
-  layer?: "held" | "over" | "back";
+  layer?: "held" | "over" | "back" | "behind";
   /** How much of its tip is in the ground. */
   cut?: number;
   glow?: boolean;
@@ -121,6 +122,35 @@ const SEATED: KnightPose = {
   ],
   elbows: [0.5, -0.5],
   sword: null,
+};
+
+/** A sword upright in the ground at `x`, for a body that leans and sits `y` lower: it stays straight. */
+function standing(x: number, cut: number, lean: number, y: number): SwordPose {
+  const up = cut - 104 - HIP - y;
+  return {
+    x: x * Math.cos(lean) + up * Math.sin(lean),
+    y: up * Math.cos(lean) - x * Math.sin(lean) + HIP,
+    turn: PI - lean,
+    cut,
+    layer: "behind",
+  };
+}
+
+/** Asleep on its feet: its back against the sword, arms and legs crossed. */
+export const DOZING: KnightPose = {
+  view: "front",
+  y: 1.5,
+  lean: -0.09,
+  head: -0.09,
+  lift: 0.2,
+  feet: [flat(1), { ...flat(-9, -3.6), turn: 0.35 }],
+  knees: [0.2, -0.25],
+  hands: [
+    { x: 7, y: -39 },
+    { x: -7, y: -34 },
+  ],
+  elbows: [0.95, -0.95],
+  sword: standing(-25, 14, -0.09, 1.5),
 };
 
 /** At a desk: its own hands, on the keyboard `y` high and `x` to each side. */
@@ -369,7 +399,7 @@ function blend<T>(from: T, to: T, k: number): T {
 }
 
 /** Which piece covers which above the hips, from the front. */
-const DEPTH = { held: 1, arm: 2, pauldron: 3, fist: 4, head: 5, over: 6, grip: 7 } as const;
+const DEPTH = { behind: -1, back: 0, held: 1, arm: 2, pauldron: 3, fist: 4, head: 5, over: 6, grip: 7 } as const;
 /** How the upper arm hangs at rest, and how much of its swing the shoulder plate follows. */
 const HANG = 0.46;
 const FOLLOW = 0.62;
@@ -520,8 +550,7 @@ export class KnightBody extends Container {
       };
     }
     if ((motion.seat ?? 0) > 0.5) return SEATED;
-    // Naps on its feet, leaning on the sword.
-    if (motion.asleep) return { ...GUARD, y: 2, head: Math.sin(this.clockMs / 900) * 0.03 + 0.09 };
+    if (motion.asleep) return { ...DOZING, head: DOZING.head! + Math.sin(this.clockMs / 900) * 0.03 };
     return STAND;
   }
 
@@ -575,12 +604,12 @@ export class KnightBody extends Container {
     const layer = `${view}${sword?.layer ?? "held"}`;
     if (layer === this.layered) return;
     this.layered = layer;
-    const behind = sword?.layer === "back";
+    const behind = sword?.layer === "back" || sword?.layer === "behind";
     if (view === "front") {
       const [back, up] = this.frontUp;
       if (behind) back.addChild(this.sword);
       else up.addChild(this.sword);
-      this.sword.zIndex = sword?.layer === "over" ? DEPTH.over : DEPTH.held;
+      this.sword.zIndex = DEPTH[sword?.layer ?? "held"];
       return;
     }
     const [back, up] = this.sideUp;
