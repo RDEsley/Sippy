@@ -3889,6 +3889,16 @@ kbd {
 }
 
 .lab-buttons {
+/* Switching pets: a title and a list, on one line. */
+.lab-switch {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.lab-switch select {
+  min-width: 200px;
+}
+
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
