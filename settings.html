@@ -851,21 +851,17 @@
             </div>
 
             <article class="card level-card" aria-labelledby="pet-level-title">
-              <div class="level-now">
-                <h2 id="pet-level-title" title="Pets level up with the time they spend with you">Pet level</h2>
-                <div class="pet-level">
-                  <div class="level-badge big" id="pet-level-badge">1</div>
-                  <div class="pet-level-text">
-                    <strong id="pet-level-name"></strong>
-                    <div class="xp-bar"><span id="pet-level-progress"></span></div>
-                    <span class="muted small-text" id="pet-level-time"></span>
-                  </div>
+              <h2 id="pet-level-title" title="Pets level up with the time they spend with you">Pet level</h2>
+              <p class="next-unlock" id="pet-next-unlock" aria-live="polite"></p>
+              <div class="pet-level">
+                <div class="level-badge big" id="pet-level-badge">1</div>
+                <div class="pet-level-text">
+                  <strong id="pet-level-name"></strong>
+                  <div class="xp-bar"><span id="pet-level-progress"></span></div>
+                  <span class="muted small-text" id="pet-level-time"></span>
                 </div>
               </div>
-              <div class="level-next">
-                <ol class="unlock-track" id="pet-unlocks"></ol>
-                <p class="next-unlock" id="pet-next-unlock"></p>
-              </div>
+              <ol class="unlock-track" id="pet-unlocks"></ol>
             </article>
           </div>
         </section>
@@ -1234,16 +1230,16 @@
           <header class="page-header">
             <div>
               <h1>🧪 Test lab</h1>
+              <p class="muted">Tester mode: everything unlocked. Nothing here counts in your stats.</p>
+            </div>
+            <button type="button" class="btn ghost" id="lab-off">Leave tester mode</button>
+          </header>
           <article class="card">
             <div class="card-header lab-switch">
               <h2>Switch pet</h2>
               <select id="lab-pick" aria-label="Switch pet"></select>
             </div>
           </article>
-              <p class="muted">Tester mode: everything unlocked. Nothing here counts in your stats.</p>
-            </div>
-            <button type="button" class="btn ghost" id="lab-off">Leave tester mode</button>
-          </header>
           <article class="card">
             <div class="card-header">
               <h2>Mood</h2>

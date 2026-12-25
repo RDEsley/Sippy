@@ -2440,12 +2440,12 @@ kbd {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: 330px minmax(0, 1fr);
-  gap: 18px 36px;
-  align-items: center;
+  gap: 12px 36px;
+  align-items: start;
 }
 
 .level-card h2 {
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 .level-card .xp-bar {
@@ -2454,14 +2454,9 @@ kbd {
   background: var(--card-2);
 }
 
+/* Its milestones are level with the badge, and their names hang below. */
 .level-card .unlock-track {
-  margin-top: 0;
-}
-
-.level-card .next-unlock {
-  margin-top: 12px;
-  padding: 7px 12px;
-  text-align: center;
+  margin-top: 10px;
 }
 
 /* Adjust: the rows share the height of the panel. */
@@ -3069,17 +3064,12 @@ kbd {
 }
 
 .next-unlock {
-  margin: 16px 0 0;
-  padding: 10px 12px;
-  border: 2px dashed var(--line);
-  border-radius: 12px;
+  align-self: center;
+  margin: 0;
   color: var(--ink-2);
   font-size: 13px;
-  line-height: 1.4;
-}
-
-.next-unlock:empty {
-  display: none;
+  line-height: 1.3;
+  text-align: center;
 }
 
 /* Accessories: a tab per slot (head, face, neck), equal tiles. */
@@ -3889,16 +3879,6 @@ kbd {
 }
 
 .lab-buttons {
-/* Switching pets: a title and a list, on one line. */
-.lab-switch {
-  align-items: center;
-  margin-bottom: 0;
-}
-
-.lab-switch select {
-  min-width: 200px;
-}
-
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -3907,6 +3887,16 @@ kbd {
 .lab-buttons .btn {
   padding: 6px 10px;
   font-size: 13px;
+}
+
+/* Switching pets: a title and a list, on one line. */
+.lab-switch {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.lab-switch select {
+  min-width: 200px;
 }
 
 .banner {
@@ -4027,7 +4017,14 @@ kbd {
 
   .level-card {
     grid-template-columns: 240px minmax(0, 1fr);
-    gap: 18px 22px;
+    gap: 12px 22px;
+  }
+
+  /* Room for two lines, so the card keeps its height whatever it explains. */
+  .next-unlock {
+    display: grid;
+    min-height: 2.6em;
+    align-items: center;
   }
 }
 

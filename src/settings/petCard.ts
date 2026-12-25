@@ -46,6 +46,9 @@ export function renderPetLevel(history: History, settings: Settings): void {
       );
 
   const next = PET_UNLOCKS.find((unlock) => level.level < unlock.level);
+  const drawn = [...$("pet-unlocks").children];
+  const focused = drawn.indexOf(document.activeElement!);
+  const pointed = focused >= 0 ? focused : drawn.findIndex((item) => item.matches(":hover"));
   $("pet-unlocks").replaceChildren(
     ...PET_UNLOCKS.map((unlock) => {
       const open = level.level >= unlock.level;
@@ -56,18 +59,24 @@ export function renderPetLevel(history: History, settings: Settings): void {
       item.querySelector(".unlock-dot")!.textContent = secret ? "❔" : unlock.icon;
       item.querySelector("strong")!.textContent = secret ? "???" : tr(unlock.name);
       item.querySelector("small")!.textContent = open ? "✓" : `${L("Lv", "Nv")} ${unlock.level}`;
-      item.title = secret ? tr(SECRET) : tr(unlock.description);
+      item.tabIndex = 0;
       return item;
     }),
   );
-  $("pet-next-unlock").textContent = !next
-    ? ""
-    : isSecret(next, level.level)
-      ? tr(SECRET)
-      : L(
-          `Next: ${tr(next.name)} at level ${next.level}. ${tr(next.description)}`,
-          `Próximo: ${tr(next.name)} no nível ${next.level}. ${tr(next.description)}`,
-        );
+  // What the next one does, or the one you're pointing at.
+  const hint = $("pet-next-unlock");
+  const explain = (unlock: PetUnlock): void => {
+    hint.textContent = tr(isSecret(unlock, level.level) ? SECRET : unlock.description);
+  };
+  const rest = (): void => explain(next ?? PET_UNLOCKS[PET_UNLOCKS.length - 1]);
+  [...$("pet-unlocks").children].forEach((item, index) => {
+    for (const event of ["pointerenter", "focus"]) item.addEventListener(event, () => explain(PET_UNLOCKS[index]));
+    for (const event of ["pointerleave", "blur"]) item.addEventListener(event, rest);
+  });
+  // Drawn again under the mouse or the keyboard: it keeps explaining the same one.
+  if (focused >= 0) ($("pet-unlocks").children[focused] as HTMLElement).focus({ preventScroll: true });
+  if (pointed >= 0) explain(PET_UNLOCKS[pointed]);
+  else rest();
 }
 
 const MOOD_LOOK: Record<Mood, { face: string; name: string; meaning: string }> = {
