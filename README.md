@@ -203,18 +203,38 @@ Leave a ⭐ on the repository and send it to that friend who only drinks coffee.
 
 ## License
 
-[MIT](LICENSE) · Made by **Richard Oliveira** · Stay hydrated 💧
+[MIT](LICENSE) · Made by **Richard Oliveira**, with **Fernanda Kikuchi** · Stay hydrated 💧
 
 ---
 
 <div align="center">
 
+<table>
+<tr>
+<td align="center" valign="top" width="50%">
+
 <a href="https://github.com/RDEsley"><img src="https://github.com/RDEsley.png?size=200" width="100" alt="Richard Oliveira"></a>
 
 **Richard Oliveira**<br>
+Creator of Sippy<br>
 Full Stack Developer · Founder of [Fate Eight Tech](https://fateeight.com.br)
 
 [GitHub](https://github.com/RDEsley) · [LinkedIn](https://linkedin.com/in/richardesley) · [Portfolio](https://richardesley.dev)
+
+</td>
+<td align="center" valign="top" width="50%">
+
+<a href="https://github.com/FeMeNiKi"><img src="https://github.com/FeMeNiKi.png?size=200" width="100" alt="Fernanda Kikuchi"></a>
+
+**Fernanda Kikuchi**<br>
+Collaborator<br>
+Pets and features, including Aracnídeo, Nix, Azul, Ferris and Zip
+
+[GitHub](https://github.com/FeMeNiKi)
+
+</td>
+</tr>
+</table>
 
 <sub>Made in Brasília, Brazil</sub>
 
