@@ -176,7 +176,7 @@ export function protectHer(pet: PetHandle): Activity {
             "This girl is my daughter. She's my family... If you want to take her from me, you'll have to get through me first.",
             6300,
           );
-          hold(pet, { rest: "hilt", will: 0.3 });
+          hold(pet, { will: 0.3 });
         },
         tick: (t, deltaMs) => {
           sleep(deltaMs);
@@ -199,7 +199,7 @@ export function protectHer(pet: PetHandle): Activity {
       {
         ms: 4200,
         enter: () => {
-          hold(pet, { rest: "hilt", will: 1 });
+          hold(pet, { will: 1 });
           unleash(pet, 1, 3900);
           sounds.play("bigBoom");
         },
@@ -318,7 +318,7 @@ export function neverHit(pet: PetHandle, hard: boolean): Activity {
     enter: () => {
       pet.pose.alpha = 0;
       vanishFrom(pet, pet.toGlobal({ x: 0, y: -52 }));
-      hold(pet, { will: hard ? 0.5 : 0.35, rest: "hilt" }, true);
+      hold(pet, { will: hard ? 0.5 : 0.35 }, true);
       pet.react(
         hard ? { eyes: "closed", mouth: "flat", brows: "focused" } : { eyes: "half", mouth: "smirk", brows: "raised" },
         hard ? 1100 : 1900,
@@ -336,7 +336,7 @@ export function neverHit(pet: PetHandle, hard: boolean): Activity {
     {
       ms: 3200,
       enter: () => {
-        hold(pet, { rest: "hilt", will: 1 });
+        hold(pet, { will: 1 });
         pet.react({ eyes: "normal", mouth: "flat", brows: "angry" }, 3000);
         pet.say(
           pick(["That's not how you greet a captain.", "My turn.", "The sea tried that once. Ask it how it went."]),
@@ -562,7 +562,7 @@ export function friendInNeed(pet: PetHandle): Activity {
           stand();
           if (t > 0.5 && !sheathed) {
             sheathed = true;
-            hold(pet, { rest: "hilt", will: 0.3 });
+            hold(pet, { will: 0.3 });
             sounds.play("clack");
           }
         },
@@ -660,7 +660,7 @@ export function splitTheSky(pet: PetHandle): Activity {
       {
         ms: 1300,
         enter: () => {
-          hold(pet, { rest: "hilt", will: 0.6 });
+          hold(pet, { will: 0.6 });
           pet.react({ eyes: "closed", mouth: "flat", brows: "focused" }, 1300);
           sounds.play("clack");
         },
@@ -681,7 +681,7 @@ export function splitTheSky(pet: PetHandle): Activity {
         // Nothing happens. He puts the saber away.
         ms: 1500,
         enter: () => {
-          hold(pet, { rest: "hilt", will: 0.2 });
+          hold(pet, { will: 0.2 });
           pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1800);
         },
         tick: rain,

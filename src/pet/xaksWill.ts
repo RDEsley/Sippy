@@ -495,7 +495,7 @@ export function kingsWill(pet: PetHandle, gloom?: Container): Activity {
         enter: () => {
           props.remove(frame);
           props.remove(dawn);
-          hold(pet, { rest: "hilt" });
+          hold(pet, null);
           sounds.play("clack");
           pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1500);
           pet.effects.petals({ x: pet.x, y: top + height * 0.3 }, 30, 440 * unit, [0xffe2a0, 0xffffff, 0xff9aa6]);

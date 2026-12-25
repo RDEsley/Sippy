@@ -16,7 +16,7 @@ const run = (body: XaksBody, frames = 90): void => {
 };
 
 describe("Xaks's body", () => {
-  it("lets his hand hang loose, and goes back to that after a pose", () => {
+  it("rests his hand on the saber, and goes back to it after a pose", () => {
     const body = new XaksBody();
     run(body);
     const rest = { ...body.hand };
@@ -27,15 +27,6 @@ describe("Xaks's body", () => {
     run(body, 200);
     expect(body.hand.x).toBeCloseTo(rest.x, 0);
     expect(body.hand.y).toBeCloseTo(rest.y, 0);
-  });
-
-  it("puts his hand on the hilt when things get serious", () => {
-    const body = new XaksBody();
-    run(body);
-    const loose = body.hand;
-    body.hold({ rest: "hilt" });
-    run(body);
-    expect(body.hand.y).toBeLessThan(loose.y - 8);
   });
 
   it("moves without ever losing a number", () => {

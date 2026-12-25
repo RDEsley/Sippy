@@ -1,7 +1,7 @@
 /**
  * Xaks's body: a one-armed pirate captain. His cape does half the talking (see
- * xaksCape.ts), and his hand the rest: it hangs loose, rests on the hilt when
- * things get serious, reaches for things and draws. When he walks he turns to
+ * xaksCape.ts), and his hand the rest: it stays on the hilt of his saber,
+ * reaches for things and draws. When he walks he turns to
  * the side (xaksStroll.ts), and his head goes with it.
  */
 import { Container, Graphics, Rectangle } from "pixi.js";
@@ -43,11 +43,8 @@ const FORE = 11.6;
 /** Where the saber hangs, and which way. */
 const HILT: Point = { x: -12.4, y: -29.4 };
 const HILT_TURN = 0.6;
-/** Where his hand goes when nobody asks for it. */
-const REST: Readonly<Record<Rest, Point>> = {
-  loose: { x: -24.4, y: -24.4 },
-  hilt: { x: -25, y: -39 },
-};
+/** Where his hand goes when nobody asks for it: around the grip. */
+const REST: Readonly<Point> = { x: -19.4, y: -34.2 };
 /** From the hip to the sole. */
 const LEG = 24;
 const STRIDE = 0.36;
@@ -57,14 +54,10 @@ const TURN_MS = 170;
 /** How far his face goes to one side when he turns his head. */
 const GLANCE = 2.7;
 
-/** `loose`: at his side. `hilt`: on the saber, just in case. */
-export type Rest = "loose" | "hilt";
-
 /** What his arm, his cape and his will are up to. */
 export interface XaksPose {
-  /** Where the hand goes. Without one, it rests. */
+  /** Where the hand goes. Without one, it rests on the saber. */
   hand?: Point;
-  rest?: Rest;
   /** The saber is out, turned this much from pointing up, in radians. */
   blade?: number;
   /** How hard the air moves around him: 0 is a calm day, 1 is his will unleashed. */
@@ -85,7 +78,7 @@ class Arm extends Container {
   }
 
   /** `bent`: how much longer than it needs to be the arm may look (the elbow points away from you). */
-  reach({ x, y }: Point, SHOULDER: Point, open: boolean, bent = 9): void {
+  reach({ x, y }: Point, SHOULDER: Point, bent = 9): void {
     const reach = Math.max(1, Math.hypot(x - SHOULDER.x, y - SHOULDER.y));
     // Anime arms: they get there.
     const stretch = clamp(
@@ -138,29 +131,8 @@ class Arm extends Container {
     g.poly([...cuff(2.4, 4.6), ...cuff(2.4, -4.6), ...cuff(-0.8, -5), ...cuff(-0.8, 5)])
       .fill(linen)
       .stroke(line(ink, 1.1));
-    const [fx, fy] = [(x - elbow.x) / fore, (y - elbow.y) / fore];
-    /** `along` the way the arm points, `out` across it. */
-    const hand = (along: number, out: number): [number, number] => [
-      x + fx * along - fy * out,
-      y + fy * along + fx * out,
-    ];
-    if (open) {
-      // Loose: fingers hanging, a little curled, the thumb in front.
-      g.moveTo(...hand(-2.6, 2.6))
-        .bezierCurveTo(...hand(0, 4.4), ...hand(3.4, 4.2), ...hand(6, 2.4))
-        .quadraticCurveTo(...hand(7.4, 0.6), ...hand(6, -1.2))
-        .bezierCurveTo(...hand(4.6, -3), ...hand(0.4, -4.6), ...hand(-2.6, -2.6))
-        .closePath()
-        .fill(skin)
-        .stroke(line(skinLine, 1.1));
-      for (const w of [-0.9, 1]) g.moveTo(...hand(2.8, w)).lineTo(...hand(5.6, w * 0.8 + 0.2));
-      g.moveTo(...hand(-0.6, -1.4)).quadraticCurveTo(...hand(1.8, -0.4), ...hand(2.6, -2.2));
-    } else {
-      // A fist, its fingers across the way it points.
-      g.circle(x, y, 3.9).fill(skin).stroke(line(skinLine, 1.1));
-      for (const w of [-1.5, 0.3, 2.1]) g.moveTo(...hand(0.4, w)).lineTo(...hand(2.9, w));
-    }
-    g.stroke(line(skinLine, 0.65));
+    // A round little hand, like everybody else's.
+    g.circle(x, y, 4.2).fill(skin).stroke(line(skinLine, 1.1));
     this.saber.position.set(x, y);
     this.held.position.set(x, y);
   }
@@ -185,7 +157,7 @@ export class XaksBody extends Container {
   private readonly frontHair = drawFrontHair();
 
   private pose: XaksPose = {};
-  private readonly at: Point = { ...REST.loose };
+  private readonly at: Point = { ...REST };
   private bladeTurn = 0;
   private will = 0;
   private cloak = 0;
@@ -278,7 +250,7 @@ export class XaksBody extends Container {
   }
 
   private get goal(): Point {
-    return this.pose.hand ?? REST[this.pose.rest ?? "loose"];
+    return this.pose.hand ?? REST;
   }
 
   animate(motion: BodyMotion): void {
@@ -386,10 +358,9 @@ export class XaksBody extends Container {
   }
 
   private placeArm(): void {
-    const { hand, blade, rest = "loose" } = this.pose;
+    const { hand, blade } = this.pose;
     const wrapped = this.cape.worn && this.cloak > 0.55 && !this.sideways;
-    const home = REST[rest];
-    const away = !this.sideways && Math.hypot(this.at.x - home.x, this.at.y - home.y) > 9;
+    const away = !this.sideways && Math.hypot(this.at.x - REST.x, this.at.y - REST.y) > 9;
     const { nearArm, farArm } = this.stroll;
     const layer = hand || away ? this.over : !this.sideways ? this.middle : this.heading > 0 ? nearArm : farArm;
     if (this.arm.parent !== layer) layer.addChild(this.arm);
@@ -400,12 +371,6 @@ export class XaksBody extends Container {
     // He breathes, and so does the arm at his side.
     const breath = hand || this.sideways ? 0 : Math.sin(this.clockMs / 900) * 0.3;
     const at = { x: this.at.x, y: this.at.y + breath };
-    const gripping = !!hand || rest === "hilt" || blade !== undefined;
-    this.arm.reach(
-      at,
-      this.sideways && !hand ? SIDE_SHOULDER : SHOULDER,
-      !gripping,
-      rest === "hilt" && !hand ? 1.1 : 9,
-    );
+    this.arm.reach(at, this.sideways && !hand ? SIDE_SHOULDER : SHOULDER, hand || this.sideways ? 9 : 1.1);
   }
 }
