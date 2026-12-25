@@ -2254,11 +2254,11 @@ kbd {
   overflow: hidden;
   border-bottom: 2px solid var(--ink);
   background:
-    radial-gradient(ellipse 92px 17px at calc(50% - 12px) 256px, var(--card) 97%, transparent),
-    radial-gradient(ellipse 96px 20px at calc(50% - 12px) 260px, var(--ink) 97%, transparent),
-    radial-gradient(ellipse 96px 20px at calc(50% - 12px) 268px, var(--ink) 97%, transparent),
+    radial-gradient(ellipse 92px 17px at 50% 256px, var(--card) 97%, transparent),
+    radial-gradient(ellipse 96px 20px at 50% 260px, var(--ink) 97%, transparent),
+    radial-gradient(ellipse 96px 20px at 50% 268px, var(--ink) 97%, transparent),
     linear-gradient(transparent 224px, var(--ground) 224px),
-    repeating-conic-gradient(from 0deg at calc(50% - 12px) 256px, var(--ray) 0 10deg, var(--wall) 0 20deg);
+    repeating-conic-gradient(from 0deg at 50% 256px, var(--ray) 0 10deg, var(--wall) 0 20deg);
   cursor: pointer;
 }
 
