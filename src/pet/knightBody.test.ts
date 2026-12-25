@@ -120,6 +120,19 @@ describe("Ferris's body", () => {
     }
   });
 
+  it("sleeps with its back against the sword, which stands straight behind the cape", () => {
+    const { body, front, run } = build();
+    run({ asleep: true }, 120);
+    const [cape, sword] = [...front.children[0].children].sort((a, b) => b.zIndex - a.zIndex);
+    expect(cape.zIndex).toBeGreaterThan(sword.zIndex);
+    expect(Math.cos(sword.rotation + front.children[0].rotation)).toBeCloseTo(-1, 4);
+    // Off to its left, with the point in the floor.
+    expect(body.tip().x).toBeCloseTo(-25, 0);
+    expect(body.tip().y).toBeGreaterThan(0);
+    run({});
+    expect(body.tip().y).toBeLessThan(0);
+  });
+
   it("holds the pose of a hobby until it's let go", () => {
     const { body, side, run } = build();
     body.march("walk");
