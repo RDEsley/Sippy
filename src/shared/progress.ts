@@ -7,6 +7,7 @@ import type { History, Wallet } from "./bridge";
 import { MAX_PET_LEVEL, petLevel } from "./petLevel";
 import type { Rarity } from "./rarity";
 import { bestStreak, drinksToday, goalStreak, lastDays, responseTimes, startOfToday } from "./stats";
+import { UPCOMING_PETS } from "./upcoming";
 
 /*
  * Where XP comes from. Time spent at the computer with the pet is the
@@ -285,7 +286,8 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
   const fastest = Math.min(Infinity, ...responseTimes(history.reminders, drinks));
   const litres = drinks.length * 0.25;
   const goalDays = daysMeetingGoal(drinks, goal);
-  const petLevels = CHARACTERS.map(({ id }) => petLevel(history.petTime?.[id]).level);
+  const pets = CHARACTERS.filter(({ id }) => !UPCOMING_PETS.includes(id));
+  const petLevels = pets.map(({ id }) => petLevel(history.petTime?.[id]).level);
   const bestPet = Math.max(1, ...petLevels);
   const petsAt = (level: number): number => petLevels.filter((reached) => reached >= level).length;
   const bag = wallet?.bag;
@@ -496,7 +498,7 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
       icon: "🌱",
       name: "No Favourites",
       description: "Get every pet to level 25.",
-      ...counter(petsAt(25), CHARACTERS.length),
+      ...counter(petsAt(25), pets.length),
     },
     {
       id: "pets-50-3",
@@ -524,7 +526,7 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
       icon: "👑",
       name: "The Impossible",
       description: "Master every single pet: all of them at level 99.",
-      ...counter(petsAt(MAX_PET_LEVEL), CHARACTERS.length),
+      ...counter(petsAt(MAX_PET_LEVEL), pets.length),
     },
   ];
 }

@@ -66,6 +66,7 @@ import { setUpPlan, setUpBanner } from "./plan";
 import { setUpReminders } from "./reminders";
 import { setUpArrowKeys } from "./roving";
 import { petRarity, petRarityName } from "../shared/wallet";
+import { UPCOMING_PETS } from "../shared/upcoming";
 import { setUpShop, type Shop } from "./shop";
 import { drawShareCard, shareCard } from "./shareCard";
 import type { Toast } from "./toast";
@@ -436,7 +437,8 @@ async function main(): Promise<void> {
     choose: (id) => {
       update({ character: id });
       // Just unlocked: back to your pets, where it is now.
-      if (document.querySelector(`#characters .character[data-id="${id}"]`)) showShop(false);
+      if (document.querySelector(`#characters .character[data-id="${id}"]`) || UPCOMING_PETS.includes(id))
+        showShop(false);
     },
     wear: ({ slot, id }) => update({ accessories: { ...settings.accessories, [slot]: id } }),
     onItemBought: () => renderAccessories(),

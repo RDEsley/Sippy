@@ -12,6 +12,7 @@ import type { Effects } from "./Effects";
 import { PALETTE } from "./palette";
 import type { Sound } from "./sounds";
 import { drawStone, JADE, ROSE, SANDSTONE, SLATE, stoneHalfHeight, type StoneTone } from "./stones";
+import { drawBone } from "./zombieArt";
 
 export interface Ammo {
   draw(radius: number): Container;
@@ -263,6 +264,17 @@ const AMMO: Record<string, () => Ammo> = {
     noise: ["clack", "thud"],
     sounds: ["CLANK!"],
     burst: (effects, at, nx, ny) => effects.chips(at, nx, ny, 6, [0xf1f5fb, 0xffe28a, 0xc2cad8]),
+  }),
+  // Something he had to spare.
+  zombie: () => ({
+    draw: (radius) => drawBone(radius),
+    light: 0xfffaf0,
+    line: 0x7d6c52,
+    solid: true,
+    halfHeight: (radius) => radius * 0.4,
+    noise: ["clack"],
+    sounds: ["BONK!"],
+    burst: (effects, at, nx, ny) => effects.chips(at, nx, ny, 6, [0xfffaf0, 0xc6e09a, 0xf58a3c]),
   }),
   // Loose change.
   bunny: () => ({

@@ -166,6 +166,14 @@ const CUDDLES: Record<string, Cuddle> = {
     after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xffcf4d, 0x1fd4ff, 0xffffff]),
     lines: ["Careful, I might zip you in and keep you. ♥", "Plush was made for this. ♥"],
   },
+  zombie: {
+    hug: (pet, t, side) => {
+      squeeze(pet, t, 0.1);
+      pet.pose.lean = side * (0.15 + Math.sin(t * Math.PI * 4) * 0.02) * hold(t);
+    },
+    after: (pet) => pet.effects.sparkles(middle(pet), 8, 40 * pet.scale, [0xc6e09a, 0xf58a3c, 0xffffff]),
+    lines: ["Careful, not too tight. Things come off. ♥", "You're so warm. ...Is that what a pulse feels like? ♥"],
+  },
   // Stone doesn't squeeze. It tips over, slowly, until it rests against you.
   rock: {
     hug: (pet, t, side) => (pet.pose.lean = side * 0.2 * hold(t)),

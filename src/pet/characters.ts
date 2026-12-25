@@ -17,6 +17,7 @@ import { FLUFF, SpiderBody, type BodyMotion } from "./spiderBody";
 import { GRANITE } from "./stones";
 import { SwayBody } from "./swayBody";
 import { drawWisp } from "./wispBody";
+import { ZOMBIE_FACE, ZombieBody } from "./zombieBody";
 
 /** How a pet moves and reacts to physics. */
 export interface Traits {
@@ -1283,6 +1284,53 @@ const bunny: Character = {
   },
 };
 
+/** A sleepy patchwork zombie, sewn together from two halves that don't match (see zombieBody.ts). */
+const zombie: Character = {
+  id: "zombie",
+  name: "Remi",
+  tagline: "A sleepy patchwork zombie. Two halves, one heart, and an arm that comes and goes.",
+  size: 0.94,
+  height: 114,
+  crown: 124,
+  halfWidth: 28,
+  mouth: { x: 0, y: -60 },
+  belly: { x: 0, y: -34 },
+  face: ZOMBIE_FACE,
+  color: 0xc6e09a,
+  head: { x: 0, y: -107 },
+  hatScale: 1.08,
+  neck: { x: 0, y: -50 },
+  traits: traits({ base: 14, squish: 0.8, bounce: 0.3 }),
+  inhale: "breath",
+  lines: {
+    poke: [
+      "Mmh? Five more minutes. Or years.",
+      "Careful, that one's only held by a stitch.",
+      "Braaains? No? Just poking? Okay.",
+      "That's my good side. The other one is also my good side.",
+      "Did something fall off?",
+      "Ouch. ...Wait, no. I don't feel that one.",
+    ],
+    idle: [
+      "One of my legs is mine. I'm still getting to know the other one.",
+      "I've been asleep for a hundred years and I'm still tired. Sleep better than I did.",
+      "Everybody runs when I say hi. You stayed. I noticed.",
+      "I'm made of leftovers. The best soups are, too.",
+      "*counts his fingers* ...Eleven. Nice.",
+      "Being mended doesn't mean being broken. It means somebody thought you were worth the thread.",
+      "I don't bite. I nibble. Jelly, mostly.",
+    ],
+  },
+  drawBody: () => new ZombieBody(),
+  // Wearing one of the user's pictures, it has nothing that could fall off.
+  dress: (body, worn) => {
+    if (body instanceof ZombieBody) body.dress(worn);
+  },
+  animate: (body, motion) => {
+    if (body instanceof ZombieBody) body.animate(motion);
+  },
+};
+
 export const CHARACTERS: readonly Character[] = [
   droplet,
   mochi,
@@ -1299,6 +1347,7 @@ export const CHARACTERS: readonly Character[] = [
   reindeer,
   knight,
   bunny,
+  zombie,
 ];
 
 export function characterById(id: string): Character {

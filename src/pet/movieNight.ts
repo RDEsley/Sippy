@@ -86,6 +86,7 @@ export const MOVIE_OWN: Readonly<Record<string, readonly string[]>> = {
   fox: ["The fox is always the clever one. Accurate. 🦊"],
   reindeer: ["That wound would take six weeks! Six! Where's their doctor?! 🩺"],
   knight: ["Terrible guard. He left his whole left side open."],
+  zombie: ["They made the zombies the bad guys again. Typical. 🧟"],
   bunny: ["What did they pay for those tickets? No, don't tell me. 🪙"],
 };
 

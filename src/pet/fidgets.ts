@@ -13,6 +13,8 @@ import { ADMIRE, atEase, SALUTE } from "./knightPlay";
 import { KnightBody } from "./knightBody";
 import { PersonBody } from "./personBody";
 import { castCircle } from "./spellCircle";
+import { STAND as ZOMBIE_STAND, ZombieBody } from "./zombieBody";
+import { pullTogether } from "./zombiePlay";
 
 type Fidget = (pet: PetHandle) => Step[];
 
@@ -562,6 +564,50 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       },
     ],
   ],
+  zombie: [
+    // A yawn with both arms up. He's been tired for a hundred years.
+    (pet) => [
+      {
+        ms: 1700,
+        enter: () => pet.react({ eyes: "closed", mouth: "o", brows: "raised" }, 1500),
+        tick: (t) => {
+          const arm = { out: 0.32 + arch(t) * 2.1, bend: arch(t) * 0.35, over: true };
+          if (pet.body instanceof ZombieBody) pet.body.hold({ ...ZOMBIE_STAND, arms: [arm, arm], head: arch(t) * 0.1 });
+          pet.pose.scaleY = 1 + arch(t) * 0.04;
+        },
+      },
+    ],
+    // His head tips over too far. He puts it back.
+    (pet) => [
+      {
+        ms: 1300,
+        enter: () => pet.react({ eyes: "half", mouth: "flat", brows: "none" }, 1300),
+        tick: (t) => {
+          if (pet.body instanceof ZombieBody) pet.body.hold({ ...ZOMBIE_STAND, head: ease(t) * 0.42 });
+        },
+      },
+      {
+        ms: 700,
+        enter: () => {
+          if (pet.body instanceof ZombieBody) pet.body.hold(ZOMBIE_STAND);
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 700);
+        },
+      },
+    ],
+    // Sleepwalks on the spot, arms out in front. Then remembers he's awake.
+    (pet) => [
+      {
+        ms: 1600,
+        enter: () => pet.react({ eyes: "closed", mouth: "smile", brows: "none" }, 1600),
+        tick: (t) => {
+          const arm = { out: 1.35 + wave(t, 2) * 0.08, bend: -0.3, over: true };
+          if (pet.body instanceof ZombieBody) pet.body.hold({ ...ZOMBIE_STAND, arms: [arm, arm] });
+          pet.pose.lean = wave(t, 2) * 0.06 * arch(t);
+        },
+      },
+      { ms: 600, enter: () => pet.react({ eyes: "wide", mouth: "flat", brows: "raised" }, 600) },
+    ],
+  ],
   bunny: [
     // Its ears stand up straight: it hears something. Never mind.
     (pet) => [
@@ -663,6 +709,7 @@ const NAMES: Record<string, readonly string[]> = {
   fox: ["Heard something", "Catches a snowflake", "Long stretch"],
   reindeer: ["Listens to its heart", "Shy little dance", "Heavy antlers"],
   knight: ["Fist to the chest", "Admires the blade", "Nods off standing"],
+  zombie: ["Big yawn", "Head tips over", "Sleepwalks on the spot"],
   bunny: ["Pricks up its ears", "Checks the zipper", "Looks both ways"],
   spider: ["Counts its legs", "Hero pose"],
   rock: ["Slow blink", "A leaf lands on it"],
@@ -679,6 +726,7 @@ export function startFidget(pet: PetHandle, asked?: number): Activity | null {
     ? new Sequence((own[asked ?? -1] ?? pick(own))(pet), () => {
         atEase(pet);
         packUp(pet);
+        pullTogether(pet);
       })
     : null;
 }

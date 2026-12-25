@@ -438,6 +438,35 @@ export const REACTIONS: Readonly<Record<string, Reactions>> = {
       nagApp: ["You may change battlefields. The glass follows."],
     },
   },
+  zombie: {
+    cheers: [
+      "Fresh water! You can almost hear your cells wake up. 🧟",
+      "Glug glug. That's the sound of the living!",
+      "Good. Stay alive. It suits you.",
+      "I drank some once. It came out through a stitch. Yours works better!",
+      "Braaavo! Get it? Brains. Bravo. ...I'll go lie down.",
+    ],
+    moods: {
+      reminding: [
+        "Waaaater... No, not for me. For you. 🥤",
+        "Take it from a dead guy: drink water.",
+        "You look a little dry. And I'm an expert in dry.",
+      ],
+      pouting: [
+        "I've waited a hundred years before. I can do it again. *sigh*",
+        "Even my spare arm is crossed.",
+        "At this rate you'll be the one in the ground. Drink!",
+      ],
+      mischievous: ["If you won't move, your cursor will. 🧟", "Look, a tiny arrow. Does it have a brain?"],
+      hungry: ["No brains around here... The cursor will have to do. 😠"],
+    },
+    moments: {
+      wall: ["The wall kept a stitch. Fair.", "Do I still have two ears?"],
+      nudge: ["Slowly... pushing... slowly..."],
+      sniff: ["*sniffs* ...No brain in here. Just an arrow."],
+      nagApp: ["New window. Same empty glass. 🧟"],
+    },
+  },
   bunny: {
     cheers: [
       "Cha-ching! One glass in the bank! 🪙",

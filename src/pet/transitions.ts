@@ -11,6 +11,7 @@ import { atEase, dropIn, walkOff } from "./knightPlay";
 import { PALETTE } from "./palette";
 import { hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
+import { climbOut, sinkIn } from "./zombiePlay";
 
 const GOODBYES = [
   "See you later! 👋",
@@ -289,6 +290,8 @@ export function vanish(pet: PetHandle): Activity {
         walkOff(pet, () => goodbye("My watch is over. Drink your water! ⚔️")),
         () => atEase(pet),
       );
+    case "zombie":
+      return sinkIn(pet, () => goodbye("Going back to bed. Drink your water! 🧟"));
     case "bunny":
       return zipAway(pet, () => goodbye("Zipping off! Drink some water! 👋"));
     case "rock":
@@ -504,6 +507,8 @@ export function appear(pet: PetHandle): Activity {
         dropIn(pet, skyHeight(pet), () => hello(pick(["Your knight has landed! ⚔️", "I took the direct route. ⚔️"]))),
         () => atEase(pet),
       );
+    case "zombie":
+      return climbOut(pet, () => hello(pick(["Good morning! ...What year is it? 🧟", "I smelled fresh water. 🧟"])));
     case "bunny":
       return unzip(pet, () =>
         hello(pick(["Found you! You were on the other side of the zipper. 🐰", "Zip! I'm here. 🐰"])),

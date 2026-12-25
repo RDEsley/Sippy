@@ -12,6 +12,7 @@ import {
   weeklyQuests,
   xpBreakdown,
 } from "./progress";
+import { UPCOMING_PETS } from "./upcoming";
 
 const empty: History = {
   drinks: [],
@@ -107,9 +108,10 @@ describe("dailyQuests", () => {
 
 describe("trophies about every pet and about chests", () => {
   const at99 = 10 ** 10;
-  const all = (ms: number, howMany = CHARACTERS.length) => ({
+  const released = CHARACTERS.filter(({ id }) => !UPCOMING_PETS.includes(id));
+  const all = (ms: number, howMany = released.length) => ({
     ...empty,
-    petTime: Object.fromEntries(CHARACTERS.slice(0, howMany).map(({ id }) => [id, ms])),
+    petTime: Object.fromEntries(released.slice(0, howMany).map(({ id }) => [id, ms])),
   });
   const won = (history: History) =>
     achievements(history, 8)
@@ -119,7 +121,7 @@ describe("trophies about every pet and about chests", () => {
   it("asks for three pets, or for all of them", () => {
     expect(won(all(at99, 2))).not.toContain("pets-50-3");
     expect(won(all(at99, 3))).toEqual(expect.arrayContaining(["pets-50-3", "pets-75-3", "pets-99-3"]));
-    expect(won(all(at99, CHARACTERS.length - 1))).not.toContain("pets-25-all");
+    expect(won(all(at99, released.length - 1))).not.toContain("pets-25-all");
     expect(won(all(at99))).toEqual(expect.arrayContaining(["pets-25-all", "pets-99-all"]));
   });
 

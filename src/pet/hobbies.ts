@@ -13,13 +13,14 @@ import { clamp, pick, randomBetween } from "../shared/math";
 import type { Character } from "./characters";
 import type { Effects } from "./Effects";
 import type { Expression } from "./Face";
-import { KnightBody, typingAt } from "./knightBody";
+import { KnightBody } from "./knightBody";
 import { PALETTE } from "./palette";
 import { drawBurrow, drawPeek, HOLE, raiseBurrow, earthBurst, throughTheHole } from "./burrow";
 import { drawWeb, hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
 import { drawStone, ROSE, SANDSTONE, SLATE, STONE_TONES, stoneHalfHeight } from "./stones";
+import { ZombieBody } from "./zombieBody";
 
 /** What a hobby may read and change about the pet. */
 export interface PetHandle {
@@ -1423,8 +1424,8 @@ export function focusMode(pet: PetHandle): Activity {
 
   const kbWidth = Math.min(halfBody * 1.6, 70 * s);
   const kbTop = deskTop - 7 * s;
-  // Ferris types with its own arms: the paws are its hands.
-  const knight = pet.body instanceof KnightBody ? pet.body : null;
+  // Ferris and Remi type with their own arms: the paws are their hands.
+  const typist = pet.body instanceof KnightBody || pet.body instanceof ZombieBody ? pet.body : null;
 
   const rig = new Container(); // desk, keyboard, monitor: in front of the pet
   const back = new Graphics(); // the chair's backrest: behind the pet
@@ -1602,7 +1603,7 @@ export function focusMode(pet: PetHandle): Activity {
         ms: 700,
         enter: () => {
           drawStatic();
-          knight?.hold(typingAt((kbWidth * 0.22) / s, (kbTop - 2 * s + seat) / s));
+          typist?.typeAt((kbWidth * 0.22) / s, (kbTop - 2 * s + seat) / s);
           pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: 3 * 60 * 60_000, fade: "none" });
           pet.front.addChild(rig);
           pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
@@ -1662,7 +1663,7 @@ export function focusMode(pet: PetHandle): Activity {
     () => {
       pet.effects.remove(back);
       rig.destroy({ children: true });
-      knight?.hold(null);
+      typist?.hold(null);
       pet.pose.hover = 0;
       pet.pose.scaleY = 1;
     },
