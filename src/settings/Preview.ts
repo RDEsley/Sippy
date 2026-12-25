@@ -13,6 +13,8 @@ const PREVIEW_SCALE = 1.6;
 /** Pets over this height share one scale in the picker; its pictures are at least this tall. */
 const TALL = 100;
 const TALL_FRAME = 132;
+/** Half of the glass it holds, outline included. */
+const GLASS_HALF_WIDTH = 15;
 
 /** Expressions the preview cycles through when clicked. */
 const SHOWCASE: readonly Expression[] = [
@@ -44,6 +46,8 @@ export class Preview {
   private showcase = { index: 0, remainingMs: 0 };
   /** How far the drawing reaches above the feet (staffs, halos, hats...). */
   private reach = 0;
+  /** Where the glass goes, with room to spare. */
+  private glassX = 0;
 
   private constructor(private readonly app: Application) {
     this.figure.addChild(this.glass);
@@ -112,7 +116,7 @@ export class Preview {
 
   private measure(): void {
     const bounds = this.body.getLocalBounds();
-    this.glass.x = bounds.maxX + 18;
+    this.glassX = bounds.maxX + 18;
     this.reach = -bounds.minY;
   }
 
@@ -167,6 +171,7 @@ export class Preview {
     // Tall pets (and tall hats) shrink a little so nothing touches the top.
     const floor = height - 34 - traits.hover / 2;
     const room = floor - 18;
+    this.glass.visible = style.showGlass;
     const side = this.character.growth?.reach(this.level) ?? 0;
     this.figure.scale.set(
       Math.min(
@@ -176,8 +181,9 @@ export class Preview {
         side > 0 ? (width / 2 - 14) / side : Infinity,
       ),
     );
-    this.figure.position.set(width / 2 - 12, floor);
-    this.glass.visible = style.showGlass;
+    this.figure.position.set(width / 2, floor);
+    // The pet stays right in the middle, so beside a wide one the glass comes closer to fit.
+    this.glass.x = Math.min(this.glassX, (width / 2 - 6) / this.figure.scale.x - GLASS_HALF_WIDTH);
 
     const breath = Math.sin(this.clockMs / 400) * 0.02 * Math.min(1.5, traits.squish + 0.2);
     this.body.scale.set((1 - breath / 2) * (this.character.wide ?? 1), 1 + breath);
@@ -205,11 +211,16 @@ export class Preview {
   }
 }
 
-/** A square around the pet. The tall ones share its size, so their faces match from card to card. */
+/**
+ * A frame with the pet's body right in the middle: whatever sticks out to one side (a sword, a tail)
+ * makes it wider instead of pushing the pet aside. The tall ones share its height, so their faces
+ * match from card to card.
+ */
 function portrait(view: Container, { height, size = 1 }: Character): Rectangle {
   const { x, y, width, height: tall } = view.getLocalBounds();
   const side = Math.max(width, tall, height > TALL ? TALL_FRAME / size : 0);
-  return new Rectangle(x + (width - side) / 2, y + tall - side, side, side);
+  const wide = Math.max(side, 2 * Math.max(-x, x + width));
+  return new Rectangle(-wide / 2, y + tall - side, wide, side);
 }
 
 function sameOutfit(a: Accessories, b: Accessories): boolean {
