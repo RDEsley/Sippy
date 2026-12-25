@@ -629,7 +629,7 @@ export class Pet {
    * see-through window the size of the desktop isn't free.
    */
   get frameRate(): number {
-    if (this.presence === "gone" || this.fetch?.phase === "away") return 4;
+    if (this.presence === "gone" || this.offScreen) return 4;
     if (
       this.presence !== "here" ||
       (this.activity && !this.watching) ||
@@ -651,7 +651,7 @@ export class Pet {
 
   /** The pet's clickable area (body, glass and any open question), in overlay coordinates. */
   hitbox(): Rect | null {
-    if (this.presence === "gone" || this.fetch?.phase === "away") return null;
+    if (this.presence === "gone" || this.offScreen) return null;
     const figure = this.figure.getBounds();
     const extra = this.menu.isOpen ? this.menu.getBounds() : this.bubble.clickable ? this.bubble.getBounds() : null;
     if (!extra) return { x: figure.x, y: figure.y, width: figure.width, height: figure.height };
@@ -664,11 +664,16 @@ export class Pet {
       width: Math.max(figure.x + figure.width, bubble.x + bubble.width) - x,
       height: Math.max(figure.y + figure.height, bubble.y + bubble.height) - y,
     };
+  /** Out getting water or on a stroll. Up on the ceiling, it's in plain sight. */
+  private get offScreen(): boolean {
+    return this.fetch?.phase === "away" && this.mode !== "ceiling";
+  }
+
   }
 
   /** Where to put something next to it, or null while it can't be seen. */
   get spot(): { x: number; y: number; half: number; left: number; right: number } | null {
-    if (this.presence !== "here" || this.fetch?.phase === "away") return null;
+    if (this.presence !== "here" || this.offScreen) return null;
     const area = this.screens.areaAt(this.view.x);
     const half = this.halfWidth + (this.seat > 0 ? 24 : 0);
     return {
@@ -2067,7 +2072,7 @@ export class Pet {
     this.updateParties(deltaMs);
     // Upside down on the ceiling, right way up everywhere else.
     this.figure.rotation = this.mode === "ceiling" ? Math.PI : 0;
-    this.figure.visible = this.fetch?.phase !== "away";
+    this.figure.visible = !this.offScreen;
     this.askForWater();
     this.askForTask();
   }
@@ -2163,7 +2168,9 @@ export class Pet {
 
   private updateIdle(deltaMs: number): void {
     // Follows the taskbar if the screen changes, and never stays on a monitor that was unplugged.
-    this.view.x = clamp(this.view.x, this.screens.span.left, this.screens.span.right);
+    // Saying goodbye, it may walk right off it.
+    if (this.presence !== "leaving" && this.presence !== "gone")
+      this.view.x = clamp(this.view.x, this.screens.span.left, this.screens.span.right);
     this.view.y = this.groundY;
     if (this.spillPending) {
       this.startFetch();
