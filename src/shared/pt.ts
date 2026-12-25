@@ -424,7 +424,6 @@ export const PT: Record<string, string> = {
   "Keep the pet on top of full-screen games, videos and apps. Off: it steps away until they end":
     "Mantém o pet por cima de jogos, vídeos e apps em tela cheia. Desligado: ele sai até acabar",
   Safety: "Segurança",
-  "Safety net": "Rede de segurança",
   "Always works, even mid-swallow": "Sempre funciona, até no meio de uma engolida",
 
   // --- General page --------------------------------------------------------------
