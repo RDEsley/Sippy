@@ -366,9 +366,11 @@ const PLACES: Readonly<Record<Place, (view: Container, stage: Stage) => Live[]>>
     );
     trace(peak, "M-22,-320 L-6,-328 L16,-320 Q6,-250 -10,-190 Q-18,-262 -22,-320 Z", 0xffd36a);
     peak.scale.set(unit * 1.15);
-    peak.position.set(width * 0.5, height * 0.9);
+    // Its foot goes under the lowest dip of the hills in front.
+    const foot = height * 0.9 + 48 * unit;
+    peak.position.set(width * 0.5, foot);
     const glare = haze(280 * unit, 0xff6a2a, 0.03, 18);
-    glare.position.set(width * 0.5, height * 0.9 - 370 * unit);
+    glare.position.set(width * 0.5, foot - 370 * unit);
     view.addChild(glare, peak, hills(stage, height * 0.9, 40 * unit, 1.7, 0x1c0e18));
     const embers = Array.from({ length: 40 }, () => ({
       g: view.addChild(
