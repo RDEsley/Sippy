@@ -99,7 +99,7 @@ pub fn run() {
             wallet::claim_rewards,
             wallet::buy_pet,
             wallet::buy_item,
-            chests::open_chest,
+            chests::open_chests,
             chests::use_item,
             account::account_status,
             account::sign_up,

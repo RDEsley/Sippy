@@ -5192,6 +5192,17 @@ kbd {
   min-width: 140px;
 }
 
+.chest-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.chest-buttons .btn:not(:only-child) {
+  min-width: 100px;
+}
+
 .chest-count {
   position: absolute;
   top: 10px;
@@ -5544,6 +5555,31 @@ kbd {
 .scene-slot .found-grid .found {
   width: 136px;
   animation: shop-pop 380ms calc(var(--order) * 70ms) cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+
+/* Many chests at once: smaller cards, so they all fit under the title. */
+[data-step="summary"] .scene-slot:has(.is-crowd) {
+  top: calc(9% + 64px);
+  max-height: calc(91% - 80px);
+  overflow-y: auto;
+  scrollbar-color: rgb(255 255 255 / 0.55) transparent;
+  transform: translate(-50%, 0);
+}
+
+.scene-slot .found-grid.is-crowd {
+  gap: 8px;
+  padding: 6px 4px;
+}
+
+.scene-slot .found-grid.is-crowd .found {
+  width: 100px;
+  font-size: 12px;
+}
+
+.scene-skip {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
 }
 
 /* How many are still inside. */

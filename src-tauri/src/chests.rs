@@ -26,6 +26,8 @@ use crate::wallet::{EVENT_PETS, WALLET_CHANGED, Wallet, WalletView, event_over};
 
 /// The most Ultimate items anyone can keep.
 pub const MOST_ULTIMATES: u64 = 21;
+/// How many chests can be opened together. The UI's button (`bag.ts`) says the same.
+const MOST_AT_ONCE: usize = 10;
 /// An epic (or better) comes in this many chests at most.
 pub const EPIC_WITHIN: u32 = 10;
 /// A legendary (or better) comes in this many chests at most.
@@ -383,6 +385,24 @@ pub fn open(
     Some(found)
 }
 
+/// Opens chests one after the other, so the odds and the luck are the same as
+/// opening them by hand. Any that isn't there is skipped; None if none was.
+fn open_many(
+    wallet: &mut Wallet,
+    ids: &[String],
+    pet: &str,
+    now_ms: u64,
+    dice: &mut Dice,
+) -> Option<Vec<Found>> {
+    let found: Vec<Found> = ids
+        .iter()
+        .take(MOST_AT_ONCE)
+        .filter_map(|id| open(wallet, id, pet, now_ms, dice))
+        .flatten()
+        .collect();
+    (!found.is_empty()).then_some(found)
+}
+
 fn plain(kind: &'static str, amount: u64, rarity: Rarity) -> Found {
     Found {
         kind,
@@ -536,21 +556,26 @@ pub struct Opened {
     pub found: Vec<Found>,
 }
 
-/// Opens a chest. In tester mode `test:daily` and `test:weekly` open one that
-/// leaves nothing behind.
+/// Opens some chests at once, up to [`MOST_AT_ONCE`]. In tester mode
+/// `test:daily` and `test:weekly` open one that leaves nothing behind.
 #[tauri::command]
-pub fn open_chest(app: AppHandle, store: State<'_, Store>, id: String) -> Result<Opened, String> {
+pub fn open_chests(
+    app: AppHandle,
+    store: State<'_, Store>,
+    ids: Vec<String>,
+) -> Result<Opened, String> {
     let opened = store.wallet_mut(|wallet, settings| {
         let mut dice = Dice::new();
         let pet = &settings.character;
-        if let Some(kind) = id.strip_prefix("test:").filter(|_| settings.tester_mode) {
+        let test = ids.first().and_then(|id| id.strip_prefix("test:"));
+        if let Some(kind) = test.filter(|_| settings.tester_mode) {
             let mut pretend = wallet.clone();
             let id = format!("{kind}:test");
             pretend.bag.earn_chest(id.clone());
             let found = open(&mut pretend, &id, pet, now_ms(), &mut dice)?;
             return Some((found, WalletView::from(&*wallet), true));
         }
-        let found = open(wallet, &id, pet, now_ms(), &mut dice)?;
+        let found = open_many(wallet, &ids, pet, now_ms(), &mut dice)?;
         Some((found, WalletView::from(&*wallet), false))
     });
     let (found, wallet, pretend) = opened.ok_or("no-chest")?;
@@ -603,6 +628,39 @@ mod tests {
             })
             .collect();
         (wallet, chests)
+    }
+
+    #[test]
+    fn many_chests_at_once_are_the_same_as_one_by_one() {
+        let ids: Vec<String> = (0..12).map(|day| format!("daily:{day}")).collect();
+        for seed in 0..200 {
+            let mut together = Wallet::default();
+            for id in &ids {
+                together.bag.earn_chest(id.clone());
+            }
+            let mut one_by_one = together.clone();
+            let found = open_many(&mut together, &ids, "fox", DURING, &mut Dice(seed)).unwrap();
+            let mut dice = Dice(seed);
+            let expected: Vec<Found> = ids[..MOST_AT_ONCE]
+                .iter()
+                .flat_map(|id| open(&mut one_by_one, id, "fox", DURING, &mut dice).unwrap())
+                .collect();
+            assert_eq!(format!("{found:?}"), format!("{expected:?}"));
+            assert_eq!(together.bag, one_by_one.bag);
+            assert_eq!(together.items, one_by_one.items);
+            assert_eq!(together.bag.waiting(), ids[MOST_AT_ONCE..]);
+        }
+    }
+
+    #[test]
+    fn a_chest_that_isnt_there_is_skipped() {
+        let mut wallet = Wallet::default();
+        wallet.bag.earn_chest("daily:1".into());
+        let ids = ["daily:1", "daily:1", "daily:2"].map(String::from);
+        let found = open_many(&mut wallet, &ids, "fox", DURING, &mut Dice(3)).unwrap();
+        assert!((3..=5).contains(&found.len()), "only one chest was there");
+        assert_eq!(wallet.bag.opened.len(), 1);
+        assert!(open_many(&mut wallet, &ids, "fox", DURING, &mut Dice(3)).is_none());
     }
 
     #[test]

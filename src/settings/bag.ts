@@ -6,7 +6,7 @@
  */
 import { emit } from "@tauri-apps/api/event";
 
-import { openChest, type Bag, type BagItem, type ChestOdds, type Found, type Wallet } from "../shared/bridge";
+import { openChests, type Bag, type BagItem, type ChestOdds, type Found, type Wallet } from "../shared/bridge";
 import { iconElement, type IconName } from "../shared/icons";
 import { L, num, plural, tr } from "../shared/i18n";
 import { RARITIES, rarityName, type Rarity } from "../shared/rarity";
@@ -35,9 +35,16 @@ export interface BagPage {
   open: (kind: ChestKind) => void;
 }
 
+/** How many chests can be opened together (the core has the same limit). */
+const MOST_AT_ONCE = 10;
+
 const kindOf = (id: string): ChestKind => (id.includes("weekly") ? "weekly" : "daily");
 const chestName = (kind: ChestKind): string =>
   kind === "weekly" ? L("Weekly chest", "Baú semanal") : L("Daily chest", "Baú diário");
+const chestNames = (kind: ChestKind, count: number): string =>
+  kind === "weekly"
+    ? L(`${count} weekly chests`, `${count} baús semanais`)
+    : L(`${count} daily chests`, `${count} baús diários`);
 /** The oldest chest of a kind still waiting, if there's one. */
 export const waitingChest = (bag: Bag | undefined, kind: ChestKind): string | undefined =>
   bag?.chests.find((id) => kindOf(id) === kind);
@@ -86,11 +93,32 @@ export function setUpBag(context: BagContext): BagPage {
             : L("Finish all the daily quests to earn it", "Termine todas as missões do dia pra ganhar"),
       ),
     );
-    const open = element("button", "btn primary", count > 0 ? L("Open", "Abrir") : L("Locked", "Bloqueado"));
+    const buttons = element("div", "chest-buttons");
+    const open = element(
+      "button",
+      `btn ${count > 1 ? "secondary" : "primary"}`,
+      count > 0 ? L("Open", "Abrir") : L("Locked", "Bloqueado"),
+    );
     open.type = "button";
     open.disabled = count === 0;
     open.addEventListener("click", () => start(waitingChest(context.wallet()?.bag, kind)));
-    tile.append(art, text, open);
+    buttons.append(open);
+    if (count > 1) {
+      const all = element(
+        "button",
+        "btn primary",
+        count > MOST_AT_ONCE
+          ? L(`Open ${MOST_AT_ONCE}`, `Abrir ${MOST_AT_ONCE}`)
+          : L(`Open all (×${count})`, `Abrir todos (×${count})`),
+      );
+      all.type = "button";
+      all.addEventListener("click", () => {
+        const waiting = context.wallet()?.bag.chests.filter((id) => kindOf(id) === kind) ?? [];
+        start(...waiting.slice(0, MOST_AT_ONCE));
+      });
+      buttons.append(all);
+    }
+    tile.append(art, text, buttons);
     if (count > 1) tile.append(element("b", "chest-count", `×${count}`));
     if (context.tester()) {
       const test = element("button", "btn ghost small", L("🧪 Test", "🧪 Testar"));
@@ -255,14 +283,22 @@ export function setUpBag(context: BagContext): BagPage {
     return button;
   };
 
-  const start = (id: string | undefined): void => {
+  /** Opens these chests, all of the same kind, in one go. */
+  const start = (...chests: (string | undefined)[]): void => {
+    const ids = chests.filter((id) => id !== undefined);
+    const [id] = ids;
     if (!id || dialog.open) return;
     const kind = kindOf(id);
     playChest(dialog, {
       kind,
-      title: id.startsWith("test:") ? `${chestName(kind)} · ${L("test", "teste")}` : chestName(kind),
+      many: ids.length > 1,
+      title: id.startsWith("test:")
+        ? `${chestName(kind)} · ${L("test", "teste")}`
+        : ids.length > 1
+          ? chestNames(kind, ids.length)
+          : chestName(kind),
       open: async () => {
-        const { wallet, found } = await openChest(id);
+        const { wallet, found } = await openChests(ids);
         context.onWallet(wallet);
         return found;
       },

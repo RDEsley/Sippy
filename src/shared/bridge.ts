@@ -500,9 +500,9 @@ export interface Found {
   rarity: Rarity;
 }
 
-/** Opens a chest. Rejects if it isn't there. In tester mode "test:daily" and "test:weekly" are just for show. */
-export function openChest(id: string): Promise<{ wallet: Wallet; found: Found[] }> {
-  return invoke("open_chest", { id });
+/** Opens chests, all at once (10 at most). Rejects if none is there. In tester mode "test:daily" and "test:weekly" are just for show. */
+export function openChests(ids: string[]): Promise<{ wallet: Wallet; found: Found[] }> {
+  return invoke("open_chests", { ids });
 }
 
 /** Takes an item out of the bag, right before the pet uses it. False if there was none. */

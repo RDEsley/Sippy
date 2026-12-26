@@ -1,6 +1,6 @@
 /**
- * Opening a chest, over the whole window. There are no buttons: a click
- * anywhere (or Space) goes on. Each thing flies out of the chest; the good
+ * Opening a chest, over the whole window. A click anywhere (or Space) goes on;
+ * with many chests at once, a button skips to everything they had. Each thing flies out of the chest; the good
  * ones hang in the air first, and their light climbs from blue up to how
  * rare they really are.
  */
@@ -23,6 +23,8 @@ export interface LootLook {
 export interface ChestShow {
   kind: ChestKind;
   title: string;
+  /** Several chests at once: what they had can be skipped to the end. */
+  many?: boolean;
   /** Opens it for real and tells what was inside. */
   open: () => Promise<Found[]>;
   look: (item: Found) => LootLook;
@@ -36,6 +38,8 @@ const IDLE_MS = 3500;
 const SETTLE_MS = 220;
 /** How long the light stays on each rarity on its way up. */
 const BEAT_MS = 430;
+/** From this many things on, the cards at the end are smaller. */
+const CROWD = 9;
 const PAPER = ["#45b4f0", "#ffcc4d", "#ff7b5c", "#4fd39a", "#a98dff", "#ff8fb1"];
 
 const hex = (rarity: Rarity): string => `#${RARITY_COLORS[rarity].toString(16).padStart(6, "0")}`;
@@ -77,6 +81,15 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
   leave.type = "button";
   leave.setAttribute("aria-label", tr("Close"));
   leave.addEventListener("click", () => dialog.close());
+
+  const skip = element("button", "btn scene-skip", L("Skip", "Pular"));
+  skip.type = "button";
+  skip.addEventListener("click", () => {
+    window.clearTimeout(next);
+    tint(loot[loot.length - 1].rarity); // The best one.
+    left.classList.add("is-empty");
+    summary();
+  });
 
   const sparks = new Sparks(canvas);
   let step: Step = "closed";
@@ -145,6 +158,7 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
       if (!dialog.open) return; // Closed on the way: everything is in the bag anyway.
       loot = arrangeLoot(found);
       if (loot.length === 0) return dialog.close();
+      if (show.many && loot.length > 1) dialog.append(skip);
       scene.classList.add("is-open");
       left.textContent = String(loot.length);
       again(flash, "is-on");
@@ -223,8 +237,12 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
 
   const summary = (): void => {
     go("summary");
+    if (skip.isConnected) {
+      skip.remove();
+      scene.focus({ preventScroll: true }); // So Space still goes on.
+    }
     title.textContent = L("All yours!", "Tudo seu!");
-    const grid = element("span", "found-grid");
+    const grid = element("span", `found-grid${loot.length >= CROWD ? " is-crowd" : ""}`);
     grid.append(...loot.map((item) => lootCard(item, show.look(item))));
     [...grid.children].forEach((card, order) => (card as HTMLElement).style.setProperty("--order", String(order)));
     slot.replaceChildren(grid);
