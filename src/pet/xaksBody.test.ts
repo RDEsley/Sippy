@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { ACCESSORIES, dressUp, NO_ACCESSORIES } from "./accessories";
 import { characterById } from "./characters";
+import { hasSide } from "./sideGlasses";
 import { XaksBody } from "./xaksBody";
 import { XaksFace } from "./XaksFace";
 
@@ -67,6 +69,22 @@ describe("Xaks's body", () => {
     for (const dx of [1.6, -1.6, 0]) {
       for (let i = 0; i < 30; i++) body.animate({ ...still, dx, gait: Math.abs(Math.sign(dx)) });
       expect(seen[seen.length - 1]).toBe(Math.sign(dx));
+    }
+  });
+
+  it("wears everything for the face from the side too, and only one of the two at a time", () => {
+    for (const { id, slot } of ACCESSORIES) {
+      if (slot !== "face") continue;
+      expect(hasSide(id), id).toBe(true);
+      const body = new XaksBody();
+      const outfit = dressUp(characterById("pirate"), { ...NO_ACCESSORIES, face: id });
+      body.addChild(outfit);
+      const front = outfit.getChildByLabel("glasses")!;
+      const side = outfit.getChildByLabel("side-glasses")!;
+      for (const dx of [1.6, -1.6, 0]) {
+        for (let i = 0; i < 30; i++) body.animate({ ...still, dx, gait: Math.abs(Math.sign(dx)) });
+        expect([front.visible, side.visible], id).toEqual([dx === 0, dx !== 0]);
+      }
     }
   });
 });

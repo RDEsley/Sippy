@@ -9,6 +9,7 @@ import { Container, Graphics, Rectangle } from "pixi.js";
 import type { Point } from "../shared/bridge";
 import { clamp } from "../shared/math";
 import { Face } from "./Face";
+import { SideGlasses } from "./sideGlasses";
 import { FOLD } from "./sitting";
 import type { BodyMotion } from "./spiderBody";
 import { hinge } from "./swayBody";
@@ -61,7 +62,7 @@ const TURN_MS = 170;
 const GLANCE = 2.7;
 /** From the side: where the middle of his head and his eye are. */
 const SIDE_HAT = -6;
-const SIDE_EYE = 10;
+const SIDE_EYE = 10.2;
 
 /** What his arm, his cape and his will are up to. */
 export interface XaksPose {
@@ -390,8 +391,13 @@ export class XaksBody extends Container {
       part.rotation = nod;
       const glasses = part.getChildByLabel("glasses");
       if (glasses) {
-        glasses.x = sideways ? heading * SIDE_EYE : glance * GLANCE;
-        glasses.scale.x = Math.abs(glasses.scale.y) * (sideways ? 0.5 : 1);
+        glasses.x = glance * GLANCE;
+        glasses.visible = !sideways;
+      }
+      const side = part.getChildByLabel("side-glasses");
+      if (side instanceof SideGlasses) {
+        side.x = heading * SIDE_EYE;
+        side.see(sideways ? heading : 0);
       }
       const hat = part.getChildByLabel("hat");
       if (hat) {

@@ -4,6 +4,7 @@ import type { Accessories } from "../shared/bridge";
 import { hasPetImage } from "./petImages";
 import type { Character } from "./characters";
 import { PALETTE } from "./palette";
+import { SideGlasses } from "./sideGlasses";
 import { RARITIES, type Rarity } from "../shared/rarity";
 import { CHEST_ACCESSORIES } from "./wardrobe";
 
@@ -412,6 +413,13 @@ export function dressUp(character: Character, worn: Accessories): Container {
       item.label = "glasses";
       item.position.set(character.face.facing ?? 0, character.face.eyesY);
       item.scale.set(character.face.eyeSpacing / 13);
+      // Xaks turns his face all the way to the side (see xaksBody.ts).
+      if (character.face.captain) {
+        const side = new SideGlasses(accessory.id);
+        side.position.copyFrom(item.position);
+        side.scale.copyFrom(item.scale);
+        outfit.addChild(side);
+      }
     } else {
       // Round pets have little room under the chin: what hangs there is made
       // smaller and lifted until it ends at their feet, not below the floor.
