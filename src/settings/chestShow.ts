@@ -1,6 +1,7 @@
 /**
  * Opening a chest, over the whole window. A click anywhere (or Space) goes on;
- * with many chests at once, a button skips to everything they had. Each thing flies out of the chest; the good
+ * with many chests at once, a button skips to everything they had, even before
+ * they open. Each thing flies out of the chest; the good
  * ones hang in the air first, and their light climbs from blue up to how
  * rare they really are.
  */
@@ -84,12 +85,22 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
 
   const skip = element("button", "btn scene-skip", L("Skip", "Pular"));
   skip.type = "button";
+  /** Whether they'd rather see it all at once, and what stops the knocks. */
+  let skipping = false;
+  let hurry = (): void => {};
   skip.addEventListener("click", () => {
+    if (skipping) return;
+    skipping = true;
+    if (step === "closed") void open();
+    else if (step === "opening" && loot.length === 0) hurry();
+    else skipToEnd();
+  });
+  const skipToEnd = (): void => {
     window.clearTimeout(next);
     tint(loot[loot.length - 1].rarity); // The best one.
     left.classList.add("is-empty");
     summary();
-  });
+  };
 
   const sparks = new Sparks(canvas);
   let step: Step = "closed";
@@ -139,12 +150,12 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
   const open = async (): Promise<void> => {
     go("opening");
     leave.remove();
-    const pause = calm() ? 0 : kind === "weekly" ? 1800 : 1350;
+    const pause = calm() || skipping ? 0 : kind === "weekly" ? 1800 : 1350;
     // Three knocks from inside, each one bigger than the last.
     (["knock1", "knock2", "knock3"] as const).forEach((knock, level) =>
       window.setTimeout(
         () => {
-          if (!dialog.open || step !== "opening") return;
+          if (!dialog.open || step !== "opening" || skipping) return;
           sounds.play(knock);
           chest.style.setProperty("--swell", String(1 + (level + 1) * 0.07));
           again(scene, "is-knock");
@@ -154,12 +165,15 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
       ),
     );
     try {
-      const [found] = await Promise.all([show.open(), wait(pause)]);
+      const [found] = await Promise.all([
+        show.open(),
+        Promise.race([wait(pause), new Promise<void>((resolve) => (hurry = resolve))]),
+      ]);
       if (!dialog.open) return; // Closed on the way: everything is in the bag anyway.
       loot = arrangeLoot(found);
       if (loot.length === 0) return dialog.close();
-      if (show.many && loot.length > 1) dialog.append(skip);
       scene.classList.add("is-open");
+      if (skipping) return skipToEnd();
       left.textContent = String(loot.length);
       again(flash, "is-on");
       sounds.play("boom");
@@ -297,6 +311,7 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
   }, 700);
   dialog.className = "chest-show";
   dialog.replaceChildren(scene, leave, news);
+  if (show.many) dialog.append(skip);
   if (!dialog.open) dialog.showModal();
   scene.focus({ preventScroll: true });
 }
