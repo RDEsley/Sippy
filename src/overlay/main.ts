@@ -145,7 +145,7 @@ async function main(): Promise<void> {
     },
   });
   const cards = new RewardCards();
-  app.stage.addChild(effects, pet.view, pet.front, effects.front, cards);
+  app.stage.addChild(effects, pet.view, pet.front, pet.loose, effects.front, cards);
 
   // The pet's own level, from the time it has spent with you. Switching
   // pets shows the new one's level without a level-up party.
@@ -450,12 +450,12 @@ async function main(): Promise<void> {
     // While dragging, or while the cursor is in the pet's belly, capture the
     // whole overlay: a fast flick can't drop the pointer-up event, and the
     // swallowed cursor stays hidden wherever it goes.
-    const captureAll = pet.isDragging || pet.hasCursorInside;
+    const captureAll = pet.isDragging || pet.isCarrying || pet.hasCursorInside;
     document.body.classList.toggle("swallowed", pet.hasCursorInside);
     bounds.report(
       pet.isGone
-        ? { hitbox: null, mouth: null }
-        : { hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.grip() },
+        ? { hitbox: null, mouth: null, extra: null }
+        : { hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.grip(), extra: pet.looseHitbox() },
     );
   });
 

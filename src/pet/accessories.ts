@@ -405,6 +405,7 @@ export function dressUp(character: Character, worn: Accessories): Container {
     if (!accessory || accessory.slot !== slot) continue;
     const item = accessory.draw();
     if (slot === "hat") {
+      item.label = "hat";
       item.position.set(character.head.x, character.head.y);
       item.scale.set(character.hatScale);
     } else if (slot === "face") {
@@ -414,6 +415,7 @@ export function dressUp(character: Character, worn: Accessories): Container {
     } else {
       // Round pets have little room under the chin: what hangs there is made
       // smaller and lifted until it ends at their feet, not below the floor.
+      item.label = "neck";
       const { minY, maxY } = item.getLocalBounds();
       const room = -character.face.mouthY - 4;
       const scale = Math.min(1, character.hatScale + 0.1, Math.max(MIN_NECK_SCALE, room / (maxY - minY)));

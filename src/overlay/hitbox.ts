@@ -7,6 +7,8 @@ export interface PetBounds {
   /** Null while the pet is away: the whole overlay is click-through. */
   hitbox: Rect | null;
   mouth: Point | null;
+  /** Something else to click, away from the pet. */
+  extra: Rect | null;
 }
 
 /**
@@ -16,14 +18,21 @@ export interface PetBounds {
 export class BoundsReporter {
   private last: PetBounds | null = null;
 
-  constructor(private readonly send: (hitbox: Rect | null, mouth: Point | null) => Promise<void>) {}
+  constructor(private readonly send: (hitbox: Rect | null, mouth: Point | null, extra: Rect | null) => Promise<void>) {}
 
   report(bounds: PetBounds): void {
-    if (this.last && sameRect(this.last.hitbox, bounds.hitbox) && samePoint(this.last.mouth, bounds.mouth)) {
+    if (
+      this.last &&
+      sameRect(this.last.hitbox, bounds.hitbox) &&
+      samePoint(this.last.mouth, bounds.mouth) &&
+      sameRect(this.last.extra, bounds.extra)
+    ) {
       return;
     }
     this.last = bounds;
-    this.send(bounds.hitbox, bounds.mouth).catch((error) => console.error("Could not report pet bounds:", error));
+    this.send(bounds.hitbox, bounds.mouth, bounds.extra).catch((error) =>
+      console.error("Could not report pet bounds:", error),
+    );
   }
 }
 

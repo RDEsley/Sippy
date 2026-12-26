@@ -1,13 +1,15 @@
 /**
  * Burg's body: a round plush guardian with a small head in a red helmet, a
  * brown leather jacket and a pistol on each hip. His face plate slides up
- * when it's time to eat. His things are in burgArt.ts.
+ * when it's time to eat, and only his eyes peek out of his jacket when he rolls.
+ * His things are in burgArt.ts.
  */
 import { Container, Graphics, Rectangle } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { clamp } from "../shared/math";
 import { drawPistol, GEAR, pen } from "./burgArt";
+import { BurgSide, type SideLook } from "./burgSide";
 import { Face, type FaceLayout } from "./Face";
 import type { BodyMotion } from "./spiderBody";
 
@@ -32,6 +34,21 @@ const MUZZLE = { x: 8, y: 52 } as const;
 const REST = 0.45;
 /** Both hands in front of the chest, under what they hold. */
 const HOLDING = 0.92;
+/** Rolled up: hugging his belly, with his feet pulled in this much. */
+const HUG = -0.72;
+const FEET_IN = 11;
+/** Where the jacket opens for his head to go in. */
+const NECK = { y: -69, half: 25, deep: 4.5 } as const;
+/** How far his head goes in, eyes still out, and how much the collar gives way. */
+const HEAD_IN = 19;
+const COLLAR_DOWN = 7;
+const SCARF_DOWN = 12;
+/** The parts of him that touch the floor as he rolls, from the middle of the ball, and how thick they are. */
+const BUMPS = [
+  { x: 32, y: -15, r: 10 },
+  { x: 24, y: 42, r: 0 },
+  { x: 0, y: -21, r: 20 },
+] as const;
 
 /** Where each arm points, in radians: 0 is down, and positive goes away from the body. */
 export interface Arms {
@@ -43,7 +60,11 @@ export class BurgBody extends Container {
   /** What he holds in both hands, in front of his face. */
   readonly held = new Container();
   private readonly legs = [new Graphics(), new Graphics()] as const;
+  private readonly tag = drawTag();
   private readonly torso = drawTorso();
+  /** The dark inside of the jacket, and its edge in front of his head. */
+  private readonly neckHole = new Graphics();
+  private readonly neckEdge = new Graphics();
   private readonly arms = [drawArm(-1), drawArm(1)] as const;
   private readonly pistols = [drawPistol(new Graphics(), -1, 27), drawPistol(new Graphics(), 1, 27)] as const;
   private readonly holsters = drawHolsters();
@@ -51,6 +72,7 @@ export class BurgBody extends Container {
   private readonly shell = drawShell();
   private readonly plate = new Graphics();
   private readonly collar = drawCollar();
+  private readonly profile = new BurgSide();
 
   private readonly angles = { left: REST, right: REST };
   private aiming: Arms = {};
@@ -60,6 +82,14 @@ export class BurgBody extends Container {
   private lifted = false;
   private open = 0;
   private sitting = false;
+  /** Seen from the side: which way he faces, or 0 from the front. */
+  private turned = 0;
+  /** How far he's rolled up: 0 not at all, 1 a ball. */
+  private tucked = 0;
+  /** What goes into the jacket with his head: where it was, and what hides it on the way. */
+  private readonly sunk = new Map<Container, { y: number; mask: Graphics }>();
+  /** His hat and his scarf, as they were before he rolled up. */
+  private readonly worn = new Map<Container, { y: number; scale: number }>();
 
   private clockMs = 0;
   private walk = 0;
@@ -73,8 +103,9 @@ export class BurgBody extends Container {
       arm.addChildAt(this.pistols[i], 0);
       arm.position.set((i ? 1 : -1) * SHOULDER.x, SHOULDER.y);
     });
-    this.addChild(...this.legs, this.torso, this.holsters, ...this.arms);
-    this.addChild(this.shell, this.plate, this.helmet, this.collar);
+    this.addChild(...this.legs, this.tag, this.torso, this.holsters, ...this.arms);
+    this.addChild(this.neckHole, this.shell, this.plate, this.helmet, this.neckEdge, this.collar, this.profile);
+    this.profile.visible = false;
     // Fixed, or the pet would jitter against walls as his arms move.
     this.boundsArea = new Rectangle(-46, -104, 92, 106);
     this.place();
@@ -139,8 +170,47 @@ export class BurgBody extends Container {
     this.braced = on;
   }
 
+  /** Rolls up into a ball (1), peeking out of the jacket, or stands back up (0). */
+  tuck(k: number): void {
+    if (k === this.tucked) return;
+    this.tucked = k;
+    if (k > 0) this.aim({ left: HUG, right: HUG });
+    else this.aim();
+    this.sink(k);
+    this.place();
+  }
+
+  /** Turns his side to you, arms folded, facing left (-1) or right (1). 0: back to the front. */
+  aside(side: number, look: SideLook = "away"): void {
+    this.profile.show(look);
+    if (side === this.turned) return;
+    this.turned = side;
+    this.profile.visible = side !== 0;
+    this.profile.scale.x = side || 1;
+    // From here on place() keeps the front hidden; coming back, all of it shows again.
+    if (side === 0) for (const part of this.front()) part.visible = true;
+    this.place();
+  }
+
+  /** All that's only seen from the front. */
+  private front(): Container[] {
+    const glasses = this.getChildByLabel("outfit")?.children.filter((item) => item.label === "glasses") ?? [];
+    const face = this.children.filter((part) => part instanceof Face);
+    const own = [...this.legs, this.tag, this.torso, this.holsters, ...this.arms, this.collar];
+    return [...own, this.neckHole, this.neckEdge, this.shell, this.plate, this.helmet, ...face, ...glasses];
+  }
+
+  /** How far the floor is below the middle of the ball, turned this much. */
+  underneath(angle: number): number {
+    const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+    const bumps = BUMPS.map(({ x, y, r }) => Math.abs(x * sin) + (y > 0 ? y - FEET_IN * this.tucked : y) * cos + r);
+    return Math.max(Math.hypot((WIDE + 1.5) * sin, (TALL + 1.5) * cos), ...bumps);
+  }
+
   /** Pistols away, plate down, hands empty. */
   relax(): void {
+    this.aside(0);
+    this.tuck(0);
     this.hold(false);
     this.aim();
     this.draw(false);
@@ -186,7 +256,7 @@ export class BurgBody extends Container {
       }
       // Leaning to one side frees the other foot.
       const up = Math.max(0, -s * sway) * 7 + this.flight * (2 + s);
-      leg.position.set(s * 14, -up);
+      leg.position.set(s * 14, -up - this.tucked * FEET_IN);
       leg.rotation = s * (up * 0.025 + this.flight * 0.2);
     });
     this.arms[0].rotation = this.angles.left;
@@ -199,14 +269,83 @@ export class BurgBody extends Container {
     this.shell.visible = this.plate.visible = open > 0;
     if (open > 0) drawPlate(this.plate.clear(), open);
     for (const part of this.children) if (part instanceof Face) part.unmask(open > 0.5);
+    if (this.turned) for (const part of this.front()) part.visible = false;
+  }
+
+  /** Lowers his head into the jacket until only his eyes peek out. */
+  private sink(k: number): void {
+    const down = ease(k);
+    const collar = COLLAR_DOWN * down;
+    this.collar.y = this.neckHole.y = this.neckEdge.y = collar;
+    this.neckHole.clear();
+    this.neckEdge.clear();
+    if (k > 0) {
+      const deep = NECK.deep * Math.min(1, k * 6);
+      this.neckHole.ellipse(0, NECK.y, NECK.half - 1, deep).fill(GEAR.line);
+      this.neckEdge
+        .moveTo(-NECK.half, NECK.y)
+        .quadraticCurveTo(0, NECK.y + deep * 2, NECK.half, NECK.y)
+        .stroke(pen(3.4, GEAR.leatherDark));
+    }
+    // Folded against his side, or he'd roll over it.
+    const gone = Math.max(0.001, 1 - down);
+    this.tag.scale.set(gone);
+    // What he carries on his back, or on his head, is tucked behind the ball by the time he rolls.
+    const back = this.getChildByLabel("back");
+    back?.scale.set(gone);
+    if (back) back.y = MIDDLE * down;
+    const outfit = this.getChildByLabel("outfit");
+    for (const item of outfit?.children ?? []) {
+      if (item.label !== "hat" && item.label !== "neck") continue;
+      const was = this.worn.get(item) ?? { y: item.y, scale: item.scale.x };
+      this.worn.set(item, was);
+      // A scarf gives way like the collar does, a bit more, so it never covers his eyes.
+      const hat = item.label === "hat";
+      if (hat) item.scale.set(was.scale * gone);
+      item.y = was.y + (hat ? HEAD_IN : SCARF_DOWN) * down;
+    }
+
+    if (k === 0) {
+      for (const [part, { y, mask }] of this.sunk) {
+        if (!part.destroyed) {
+          part.mask = null;
+          part.y = y;
+        }
+        mask.destroy();
+      }
+      this.sunk.clear();
+      this.worn.clear();
+      this.stack();
+      return;
+    }
+    const face = this.children.filter((part) => part instanceof Face);
+    const glasses = outfit?.children.filter((item) => item.label === "glasses") ?? [];
+    // The collar goes in front of what's coming down, but never over a scarf.
+    if (this.sunk.size === 0) {
+      const scarf = outfit?.children.some((item) => item.label === "neck");
+      const over = scarf ? this.children.indexOf(face[0]) + 1 : this.children.length;
+      for (const part of [this.neckEdge, this.collar]) this.addChildAt(part, over - 1);
+    }
+    for (const part of [this.shell, this.plate, this.helmet, ...face, ...glasses]) {
+      let was = this.sunk.get(part);
+      if (!was) {
+        was = { y: part.y, mask: this.addChild(drawOpening()) };
+        this.sunk.set(part, was);
+        part.mask = was.mask;
+      }
+      part.y = was.y + HEAD_IN * down;
+      was.mask.y = collar;
+    }
   }
 
   /** What goes over what. Pet adds the face and the clothes on top, and only what he eats goes over those. */
   private stack(): void {
     const own: Container[] = [
-      ...(this.sitting ? [this.torso, this.holsters, ...this.legs] : [...this.legs, this.torso, this.holsters]),
+      ...(this.sitting
+        ? [this.tag, this.torso, this.holsters, ...this.legs]
+        : [...this.legs, this.tag, this.torso, this.holsters]),
       ...(this.eating ? [] : this.arms),
-      ...[this.shell, this.plate, this.helmet, this.collar],
+      ...[this.neckHole, this.shell, this.plate, this.helmet, this.neckEdge, this.collar, this.profile],
     ];
     const back = this.getChildByLabel("back") ? 1 : 0;
     if (this.eating) this.addChild(this.held, ...this.arms);
@@ -215,6 +354,7 @@ export class BurgBody extends Container {
   }
 }
 
+const ease = (t: number): number => t * t * (3 - 2 * t);
 const wobble = (ms: number, i: number): number => Math.sin(ms / 70 + i * 2) * 0.12;
 
 // --- Pieces ------------------------------------------------------------------------
@@ -302,15 +442,29 @@ function rim(from: number, to: number, side: number, grow = 0): number[] {
   }).flat();
 }
 
-function drawTorso(): Graphics {
-  const g = new Graphics();
-  // The label every plush toy has, sewn into its side.
-  g.poly([32, -22, 45, -17, 42, -9, 29, -14])
+/** Everything above the neck of the jacket: what's inside of it can't be seen. */
+function drawOpening(): Graphics {
+  const { half, y, deep } = NECK;
+  const edge: number[] = [];
+  for (let x = half; x >= -half; x -= 2.5) edge.push(x, y + deep * (1 - (x / half) ** 2));
+  return new Graphics().poly([-120, -260, 120, -260, 120, y, ...edge, -120, y]).fill(0xffffff);
+}
+
+/** The label every plush toy has, sewn into its side. */
+function drawTag(): Graphics {
+  const g = new Graphics()
+    .poly([2, -4, 15, 1, 12, 9, -1, 4])
     .fill(0xfffaf0)
     .stroke(pen(2.2))
-    .moveTo(35, -16.5)
-    .lineTo(40, -14.5)
+    .moveTo(5, 1.5)
+    .lineTo(10, 3.5)
     .stroke(pen(1.8, GEAR.red));
+  g.position.set(30, -18);
+  return g;
+}
+
+function drawTorso(): Graphics {
+  const g = new Graphics();
   g.ellipse(0, MIDDLE, WIDE, TALL)
     .fill(GEAR.grey)
     .stroke(pen())

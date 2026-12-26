@@ -39,6 +39,9 @@ import type { Effects } from "./Effects";
 import { Face, type Expression } from "./Face";
 import { fidgetCount, startFidget } from "./fidgets";
 import { LAB_FACES, type LabMove } from "./labActions";
+import { BurgBody } from "./burgBody";
+import { Grudge } from "./burgGrudge";
+import { burgerTime, rollAlong } from "./burgPlay";
 import { landsBetween, strideAt, strideStep } from "./gaits";
 import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, type Activity, type PetHandle, type Pose } from "./hobbies";
@@ -204,6 +207,8 @@ const COMMENT_COOLDOWN_MS = 8 * 60_000;
 const CHATTER_MINUTES = [4, 8] as const;
 /** Between two fidgets while standing around. */
 const FIDGET_MS = [7_000, 18_000] as const;
+/** How often Burg rolls instead of walking, when there's room for it. */
+const ROLL_CHANCE = 0.2;
 /** How long a gait takes to ease in and out. */
 const GAIT_BLEND_MS = 140;
 /** Modes in which its feet touch nothing. */
@@ -583,6 +588,11 @@ export class Pet {
   private lastSniffMs = -Infinity;
   private lastPhaseLineMs = -Infinity;
 
+  /** Burg isn't talking to you, and only a burger will fix it. */
+  private grudge: Grudge | null = null;
+  /** Things lying around that you can pick up, in overlay coordinates. */
+  readonly loose = new Container();
+
   private press: Point | null = null;
   private dragOffset: Point = { x: 0, y: 0 };
   private lastDragX = 0;
@@ -635,6 +645,16 @@ export class Pet {
     return this.mode === "dragging";
   }
 
+  /** Whether you're carrying something for it. */
+  get isCarrying(): boolean {
+    return !!this.grudge?.burger?.held;
+  }
+
+  /** Another clickable spot, away from the pet, in overlay coordinates. */
+  looseHitbox(): Rect | null {
+    return this.grudge?.hitbox() ?? null;
+  }
+
   /** Whether the pet is busy with the cursor and wants frequent updates. */
   get isGrabbing(): boolean {
     return this.belly !== "empty";
@@ -665,7 +685,8 @@ export class Pet {
     if (this.presence === "gone" || this.offScreen) return 4;
     if (
       this.presence !== "here" ||
-      (this.activity && !this.watching) ||
+      (this.activity && !this.watching && !this.grudge?.sulking) ||
+      this.grudge?.burger?.moving ||
       this.belly !== "empty" ||
       this.mode !== "idle" ||
       this.hopMs > 0 ||
@@ -746,6 +767,7 @@ export class Pet {
     // Whatever the last pet was saying, or about to do, leaves with it.
     if (this.chosen && character.id !== this.chosen.id) {
       this.hush();
+      this.makeUp();
       this.pendingSpecialMs = this.pendingDanceMs = this.pendingFinaleMs = 0;
     }
     this.chosen = character;
@@ -1126,7 +1148,7 @@ export class Pet {
    */
   async use(item: BagItem): Promise<void> {
     if (this.presence !== "here") return;
-    if (!this.settled) return this.unlessBusy(() => {});
+    if (!this.settled || this.grudge) return this.unlessBusy(() => {});
     const busy = (): boolean =>
       this.belly !== "empty" ||
       (this.activity !== null && !this.fidgeting && !this.watching) ||
@@ -1267,6 +1289,10 @@ export class Pet {
         this.targetX = clamp(this.view.x + side * 420, left + EDGE_MARGIN, right - EDGE_MARGIN);
         this.mode = "walking";
         return;
+      case "roll":
+        this.enterIdle();
+        this.activity = rollAlong(this.handle, clamp(this.view.x + side * 560, left, right));
+        return;
       case "hop":
         return this.hop();
       case "sit":
@@ -1391,6 +1417,9 @@ export class Pet {
         );
       case "sulk":
         return this.sulk();
+      case "grudge":
+        this.enterIdle();
+        return this.resent();
       case "reminder":
         this.remind(
           TEST_REMINDER,
@@ -2170,6 +2199,7 @@ export class Pet {
   /** A cuddle from the menu: it soothes, more so after a rough day. */
   private comfort(): void {
     this.wake();
+    if (this.grudge) return this.grudge.grumble();
     const bond = this.feelings?.bond ?? "neutral";
     const hurting = bond === "hurt" || bond === "wary";
     const line =
@@ -2188,6 +2218,30 @@ export class Pet {
     for (let i = 0; i < 4; i++)
       this.effects.heart({ x: this.headTop().x + randomBetween(-26, 26), y: this.headTop().y });
     this.say(line, 3000);
+  }
+
+  /** Slammed into something: Burg takes it personally. */
+  private resent(): void {
+    if (this.grudge) return this.grudge.worsen();
+    if (this.chosen.id !== "guardian" || !(this.body instanceof BurgBody)) return;
+    this.grudge = new Grudge(this.handle, this.loose, () => this.acceptBurger());
+  }
+
+  /** You brought him the burger: all is forgiven. */
+  private acceptBurger(): void {
+    if (this.presence !== "here" || this.belly !== "empty" || (this.mode !== "idle" && this.mode !== "walking")) return;
+    if (!this.settled) return this.unlessBusy(() => {});
+    this.wake();
+    this.cancelActivity();
+    this.makeUp();
+    this.hush();
+    this.enterIdle();
+    this.activity = burgerTime(this.handle, true);
+  }
+
+  private makeUp(): void {
+    this.grudge?.end();
+    this.grudge = null;
   }
 
   /** Records a bump it'll remember (at most once every few seconds). */
@@ -2320,6 +2374,8 @@ export class Pet {
 
   update(deltaMs: number): void {
     this.clockMs += deltaMs;
+    this.loose.visible = this.presence === "here";
+    if (!this.loose.visible) this.grudge?.burger?.release();
     if (this.presence === "gone") {
       if (this.backInMs > 0 && (this.backInMs -= deltaMs) <= 0) this.arrive(false);
       return;
@@ -2341,6 +2397,7 @@ export class Pet {
     if (this.clearing && !this.clearing.update(deltaMs)) this.clearing = null;
     this.menu.update(deltaMs);
     this.front.visible = this.view.visible;
+    this.grudge?.update(deltaMs);
 
     switch (this.mode) {
       case "idle":
@@ -2458,6 +2515,7 @@ export class Pet {
     return (
       this.presence === "here" &&
       this.settled &&
+      !this.grudge &&
       (napping || !this.asleep) &&
       this.belly === "empty" &&
       (!this.activity || this.fidgeting) &&
@@ -2492,6 +2550,11 @@ export class Pet {
     if (this.asleep || this.dizzyMs > 0 || this.belly !== "empty" || this.activity || this.menu.isOpen) return;
     if (this.stone) return; // Taking aim.
     if (this.float.isUp) return; // Hanging around where it was let go.
+    if (this.grudge && this.settled) {
+      this.sitting = false;
+      this.activity = this.grudge.sulk();
+      return;
+    }
     if (this.seated) return;
 
     if (this.typingMs > 0 && this.stepAside()) return;
@@ -2518,6 +2581,11 @@ export class Pet {
     const wanted =
       this.style.followsCursor && this.cursor ? this.cursor.x : this.screens.randomX(this.view.x, EDGE_MARGIN);
     this.targetX = clamp(wanted, span.left + EDGE_MARGIN, span.right - EDGE_MARGIN);
+    // A round guardian with a long way to go may as well roll.
+    if (this.character.id === "guardian" && this.settled && !this.style.followsCursor && Math.random() < ROLL_CHANCE) {
+      this.activity = rollAlong(this.handle, this.targetX);
+      if (this.activity) return this.enterIdle();
+    }
     this.mode = "walking";
   }
 
@@ -2873,6 +2941,7 @@ export class Pet {
       this.vx = 0;
       this.vy = 0;
       this.hurt();
+      this.resent();
       this.say(this.feelingLine("splat") ?? this.line("splat"), 2000);
       return;
     }
@@ -2941,6 +3010,7 @@ export class Pet {
     if (!animation) return false;
     this.crash = { animation, side };
     if (this.character.id !== "elf") this.hurt(); // Lumi just blinks away.
+    this.resent();
     this.mode = "crash";
     this.brake = null;
     this.vx = 0;
@@ -3724,6 +3794,7 @@ export class Pet {
   private unlessBusy(action: () => void): void {
     if (this.task && this.mood === "calm") this.say("Your reminder first! ⏰");
     else if (!this.settled) this.say("Water first! 💧");
+    else if (this.grudge) this.grudge.grumble();
     else if (this.belly === "empty") action();
   }
 
@@ -3870,6 +3941,8 @@ export class Pet {
       this.wake();
       this.react({ eyes: "wide", mouth: "shout", brows: "worried" }, 900);
       this.say(this.line("wakeUp"));
+    } else if (this.grudge && this.settled) {
+      this.grudge.grumble();
     } else if (this.mood === "calm") {
       this.react({ eyes: "happy", mouth: "grin", brows: "none" }, 700);
       const named = this.userName
@@ -3900,6 +3973,7 @@ export class Pet {
 
   private petted(): void {
     this.wake();
+    if (this.grudge && this.settled) return this.grudge.grumble();
     const now = this.clockMs;
     this.petStreak = now - this.lastPetMs < PET_STREAK_GAP_MS ? this.petStreak + 1 : 1;
     this.lastPetMs = now;

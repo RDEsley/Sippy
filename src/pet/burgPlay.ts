@@ -64,8 +64,11 @@ function shoot(pet: PetHandle, side: number, at: Point, other?: number): void {
 
 // --- Lunch ------------------------------------------------------------------------
 
-/** Sits down, lifts the plate and eats a burger, one big bite at a time. */
-export function burgerTime(pet: PetHandle): Activity {
+/**
+ * Sits down, lifts the plate and eats a burger, one big bite at a time.
+ * `gift`: it's one you brought him to make up, already in his hands.
+ */
+export function burgerTime(pet: PetHandle, gift = false): Activity {
   const lunch = new Container();
   const serve = (bites: number): void => {
     if (lunch.destroyed) return;
@@ -99,41 +102,48 @@ export function burgerTime(pet: PetHandle): Activity {
       },
     },
   ];
+  const sit: Step = {
+    ms: 500,
+    enter: () =>
+      pet.say(
+        gift
+          ? pick(["Fine. Hand it over.", "...You remembered the cheese."])
+          : pick(["Lunch break. Evil can wait. 🍔", "Even guardians stop for a burger. 🍔"]),
+        2200,
+      ),
+    tick: (t) => {
+      pet.pose.sit = t;
+      pet.pose.hover = -SEAT * pet.scale * ease(t);
+    },
+  };
+  const unmask: Step = {
+    ms: 600,
+    enter: () => {
+      burg(pet)?.lift(true);
+      sounds.play("clack");
+      pet.react({ eyes: gift ? "sparkle" : "normal", mouth: "smile", brows: "none" }, 600);
+    },
+  };
+  const take: Step = {
+    ms: gift ? 700 : 1000,
+    enter: () => {
+      serve(0);
+      const body = burg(pet);
+      if (body) {
+        body.held.addChild(lunch);
+        body.hold(true);
+      }
+      put(0);
+      sounds.play("pop");
+      pet.react({ eyes: "sparkle", mouth: "smile", brows: "none", blush: true }, 1000);
+    },
+    tick: (t) => {
+      if (!lunch.destroyed) lunch.scale.set(1.12 * Math.max(0.01, overshoot(t * 3)));
+    },
+  };
   return new Sequence(
     [
-      {
-        ms: 500,
-        enter: () => pet.say(pick(["Lunch break. Evil can wait. 🍔", "Even guardians stop for a burger. 🍔"]), 2200),
-        tick: (t) => {
-          pet.pose.sit = t;
-          pet.pose.hover = -SEAT * pet.scale * ease(t);
-        },
-      },
-      {
-        ms: 600,
-        enter: () => {
-          burg(pet)?.lift(true);
-          sounds.play("clack");
-          pet.react({ eyes: "normal", mouth: "smile", brows: "none" }, 600);
-        },
-      },
-      {
-        ms: 1000,
-        enter: () => {
-          serve(0);
-          const body = burg(pet);
-          if (body) {
-            body.held.addChild(lunch);
-            body.hold(true);
-          }
-          put(0);
-          sounds.play("pop");
-          pet.react({ eyes: "sparkle", mouth: "smile", brows: "none", blush: true }, 1000);
-        },
-        tick: (t) => {
-          if (!lunch.destroyed) lunch.scale.set(1.12 * Math.max(0.01, overshoot(t * 3)));
-        },
-      },
+      ...(gift ? [take, sit, unmask] : [sit, unmask, take]),
       ...bite(1),
       ...bite(2),
       ...bite(3),
@@ -143,7 +153,9 @@ export function burgerTime(pet: PetHandle): Activity {
           burg(pet)?.hold(false);
           pet.react({ eyes: "happy", mouth: "cat", brows: "none", blush: true }, 1700);
           pet.say(
-            pick(["Ten out of ten. Would save the world again. 🍔", "Crispy, juicy, heroic.", "*happy sigh*"]),
+            gift
+              ? pick(["Okay. We're good. But I'm watching you. 🍔", "Forgiven. That was a really good burger. 🍔"])
+              : pick(["Ten out of ten. Would save the world again. 🍔", "Crispy, juicy, heroic.", "*happy sigh*"]),
             2200,
           );
           pet.effects.heart(pet.headTop());
@@ -713,6 +725,98 @@ export function freshAir(pet: PetHandle): Step[] {
     },
     { ms: 400, enter: () => burg(pet)?.lift(false) },
   ];
+}
+
+// --- Rolling along ----------------------------------------------------------------------------
+
+/** What he's as round as, once rolled up. */
+const BALL = { radius: 40, middle: 42 } as const;
+const MAX_TURNS = 3;
+const TURN_MS = 1300;
+
+/**
+ * Ducks into the jacket until only his eyes peek out, and rolls towards `x` instead of walking, in
+ * whole turns, so he ends up on his feet. Null when there's no room for one,
+ * when the floor isn't level, or without a body of his own.
+ */
+export function rollAlong(pet: PetHandle, x: number): Activity | null {
+  const body = burg(pet);
+  const from = pet.x;
+  const turn = Math.PI * 2 * BALL.radius * pet.scale;
+  const turns = Math.min(MAX_TURNS, Math.floor(Math.abs(x - from) / turn));
+  if (!body || turns < 1) return null;
+  const side = Math.sign(x - from);
+  const level = pet.screens.groundAt(from);
+  for (let n = 1; n <= turns * 4; n++) if (pet.screens.groundAt(from + (side * turn * n) / 4) !== level) return null;
+
+  /** Turned this much, with whatever is underneath right on the floor. */
+  const put = (angle: number): void => {
+    // The pose turns him around half his height, a bit above the middle of the ball.
+    const off = pet.character.height / 2 - BALL.middle;
+    pet.pose.spin = angle;
+    pet.pose.hover = (off * Math.cos(angle) + body.underneath(angle) - pet.character.height / 2) * pet.scale;
+    pet.setX(from + (angle * BALL.radius + off * Math.sin(angle)) * pet.scale);
+  };
+  const tuck = (k: number): void => {
+    body.tuck(k);
+    pet.pose.hover = (body.underneath(0) - BALL.middle) * pet.scale;
+  };
+  return new Sequence(
+    [
+      {
+        ms: 620,
+        enter: () => pet.react({ eyes: "squeeze", mouth: "smile", brows: "none" }, 620),
+        tick: (t) => {
+          tuck(t);
+          pet.pose.scaleY = 1 - Math.sin(t * Math.PI) * 0.1;
+          pet.pose.scaleX = 1 + Math.sin(t * Math.PI) * 0.06;
+        },
+      },
+      // A peek at where he's going first.
+      {
+        ms: 550,
+        enter: () => {
+          tuck(1);
+          pet.react({ eyes: "normal", mouth: "smile", brows: "none" }, 550 + turns * TURN_MS);
+        },
+      },
+      {
+        ms: turns * TURN_MS,
+        enter: () => {
+          pet.effects.dust({ x: pet.x, y: pet.ground }, -side, -0.6, 3, 26 * pet.scale);
+          sounds.play("whoosh");
+        },
+        tick: (t) => put(side * turns * Math.PI * 2 * ease(t)),
+      },
+      {
+        ms: 480,
+        enter: () => {
+          put(side * turns * Math.PI * 2);
+          pet.pose.spin = 0;
+          sounds.play("pop");
+          pet.react({ eyes: "dizzy", mouth: "o", brows: "none" }, 1700);
+        },
+        tick: (t) => tuck(1 - t),
+      },
+      {
+        ms: 1200,
+        enter: () => {
+          tuck(0);
+          if (Math.random() < 0.35)
+            pet.say(
+              pick([
+                "Is the world spinning... or is it me?",
+                "Tactical roll. Very tactical. Which way is up?",
+                "Faster than walking. Worse for lunch. 🍔",
+              ]),
+              2400,
+            );
+        },
+        tick: (t) => (pet.pose.lean = Math.sin(t * Math.PI * 4) * 0.13 * (1 - t)),
+      },
+    ],
+    () => holster(pet),
+  );
 }
 
 // --- Coming and going -------------------------------------------------------------------------

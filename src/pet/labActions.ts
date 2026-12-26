@@ -44,6 +44,7 @@ const GROUPS = [
     name: "Day to day",
     actions: [
       { id: "walk", icon: "🚶", name: "Walk", when: walks },
+      { id: "roll", icon: "🌀", name: "Roll along", when: ({ id }: Character) => id === "guardian" },
       { id: "hop", icon: "⬆", name: "Little hop" },
       { id: "sit", icon: "🪑", name: "Sit or stand up" },
       { id: "sleep", icon: "💤", name: "Fall asleep" },
@@ -110,6 +111,7 @@ const GROUPS = [
       { id: "goal", icon: "🏆", name: "Daily goal reached" },
       { id: "tooMuch", icon: "🌊", name: "Too much water" },
       { id: "sulk", icon: "😗", name: "Reminder postponed" },
+      { id: "grudge", icon: "😤", name: "Hold a grudge", when: ({ id }: Character) => id === "guardian" },
       { id: "reminder", icon: "⏰", name: "A reminder of yours" },
       { id: "welcome", icon: "👋", name: "Welcome you back" },
       { id: "news", icon: "🔔", name: "Give you news" },

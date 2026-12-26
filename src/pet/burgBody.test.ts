@@ -52,6 +52,27 @@ describe("Burg's body", () => {
     }
   });
 
+  it("ducks into the jacket until only his eyes peek out, and comes back as he was", () => {
+    const { body, face, outfit, run } = build();
+    outfit.label = "outfit";
+    const hat = outfit.addChild(new Graphics().rect(-20, -40, 40, 40).fill(0));
+    hat.y = -99;
+    hat.label = "hat";
+    const parts = body.children.length;
+    body.tuck(1);
+    run();
+    // The hat is out of the way of the roll, and the eyes are still over the neck of the jacket.
+    expect(hat.scale.y).toBeLessThan(0.01);
+    expect(face.y).toBeGreaterThan(10);
+    expect(face.y - 84).toBeLessThan(-62);
+    expect(face.mask).toBeTruthy();
+    body.relax();
+    run();
+    expect([hat.y, hat.scale.y, face.y]).toEqual([-99, 1, 0]);
+    expect(face.mask).toBeFalsy();
+    expect(body.children.length).toBe(parts);
+  });
+
   it("holds his burger over his face, whatever he wears, and puts everything away", () => {
     const { body, face, outfit, run } = build();
     const burger = new Graphics();

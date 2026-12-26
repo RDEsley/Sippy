@@ -55,6 +55,19 @@ pub struct PetBounds {
     hitbox: Mutex<Option<Rect>>,
     /// The pet's mouth: where the cursor ends up when the pet sucks it in.
     mouth: Mutex<Option<LogicalPosition<f64>>>,
+    /// Something else to click, away from the pet (a burger on the floor).
+    extra: Mutex<Option<Rect>>,
+}
+
+impl PetBounds {
+    /// How far `point` is from the closest thing to click (infinite without any).
+    fn distance(&self, point: LogicalPosition<f64>) -> f64 {
+        [&self.hitbox, &self.extra]
+            .into_iter()
+            .filter_map(|area| *area.lock().unwrap())
+            .map(|area| area.distance(point))
+            .fold(f64::INFINITY, f64::min)
+    }
 }
 
 /// Called by the UI whenever the pet moves.
@@ -63,9 +76,11 @@ pub fn update_pet_bounds(
     state: State<'_, PetBounds>,
     hitbox: Option<Rect>,
     mouth: Option<LogicalPosition<f64>>,
+    extra: Option<Rect>,
 ) {
     *state.hitbox.lock().unwrap() = hitbox;
     *state.mouth.lock().unwrap() = mouth;
+    *state.extra.lock().unwrap() = extra;
 }
 
 /// The cursor position relative to the overlay, in CSS pixels.
@@ -208,17 +223,38 @@ pub fn spawn(window: WebviewWindow) {
     });
 }
 
-/// How far the cursor is from the pet's hitbox (infinite while it's away).
+/// How far the cursor is from the pet, or from anything else to click
+/// (infinite while there's nothing).
 fn distance_to_hitbox(window: &WebviewWindow) -> tauri::Result<f64> {
-    let Some(hitbox) = *window.state::<PetBounds>().hitbox.lock().unwrap() else {
-        return Ok(f64::INFINITY);
-    };
-    Ok(hitbox.distance(local_cursor(window)?))
+    let cursor = local_cursor(window)?;
+    Ok(window.state::<PetBounds>().distance(cursor))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_the_pet_and_what_lies_around_can_be_clicked() {
+        let square = |x| {
+            Mutex::new(Some(Rect {
+                x,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            }))
+        };
+        let mut bounds = PetBounds::default();
+        let at = |x| LogicalPosition::new(x, 5.0);
+        assert_eq!(bounds.distance(at(5.0)), f64::INFINITY);
+        bounds.hitbox = square(0.0);
+        assert_eq!(bounds.distance(at(105.0)), 95.0);
+        bounds.extra = square(100.0);
+        assert_eq!(bounds.distance(at(5.0)), 0.0);
+        assert_eq!(bounds.distance(at(105.0)), 0.0);
+        // Everything in between still goes through to what's behind.
+        assert_eq!(bounds.distance(at(50.0)), 40.0);
+    }
 
     #[test]
     fn distance_to_a_rectangle() {

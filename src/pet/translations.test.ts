@@ -34,6 +34,7 @@ import { formHobbies, MOVES } from "./moves";
 import { offerQuestion } from "./ultimateOffer";
 import pastimesSource from "./pastimes.ts?raw";
 import burgSource from "./burgPlay.ts?raw";
+import grudgeSource from "./burgGrudge.ts?raw";
 import bunnySource from "./bunnyPlay.ts?raw";
 import knightSource from "./knightPlay.ts?raw";
 import xaksSource from "./xaksPlay.ts?raw";
@@ -250,6 +251,7 @@ describe("Portuguese translations", () => {
       willSource,
       bunnySource,
       burgSource,
+      grudgeSource,
       specialsSource,
       treatsSource,
       ultimatesSource,
