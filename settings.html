@@ -60,16 +60,6 @@
             ></span>
             Reminders
           </button>
-          <button role="tab" class="tab" data-tab="trophies" aria-selected="false">
-            <span class="icon"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 5H3.5a3.5 3.5 0 0 0 4 5M17 5h3.5a3.5 3.5 0 0 1-4 5" fill="none" />
-                <path d="M10 14h4l.8 4H9.2z" />
-                <path d="M7 3h10v6a5 5 0 0 1-10 0z" />
-                <rect x="6.5" y="18" width="11" height="3" rx="1" /></svg
-            ></span>
-            Trophies
-          </button>
           <button role="tab" class="tab" data-tab="profile" aria-selected="false">
             <span class="icon"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -307,16 +297,6 @@
                 <strong id="profile-title">Dry Sponge</strong>
                 <span class="muted" id="profile-next">Next: Damp Pebble</span>
               </div>
-              <button
-                type="button"
-                class="btn ghost fold"
-                id="account-fold"
-                aria-controls="account-body"
-                aria-expanded="true"
-              >
-                <span>Minimize</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
-              </button>
               <div class="xp-bar big-bar"><span id="profile-xp"></span></div>
               <span class="muted small-text" id="profile-xp-label">0 / 60 XP</span>
             </div>
@@ -327,6 +307,16 @@
             <div class="card-header">
               <h2>☁️ Account and backup</h2>
               <span class="pill" id="account-pill">Only on this computer</span>
+              <button
+                type="button"
+                class="btn ghost fold"
+                id="account-fold"
+                aria-controls="account-body"
+                aria-expanded="true"
+              >
+                <span>Minimize</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
+              </button>
             </div>
 
             <div id="account-body">
@@ -388,14 +378,6 @@
                     <span class="account-message" id="account-message" role="status"></span>
                   </div>
                 </form>
-                <div class="account-actions">
-                  <button type="button" class="btn primary" id="account-sync">🔄 Back up now</button>
-                  <button type="button" class="btn ghost" id="account-sign-out">Sign out</button>
-                  <button type="button" class="btn danger" id="account-delete">Delete account</button>
-                </div>
-                <small class="muted account-note">
-                  Backs up on its own every 20 minutes. Signing out keeps your progress on this computer.
-                </small>
               </div>
 
               <div class="account-in" id="account-in" hidden>
@@ -406,6 +388,14 @@
                     <small class="muted" id="account-sync-label">Never backed up</small>
                   </div>
                 </div>
+                <div class="account-actions">
+                  <button type="button" class="btn primary" id="account-sync">🔄 Back up now</button>
+                  <button type="button" class="btn ghost" id="account-sign-out">Sign out</button>
+                  <button type="button" class="btn danger" id="account-delete">Delete account</button>
+                </div>
+                <small class="muted account-note">
+                  Backs up on its own every 20 minutes. Signing out keeps your progress on this computer.
+                </small>
               </div>
 
               <div class="row file-backup">
@@ -452,12 +442,16 @@
               <ul class="bond-stats" id="bond"></ul>
             </article>
 
-            <article class="card half">
+            <article class="card half trophies-card">
               <div class="card-header">
-                <h2>🏆 Showcase</h2>
-                <span class="muted" id="showcase-label">0 trophies</span>
+                <h2>🏆 Trophies</h2>
+                <span class="muted" id="trophies-label">0 of 0</span>
+                <div class="segmented" id="trophy-view" role="group" aria-label="Show">
+                  <button type="button" class="seg" data-view="full" aria-pressed="true">Full</button>
+                  <button type="button" class="seg" data-view="simple" aria-pressed="false">Simple</button>
+                </div>
               </div>
-              <div class="showcase" id="showcase"></div>
+              <div class="trophies" id="trophies" role="list" aria-label="Trophies" tabindex="0"></div>
             </article>
 
             <article class="card wide">
@@ -498,22 +492,6 @@
               </div>
             </article>
           </div>
-        </section>
-
-        <!-- Trophies ------------------------------------------------------->
-        <section class="page" data-page="trophies" role="tabpanel" hidden>
-          <header class="page-header">
-            <div>
-              <h1>Trophies</h1>
-              <p class="muted" id="trophies-label">0 of 0 unlocked</p>
-            </div>
-          </header>
-          <div class="segmented" id="trophy-filter" role="group" aria-label="Show">
-            <button type="button" class="seg" data-show="all" aria-pressed="true">All</button>
-            <button type="button" class="seg" data-show="unlocked" aria-pressed="false">Unlocked</button>
-            <button type="button" class="seg" data-show="next" aria-pressed="false">Closest</button>
-          </div>
-          <div class="trophies" id="trophies"></div>
         </section>
 
         <!-- Pet ------------------------------------------------------------>

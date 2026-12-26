@@ -1,21 +1,12 @@
 /** Renders the game layer: player level, daily quests and trophies. */
 import type { Bag, History, Settings, Wallet } from "../shared/bridge";
-import {
-  achievements,
-  dailyQuests,
-  experience,
-  levelFor,
-  trophyRarity,
-  weeklyQuests,
-  type Quest,
-  type TrophyRarity,
-} from "../shared/progress";
-import { rarityName } from "../shared/rarity";
+import { achievements, dailyQuests, experience, levelFor, weeklyQuests, type Quest } from "../shared/progress";
 import { waitingChest } from "./bag";
 import { chestArt, type ChestKind } from "./chestArt";
 import { element } from "./dom";
 import { drinksToday } from "../shared/stats";
 import { L, num, tr } from "../shared/i18n";
+import { renderTrophies } from "./trophies";
 
 /** Achievements already celebrated, so each one only pops up once. */
 const SEEN_KEY = "pdsw.seen-achievements";
@@ -31,23 +22,6 @@ export interface GameState {
   level: number;
   /** Ids of unlocked trophies. */
   trophies: Set<string>;
-}
-
-const trophyRarityName = (rarity: TrophyRarity): string =>
-  rarity === "impossible" ? L("Impossible", "Impossível") : rarityName(rarity);
-
-/** Which trophies the page shows. */
-const trophyFilter = (): string =>
-  document.querySelector<HTMLElement>('#trophy-filter [aria-pressed="true"]')?.dataset.show ?? "all";
-
-/** The buttons above the trophies. `render` draws the page again. */
-export function setUpTrophyFilter(render: () => void): void {
-  const buttons = document.querySelectorAll<HTMLButtonElement>("#trophy-filter button");
-  for (const button of buttons)
-    button.addEventListener("click", () => {
-      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
-      render();
-    });
 }
 
 export function renderGame(
@@ -90,48 +64,9 @@ export function renderGame(
   renderBoard("weekly", weeklyQuests(history, goal), monday, { xp: 300, drops: 150 }, () => 50);
 
   // Trophies.
-  // From the ones almost everybody has to the one almost nobody will.
-  const list = achievements(history, goal, wallet).sort((a, b) => b.rate - a.rate);
+  const list = achievements(history, goal, wallet);
   const unlocked = list.filter((achievement) => achievement.unlocked);
-  $("trophies-label").textContent = L(
-    `${unlocked.length} of ${list.length} unlocked. The percentages are our estimate of how many players get each one.`,
-    `${unlocked.length} de ${list.length} desbloqueados. As porcentagens são uma estimativa nossa de quantos jogadores conseguem cada um.`,
-  );
-  const show = trophyFilter();
-  // "Closest": what's left, starting with the ones that are almost there.
-  const shown =
-    show === "unlocked"
-      ? unlocked
-      : show === "next"
-        ? list.filter((one) => !one.unlocked).sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0))
-        : list;
-  const nothing = element(
-    "p",
-    "empty",
-    show === "next" ? tr("You have every trophy!") : tr("Your trophies will show up here."),
-  );
-  $("trophies").replaceChildren(
-    ...(shown.length ? [] : [nothing]),
-    ...shown.map((achievement) => {
-      const card = document.createElement("article");
-      const rarity = trophyRarity(achievement.rate);
-      card.className = `trophy rarity-${rarity} ${achievement.unlocked ? "unlocked" : "locked"}`;
-      card.innerHTML = `<div class="medal"></div><strong></strong><span class="muted"></span>`;
-      card.querySelector(".medal")!.textContent = achievement.unlocked ? achievement.icon : "🔒";
-      card.querySelector("strong")!.textContent = tr(achievement.name);
-      card.querySelector(".muted")!.textContent = tr(achievement.description);
-      if (!achievement.unlocked && achievement.progress !== undefined && achievement.progress > 0) {
-        const bar = document.createElement("div");
-        bar.className = "quest-bar";
-        bar.innerHTML = `<span style="width: ${achievement.progress * 100}%"></span>`;
-        card.append(bar);
-      }
-      const odds = element("div", "trophy-odds");
-      odds.append(element("b", "", trophyRarityName(rarity)), element("span", "", `${num(achievement.rate, 2)}%`));
-      card.append(odds);
-      return card;
-    }),
-  );
+  renderTrophies(list);
 
   // Celebrate new trophies once.
   const seen = new Set<string>(JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null") ?? []);

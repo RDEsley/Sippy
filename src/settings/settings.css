@@ -378,10 +378,6 @@ body.is-idle .has-news::after {
   --tone: var(--coral);
   --tone-soft: var(--coral-soft);
 }
-.tab[data-tab="trophies"] {
-  --tone: var(--sun);
-  --tone-soft: var(--sun-soft);
-}
 .tab[data-tab="pet"] {
   --tone: var(--mint);
   --tone-soft: var(--mint-soft);
@@ -3383,19 +3379,6 @@ kbd {
   font-weight: 700;
 }
 
-.card:has(> .showcase) {
-  display: flex;
-  flex-direction: column;
-}
-
-.showcase {
-  display: grid;
-  flex: 1;
-  grid-auto-rows: 1fr;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
 .xp-table {
   width: 100%;
   border-collapse: collapse;
@@ -3432,54 +3415,83 @@ kbd {
 
 /* --- Trophies ------------------------------------------------------------ */
 
+.trophies-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.trophies-card .card-header {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.trophies-card .card-header > .muted {
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.trophies-card .segmented {
+  margin: 0;
+}
+
+.trophies-card .seg {
+  padding: 3px 11px;
+  font-size: 12px;
+}
+
+/* As tall as the card next to it: every trophy is a scroll away. */
 .trophies {
   display: grid;
-  grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 14px;
+  flex: 1 1 0;
+  grid-auto-rows: minmax(118px, auto);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start;
+  min-height: 300px;
+  margin-right: -8px;
+  padding: 4px 8px 8px 2px;
+  overflow-y: auto;
+  scrollbar-color: #cfc5b0 transparent;
+}
+
+.trophies.is-simple {
+  grid-auto-rows: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
 }
 
 .trophy {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   align-items: center;
-  padding: 18px 12px 14px;
+  padding: 12px 6px 10px;
   border: 2px solid var(--ink);
   border-radius: var(--radius);
   background: var(--card);
   text-align: center;
   box-shadow: var(--shadow-sm);
-  transition: transform 140ms;
-}
-
-.trophy:hover {
-  transform: translateY(-2px) rotate(-0.6deg);
 }
 
 .trophy .medal {
   display: grid;
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   flex: none;
   place-items: center;
   line-height: 1;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3c4, var(--sun) 60%);
-  font-size: 28px;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--rarity, var(--sun)) 70%);
+  font-size: 21px;
   box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.12);
 }
 
 .trophy strong {
   font-family: var(--display);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
-}
-
-.trophy .muted {
-  font-size: 12px;
+  line-height: 1.15;
 }
 
 .trophy.locked {
@@ -3498,41 +3510,28 @@ kbd {
   color: var(--ink-2);
 }
 
-/* Progress bars line up at the bottom, whatever the description length. */
+/* Progress bars line up at the bottom, whatever the name's length. */
 .trophy .quest-bar {
   width: 100%;
   margin-top: auto;
 }
 
-.trophy.unlocked::after {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--mint);
-  content: "✓";
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1;
+/* Only the name: in the colour of its rarity once it's yours. */
+.trophy-name {
+  padding: 4px 10px;
+  border: 1.5px dashed #b9b2a2;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.showcase .trophy {
-  padding: 14px 8px 10px;
-}
-
-.showcase .trophy .medal {
-  width: 46px;
-  height: 46px;
-  font-size: 22px;
-}
-
-.showcase .trophy::after {
-  display: none;
+.trophy-name.unlocked {
+  border: 1.5px solid var(--rarity-ink);
+  background: var(--rarity-soft);
+  color: var(--rarity-ink);
+  font-weight: 800;
 }
 
 /* --- Water plan ---------------------------------------------------------- */
@@ -4457,6 +4456,7 @@ kbd {
 .account-card {
   margin-bottom: 18px;
 }
+
 .account-card .card-header {
   align-items: center;
 }
@@ -4491,7 +4491,6 @@ kbd {
 .fold[aria-expanded="false"] svg {
   rotate: 180deg;
 }
-
 
 .account-pitch {
   margin: 0 0 14px;
@@ -5101,40 +5100,6 @@ kbd {
 .pet-panel .slot-items {
   row-gap: 14px;
   padding-top: 12px;
-}
-
-/* --- Trophies by rarity ---------------------------------------------------- */
-
-.trophy .medal {
-  background: radial-gradient(circle at 35% 30%, #fff, var(--rarity, var(--sun)) 70%);
-}
-
-.trophy-odds {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  align-self: stretch;
-  margin-top: auto;
-  padding-top: 8px;
-  color: var(--rarity-ink);
-  font-size: 11.5px;
-  font-weight: 800;
-}
-
-.trophy .quest-bar + .trophy-odds {
-  margin-top: 0;
-}
-
-.trophy-odds b {
-  padding: 1px 9px;
-  border: 1.5px solid var(--rarity-ink);
-  border-radius: 99px;
-  background: var(--rarity-soft);
-}
-
-.trophy.rarity-impossible {
-  background: repeating-linear-gradient(-45deg, transparent 0 12px, rgb(35 48 77 / 0.05) 12px 24px), var(--card-2);
 }
 
 /* --- The bag --------------------------------------------------------------- */

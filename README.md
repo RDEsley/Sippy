@@ -104,7 +104,7 @@ It's a playful take on the desktop-companion genre, built around one useful habi
 - **Pet rarity**: Mochi, Pebble, Ribbit, Waddle, Aracnídeo and Zip are common, the event pets are Special and all the others are rare.
 - **Chests**: finish the daily quests for a chest with 3 to 5 items, and the weekly ones for a bigger one with 5 to 8, always with a rare coin. Inside: Ultimates, hobbies, fireworks, drops, rare coins and accessories. The odds are in the app, and bad luck has a limit: something epic within 10 chests, something legendary within 25. Chests and coins can't be bought.
 - **Accessories** for the head, face, neck and back, from common to mythic. They come from chests, levels, trophies, drops or rare coins.
-- **Profile** with your avatar, friendship level, trophy showcase and where your XP came from.
+- **Profile** with your avatar, friendship level, every trophy and where your XP came from.
 - **Share your stats**: one button draws a card with your level, litres, streak, trophies and pet, and copies it to the clipboard, ready to paste anywhere.
 
 ### 💧 Drops and the pet shop

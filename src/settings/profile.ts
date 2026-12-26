@@ -1,9 +1,9 @@
 /** Renders the profile page: who you are, your level and how you get along with your pet. */
-import type { History, Settings, Wallet } from "../shared/bridge";
+import type { History, Settings } from "../shared/bridge";
 import { characterById } from "../pet/characters";
 import { feel } from "../pet/feelings";
 import { goalFromWeight } from "../shared/plan";
-import { achievements, experience, levelFor, xpBreakdown, trophyRarity } from "../shared/progress";
+import { experience, levelFor, xpBreakdown } from "../shared/progress";
 import { activeTimeOn, bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
 import { formatDuration, formatVolume } from "./dashboard";
 import { L, num, plural, tr } from "../shared/i18n";
@@ -46,7 +46,7 @@ const text = (id: string, value: string): void => {
   $(id).textContent = tr(value);
 };
 
-export function renderProfile(history: History, settings: Settings, wallet?: Wallet | null): void {
+export function renderProfile(history: History, settings: Settings): void {
   const goal = settings.dailyGoal;
   const xp = experience(history, goal);
   const level = levelFor(xp);
@@ -111,29 +111,6 @@ export function renderProfile(history: History, settings: Settings, wallet?: Wal
     }),
   );
   $("bond").title = `${L("With", "Com")} ${pet.name}`;
-
-  // Showcase: the rarest trophies.
-  const unlocked = achievements(history, goal, wallet).filter((achievement) => achievement.unlocked);
-  text("showcase-label", `${unlocked.length} ${plural(unlocked.length, "trophy", "trophies", "troféu", "troféus")}`);
-  const shown = unlocked.sort((a, b) => a.rate - b.rate).slice(0, 6);
-  $("showcase").replaceChildren(
-    ...(shown.length
-      ? shown.map((achievement) => {
-          const card = document.createElement("article");
-          card.className = `trophy unlocked rarity-${trophyRarity(achievement.rate)}`;
-          card.innerHTML = `<div class="medal"></div><strong></strong>`;
-          card.querySelector(".medal")!.textContent = achievement.icon;
-          card.querySelector("strong")!.textContent = tr(achievement.name);
-          card.title = tr(achievement.description);
-          return card;
-        })
-      : [
-          Object.assign(document.createElement("p"), {
-            className: "empty",
-            textContent: tr("Your best trophies will show up here."),
-          }),
-        ]),
-  );
 
   // XP breakdown.
   const today = xpBreakdown(history, goal, startOfToday());

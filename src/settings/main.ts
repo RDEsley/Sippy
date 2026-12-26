@@ -57,7 +57,8 @@ import {
   renderPetLevel,
   renderThrone,
 } from "./petCard";
-import { renderGame, setChests, setUpTrophyFilter, type GameState } from "./game";
+import { setUpTrophyView } from "./trophies";
+import { renderGame, setChests, type GameState } from "./game";
 import { hasCape, hasMask } from "./petExtras";
 import { setUpPetImage } from "./petImage";
 import { Preview } from "./Preview";
@@ -134,7 +135,7 @@ async function main(): Promise<void> {
   }
   $("#player-card").addEventListener("click", () => showTab("profile"));
   setUpArrowKeys(document.body);
-  setUpTrophyFilter(() => void refresh());
+  setUpTrophyView();
 
   // The buttons under the pet choose what the space next to it shows.
   const panelButtons = document.querySelectorAll<HTMLButtonElement>(".panel-buttons button");
@@ -260,7 +261,7 @@ async function main(): Promise<void> {
       await shop?.sync(history); // First: some trophies are about what's in the bag.
       const wallet = shop?.wallet();
       game = renderGame(history, settings, toast, wallet);
-      renderProfile(history, settings, wallet);
+      renderProfile(history, settings);
       // A pet you're only looking at does nothing on the desktop, not even for testers.
       const shown = visiting ? { ...settings, character: visiting, testerMode: false } : settings;
       renderPetLevel(history, shown);
