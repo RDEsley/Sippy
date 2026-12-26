@@ -307,6 +307,16 @@
                 <strong id="profile-title">Dry Sponge</strong>
                 <span class="muted" id="profile-next">Next: Damp Pebble</span>
               </div>
+              <button
+                type="button"
+                class="btn ghost fold"
+                id="account-fold"
+                aria-controls="account-body"
+                aria-expanded="true"
+              >
+                <span>Minimize</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
+              </button>
               <div class="xp-bar big-bar"><span id="profile-xp"></span></div>
               <span class="muted small-text" id="profile-xp-label">0 / 60 XP</span>
             </div>
@@ -319,94 +329,96 @@
               <span class="pill" id="account-pill">Only on this computer</span>
             </div>
 
-            <div class="account-out" id="account-out">
-              <p class="muted account-pitch">
-                Keep your level, drops, pets and history safe in the cloud, and take them to another computer. Optional
-                and free.
-              </p>
-              <div class="segmented account-modes" role="tablist">
-                <button type="button" class="seg" role="tab" data-account-mode="in" aria-selected="true">
-                  Sign in
-                </button>
-                <button type="button" class="seg" role="tab" data-account-mode="up" aria-selected="false">
-                  Create account
-                </button>
-                <button type="button" class="seg" role="tab" data-account-mode="reset" aria-selected="false">
-                  Forgot password
-                </button>
-              </div>
-              <form class="account-form" id="account-form" autocomplete="on">
-                <label class="account-field" data-for="up">
-                  <span>Name</span>
-                  <input type="text" id="account-name" maxlength="40" placeholder="What should we call you?" />
-                </label>
-                <label class="account-field">
-                  <span>Email</span>
-                  <input
-                    type="email"
-                    id="account-email"
-                    maxlength="120"
-                    placeholder="you@example.com"
-                    autocomplete="email"
-                    required
-                  />
-                </label>
-                <label class="account-field" data-for="code">
-                  <span>Code from the email</span>
-                  <input
-                    type="text"
-                    id="account-code"
-                    maxlength="12"
-                    placeholder="123456"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                  />
-                </label>
-                <label class="account-field" data-for="in up code">
-                  <span id="account-password-label">Password</span>
-                  <input
-                    type="password"
-                    id="account-password"
-                    maxlength="128"
-                    placeholder="At least 8 characters"
-                    autocomplete="current-password"
-                  />
-                </label>
+            <div id="account-body">
+              <div class="account-out" id="account-out">
+                <p class="muted account-pitch">
+                  Keep your level, drops, pets and history safe in the cloud, and take them to another computer.
+                  Optional and free.
+                </p>
+                <div class="segmented account-modes" role="tablist">
+                  <button type="button" class="seg" role="tab" data-account-mode="in" aria-selected="true">
+                    Sign in
+                  </button>
+                  <button type="button" class="seg" role="tab" data-account-mode="up" aria-selected="false">
+                    Create account
+                  </button>
+                  <button type="button" class="seg" role="tab" data-account-mode="reset" aria-selected="false">
+                    Forgot password
+                  </button>
+                </div>
+                <form class="account-form" id="account-form" autocomplete="on">
+                  <label class="account-field" data-for="up">
+                    <span>Name</span>
+                    <input type="text" id="account-name" maxlength="40" placeholder="What should we call you?" />
+                  </label>
+                  <label class="account-field">
+                    <span>Email</span>
+                    <input
+                      type="email"
+                      id="account-email"
+                      maxlength="120"
+                      placeholder="you@example.com"
+                      autocomplete="email"
+                      required
+                    />
+                  </label>
+                  <label class="account-field" data-for="code">
+                    <span>Code from the email</span>
+                    <input
+                      type="text"
+                      id="account-code"
+                      maxlength="12"
+                      placeholder="123456"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                    />
+                  </label>
+                  <label class="account-field" data-for="in up code">
+                    <span id="account-password-label">Password</span>
+                    <input
+                      type="password"
+                      id="account-password"
+                      maxlength="128"
+                      placeholder="At least 8 characters"
+                      autocomplete="current-password"
+                    />
+                  </label>
+                  <div class="account-actions">
+                    <button type="submit" class="btn primary" id="account-submit">Sign in</button>
+                    <span class="account-message" id="account-message" role="status"></span>
+                  </div>
+                </form>
                 <div class="account-actions">
-                  <button type="submit" class="btn primary" id="account-submit">Sign in</button>
-                  <span class="account-message" id="account-message" role="status"></span>
+                  <button type="button" class="btn primary" id="account-sync">🔄 Back up now</button>
+                  <button type="button" class="btn ghost" id="account-sign-out">Sign out</button>
+                  <button type="button" class="btn danger" id="account-delete">Delete account</button>
                 </div>
-              </form>
-            </div>
+                <small class="muted account-note">
+                  Backs up on its own every 20 minutes. Signing out keeps your progress on this computer.
+                </small>
+              </div>
 
-            <div class="account-in" id="account-in" hidden>
-              <div class="account-who">
-                <span class="account-avatar" aria-hidden="true">☁️</span>
-                <div>
-                  <strong id="account-email-label"></strong>
-                  <small class="muted" id="account-sync-label">Never backed up</small>
+              <div class="account-in" id="account-in" hidden>
+                <div class="account-who">
+                  <span class="account-avatar" aria-hidden="true">☁️</span>
+                  <div>
+                    <strong id="account-email-label"></strong>
+                    <small class="muted" id="account-sync-label">Never backed up</small>
+                  </div>
                 </div>
               </div>
-              <div class="account-actions">
-                <button type="button" class="btn primary" id="account-sync">🔄 Back up now</button>
-                <button type="button" class="btn ghost" id="account-sign-out">Sign out</button>
-                <button type="button" class="btn danger" id="account-delete">Delete account</button>
-              </div>
-              <small class="muted account-note">
-                Backs up on its own every 20 minutes. Signing out keeps your progress on this computer.
-              </small>
-            </div>
 
-            <div class="row file-backup">
-              <span
-                ><strong>Backup as a file</strong
-                ><small>No account needed. Bringing one in adds to your progress: nothing is lost.</small></span
-              >
-              <span class="control">
-                <button type="button" class="btn secondary" id="backup-save">Save a copy</button>
-                <button type="button" class="btn ghost" id="backup-bring">Bring a copy</button>
-                <input type="file" id="backup-file" accept=".json,application/json" aria-label="Backup file" hidden />
-              </span>
+              <div class="row file-backup">
+                <span
+                  ><strong>Backup as a file</strong
+                  ><small>No account needed. Bringing one in adds to your progress: nothing is lost.</small></span
+                >
+                <span class="control">
+                  <button type="button" class="btn secondary" id="backup-save">Save a copy</button>
+                  <button type="button" class="btn ghost" id="backup-bring">Bring a copy</button>
+                  <input type="file" id="backup-file" accept=".json,application/json" aria-label="Backup file" hidden />
+                </span>
+              </div>
             </div>
           </article>
 

@@ -4457,6 +4457,41 @@ kbd {
 .account-card {
   margin-bottom: 18px;
 }
+.account-card .card-header {
+  align-items: center;
+}
+
+.account-card .pill {
+  margin-left: auto;
+}
+
+.account-card:has(> [hidden]) .card-header {
+  margin-bottom: 0;
+}
+
+.fold {
+  min-height: 0;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+.fold svg {
+  width: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  transition: rotate 140ms;
+}
+
+.fold[aria-expanded="false"] svg {
+  rotate: 180deg;
+}
+
 
 .account-pitch {
   margin: 0 0 14px;

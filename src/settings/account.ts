@@ -22,6 +22,7 @@ import { L, tr } from "../shared/i18n";
 type Mode = "in" | "up" | "reset" | "code";
 
 const DELETE_CONFIRM_MS = 4000;
+const FOLDED_KEY = "pdsw.account-folded";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const element = document.getElementById(id) as T | null;
@@ -74,6 +75,22 @@ export function setUpFileBackup(toast: (message: string) => void): void {
       await importBackup(await chosen.text());
       return "Backup added to your progress ✓";
     });
+  });
+}
+
+/** The card folds down to its title: the choice is remembered. */
+function setUpFold(): void {
+  const fold = $<HTMLButtonElement>("account-fold");
+  const show = (folded: boolean): void => {
+    $("account-body").hidden = folded;
+    fold.setAttribute("aria-expanded", String(!folded));
+    fold.querySelector("span")!.textContent = folded ? L("Open", "Abrir") : L("Minimize", "Minimizar");
+  };
+  show(localStorage.getItem(FOLDED_KEY) === "true");
+  fold.addEventListener("click", () => {
+    const folded = fold.getAttribute("aria-expanded") === "true";
+    localStorage.setItem(FOLDED_KEY, String(folded));
+    show(folded);
   });
 }
 
@@ -233,6 +250,7 @@ export function setUpAccount(toast: (message: string) => void): void {
     });
   });
 
+  setUpFold();
   setMode("in");
   void accountStatus().then(render);
   void onAccountChanged(render);
