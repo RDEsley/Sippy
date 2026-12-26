@@ -20,6 +20,7 @@ import { drawWeb, hangThread, type Thread } from "./silk";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
 import { drawStone, ROSE, SANDSTONE, SLATE, STONE_TONES, stoneHalfHeight } from "./stones";
+import { XaksBody } from "./xaksBody";
 import { ZombieBody } from "./zombieBody";
 
 /** What a hobby may read and change about the pet. */
@@ -1412,7 +1413,10 @@ const shade = (color: number, keep: number): number =>
 export function focusMode(pet: PetHandle): Activity {
   const s = pet.scale;
   const height = pet.character.height * s;
-  const color = pet.character.color;
+  // Xaks types with bare hands, and with only one of them.
+  const captain = pet.body instanceof XaksBody ? pet.body : null;
+  const { captain: bare, skin } = pet.character.face;
+  const color = bare && skin !== undefined ? skin : pet.character.color;
   const span = pet.screens.span;
   const side = pet.x < (span.left + span.right) / 2 ? 1 : -1; // the monitor sits towards the middle
   const halfBody = Math.max(30 * s, height * 0.42);
@@ -1441,6 +1445,9 @@ export function focusMode(pet: PetHandle): Activity {
   let pop = 0;
   let left = false;
   let tapMs = [0, 0];
+  /** Where the paws are on the keyboard. A lone hand goes to whichever side taps. */
+  const reach = kbWidth * 0.22;
+  let lone = -reach;
   let typed = 0;
   let quietMs = 0;
   let glow = 0;
@@ -1533,8 +1540,8 @@ export function focusMode(pet: PetHandle): Activity {
         .fill(lit ? 0x7cf0ff : 0xd9d2c0);
     }
     // Two paws on the keys; a paw dips when it taps.
-    for (const [i, dx] of [-kbWidth * 0.22, kbWidth * 0.22].entries()) {
-      const dip = tapMs[i] > 0 ? 3 * s : 0;
+    for (const [i, dx] of (captain ? [lone] : [-reach, reach]).entries()) {
+      const dip = (captain ? Math.max(...tapMs) : tapMs[i]) > 0 ? 3 * s : 0;
       paws
         .ellipse(dx, kbTop - 2 * s + dip, 8 * s, 5.5 * s)
         .fill(color)
@@ -1575,6 +1582,13 @@ export function focusMode(pet: PetHandle): Activity {
         .fill({ color: 0x7cf0ff, alpha: glow * 0.12 });
   };
 
+  /** Slides the lone hand over the keys, and his arm goes with it. */
+  const moveHand = (deltaMs: number): void => {
+    if (!captain) return;
+    lone += ((left ? -reach : reach) - lone) * (1 - Math.exp(-deltaMs / 45));
+    captain.typeAt(lone / s, (kbTop - 2 * s + pet.pose.hover) / s);
+  };
+
   const place = (): void => {
     const k = pop <= 0 ? 0.001 : pop * (1 + Math.sin(pop * Math.PI) * 0.12);
     rig.position.set(pet.x, pet.ground);
@@ -1613,9 +1627,10 @@ export function focusMode(pet: PetHandle): Activity {
           pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 900);
         },
-        tick: (t) => {
+        tick: (t, deltaMs) => {
           pop = ease(t);
           pet.pose.hover = seat * pop;
+          moveHand(deltaMs);
           place();
           drawLive();
         },
@@ -1639,6 +1654,7 @@ export function focusMode(pet: PetHandle): Activity {
           } else {
             pet.react(focused, 300);
           }
+          moveHand(deltaMs);
           place();
           drawLive();
         },
@@ -1648,6 +1664,7 @@ export function focusMode(pet: PetHandle): Activity {
       {
         ms: 600,
         enter: () => {
+          captain?.hold(null);
           pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
           pet.say(
             typed > 50
@@ -1668,6 +1685,7 @@ export function focusMode(pet: PetHandle): Activity {
       pet.effects.remove(back);
       rig.destroy({ children: true });
       typist?.hold(null);
+      captain?.hold(null);
       pet.pose.hover = 0;
       pet.pose.scaleY = 1;
     },
