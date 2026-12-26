@@ -1,9 +1,8 @@
 /**
  * Opening a chest, over the whole window. A click anywhere (or Space) goes on;
- * with many chests at once, a button skips to everything they had, even before
- * they open. Each thing flies out of the chest; the good
- * ones hang in the air first, and their light climbs from blue up to how
- * rare they really are.
+ * a button skips to everything that was inside, even before it opens. Each
+ * thing flies out of the chest; the good ones hang in the air first, and their
+ * light climbs from blue up to how rare they really are.
  */
 import type { Found } from "../shared/bridge";
 import { iconElement, type IconName } from "../shared/icons";
@@ -24,8 +23,6 @@ export interface LootLook {
 export interface ChestShow {
   kind: ChestKind;
   title: string;
-  /** Several chests at once: what they had can be skipped to the end. */
-  many?: boolean;
   /** Opens it for real and tells what was inside. */
   open: () => Promise<Found[]>;
   look: (item: Found) => LootLook;
@@ -310,8 +307,7 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     if (!calm()) sparks.gather(scene.clientWidth / 2, scene.clientHeight * 0.5, "#ffe08a", 7, 1);
   }, 700);
   dialog.className = "chest-show";
-  dialog.replaceChildren(scene, leave, news);
-  if (show.many) dialog.append(skip);
+  dialog.replaceChildren(scene, leave, news, skip);
   if (!dialog.open) dialog.showModal();
   scene.focus({ preventScroll: true });
 }

@@ -291,7 +291,6 @@ export function setUpBag(context: BagContext): BagPage {
     const kind = kindOf(id);
     playChest(dialog, {
       kind,
-      many: ids.length > 1,
       title: id.startsWith("test:")
         ? `${chestName(kind)} · ${L("test", "teste")}`
         : ids.length > 1
