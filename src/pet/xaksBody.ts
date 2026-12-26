@@ -13,6 +13,7 @@ import { FOLD } from "./sitting";
 import type { BodyMotion } from "./spiderBody";
 import { hinge } from "./swayBody";
 import { Cape } from "./xaksCape";
+import { XaksFace } from "./XaksFace";
 import {
   drawBackHair,
   drawFrontHair,
@@ -28,6 +29,7 @@ import {
   line,
   XAKS,
 } from "./xaksLook";
+import { SideHead } from "./xaksProfile";
 import { strideOf, Stroll } from "./xaksStroll";
 
 const { skin, skinLine, ink, linen, linenShade } = XAKS;
@@ -38,6 +40,10 @@ const NECK = -53;
 const SHOULDER: Point = { x: -13, y: -47.6 };
 /** Seen from the side, walking to the right. */
 const SIDE_SHOULDER: Point = { x: -1.6, y: -47.4 };
+/** Where he holds things up while he walks: in front of him. */
+const CARRY: Readonly<Point> = { x: 15, y: -40 };
+/** What he holds goes this much further forward then, clear of his face. */
+const CARRY_AHEAD = 16;
 const UPPER = 11.4;
 const FORE = 11.6;
 /** Where the saber hangs, and which way. */
@@ -51,8 +57,11 @@ const STRIDE = 0.36;
 const STEP_HEIGHT = 3.8;
 /** How long he takes to turn to the side. */
 const TURN_MS = 170;
-/** How far his face goes to one side when he turns his head. */
+/** How far his face goes to one side while he turns back to you. */
 const GLANCE = 2.7;
+/** From the side: where the middle of his head and his eye are. */
+const SIDE_HAT = -6;
+const SIDE_EYE = 10;
 
 /** What his arm, his cape and his will are up to. */
 export interface XaksPose {
@@ -155,6 +164,7 @@ export class XaksBody extends Container {
   private readonly head = new Container();
   private readonly marks = drawMarks();
   private readonly frontHair = drawFrontHair();
+  private readonly sideHead = new SideHead();
 
   private pose: XaksPose = {};
   private readonly at: Point = { ...REST };
@@ -204,10 +214,12 @@ export class XaksBody extends Container {
       back,
       this.stroll.rear,
       this.backHair,
+      this.sideHead.back,
       this.front,
       this.stroll.body,
       this.collars,
       this.head,
+      this.sideHead.front,
       this.over,
     );
     this.middle.addChild(this.arm);
@@ -249,6 +261,11 @@ export class XaksBody extends Container {
     return { ...this.at };
   }
 
+  /** At a desk: his only hand on the keyboard, `y` high and `x` to the side. */
+  typeAt(x: number, y: number): void {
+    this.hold({ hand: { x, y } }, true);
+  }
+
   private get goal(): Point {
     return this.pose.hand ?? REST;
   }
@@ -276,7 +293,11 @@ export class XaksBody extends Container {
     this.turning = Math.max(0, this.turning - deltaMs / TURN_MS);
     this.glance = towards(this.glance, this.sideways ? this.heading : 0, 90);
 
-    const goal = this.pose.hand || !this.sideways ? this.goal : Stroll.handAt(this.step, this.speed, this.heading > 0);
+    const goal = !this.sideways
+      ? this.goal
+      : this.pose.hand
+        ? CARRY
+        : Stroll.handAt(this.step, this.speed, this.heading > 0);
     const swift = this.sideways && !this.pose.hand ? 24 : 55;
     this.at.x = towards(this.at.x, goal.x, swift);
     this.at.y = towards(this.at.y, goal.y, swift);
@@ -289,8 +310,11 @@ export class XaksBody extends Container {
   private face(sideways: boolean, heading: number): void {
     const around = sideways && heading !== 0 && heading !== this.heading;
     if (sideways === this.sideways && !around) return;
+    // From the side everything is drawn walking to the right: his hand stays where it was.
+    const mirrored = this.sideways && this.heading < 0;
     this.sideways = sideways;
     if (heading) this.heading = heading;
+    if (this.pose.hand && mirrored !== (sideways && this.heading < 0)) this.at.x *= -1;
     this.turning = 1;
   }
 
@@ -317,6 +341,15 @@ export class XaksBody extends Container {
     this.backHair.scale.set(1 + will * 0.1 + flight * 0.04, 1 - will * 0.12 - Math.max(0, this.fall) * 0.12);
     this.frontHair.skew.x =
       -this.drift * 0.05 + Math.sin(clockMs / 1000) * 0.008 + Math.sin(clockMs / 84) * 0.022 * will + will * 0.03;
+    this.sideHead.shown = sideways;
+    this.head.renderable = this.backHair.renderable = !sideways;
+    if (sideways) {
+      const { back } = this.sideHead;
+      back.position.copyFrom(this.backHair.position);
+      back.rotation = this.backHair.rotation;
+      back.scale.copyFrom(this.backHair.scale);
+      this.sideHead.pose(heading, this.frontHair.skew.x);
+    }
     this.placeArm();
   }
 
@@ -346,14 +379,26 @@ export class XaksBody extends Container {
     this.backHair.y = this.backHair.pivot.y + y;
     this.marks.x = glance * GLANCE;
     this.frontHair.x = glance * 0.7;
-    for (const part of [this.head, ...this.children]) {
+    const { sideways, heading } = this;
+    const heads: readonly Container[] = [this.head, this.sideHead.front];
+    for (const part of this.children) {
       const face = part instanceof Face;
-      if (part !== this.head && !face && part.label !== "outfit") continue;
+      if (part instanceof XaksFace) part.see(sideways ? heading : 0);
+      if (!heads.includes(part) && !face && part.label !== "outfit") continue;
       part.pivot.set(0, NECK);
-      part.position.set(face ? glance * GLANCE : 0, NECK + y);
+      part.position.set(face && !sideways ? glance * GLANCE : 0, NECK + y);
       part.rotation = nod;
       const glasses = part.getChildByLabel("glasses");
-      if (glasses) glasses.x = glance * GLANCE;
+      if (glasses) {
+        glasses.x = sideways ? heading * SIDE_EYE : glance * GLANCE;
+        glasses.scale.x = Math.abs(glasses.scale.y) * (sideways ? 0.5 : 1);
+      }
+      const hat = part.getChildByLabel("hat");
+      if (hat) {
+        hat.x = sideways ? heading * SIDE_HAT : 0;
+        // The peak of a cap goes first.
+        hat.scale.x = Math.abs(hat.scale.y) * (sideways ? heading : 1);
+      }
     }
   }
 
@@ -362,7 +407,7 @@ export class XaksBody extends Container {
     const wrapped = this.cape.worn && this.cloak > 0.55 && !this.sideways;
     const away = !this.sideways && Math.hypot(this.at.x - REST.x, this.at.y - REST.y) > 9;
     const { nearArm, farArm } = this.stroll;
-    const layer = hand || away ? this.over : !this.sideways ? this.middle : this.heading > 0 ? nearArm : farArm;
+    const layer = this.sideways ? (this.heading > 0 ? nearArm : farArm) : hand || away ? this.over : this.middle;
     if (this.arm.parent !== layer) layer.addChild(this.arm);
     this.arm.visible = !wrapped;
     this.arm.saber.visible = blade !== undefined;
@@ -371,6 +416,7 @@ export class XaksBody extends Container {
     // He breathes, and so does the arm at his side.
     const breath = hand || this.sideways ? 0 : Math.sin(this.clockMs / 900) * 0.3;
     const at = { x: this.at.x, y: this.at.y + breath };
-    this.arm.reach(at, this.sideways && !hand ? SIDE_SHOULDER : SHOULDER, hand || this.sideways ? 9 : 1.1);
+    this.arm.reach(at, this.sideways ? SIDE_SHOULDER : SHOULDER, hand || this.sideways ? 9 : 1.1);
+    if (this.sideways && hand) this.arm.held.x += CARRY_AHEAD;
   }
 }

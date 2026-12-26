@@ -1,12 +1,14 @@
 /**
  * Xaks's face: narrow, sure eyes under heavy brows, and a lopsided smile. The
- * cheeks, the sweat and the tears are the ones every pet has.
+ * cheeks, the sweat and the tears are the ones every pet has. From the side
+ * (see xaksProfile.ts) only one eye shows, and the mouth ends at his lips.
  */
 import { Container, Graphics } from "pixi.js";
 
 import { randomBetween } from "../shared/math";
 import { Face, type Brows, type Expression, type Eyes, type FaceLayout, type Mouth } from "./Face";
 import { trace, XAKS } from "./xaksLook";
+import { SIDE_SKULL } from "./xaksProfile";
 
 const LASH = 0x2a1418;
 const LIP = 0x5a2a28;
@@ -17,6 +19,12 @@ const BROW_LINE = 0x4a0c16;
 const BLINK_MS = 130;
 const ROUND = { cap: "round", join: "round" } as const;
 const pen = (color: number, width: number, alpha = 1) => ({ width, color, alpha, ...ROUND });
+
+/** From the side: where his eye is, and the middle of his mouth. */
+const SIDE_EYE = 10.2;
+const SIDE_MOUTH = { x: 15.6, y: -62.8 } as const;
+/** How wide that eye is, next to the same one from the front. */
+const SIDE_NARROW = 0.8;
 
 /** Eyes that are open, and so can blink and look around. */
 const OPEN: ReadonlySet<Eyes> = new Set(["normal", "half", "wide", "sparkle", "teary", "tiny", "confused", "wink"]);
@@ -225,11 +233,34 @@ function drawMouth(g: Graphics, mouth: Mouth): void {
   }
 }
 
+/** Brows go up with these eyes. */
+const liftOf = (eyes: Eyes): number => (eyes === "happy" || eyes === "wide" || eyes === "tiny" ? -1.6 : 0);
+
+/** A brow from its inner end, at height `a`, to its outer one, at `b`. `x`: where each point is, from the middle of the eye outwards. */
+function drawBrow(g: Graphics, x: (n: number) => number, a: number, b: number): void {
+  const middle = (a + b) / 2;
+  trace(
+    g,
+    `M${x(-5.8)},${a} Q${x(0)},${middle - 1.6} ${x(6.4)},${b + 0.8} Q${x(0.6)},${middle + 0.6} ${x(-5.6)},${a + 1.8} Z`,
+    BROW,
+    pen(BROW_LINE, 0.7),
+  );
+}
+
 export class XaksFace extends Face {
   private readonly own = new Container();
   private readonly eyes2 = [new SharpEye(-1), new SharpEye(1)] as const;
   private readonly brow = new Graphics();
   private readonly lips = new Graphics();
+  /** The same face from the side, drawn looking to the right. */
+  private readonly aside = new Container();
+  private readonly sideEye = new SharpEye(-1);
+  private readonly sideBrow = new Graphics();
+  private readonly sideBlush = new Graphics().ellipse(7.4, -67.8, 3.2, 2).fill({ color: 0xff7f7f, alpha: 0.5 });
+  private readonly sideLips = new Graphics();
+  private readonly sweatDrop: Container;
+  private readonly tearDrops: readonly Container[];
+  private profile = 0;
   private blinkInMs = randomBetween(2500, 6000);
 
   constructor(private readonly plan: FaceLayout) {
@@ -248,6 +279,29 @@ export class XaksFace extends Face {
     );
     this.own.addChild(nose, ...this.eyes2, this.brow, this.lips);
     this.addChildAt(this.own, 1);
+    [this.sweatDrop, ...this.tearDrops] = this.children.slice(-3);
+    this.sideEye.position.set(SIDE_EYE, eyesY);
+    this.sideEye.scale.x = SIDE_NARROW;
+    this.sideLips.position.copyFrom(SIDE_MOUTH);
+    // Its corner goes up on the cheek, not on the lips.
+    this.sideLips.scale.x = -1;
+    const cut = trace(new Graphics(), SIDE_SKULL, 0xffffff);
+    this.sideLips.mask = cut;
+    this.aside.addChild(this.sideBlush, this.sideEye, this.sideBrow, cut, this.sideLips);
+    this.aside.visible = false;
+    this.addChildAt(this.aside, 2);
+    this.redraw();
+  }
+
+  /** From which side he's seen: -1 (looking left) or 1 (right), or 0 from the front. */
+  see(profile: number): void {
+    if (profile === this.profile) return;
+    this.profile = profile;
+    this.own.visible = !profile;
+    this.aside.visible = !!profile;
+    this.aside.scale.x = profile || 1;
+    // The tear of the eye nobody sees.
+    this.tearDrops.forEach((tear, i) => (tear.renderable = !profile || profile === (i ? 1 : -1)));
     this.redraw();
   }
 
@@ -260,15 +314,18 @@ export class XaksFace extends Face {
   override look(x: number, y: number): void {
     super.look(x, y);
     for (const eye of this.eyes2) eye.look(x * 1.5, y * 1.1);
+    this.sideEye.look(x * (this.profile || 1) * 1.5, y * 1.1);
   }
 
   override update(deltaMs: number): void {
     super.update(deltaMs);
+    // Down his temple, or it would float in front of him.
+    this.sweatDrop.x = this.profile ? this.profile * 1.5 : -this.plan.eyeSpacing - 18;
     this.blinkInMs -= deltaMs;
     if (this.blinkInMs < -BLINK_MS) this.blinkInMs = randomBetween(2800, 7000);
     const eyes = this.expression?.eyes ?? "normal";
     const shut = this.blinkInMs < 0 && OPEN.has(eyes) ? 1 - Math.abs((-this.blinkInMs / BLINK_MS) * 2 - 1) : 0;
-    for (const eye of this.eyes2) {
+    for (const eye of [...this.eyes2, this.sideEye]) {
       eye.scale.y = 1 - shut * 0.9;
       eye.rotation = eyes === "dizzy" ? eye.rotation + deltaMs * 0.012 : 0;
     }
@@ -279,27 +336,39 @@ export class XaksFace extends Face {
     for (const eye of this.eyes2) eye.draw(eyes, brows);
     drawMouth(this.lips.clear(), mouth);
     // Rosy only when there's a reason to be.
-    this.children[0].renderable = !!blush || eyes === "happy" || mouth === "laugh";
+    const rosy = !!blush || eyes === "happy" || mouth === "laugh";
+    this.children[0].renderable = rosy && !this.profile;
+    this.sideBlush.visible = rosy;
+    if (this.profile) this.redrawSide(eyes, mouth, brows);
     if (puffed)
       for (const s of [-1, 1])
         trace(this.lips, `M${s * 8.4},-2.6 Q${s * 11.4},0 ${s * 8.8},2.8`, undefined, pen(XAKS.skinLine, 0.8));
     const g = this.brow.clear();
     const { eyesY, eyeSpacing } = this.plan;
-    const lifted = eyes === "happy" || eyes === "wide" || eyes === "tiny" ? -1.6 : 0;
+    const lifted = liftOf(eyes);
     ([-1, 1] as const).forEach((s, i) => {
       const [inner, outer] = BROW_ENDS[brows][i];
       const x = (n: number): number => s * (eyeSpacing + n);
       const a = eyesY - 5.4 + inner + lifted;
       const b = eyesY - 8.4 + outer + lifted;
-      const middle = (a + b) / 2;
-      trace(
-        g,
-        `M${x(-5.8)},${a} Q${x(0)},${middle - 1.6} ${x(6.4)},${b + 0.8} Q${x(0.6)},${middle + 0.6} ${x(-5.6)},${a + 1.8} Z`,
-        BROW,
-        pen(BROW_LINE, 0.7),
-      );
+      drawBrow(g, x, a, b);
       if (brows === "angry")
         trace(g, `M${s * 2},${eyesY - 4.4} L${s * 1.4},${eyesY - 1.8}`, undefined, pen(XAKS.skinLine, 0.7));
     });
+  }
+
+  private redrawSide(eyes: Eyes, mouth: Mouth, brows: Brows): void {
+    // A wink is no use if nobody sees it.
+    this.sideEye.draw(eyes, brows);
+    drawMouth(this.sideLips.clear(), mouth);
+    const { eyesY } = this.plan;
+    const [inner, outer] = BROW_ENDS[brows][this.profile > 0 ? 0 : 1];
+    const lifted = liftOf(eyes);
+    drawBrow(
+      this.sideBrow.clear(),
+      (n) => SIDE_EYE - n * SIDE_NARROW,
+      eyesY - 5.4 + inner + lifted,
+      eyesY - 8.4 + outer + lifted,
+    );
   }
 }
