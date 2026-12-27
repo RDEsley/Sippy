@@ -222,8 +222,9 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     if (level >= rank("epic")) card.classList.add("is-great");
     if (item.rarity === "mythic") card.classList.add("is-mythic");
     if (item.kind === "accessory" || item.kind === "pet") card.append(element("span", "found-new", L("NEW!", "NOVO!")));
-    countUp(card.querySelector("strong")!, look.name);
     slot.replaceChildren(card);
+    // Only once the card is on the page: the count stops as soon as it leaves.
+    countUp(card.querySelector("strong")!, look.name);
     // A ring goes out for everything; the great ones also flash and get stamped.
     slot.prepend(element("span", "scene-ring"));
     stamp.textContent = "";
@@ -269,7 +270,7 @@ export function playChest(dialog: HTMLDialogElement, show: ChestShow): void {
     if (calm() || amount < 5) return;
     const began = performance.now();
     const tick = (now: number): void => {
-      const done = Math.min(1, (now - began) / 620);
+      const done = Math.min(1, Math.max(0, now - began) / 620); // A frame can be stamped before `began`.
       label.textContent = name.replace(/\d+/, String(Math.round(amount * (1 - (1 - done) ** 3))));
       if (done < 1 && label.isConnected) requestAnimationFrame(tick);
     };
