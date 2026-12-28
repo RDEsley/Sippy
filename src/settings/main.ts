@@ -654,6 +654,7 @@ async function main(): Promise<void> {
     $("#visit-tagline").textContent = tr(shown.tagline);
     $("#cape-row").hidden = !hasCape(character);
     field<HTMLInputElement>("throne").checked = settings.throne !== false;
+    field<HTMLInputElement>("bubbleColors").checked = settings.bubbleColors !== false;
     field<HTMLInputElement>("cape").checked = !settings.accessories.capeless;
     $("#mask-row").hidden = !hasMask(character);
     field<HTMLInputElement>("mask").checked = !!settings.accessories.masked;
@@ -801,6 +802,7 @@ async function main(): Promise<void> {
       case "throne":
       case "adaptiveInterval":
       case "surpriseUltimate":
+      case "bubbleColors":
         update({ [input.name]: (input as HTMLInputElement).checked });
         break;
       case "cape":

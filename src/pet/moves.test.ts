@@ -6,7 +6,7 @@ import type { Effects } from "./Effects";
 import { grandFinale } from "./finale";
 import { SCENES } from "./finaleScenes";
 import { NEUTRAL_POSE, type Activity, type PetHandle } from "./hobbies";
-import { formHobbies, MOVES, nextHobby } from "./moves";
+import { formHobbies, MOVES } from "./moves";
 import { neverHit } from "./xaksDeeds";
 import { openPlace } from "./xaksScenes";
 
@@ -190,14 +190,10 @@ describe("Pets' moves", () => {
     expect(new Set(worlds).size).toBe(CHARACTERS.length);
   });
 
-  it.each([3, 6])("never repeat one of %i hobbies twice in a row", (count) => {
-    let last = -1;
-    const seen = new Set<number>();
-    for (let i = 0; i < 400; i++) {
-      const next = nextHobby(last, count);
-      expect(next).not.toBe(last);
-      seen.add((last = next));
+  it("tell every hobby of a pet apart by name, to take turns", () => {
+    for (const { id } of CHARACTERS) {
+      for (const hobbies of [MOVES[id].hobbies, formHobbies(id) ?? []])
+        expect(new Set(hobbies.map(({ name }) => name)).size, id).toBe(hobbies.length);
     }
-    expect([...seen].sort()).toEqual(Array.from({ length: count }, (_, index) => index));
   });
 });

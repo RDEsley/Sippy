@@ -6,15 +6,14 @@ export const PT_HOBBIES: Record<string, string> = {
   "Three favourite pastimes, whenever it feels like it.": "Três passatempos favoritos, quando der vontade nele.",
   "A special move only this pet knows.": "Uma habilidade especial que só esse pet tem.",
   "Surprise ultimate": "Ultimate surpresa",
-  "Very rarely, your pet uses its ultimate without asking. Off, it always asks you first":
-    "Bem raramente, o pet usa a ultimate sem perguntar. Desligado, ele sempre pergunta antes",
-  "How often your pet does one of its hobbies, on its own":
-    "Com que frequência seu pet faz um dos hobbies dele, por conta própria",
+  "Very rarely, your pet uses its ultimate without asking. Off, it only asks, once a day":
+    "Bem raramente, o pet usa a ultimate sem perguntar. Desligado, ele só pergunta, uma vez por dia",
+  "Its hobbies, between 8 am and 11 pm: about 12 a day, or 24 if often":
+    "Os hobbies dele, das 8h às 23h: uns 12 por dia, ou 24 no modo frequente",
   "Hobbies are off. Turn them on in Behavior.": "Os hobbies estão desligados. Ligue em Comportamento.",
-  "It happens on its own, now and then.": "Acontece sozinho, de vez em quando.",
-  "It happens on its own, quite often.": "Acontece sozinho, com frequência.",
-  "Your pet asks you a couple of times a day whether you want to see it.":
-    "Seu pet pergunta algumas vezes por dia se você quer ver.",
+  "It happens on its own, about 12 times a day.": "Acontece sozinho, umas 12 vezes por dia.",
+  "It happens on its own, about 24 times a day.": "Acontece sozinho, umas 24 vezes por dia.",
+  "Your pet asks once a day whether you want to see it.": "Seu pet pergunta uma vez por dia se você quer ver.",
   "Turn on speech bubbles, and your pet will ask whether you want to see it.":
     "Ligue os balões de fala, e o pet vai perguntar se você quer ver.",
   Bond: "Vínculo",

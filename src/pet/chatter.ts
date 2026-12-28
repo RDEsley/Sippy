@@ -6,18 +6,19 @@
 
 export type Subject = "lesson" | "own" | "feeling" | "quest" | "question";
 
-/** One round: mostly things to hear, and a single question to answer. */
+/**
+ * One round: mostly things worth hearing, a few questions to answer, and only
+ * once something about the pet itself.
+ */
 export const DECK: readonly Subject[] = [
-  "lesson",
-  "lesson",
-  "lesson",
-  "lesson",
-  "own",
-  "own",
-  "own",
-  "feeling",
-  "quest",
+  ...Array<Subject>(11).fill("lesson"),
   "question",
+  "question",
+  "question",
+  "quest",
+  "quest",
+  "feeling",
+  "own",
 ];
 
 export class SubjectDeck {
@@ -45,7 +46,7 @@ export class SubjectDeck {
   }
 }
 
-/** Remembers the last few things said, to not repeat them. */
+/** Remembers the last few reactions, to not repeat them. */
 export class Recent {
   private items: string[] = [];
 
@@ -53,12 +54,6 @@ export class Recent {
 
   add(item: string): void {
     this.items = [...this.items.filter((other) => other !== item), item].slice(-this.size);
-  }
-
-  /** The ones not said lately, or all of them if every one was. */
-  fresh<T>(items: readonly T[], text: (item: T) => string): readonly T[] {
-    const left = items.filter((item) => !this.items.includes(text(item)));
-    return left.length > 0 ? left : items;
   }
 
   /** Whether every one of these was said lately. */

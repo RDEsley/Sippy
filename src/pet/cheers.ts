@@ -32,5 +32,17 @@ export function drinkCheers(today: number, goal: number): readonly string[] {
       `Se você fosse uma planta, já tinha nascido uma folha nova. 🌱 ${count}`,
     ),
     L(`Nailed it! Keep that rhythm! 🔥 ${count}`, `Mandou bem! Mantém esse ritmo! 🔥 ${count}`),
+    L(`Glass defeated! 🏆 ${count}`, `Copo derrotado! 🏆 ${count}`),
+    L(
+      `Somewhere, a cell is doing a happy dance. 💃 ${count}`,
+      `Em algum lugar, uma célula tá dançando de alegria. 💃 ${count}`,
+    ),
+    L(`Level cleared! The next one's waiting. 🎮 ${count}`, `Fase concluída! A próxima já tá esperando. 🎮 ${count}`),
+    L(`Smooth. Like a pro. 😎 ${count}`, `Liso. Coisa de profissional. 😎 ${count}`),
+    L(`That was a quality glass. Ten out of ten. 🏅 ${count}`, `Que copo de qualidade. Nota dez. 🏅 ${count}`),
+    L(
+      `Your brain just said thank you. I heard it. 🧠 ${count}`,
+      `Seu cérebro acabou de agradecer. Eu ouvi. 🧠 ${count}`,
+    ),
   ];
 }

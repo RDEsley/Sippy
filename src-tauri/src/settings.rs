@@ -150,6 +150,9 @@ pub struct Settings {
     /// everyone until they turn it on (it replaced an older switch that was on).
     #[serde(default)]
     pub surprise_ultimate: bool,
+    /// Each thing the pet talks about has a bubble color of its own; off,
+    /// every bubble is white.
+    pub bubble_colors: bool,
     /// How much the pet bothers you between reminders: chill, normal or chaotic.
     pub personality: String,
     /// Water reminders at all. Off, the pet is just a pet.
@@ -309,6 +312,7 @@ impl Default for Settings {
             curious: true,
             hobbies: 1,
             surprise_ultimate: false,
+            bubble_colors: true,
             personality: "normal".into(),
             water_reminders: true,
             planned: false,
@@ -799,6 +803,10 @@ mod tests {
         let data: SavedData = serde_json::from_str(json).unwrap();
         assert_eq!(data.settings.topics, default_topics());
         assert!(data.settings.muted_lines.is_empty());
+        assert!(
+            data.settings.bubble_colors,
+            "old saves get the colored bubbles"
+        );
         assert!(data.history.hurts.is_empty() && data.history.comforts.is_empty());
         // Someone who turned every topic off keeps it that way.
         let json = r#"{"settings":{"topics":[]}}"#;

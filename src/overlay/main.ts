@@ -412,6 +412,7 @@ async function main(): Promise<void> {
     });
     sounds.setVolume(next.soundVolume ?? 40);
     pet.setCurious(next.curious);
+    pet.setBubbleColors(next.bubbleColors);
     pet.setHobbies(next.hobbies);
     pet.setSurpriseUltimate(next.surpriseUltimate ?? false);
     pet.setPersonality(next.personality);

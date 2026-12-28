@@ -61,13 +61,16 @@ import { drawCushion, drawThrone, seatOf, SIT_LINES, STAND_LINES, THRONE_LIFT, T
 import { grandFirework } from "./treats";
 import { sounds } from "./sounds";
 import { happyDance, levelUpBurst } from "./specials";
-import { formHobbies, movesOf, nextHobby } from "./moves";
-import { offerQuestion, PRESENT_MS, UltimateOffer } from "./ultimateOffer";
+import { formHobbies, movesOf, type Move } from "./moves";
+import { Cycle } from "./cycle";
+import { DailyPlan, inPetDay } from "./dailyPlan";
+import { NAP_END, NAP_MS, NAP_PET, NAP_START, NAP_WAKE, NapGear, napsToday } from "./napping";
+import { offerQuestion, OFFER_MS, PRESENT_MS, UltimateOffer } from "./ultimateOffer";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
 import { PALETTE } from "./palette";
 import { becomePerson, becomeSlime, PERSON_MS, pourInto, SHIFT_LINES, SLIME_MS } from "./shapeshift";
-import { SpeechBubble } from "./SpeechBubble";
+import { BUBBLE_FILL, SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
 import { StoneThrow } from "./stoneThrow";
 import { TRIPS, type Trip } from "./trips";
@@ -179,8 +182,6 @@ export function isScaryFall(peak: number, height: number, vy: number): boolean {
 }
 const GLASS_OFFSET_X = 18; // px between the body's edge and the glass
 const HOP_MS = 450;
-/** The question about the ultimate, put away for something else, comes back after this long. */
-const OFFER_AGAIN_MS = 30_000;
 /** A film with nobody touching the computer for this long is playing to an empty room. */
 const MOVIE_IDLE_MS = 3 * 3_600_000;
 /** How solid the pet is while it watches something with you. */
@@ -222,6 +223,26 @@ export const MUTED_REPLIES = [
   "Oh, sorry! I won't say that again...",
   "Got it. That one's gone forever. 🤐",
   "Oops. Noted, I won't repeat it.",
+  "Deleted from my repertoire. Forever. 🗑️",
+  "Fair. That one wasn't my best.",
+  "Say no more. Literally, I won't.",
+] as const;
+/** For a reminder of the user's that got done, and for one put off. */
+export const DONE_REPLIES = [
+  "Great job! ⭐",
+  "Proud of you! 💪",
+  "Checked! ✅",
+  "One less thing! 🎯",
+  "Crushed it! 🔥",
+  "Look at you go! 🚀",
+  "Done and dusted! ✨",
+  "That's my human! 💙",
+] as const;
+export const SNOOZE_REPLIES = [
+  "Okay, 10 more minutes. I'm counting. ⏳",
+  "Fine. I'll be back. I always am. 👀",
+  "Snoozed! Don't make me chase you. 🏃",
+  "Ten minutes. My timer is very dramatic. ⏰",
 ] as const;
 const PET_STREAK = 5;
 const PET_STREAK_GAP_MS = 8000;
@@ -233,11 +254,14 @@ const PET_REACTIONS: readonly { expression: Expression; effect: "hearts" | "note
     { expression: { eyes: "sparkle", mouth: "smile", brows: "raised" }, effect: "sparkles" },
     { expression: { eyes: "wink", mouth: "cat", brows: "none", blush: true }, effect: "hop" },
     { expression: { eyes: "happy", mouth: "laugh", brows: "none", blush: true }, effect: "wiggle" },
+    { expression: { eyes: "star", mouth: "grin", brows: "raised" }, effect: "sparkles" },
+    { expression: { eyes: "closed", mouth: "o", brows: "none", blush: true }, effect: "notes" },
+    { expression: { eyes: "half", mouth: "cat", brows: "none", blush: true }, effect: "hearts" },
   ];
 const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
-/** Between hobbies, in minutes, whatever the temper: 1 is "Sometimes", 2 is "Often". */
-const HOBBY_MINUTES: Record<number, [number, number]> = { 1: [15, 25], 2: [5, 10] };
+/** Hobbies in a day, from 8 in the morning to 11 at night: 1 is "Sometimes", 2 is "Often". */
+const HOBBIES_A_DAY: Record<number, number> = { 1: 12, 2: 24 };
 /** What tester mode can play on demand: a hobby, a small gesture or a face of its choice, or any other move. */
 export type TestMove = LabMove | { hobby: number } | { gesture: number } | { face: number };
 /** What a tester asks for stays out of the stats for this long, bumps and spills included. */
@@ -255,6 +279,24 @@ const TEST_REMINDER: CustomReminder = {
 const AUTO_SPECIAL_CHANCE = 0.08;
 /** The share of hobbies that turn into the pet's encore (see moves.ts). */
 const ENCORE_CHANCE = 0.15;
+/** How often a finished hobby leaves it with something to say. */
+const AFTERTHOUGHT_CHANCE = 0.25;
+/** The "z"s of a nap, growing. */
+const NAP_ZS: readonly (readonly [size: number, glyph: string])[] = [
+  [13, "z"],
+  [17, "z"],
+  [23, "Z"],
+];
+/** The faces of somebody who was just woken up. */
+const ROUSED: readonly Expression[] = [
+  { eyes: "wide", mouth: "shout", brows: "worried" },
+  { eyes: "half", mouth: "wavy", brows: "raised" },
+  { eyes: "dizzy", mouth: "o", brows: "none" },
+  { eyes: "squeeze", mouth: "pout", brows: "worried", blush: true },
+];
+/** Bubble colors for a question and for the offer of the ultimate; topics have their own. */
+const QUESTION_COLOR = 0xf6e6ff;
+const OFFER_COLOR = 0xffeab0;
 
 /**
  * One switch for how much the pet bothers you between reminders. `pace`
@@ -280,6 +322,13 @@ export const LINES = {
     "Careful, I'm holding this whole screen up.",
     "That button does nothing. Keep trying.",
     "One more and I start charging.",
+    'Poke received. Filing it under "important".',
+    "Ooh, something's happening! Best part of my day.",
+    "Is this a test? Did I pass?",
+    "Boop returned. 👉",
+    "You found the secret button! It does this.",
+    "Yes, boss? 🫡",
+    "That's one poke. I'm keeping score.",
   ],
   pokeWhileWaiting: ["Don't poke me, click the glass! 🥤", "Poking won't hydrate you.", "Glass. Click. Please?"],
   petted: [
@@ -291,10 +340,34 @@ export const LINES = {
     "Pats received. Mood: excellent ♥",
     "My schedule just cleared up ♥",
     "*forgets what it was mad about* ♥",
+    "Mmm, you're good at this.",
+    "*purrs, somehow* ♥",
+    "Stress level: zero ♥",
+    "Don't stop. Or stop and start again ♥",
+    "That one goes in my favorites ♥",
+    "*melts a tiny bit* ♥",
   ],
   /** After a long petting session. */
-  pettedLots: ["Okay okay, I'm melting ♥", "Pat overload! ♥♥♥", "I could get used to this ♥"],
-  wakeUp: ["Huh?! I'm up! I'm up!", "Five more minutes... 😪", "I wasn't sleeping!"],
+  pettedLots: [
+    "Okay okay, I'm melting ♥",
+    "Pat overload! ♥♥♥",
+    "I could get used to this ♥",
+    "Okay, you win. I love you ♥",
+    "My cheeks can't get any pinker ♥",
+    "Is this a spa? This is a spa ♥",
+    "Pat record broken! ♥♥",
+  ],
+  wakeUp: [
+    "Huh?! I'm up! I'm up!",
+    "Five more minutes... 😪",
+    "I wasn't sleeping!",
+    "*yawn* What did I miss?",
+    "Who turned on the lights?",
+    "I was just... checking my eyelids.",
+    "Mmph. Is it tomorrow already?",
+    "Reporting for duty! Mostly.",
+    "Your timing is excellent. Terrible. But excellent.",
+  ],
   nudge: ["Boop!", "Oops! 😏", "Shove!", "Hehe, slippery mouse!", "Coming through! 😏", "Was that yours? 😏"],
   inhale: ["Hhhhhhhhhh!! 😮", "Come here, little cursor...", "Aaaaah-"],
   swallow: [
@@ -319,10 +392,34 @@ export const LINES = {
     "Hmph! Take it. And don't ignore me again! 😠",
   ],
   release: ["Aww, it got away...", "Next time, cursor. Next time."],
-  dizzy: ["Whoa... the room is spinning 😵‍💫", "Again! ...no wait, don't."],
-  drag: { calm: "Wheee! 🎈", waiting: "Carry me to the water! 💧" },
+  dizzy: [
+    "Whoa... the room is spinning 😵‍💫",
+    "Again! ...no wait, don't.",
+    "Which one of you is the real cursor?",
+    "The screen is doing a little dance 😵‍💫",
+    "Everything's spinning, even the taskbar.",
+    "I'm seeing double. Hi, both of you.",
+  ],
+  drag: {
+    calm: ["Wheee! 🎈", "Where are we going? 🗺️", "Free ride! 🚕", "Higher! Higher!", "Careful, precious cargo! 📦"],
+    waiting: [
+      "Carry me to the water! 💧",
+      "Good idea: straight to the glass! 🥤",
+      "Take me somewhere with water. Please. 💧",
+    ],
+  },
   scared: ["AAAAAH! 😱", "Too high! Too high!", "I can't fly!! 😨", "Mommy! 😭"],
-  thrown: ["Wheeeee! 🚀", "To infinity! ✨", "Yahoo!", "Tell my glass I love it!"],
+  thrown: [
+    "Wheeeee! 🚀",
+    "To infinity! ✨",
+    "Yahoo!",
+    "Tell my glass I love it!",
+    "I'm a bird! A very round bird!",
+    "Wooooo, the whole screen!",
+    "Best. Ride. Ever.",
+    "Houston, we have a throw!",
+    "Again! Again! ...after I land.",
+  ],
   wall: [
     "Bonk! 😵",
     "Ouch, my face!",
@@ -330,10 +427,39 @@ export const LINES = {
     "*SPLAT*",
     "The wall started it.",
     "I meant to do that.",
+    "Wall: 1. Me: 0.",
+    "I've discovered the edge of the world!",
+    "That wall came out of nowhere!",
+    "Note to self: walls are solid.",
+    "Ow. Architecture is rude.",
   ],
-  splat: ["...I live here now.", "Stuck. Help. 🥲", "Ow.", "Tell my story."],
-  shaken: ["Stop shaking me! 😵", "I'm gonna be sick...", "Earthquake!!"],
-  spill: ["Noooo, my water! 😭", "I SPILLED IT! You did this!", "My glass! 😱"],
+  splat: [
+    "...I live here now.",
+    "Stuck. Help. 🥲",
+    "Ow.",
+    "Tell my story.",
+    "Just resting on the wall. On purpose.",
+    "Call the glue department.",
+    "Gravity will help me. Any second now.",
+    "I'm a sticker now.",
+  ],
+  shaken: [
+    "Stop shaking me! 😵",
+    "I'm gonna be sick...",
+    "Earthquake!!",
+    "I'm not a snow globe! ❄️",
+    "Shaken, not stirred, please. 🍸",
+    "My thoughts are all mixed up now!",
+    "Great, now I'm a smoothie.",
+  ],
+  spill: [
+    "Noooo, my water! 😭",
+    "I SPILLED IT! You did this!",
+    "My glass! 😱",
+    "It was a good glass. It had dreams.",
+    "The five-second rule doesn't work on water!",
+    "Well, the floor is hydrated now.",
+  ],
   fetching: ["Wait here, I'll get more water!", "BRB, refilling! 🏃", "Don't move. I'll be right back."],
   refilled: ["Got more water! Now DRINK it. 💧", "Refilled! No throwing this time. 😤", "I'm back! With water!"],
   cursorShake: [
@@ -341,8 +467,22 @@ export const LINES = {
     "Why is the mouse dancing? 💃",
     "Calm down, little cursor!",
     "If you're fanning me, thank you.",
+    "Wiggle wiggle! Is it a game?",
+    "The cursor's got the zoomies! 🌀",
+    "Found it! It's that little arrow.",
+    "You're going to wear a hole in the screen.",
   ],
-  sniff: ["Whatcha doing there? 🤔", "*sniff sniff*", "Is that... a cursor?", "Don't mind me. Quality control. 🧐"],
+  sniff: [
+    "Whatcha doing there? 🤔",
+    "*sniff sniff*",
+    "Is that... a cursor?",
+    "Don't mind me. Quality control. 🧐",
+    "Is that important? It looks important.",
+    "*peeks* I won't tell anyone.",
+    "Interesting. Very interesting. What is it?",
+    "Supervising. Carry on. 👷",
+    "*sniff* Smells like a deadline.",
+  ],
   nagApp: ["Switching apps won't save you. Drink! 😤", "I can see you! Water! 💧"],
   ghostPhase: [
     "Now you see me... now you see through me. 👻",
@@ -529,9 +669,13 @@ export class Pet {
 
   private activity: Activity | null = null;
   private readonly pose: Pose = { ...NEUTRAL_POSE };
-  private hobbyInMs = 0;
-  /** The hobby it did last, so the next one is another. */
-  private lastHobby = -1;
+  private readonly hobbyPlan = new DailyPlan("pdsw.hobbies", () => HOBBIES_A_DAY[this.hobbyLevel] ?? 0, [10, 100]);
+  private readonly napPlan = new DailyPlan("pdsw.naps", () => napsToday(), [40, 150]);
+  /** A real nap under way: how much longer, and what it sleeps with. */
+  private nap: { ms: number; gear: NapGear } | null = null;
+  private snores = 0;
+  /** The hobby under way is one it chose: when it's done, it may have something to say. */
+  private musing = false;
   /** Tester mode: until when nothing counts, what comes next, and when it's back after a goodbye. */
   private testUntil = -Infinity;
   private testSteps: { inMs: number; run: () => void }[] = [];
@@ -550,8 +694,9 @@ export class Pet {
   private servingMl = 0;
   private chatterInMs = randomBetween(2, 4) * 60_000;
   private readonly subjects = new SubjectDeck();
-  private readonly recentLines = new Recent(40);
-  private readonly recentQuestions = new Recent(8);
+  private bubbleColors = true;
+  /** Lines, questions and hobbies take turns, in order, until all have had one. */
+  private readonly cycle = new Cycle();
   /** Reactions said lately: they take turns instead of coming up again right away. */
   private readonly recentReactions = new Recent(50);
   private lastTopic = "";
@@ -559,8 +704,6 @@ export class Pet {
   /** The activity is just a fidget: anything else may interrupt it. */
   private fidgeting = false;
   private pendingSpecialMs = 0;
-  /** Until the question about the ultimate comes back, when something more urgent took its place. */
-  private offerInMs = 0;
   private mastered = false;
   private bag: Readonly<Record<BagItem, number>> = { ultimate: 0, hobby: 0, firework: 0 };
   /** Watching something with you, popcorn and all. */
@@ -629,7 +772,6 @@ export class Pet {
     this.effects.front.addChild(this.inhaleFx);
     this.setCharacter(character);
     this.handle = this.createHandle();
-    this.scheduleHobby();
 
     const start = this.screens.randomX(0, EDGE_MARGIN);
     this.view.position.set(start, this.groundY);
@@ -796,6 +938,7 @@ export class Pet {
 
   /** Swaps the body and the face for those of `character`. */
   private embody(character: Character): void {
+    this.wake(); // A nap's quilt and cap go with the body they were put on.
     const previous = this.body;
     this.character = character;
     this.clearing = null; // Its jelly goes away with the old body.
@@ -901,6 +1044,13 @@ export class Pet {
     this.outfit = dressUp(this.character, accessories);
     this.character.dress?.(this.body, accessories);
     this.body.addChildAt(this.outfit, this.body.getChildIndex(this.face) + 1);
+    this.showHats();
+  }
+
+  /** Any hat it wears comes off while a nightcap is on. */
+  private showHats(): void {
+    const capped = this.nap?.gear.capped ?? false;
+    for (const hat of this.outfit.getChildrenByLabel("hat")) hat.visible = !capped;
   }
 
   setScale(scale: number): void {
@@ -927,7 +1077,7 @@ export class Pet {
   setHobbies(level: number): void {
     if (level === this.hobbyLevel) return;
     this.hobbyLevel = level;
-    this.scheduleHobby();
+    this.hobbyPlan.retarget();
   }
 
   /** Whether the pet may use its ultimate on its own, now and then. */
@@ -1046,8 +1196,8 @@ export class Pet {
       this.activity ||
       this.askAgainInMs > 0
     ) {
-      // A reminder goes before the question about the ultimate, which comes back later.
-      if (task) this.holdOffer();
+      // A reminder goes before the question about the ultimate, which is then off for today.
+      if (task) this.dropOffer();
       return;
     }
     const { reminder } = task;
@@ -1064,21 +1214,23 @@ export class Pet {
       [
         {
           label: "✓ Done",
+          kind: "yes",
           onPick: () => {
             finish();
             task.onDone();
             this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1800);
             this.effects.sparkles(this.headTop(), 10, 20, [0xffd166, 0x3ee08f, 0xffffff]);
-            this.say(pick(["Great job! ⭐", "Proud of you! 💪", "Checked! ✅"]), 2200);
+            this.say(this.turn(DONE_REPLIES), 2200);
           },
         },
         {
           label: "⏰ 10 min",
+          kind: "no",
           onPick: () => {
             finish();
             task.onSnooze();
             this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
-            this.say("Okay, 10 more minutes. I'm counting. ⏳", 2200);
+            this.say(this.turn(SNOOZE_REPLIES), 2200);
           },
         },
       ],
@@ -1298,11 +1450,9 @@ export class Pet {
       case "sit":
         return this.toggleSit();
       case "sleep":
-        this.enterIdle();
-        this.asleep = true;
-        return;
+        return this.startNap();
       case "wakeUp":
-        this.asleep = true;
+        if (!this.nap) this.startNap(true);
         return this.poke();
       case "work":
         return this.focusing ? this.stopFocus() : this.startFocus();
@@ -1588,7 +1738,7 @@ export class Pet {
    * (the user picks for how long in Reminders).
    */
   private askForWater(): void {
-    if (this.mood !== "calm") this.holdOffer();
+    if (this.mood !== "calm") this.dropOffer();
     if (
       this.mood === "calm" ||
       this.presence !== "here" ||
@@ -1614,6 +1764,7 @@ export class Pet {
       [
         {
           label: "✓ I drank",
+          kind: "yes",
           onPick: () => {
             answered();
             this.options.onDrink();
@@ -1621,6 +1772,7 @@ export class Pet {
         },
         {
           label: `⏰ ${minutes} min`,
+          kind: "no",
           onPick: () => {
             answered();
             this.options.onPostpone?.();
@@ -1788,7 +1940,8 @@ export class Pet {
       this.away = true;
     } else if (this.away && activity.idleMs < 3000) {
       this.away = false;
-      if (this.settled && this.belly === "empty" && !this.paused) {
+      // Not over a nap: welcomes can wait for it to wake up by itself.
+      if (this.settled && this.belly === "empty" && !this.paused && !this.nap) {
         this.wake();
         const bond = this.feelings?.bond ?? "neutral";
         if (bond !== "hurt" && bond !== "wary") this.hop();
@@ -2055,10 +2208,9 @@ export class Pet {
   /** Something to ask, for the menu's "Talk" and for chatter. */
   private question(): Question {
     const own = this.persona?.questions;
-    const pool = own && Math.random() < OWN_VOICE ? own : QUESTIONS;
-    const question = pick(this.recentQuestions.fresh(pool, ({ text }) => text));
-    this.recentQuestions.add(question.text);
-    return question;
+    const mine = own && Math.random() < OWN_VOICE ? own : undefined;
+    const list = mine ? `question:${this.character.id}` : "question";
+    return this.cycle.next(list, mine ?? QUESTIONS, ({ text }) => text)!;
   }
 
   /** Says something out of the blue, waking up for it if it has to. */
@@ -2070,13 +2222,12 @@ export class Pet {
       return;
     }
     const line = this.chatter(subject);
-    this.recentLines.add(line);
     const topic = topicOf(line);
     if (topic) {
       this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 2200);
       this.effects.emote(this.headTop(), topic.icon);
     }
-    this.say(line, readingMs(line), true);
+    this.say(line, readingMs(line), true, topic?.color);
   }
 
   /** Something to say about a subject, or about whatever it can. */
@@ -2088,21 +2239,31 @@ export class Pet {
     }
     if (subject === "feeling" && this.feelings) {
       const remembered = Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal) : null;
-      const felt = this.fresh(BOND_LINES[this.feelings.bond]);
-      const line = remembered ?? (felt.length > 0 ? pick(felt) : null);
+      const { bond } = this.feelings;
+      const line = remembered ?? this.cycle.next(`feeling:${bond}`, this.fresh(BOND_LINES[bond]), String);
       if (line && !this.muted.has(line)) return line;
     }
     if (subject !== "own") {
       const lesson = this.lesson(now);
       if (lesson) return lesson;
     }
+    return this.ownLine(now);
+  }
+
+  /** Something of its own: about itself, or about the day and the hour. */
+  private ownLine(now: Date): string {
     const persona = this.persona;
-    const pool =
-      persona && Math.random() < OWN_VOICE
-        ? [...this.character.lines.idle, ...(this.voice.idle ?? []), ...persona.idle, ...persona.times(now)]
-        : [...IDLE_LINES, ...this.character.lines.idle, ...(this.voice.idle ?? []), ...timeLines(now)];
+    const own = [
+      ...(persona ? [...persona.times(now), ...persona.idle] : []),
+      ...this.character.lines.idle,
+      ...(this.voice.idle ?? []),
+    ];
+    const shared = [...timeLines(now), ...IDLE_LINES];
+    const mine = Math.random() < (persona ? 0.7 : 0.4);
+    const list = mine ? `own:${this.character.id}` : "idle";
+    const pool = mine ? own : shared;
     const unhidden = this.fresh(pool);
-    return pick(this.recentLines.fresh(unhidden.length > 0 ? unhidden : pool, String));
+    return this.cycle.next(list, unhidden.length > 0 ? unhidden : pool, String)!;
   }
 
   /** Lines the user hasn't hidden. */
@@ -2130,7 +2291,8 @@ export class Pet {
     const preferred = from.filter((topic) => fitting.includes(topic));
     const topic = pick(preferred.length > 0 && Math.random() < 0.4 ? preferred : from);
     this.lastTopic = topic;
-    return pick(this.recentLines.fresh(this.fresh(LESSONS[topic]), String));
+    // Which topic is luck; inside it, the lines go in order.
+    return this.cycle.next(`topic:${topic}`, this.fresh(LESSONS[topic]), String) ?? null;
   }
 
   /** Cheers on the quest closest to done. */
@@ -2156,11 +2318,17 @@ export class Pet {
   private talk(): void {
     this.wake();
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 1800);
-    this.bubble.ask(pick(TALK_OPENERS), [
-      { label: "How are you?", onPick: () => this.tellHowItFeels() },
-      { label: "Teach me something", onPick: () => this.teach() },
-      { label: "Ask me something", onPick: () => this.ask(this.question()) },
-    ]);
+    this.bubble.ask(
+      this.cycle.next("talk", TALK_OPENERS, String)!,
+      [
+        { label: "How are you?", onPick: () => this.tellHowItFeels() },
+        { label: "Teach me something", onPick: () => this.teach() },
+        { label: "Ask me something", onPick: () => this.ask(this.question()) },
+      ],
+      15_000,
+      null,
+      this.paint(QUESTION_COLOR),
+    );
     this.nextLineMs = 20_000;
   }
 
@@ -2170,8 +2338,7 @@ export class Pet {
     const bond = this.feelings?.bond ?? "neutral";
     const felt = BOND_LINES[bond].length > 0 ? BOND_LINES[bond] : DOING_FINE;
     const remembered = this.feelings && Math.random() < 0.5 ? memoryLine(this.feelings, this.dailyGoal) : null;
-    const line = remembered ?? pick(this.recentLines.fresh(felt, String));
-    this.recentLines.add(line);
+    const line = remembered ?? this.cycle.next(`feeling:${bond}`, felt, String)!;
     if (bond === "hurt" || bond === "wary") {
       this.react({ eyes: "teary", mouth: "flat", brows: "worried" }, 2600);
     } else {
@@ -2188,12 +2355,11 @@ export class Pet {
       this.say("Turn on some topics in Behavior and I'll teach you things! 📚", 3500);
       return;
     }
-    this.recentLines.add(lesson);
     const topic = topicOf(lesson);
     this.react({ eyes: "sparkle", mouth: "smile", brows: "raised" }, 2200);
     if (topic) this.effects.emote(this.headTop(), topic.icon);
     this.record("chat");
-    this.say(lesson, readingMs(lesson), true);
+    this.say(lesson, readingMs(lesson), true, topic?.color);
   }
 
   /** A cuddle from the menu: it soothes, more so after a rough day. */
@@ -2203,7 +2369,8 @@ export class Pet {
     const bond = this.feelings?.bond ?? "neutral";
     const hurting = bond === "hurt" || bond === "wary";
     const line =
-      (hurting || Math.random() < 0.35 ? this.feelingLine("comfort", 1) : null) ?? pick(cuddleLines(this.character.id));
+      (hurting || Math.random() < 0.35 ? this.feelingLine("comfort", 1) : null) ??
+      this.cycle.next(`cuddle:${this.character.id}`, cuddleLines(this.character.id), String)!;
     this.record("comfort");
     const free =
       this.presence === "here" && this.belly === "empty" && (this.mode === "idle" || this.mode === "walking");
@@ -2277,6 +2444,11 @@ export class Pet {
     this.say(line, 3500);
   }
 
+  /** Whether each kind of talk has its own bubble color. */
+  setBubbleColors(on: boolean | undefined): void {
+    this.bubbleColors = on ?? true;
+  }
+
   /** What the user wants to hear about, and the lines they hid. */
   setTopics(topics: readonly string[] | undefined, muted: readonly string[] | undefined): void {
     this.topics = topics ?? DEFAULT_TOPICS;
@@ -2306,7 +2478,7 @@ export class Pet {
     if (this.parties.length === 0) return;
     this.partyInMs -= deltaMs;
     if (this.partyInMs > 0) return;
-    this.holdOffer();
+    this.dropOffer();
     if (
       this.presence !== "here" ||
       !this.settled ||
@@ -2393,7 +2565,10 @@ export class Pet {
 
     // Picked up, swapped or sent away mid-crash: the crash is over.
     if (this.crash && this.mode !== "crash") this.clearCrash();
-    if (this.activity && !this.activity.update(deltaMs)) this.endActivity();
+    if (this.activity && !this.activity.update(deltaMs)) {
+      this.endActivity();
+      this.afterHobby();
+    }
     if (this.clearing && !this.clearing.update(deltaMs)) this.clearing = null;
     this.menu.update(deltaMs);
     this.front.visible = this.view.visible;
@@ -3537,40 +3712,29 @@ export class Pet {
 
   // --- Hobbies, chat and curiosity ------------------------------------
 
-  private scheduleHobby(): void {
-    const range = HOBBY_MINUTES[this.hobbyLevel];
-    this.hobbyInMs = range ? randomBetween(...range) * 60_000 : Infinity;
-  }
-
   /** Asks whether you want to see the ultimate, when it's a good moment. True if it just did. */
   private offerUltimate(deltaMs: number): boolean {
     if (!this.speech || !hasUnlocked(this.level, "special")) return false;
     // Asking about it only makes sense to somebody who can answer.
     if (!this.offer.due(deltaMs, this.untouchedMs < PRESENT_MS)) return false;
     if (this.mode !== "idle" || this.bubble.busy || this.menu.isOpen || this.pendingSpecialMs > 0) return false;
-    this.offerInMs -= deltaMs;
-    if (this.offerInMs > 0) return false;
-    // It stays up until there's an answer.
-    this.ask(offerQuestion(this.character.id), Infinity, "offer");
+    this.ask(offerQuestion(this.character.id), OFFER_MS, "offer");
     this.offer.asked();
-    this.offerInMs = OFFER_AGAIN_MS;
     return true;
   }
 
   /**
    * Cuts off whatever is being said or waiting to be. An unanswered reminder
-   * or question about the ultimate asks again by itself afterwards.
+   * asks again by itself afterwards.
    */
   private hush(): void {
-    this.holdOffer();
     this.bubble.clear();
   }
 
-  /** Puts the question about the ultimate away for something more urgent. It comes back. */
-  private holdOffer(): void {
+  /** Puts the question about the ultimate away for something more urgent. That was today's. */
+  private dropOffer(): void {
     if (this.bubble.tag === "offer") this.bubble.hide();
     this.bubble.drop("offer");
-    this.offerInMs = Math.max(this.offerInMs, 4000);
   }
 
   private updateSchedule(deltaMs: number): void {
@@ -3590,6 +3754,12 @@ export class Pet {
       if (this.pendingFinaleMs <= 0) this.perform("finale");
     }
     if (this.chosen.form) this.shiftInMs -= deltaMs;
+    if (this.nap) {
+      // Moved, or something came up that needs it: the nap's over.
+      if (this.mode !== "idle" || !this.settled || this.belly !== "empty") this.wake();
+      else if ((this.nap.ms -= deltaMs) <= 0) this.endNap();
+      return;
+    }
     // A nap doesn't stop the clock: the pet wakes up for whatever comes next.
     // (It used to, and a pet that never walks slept its whole life away.)
     if (!this.canChat(true) || this.paused) return;
@@ -3602,18 +3772,20 @@ export class Pet {
     this.updateFidget(deltaMs);
     if (this.offerUltimate(deltaMs)) return;
 
-    this.hobbyInMs -= deltaMs;
-    // Told to sit, it sits: tricks wait until it's up again.
-    if (this.sitting) this.hobbyInMs = Math.max(this.hobbyInMs, 5000);
     // Never in the middle of a sentence: it waits until you've read it.
-    if (this.hobbyInMs <= 0 && this.bubble.busy) this.hobbyInMs = 4000;
-    if (this.hobbyInMs <= 0) {
-      this.scheduleHobby();
+    if (this.napPlan.due && this.mode === "idle" && !this.bubble.busy && !this.stone && !this.float.isUp) {
+      this.napPlan.tick();
+      this.startNap();
+      return;
+    }
+    // Told to sit, it sits: tricks wait until it's up again.
+    if (this.hobbyPlan.due && !this.sitting && !this.bubble.busy) {
+      this.hobbyPlan.tick();
       // Now and then the ultimate instead, rarer than the hobbies.
       if (
         this.surpriseUltimate &&
         hasUnlocked(this.level, "special") &&
-        !this.offer.seenToday &&
+        !this.offer.closed &&
         Math.random() < AUTO_SPECIAL_CHANCE
       )
         this.perform("special");
@@ -3651,20 +3823,35 @@ export class Pet {
     if (asked !== undefined) this.takeShape(asked >= movesOf(this.chosen.id).hobbies.length);
     const own = movesOf(this.character.id).hobbies;
     const hobbies = (this.shifted && formHobbies(this.character.id)) || own;
-    this.lastHobby =
-      asked === undefined
-        ? nextHobby(this.lastHobby, hobbies.length)
-        : (this.shifted ? asked - own.length + hobbies.length : asked) % hobbies.length;
     // Once in a while, something bigger than a hobby.
     const { encore } = movesOf(this.character.id);
-    const surprise = asked === undefined && !this.shifted && encore && Math.random() < ENCORE_CHANCE;
-    this.activity = (surprise ? encore : hobbies[this.lastHobby].play)(this.handle);
+    let play: Move["play"];
+    if (asked !== undefined) {
+      play = hobbies[(this.shifted ? asked - own.length + hobbies.length : asked) % hobbies.length].play;
+    } else if (!this.shifted && encore && Math.random() < ENCORE_CHANCE) {
+      play = encore;
+    } else {
+      const list = `hobby:${this.character.id}${this.shifted ? ":form" : ""}`;
+      play = this.cycle.next(list, hobbies, ({ name }) => name)!.play;
+    }
+    this.activity = play(this.handle);
     this.focusing = false;
+    this.musing = record && asked === undefined;
     if (record) this.record("trick");
+  }
+
+  /** A hobby it chose just ran its course: now and then, a word of its own about things. */
+  private afterHobby(): void {
+    if (!this.musing) return;
+    this.musing = false;
+    if (Math.random() >= AFTERTHOUGHT_CHANCE || !this.speech || !this.canChat() || this.bubble.busy) return;
+    const line = this.ownLine(new Date());
+    this.say(line, readingMs(line), true);
   }
 
   private cancelActivity(): void {
     if (!this.activity) return;
+    this.musing = false;
     this.activity.cancel();
     this.endActivity();
   }
@@ -3695,6 +3882,7 @@ export class Pet {
       question.text,
       question.choices.map((choice) => ({
         label: choice.label,
+        kind: choice.kind,
         onPick: () => {
           this.record("chat");
           const reply = typeof choice.reply === "function" ? choice.reply() : choice.reply;
@@ -3705,9 +3893,9 @@ export class Pet {
               this.effects.heart({ x: this.headTop().x + randomBetween(-20, 20), y: this.headTop().y });
           }
           if (choice.action === "drink") this.options.onDrink();
-          if (choice.action === "special" || choice.action === "refuse") this.offer.answered();
           if (choice.action === "special") this.pendingSpecialMs = 1800;
           if (choice.action === "refuse") {
+            this.offer.refused();
             sounds.play("sigh");
             this.effects.drip(this.headTop());
           }
@@ -3715,6 +3903,7 @@ export class Pet {
       })),
       durationMs,
       tag,
+      this.paint(tag === "offer" ? OFFER_COLOR : QUESTION_COLOR),
     );
     this.nextLineMs = 20_000;
   }
@@ -3921,7 +4110,10 @@ export class Pet {
 
   /** A calm pet left alone long enough dozes off. */
   private updateSleep(deltaMs: number): void {
+    // With somebody around by day it has its naps (see startNap). Left alone,
+    // or in the middle of the night, it also just dozes off.
     const resting =
+      (this.away || !inPetDay(new Date())) &&
       this.settled &&
       this.mode === "idle" &&
       (this.fidgeting || (!this.reaction && !this.activity && !this.bubble.visible));
@@ -3932,12 +4124,66 @@ export class Pet {
   private wake(): void {
     this.asleep = false;
     this.calmIdleMs = 0;
+    if (!this.nap) return;
+    const { gear } = this.nap;
+    this.nap = null;
+    gear.view.destroy({ children: true });
+    this.showHats();
+  }
+
+  /** Lies down for a real nap: a few minutes, with a quilt and all. */
+  private startNap(quietly = false): void {
+    this.cancelActivity();
+    this.enterIdle();
+    if (!quietly) this.say(this.cycle.next("nap:start", NAP_START, String)!, 3500);
+    const gear = new NapGear(this.character);
+    this.body.addChild(gear.view);
+    this.nap = { ms: randomBetween(...NAP_MS), gear };
+    this.showHats();
+    this.asleep = true;
+    this.snores = 0;
+    this.nextSnoreMs = 1500;
+  }
+
+  /** Slept its fill: a yawn, and back to it. */
+  private endNap(): void {
+    this.wake();
+    this.hop();
+    this.react({ eyes: "squeeze", mouth: "o", brows: "raised" }, 1800);
+    this.say(this.cycle.next("nap:end", NAP_END, String)!, 4500);
+  }
+
+  /** Poked in the middle of a nap: it has something to say about that. */
+  private rouse(): void {
+    this.wake();
+    this.react(pick(ROUSED), 1600);
+    const own = [
+      ...(this.persona?.lines.wakeUp ?? []),
+      ...(this.voice.moments.wakeUp ?? []),
+      ...(this.reactions?.moments.wakeUp ?? []),
+    ];
+    this.say(this.cycle.next(`wake:${this.character.id}`, [...own, ...NAP_WAKE], String)!, 4000);
+  }
+
+  /** Stroked in its sleep: it likes that, and sleeps on. */
+  private soothe(): void {
+    const now = this.clockMs;
+    this.lastPetMs = now;
+    this.react({ eyes: "closed", mouth: "cat", brows: "none", blush: true }, 1800);
+    const head = this.headTop();
+    this.effects.heart({ x: head.x + randomBetween(-22, 22), y: head.y + randomBetween(-4, 6) });
+    this.record("pet");
+    if (now - this.lastPetLineMs <= PET_LINE_GAP_MS) return;
+    this.lastPetLineMs = now;
+    this.say(this.cycle.next("nap:pet", NAP_PET, String)!, 2400);
   }
 
   private poke(): void {
     this.hop();
     sounds.play(this.traits.walks ? "boing" : "pop");
-    if (this.asleep) {
+    if (this.nap) {
+      this.rouse();
+    } else if (this.asleep) {
       this.wake();
       this.react({ eyes: "wide", mouth: "shout", brows: "worried" }, 900);
       this.say(this.line("wakeUp"));
@@ -3972,6 +4218,7 @@ export class Pet {
   }
 
   private petted(): void {
+    if (this.nap) return this.soothe();
     this.wake();
     if (this.grudge && this.settled) return this.grudge.grumble();
     const now = this.clockMs;
@@ -4032,7 +4279,12 @@ export class Pet {
     this.reaction = { expression, remainingMs: durationMs };
   }
 
-  private say(text: string, durationMs = 2500, mutable = false): void {
+  /** The bubble color for something, unless the user keeps them all white. */
+  private paint(color: number | undefined): number {
+    return color !== undefined && this.bubbleColors ? color : BUBBLE_FILL;
+  }
+
+  private say(text: string, durationMs = 2500, mutable = false, color?: number): void {
     this.nextLineMs = LINE_EVERY_MS;
     if (!this.speech || this.mode === "ceiling") return;
     if (this.bubble.hasChoices) return; // Don't talk over an open question.
@@ -4040,7 +4292,8 @@ export class Pet {
     // The user's choice sets how long chatter stays; longer, important
     // messages (a level up, a warning) never get cut shorter than their own.
     const ms = this.messageMs === null ? durationMs : Math.max(this.messageMs, durationMs > 3000 ? durationMs : 0);
-    this.bubble.say(text, ms, mutable && this.options.onMute ? () => this.muteLine(text) : undefined);
+    const mute = mutable && this.options.onMute ? () => this.muteLine(text) : undefined;
+    this.bubble.say(text, ms, mute, this.paint(color));
   }
 
   /** The user clicked the × on a line: it never comes back. */
@@ -4080,7 +4333,12 @@ export class Pet {
         : { eyes: "teary", mouth: "wavy", brows: "worried", tears: this.fetch.phase === "sad" };
     }
     if (this.dizzyMs > 0) return { eyes: "dizzy", mouth: "flat", brows: "none" };
-    if (this.asleep) return { eyes: "closed", mouth: "smile", brows: "none" };
+    if (this.asleep) {
+      if (!this.nap) return { eyes: "closed", mouth: "smile", brows: "none" };
+      // Deep asleep: its mouth falls open with each breath.
+      const snoring = Math.sin(this.clockMs / 900) > 0.55;
+      return { eyes: "closed", mouth: snoring ? "o" : "smile", brows: "none", blush: true };
+    }
     if (this.mood === "calm" && this.feelings && !this.activity)
       return bondExpression(this.feelings.bond, this.style.expression, this.clockMs);
     return this.style.expression;
@@ -4170,7 +4428,7 @@ export class Pet {
    */
   private get seated(): boolean {
     return (
-      (this.sitting || this.watching) &&
+      (this.sitting || this.watching || this.nap !== null) &&
       this.mode === "idle" &&
       this.belly === "empty" &&
       (this.mood === "calm" || this.mood === "reminding") &&
@@ -4242,6 +4500,8 @@ export class Pet {
         Math.sin(this.clockMs / (this.asleep ? 900 : 400)) * (this.asleep ? 0.035 : 0.02) * Math.min(1.5, squish + 0.2);
       scaleY += breath;
       scaleX -= breath / 2;
+      // Nodding in its sleep.
+      if (this.nap) lean += Math.sin(this.clockMs / 1700) * 0.035;
       if (this.belly === "empty" && !this.activity) {
         if (this.style.tapsFoot) lean += Math.sin(this.clockMs / 140) > 0.3 ? 0.04 : 0; // tap, tap, tap...
         if (this.style.bounces) offsetY -= Math.max(0, Math.sin(this.clockMs / 160)) * 3;
@@ -4417,9 +4677,17 @@ export class Pet {
       this.nextSnoreMs -= deltaMs;
       if (this.nextSnoreMs <= 0) {
         const head = this.headTop();
-        this.effects.snore({ x: head.x + 18, y: head.y + 10 });
-        this.nextSnoreMs = 1400;
+        const at = { x: head.x + 18, y: head.y + 10 };
+        if (this.nap) {
+          const [size, glyph] = NAP_ZS[this.snores++ % NAP_ZS.length];
+          this.effects.snore(at, size, glyph);
+          this.nextSnoreMs = 1100;
+        } else {
+          this.effects.snore(at);
+          this.nextSnoreMs = 1400;
+        }
       }
+      this.nap?.gear.update(this.clockMs);
     }
 
     if (this.dizzyMs > 0 || this.mode === "splat") {
@@ -4564,9 +4832,7 @@ export class Pet {
           ? pick(LINES.rockDrag)
           : this.traits.floats && this.mood === "calm"
             ? pick(LINES.ghostDrag)
-            : this.mood === "calm"
-              ? LINES.drag.calm
-              : LINES.drag.waiting;
+            : this.turn(this.mood === "calm" ? LINES.drag.calm : LINES.drag.waiting);
       this.say(line, 1500);
     }
 

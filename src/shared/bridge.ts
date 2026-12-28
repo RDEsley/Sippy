@@ -82,6 +82,8 @@ export interface Settings {
   hobbies: number;
   /** Very rarely, the ultimate without being asked. */
   surpriseUltimate?: boolean;
+  /** A bubble color for each thing it talks about, instead of all white. */
+  bubbleColors?: boolean;
   personality: Personality;
   /** Water reminders at all; off, the pet is just a pet. */
   waterReminders: boolean;

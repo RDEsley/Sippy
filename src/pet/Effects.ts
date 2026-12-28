@@ -397,8 +397,8 @@ export class Effects extends Container {
   }
 
   /** A sleepy "z" drifting up and away. */
-  snore(at: Point): void {
-    this.floatText("z", at, { size: 16, color: PALETTE.outline, vx: 0.025, lifeMs: 1800 });
+  snore(at: Point, size = 16, glyph = "z"): void {
+    this.floatText(glyph, at, { size, color: PALETTE.outline, vx: 0.025, lifeMs: 1800 });
   }
 
   /** A floating symbol over the pet's head: "?", "!", "♪", "💢"... */

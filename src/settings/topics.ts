@@ -18,6 +18,8 @@ export function setUpTopics(getSettings: () => Settings, update: (changes: Parti
       label.className = "topic";
       label.innerHTML = `<input type="checkbox" /><span class="topic-icon"></span><strong></strong><small></small>`;
       label.querySelector(".topic-icon")!.textContent = topic.icon;
+      // The color its bubbles have.
+      label.style.setProperty("--topic-color", `#${topic.color.toString(16).padStart(6, "0")}`);
       label.querySelector("strong")!.textContent = topic.name;
       label.querySelector("small")!.textContent = topic.description;
       const input = label.querySelector("input")!;
@@ -46,6 +48,7 @@ export function setUpTopics(getSettings: () => Settings, update: (changes: Parti
   return () => {
     const settings = getSettings();
     const on = new Set(settings.topics ?? DEFAULT_TOPICS);
+    box.classList.toggle("is-colored", settings.bubbleColors !== false);
     for (const input of box.querySelectorAll<HTMLInputElement>("input[data-topic]"))
       input.checked = on.has(input.dataset.topic!);
     const count = TOPICS.filter(({ id }) => on.has(id)).length;

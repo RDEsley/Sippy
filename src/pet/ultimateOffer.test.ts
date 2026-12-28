@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { CHARACTERS } from "./characters";
-import { OFFERS, REFUSED, UltimateOffer } from "./ultimateOffer";
+import { offerQuestion, OFFERS, REFUSED, UltimateOffer } from "./ultimateOffer";
 
 const HOUR = 3_600_000;
 const STEP = 10_000;
@@ -20,7 +20,6 @@ describe("offering the ultimate", () => {
     for (let ms = 0; ms < hours * HOUR; ms += STEP) {
       if (!it.due(STEP, present)) continue;
       it.asked();
-      it.answered();
       asks += 1;
     }
     return asks;
@@ -28,59 +27,60 @@ describe("offering the ultimate", () => {
 
   beforeEach(() => {
     saved = new Map();
-    now = new Date(2026, 11, 24, 9);
+    now = new Date(2026, 11, 24, 6);
   });
 
-  it("asks at least twice within an hour together", () => {
+  it("asks once a day, early enough for a short one, and never again", () => {
     for (let i = 0; i < 30; i++) {
       saved.clear();
-      expect(live(offer(), 0.9)).toBeGreaterThanOrEqual(2);
+      const pet = offer();
+      expect(live(pet, 0.25)).toBe(1);
+      expect(live(pet, 15)).toBe(0);
     }
   });
 
-  it("stays open until it gets an answer, and only then counts the time to the next one", () => {
+  it("doesn't ask again after a restart, whatever came of the question", () => {
+    live(offer(), 1);
+    expect(live(offer(), 12)).toBe(0);
+  });
+
+  it("takes a no for the whole day, and asks again tomorrow", () => {
     const pet = offer();
-    let waited = 0;
-    while (!pet.due(STEP, true)) expect((waited += STEP)).toBeLessThan(HOUR);
     pet.asked();
-    // Something more urgent put it away: it comes back, without counting as another question.
-    for (let i = 0; i < 9; i++) {
-      expect(pet.due(STEP, true)).toBe(true);
-      expect(pet.due(STEP, false)).toBe(false);
-      pet.asked();
-    }
-    pet.answered();
-    expect(pet.due(STEP, true)).toBe(false);
-    expect(live(pet, 1)).toBeGreaterThanOrEqual(1);
-  });
-
-  it("doesn't nag: a few times a day at most", () => {
-    expect(live(offer(), 20)).toBe(4);
+    pet.refused();
+    expect(pet.closed).toBe(true);
+    expect(live(pet, 12)).toBe(0);
+    expect(offer().closed).toBe(true);
+    now = new Date(2026, 11, 25, 9);
+    expect(pet.closed).toBe(false);
+    expect(live(pet, 1)).toBe(1);
   });
 
   it("never asks an empty chair, and waits for you to come back", () => {
     const pet = offer();
     expect(live(pet, 12, false)).toBe(0);
-    expect(live(pet, 0.9)).toBeGreaterThanOrEqual(2);
+    expect(live(pet, 1)).toBe(1);
   });
 
-  it("stops for the day once you've seen it, even after a restart, and asks again tomorrow", () => {
+  it("doesn't ask on a day you've already seen it", () => {
     const pet = offer();
-    pet.asked();
     pet.seen();
+    expect(pet.closed).toBe(true);
     expect(live(pet, 12)).toBe(0);
-    expect(live(offer(), 12)).toBe(0);
-    now = new Date(2026, 11, 25, 9);
-    expect(pet.seenToday).toBe(false);
-    expect(live(pet, 0.9)).toBeGreaterThanOrEqual(2);
-    expect(offer().seenToday).toBe(false);
   });
 
-  it("keeps count of the questions across restarts, and survives a broken save", () => {
-    live(offer(), 0.9);
-    expect(live(offer(), 20)).toBeLessThanOrEqual(2);
+  it("understands yesterday's save format, and survives a broken one", () => {
+    saved.set("pdsw.ultimate-offer", JSON.stringify({ day: "2026-12-24", asked: 2, seen: false, open: true }));
+    expect(live(offer(), 12)).toBe(0);
     saved.set("pdsw.ultimate-offer", "{oops");
-    expect(live(offer(), 0.9)).toBeGreaterThanOrEqual(2);
+    expect(live(offer(), 1)).toBe(1);
+  });
+
+  it("offers it with a plain yes or no", () => {
+    expect(offerQuestion("droplet").choices.map(({ label, kind }) => [label, kind])).toEqual([
+      ["Yes", "yes"],
+      ["No", "no"],
+    ]);
   });
 
   it("has a question of its own for every pet", () => {

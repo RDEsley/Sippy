@@ -433,7 +433,11 @@ export function dressUp(character: Character, worn: Accessories): Container {
     outfit.addChild(item);
   }
   // Its own hat comes off when it's given another one.
-  if (character.ownHat && !accessoryById(worn.hat)) outfit.addChild(character.ownHat());
+  if (character.ownHat && !accessoryById(worn.hat)) {
+    const hat = character.ownHat();
+    hat.label = "hat";
+    outfit.addChild(hat);
+  }
   return outfit;
 }
 

@@ -4,7 +4,6 @@
  * in tester mode. The ultimate is learned at level 10, and is there for the
  * asking. The Pet page and the pet itself both read this list.
  */
-import { pick } from "../shared/math";
 import { checkUp, cottonCandy, gentleGiant, grassNap } from "./azulPlay";
 import {
   arcaneBlast,
@@ -469,8 +468,3 @@ const FORM_HOBBIES: Readonly<Record<string, MoveSet["hobbies"]>> = {
 export const formHobbies = (id: string): MoveSet["hobbies"] | undefined => FORM_HOBBIES[id];
 
 export const movesOf = (id: string): MoveSet => MOVES[id] ?? MOVES.droplet;
-
-/** Which hobby comes next, out of `count`: any of them, but never the same one twice in a row. */
-export function nextHobby(last: number, count: number): number {
-  return pick(Array.from({ length: count }, (_, index) => index).filter((index) => index !== last));
-}

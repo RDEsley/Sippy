@@ -2636,6 +2636,11 @@ kbd {
   right: 9px;
 }
 
+/* The chip's icon wears the color its bubbles have. */
+#looks-topics .topics.is-colored .topic-icon {
+  background: var(--topic-color);
+}
+
 #looks-topics .topic strong {
   font-size: 13px;
 }

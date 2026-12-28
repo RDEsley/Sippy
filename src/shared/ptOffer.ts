@@ -1,7 +1,5 @@
 /** Portuguese for the pets' ultimate offer: the question, the answers, and what they say to a yes. */
 export const PT_OFFER: Record<string, string> = {
-  "Yes, show me! ✨": "Sim, quero ver! ✨",
-  "No, thanks": "Não, valeu",
   "Oh... okay. I'll just evaporate over here. 💧": "Ah... tá bom. Vou só evaporar aqui no cantinho. 💧",
   "It's fine. I'm soft. Soft things bruise. 🥺": "Tudo bem. Eu sou macio. Coisa macia amassa. 🥺",
   "Oh. ...It might drizzle a little now. 🌧️": "Ah. ...Pode ser que garoe um pouquinho agora. 🌧️",

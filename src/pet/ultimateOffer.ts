@@ -1,20 +1,17 @@
 /**
- * When the pet offers its ultimate. It asks at least twice on a normal day, only
- * with somebody there to answer, and stops once the show has been seen: the
- * next one is tomorrow's. A question stays open until it gets a yes or a no.
+ * When the pet offers its ultimate: once a day, and that's that. It waits for
+ * somebody to be there and asks. A yes, a no or no answer at all: there's no
+ * second question until tomorrow.
  */
 import { randomBetween } from "../shared/math";
 import type { Choice, Question } from "./dialogue";
 
 const KEY = "pdsw.ultimate-offer";
 const MINUTE = 60_000;
-/** Time spent together before each question: the first comes early, so that short days get two as well. */
-const WAITS: readonly (readonly [number, number])[] = [
-  [5, 12],
-  [20, 35],
-  [100, 160],
-  [150, 220],
-];
+/** Time spent together before the question, in minutes. */
+const WAIT = [5, 15] as const;
+/** How long the question waits for an answer before it goes. */
+export const OFFER_MS = 2 * MINUTE;
 /** Nothing touched for this long means nobody is watching. */
 export const PRESENT_MS = 45_000;
 
@@ -22,97 +19,81 @@ type Store = Pick<Storage, "getItem" | "setItem">;
 
 interface Day {
   day: string;
-  asked: number;
+  asked: boolean;
   seen: boolean;
-  /** Asked, and still without an answer. */
-  open: boolean;
+  refused: boolean;
 }
 
 const dayOf = (now: Date): string => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 
 export class UltimateOffer {
-  private state: Day = { day: "", asked: 0, seen: false, open: false };
-  private waitMs = 0;
+  private state: Day = { day: "", asked: false, seen: false, refused: false };
+  private waitMs = randomBetween(...WAIT) * MINUTE;
 
   constructor(
     private readonly store: Store | undefined = globalThis.localStorage,
     private readonly now: () => Date = () => new Date(),
   ) {
     try {
-      const saved = JSON.parse(store?.getItem(KEY) ?? "null") as Partial<Day> | null;
+      const saved = JSON.parse(store?.getItem(KEY) ?? "null") as Record<string, unknown> | null;
       if (saved?.day)
         this.state = {
           day: String(saved.day),
-          asked: Number(saved.asked) || 0,
+          // It used to be a count of the questions.
+          asked: saved.asked === true || Number(saved.asked) > 0,
           seen: saved.seen === true,
-          open: saved.open === true,
+          refused: saved.refused === true,
         };
     } catch {
       // Unreadable: it simply starts the day over.
     }
     this.today();
-    this.schedule();
   }
 
-  /** The show was already on today: no more questions, and no surprises either. */
-  get seenToday(): boolean {
+  /** Seen today, or turned down: nothing more about it until tomorrow, surprises included. */
+  get closed(): boolean {
     this.today();
-    return this.state.seen;
+    return this.state.seen || this.state.refused;
   }
 
   /** Counts time spent together. True when it's a good moment to ask. */
   due(deltaMs: number, present: boolean): boolean {
     this.today();
-    if (this.state.open) return present;
-    if (this.state.seen || this.state.asked >= WAITS.length) return false;
-    if (present) this.waitMs -= deltaMs;
-    return present && this.waitMs <= 0;
+    if (this.state.asked || this.state.seen || !present) return false;
+    this.waitMs -= deltaMs;
+    return this.waitMs <= 0;
   }
 
-  /** The question is on screen, for the first time or back after something more urgent. */
+  /** Today's question is on screen. */
   asked(): void {
-    this.today();
-    if (this.state.open) return;
-    this.state.open = true;
-    this.state.asked += 1;
-    this.save();
-    this.schedule();
+    this.mark("asked");
   }
 
-  /** A yes or a no. After a no, it lets some time pass before the next question. */
-  answered(): void {
-    this.today();
-    this.state.open = false;
-    this.save();
-    this.schedule();
+  /** A no. */
+  refused(): void {
+    this.mark("refused");
   }
 
   /** The ultimate really happened. */
   seen(): void {
+    this.mark("seen");
+  }
+
+  private mark(what: "asked" | "seen" | "refused"): void {
     this.today();
-    this.state.seen = true;
-    this.state.open = false;
-    this.save();
-  }
-
-  private today(): void {
-    const day = dayOf(this.now());
-    if (this.state.day === day) return;
-    this.state = { day, asked: 0, seen: false, open: false };
-    this.schedule();
-  }
-
-  private schedule(): void {
-    const [from, to] = WAITS[Math.min(this.state.asked, WAITS.length - 1)];
-    this.waitMs = randomBetween(from, to) * MINUTE;
-  }
-
-  private save(): void {
+    this.state[what] = true;
     try {
       this.store?.setItem(KEY, JSON.stringify(this.state));
     } catch {
       // No storage: it may ask once more after a restart. No harm done.
     }
+  }
+
+  private today(): void {
+    const day = dayOf(this.now());
+    if (this.state.day === day) return;
+    this.state = { day, asked: false, seen: false, refused: false };
+    this.waitMs = randomBetween(...WAIT) * MINUTE;
   }
 }
 
@@ -168,13 +149,15 @@ export function offerQuestion(id: string): Question {
   const [text, yes] = OFFERS[id] ?? OFFERS.droplet;
   const choices: Choice[] = [
     {
-      label: "Yes, show me! ✨",
+      label: "Yes",
+      kind: "yes",
       reply: yes,
       expression: { eyes: "sparkle", mouth: "grin", brows: "focused" },
       action: "special",
     },
     {
-      label: "No, thanks",
+      label: "No",
+      kind: "no",
       reply: REFUSED[id] ?? REFUSED.droplet,
       expression: { eyes: "teary", mouth: "pout", brows: "worried" },
       action: "refuse",

@@ -203,11 +203,25 @@ const CUDDLES: Record<string, Cuddle> = {
   },
 };
 
+/** What any of them may say in a hug, besides its own words. */
+const SHARED_HUGS: readonly string[] = [
+  "That's the good stuff. ♥",
+  "Recharging... hold still. ♥",
+  "One free hug, no expiry date. ♥",
+  "You needed that too, didn't you? ♥",
+];
+
 /** What each pet says during a cuddle, for the translation test. */
-export const CUDDLE_LINES: readonly string[] = Object.values(CUDDLES).flatMap((cuddle) => cuddle.lines);
+export const CUDDLE_LINES: readonly string[] = [
+  ...Object.values(CUDDLES).flatMap((cuddle) => cuddle.lines),
+  ...SHARED_HUGS,
+];
 
 /** What this pet says after a cuddle when nothing heavier is on its mind. */
-export const cuddleLines = (id: string): readonly string[] => (CUDDLES[id] ?? CUDDLES.droplet).lines;
+export const cuddleLines = (id: string): readonly string[] => [
+  ...(CUDDLES[id] ?? CUDDLES.droplet).lines,
+  ...SHARED_HUGS,
+];
 
 /** A cuddle, towards wherever the cursor is. `line` is said as it begins to hold on. */
 export function startCuddle(pet: PetHandle, hurting: boolean, line: string): Activity {

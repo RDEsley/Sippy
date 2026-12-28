@@ -16,6 +16,8 @@ export interface Choice {
   reply: string | (() => string);
   expression?: Expression;
   action?: ChoiceAction;
+  /** A yes or a no gets a button of its own color. */
+  kind?: "yes" | "no";
 }
 
 export interface Question {
@@ -28,6 +30,10 @@ export const TALK_OPENERS: readonly string[] = [
   "I'm all ears! What'll it be? 💬",
   "Oh, a chat! What about?",
   "Yes? I'm listening. 👂",
+  "Ooh, talk time! What'll it be? ✨",
+  "At your service. Pick one! 🫡",
+  "I've got time. All of it. What's up?",
+  "*sits up* I'm paying attention!",
 ];
 
 /** "How are you?", when there's nothing special to tell. */
@@ -37,6 +43,11 @@ export const DOING_FINE: readonly string[] = [
   "Can't complain: nice desktop, nice company.",
   "A bit sleepy, a bit curious. The usual.",
   "Great! Today I watched your cursor go by 300 times.",
+  'All good here. How about you? "Fine" doesn\'t count.',
+  "Pretty good! I found a nice spot on your screen.",
+  "Happy. No reason. The best kind.",
+  "Nothing's on fire. I checked.",
+  "Better than a Monday, that's for sure.",
 ];
 
 const HAPPY: Expression = { eyes: "happy", mouth: "grin", brows: "none" };
@@ -130,6 +141,212 @@ const story = (genre: keyof typeof STORIES) => (): string => {
 };
 
 export const QUESTIONS: readonly Question[] = [
+  {
+    text: "Pizza or sushi tonight?",
+    choices: [
+      {
+        label: "🍕 Pizza",
+        reply: "Good choice. The margherita is said to be named after a queen of Italy, Margherita. Royal dinner! 👑",
+        expression: HAPPY,
+      },
+      {
+        label: "🍣 Sushi",
+        reply:
+          "Sushi began as a way to keep fish: it was packed in rice that fermented, and the rice was thrown away! 🍣",
+        expression: SMUG,
+      },
+    ],
+  },
+  {
+    text: "If you could have one superpower, which one?",
+    choices: [
+      {
+        label: "🕊️ Flying",
+        reply: "Watch out for birds. And planes. And take me along, I travel light. 🎒",
+        expression: HAPPY,
+      },
+      { label: "⏱️ Stop time", reply: "Endless naps, zero guilt. I see the appeal. 😴", expression: SMUG },
+      {
+        label: "🧠 Read minds",
+        reply: "Careful: you'd hear what people think about how loud you type. ⌨️",
+        expression: SMUG,
+      },
+    ],
+  },
+  {
+    text: "Cats or dogs?",
+    choices: [
+      {
+        label: "🐱 Cats",
+        reply: "A cat purrs somewhere around 25 to 150 times a second. A tiny engine of calm. 🐈",
+        expression: LOVE,
+      },
+      {
+        label: "🐶 Dogs",
+        reply: "A border collie called Chaser learned the names of over a thousand toys. I can't find one sock. 🐕",
+        expression: PROUD,
+      },
+      { label: "🐾 Both", reply: "Very diplomatic. The cat will remember this. 😼", expression: SMUG },
+    ],
+  },
+  {
+    text: "Morning person or night owl?",
+    choices: [
+      {
+        label: "🌅 Morning",
+        reply: "You get the quiet hours before the world wakes up. Good deal. ☀️",
+        expression: HAPPY,
+      },
+      {
+        label: "🦉 Night",
+        reply:
+          "Part of it is in your genes: some body clocks really do run late. You're not broken, just scheduled. 🌙",
+        expression: SMUG,
+      },
+    ],
+  },
+  {
+    text: "What would you do with a free day?",
+    choices: [
+      { label: "🛌 Rest", reply: "Resting isn't wasting. Brains tidy up when you stop. 🧹", expression: HAPPY },
+      { label: "🚶 Go out", reply: "Take the long way. The short way never has surprises. 🗺️", expression: PROUD },
+      {
+        label: "🎨 Make something",
+        reply: "Yes! Make it badly if you have to. The good version comes after. 🎨",
+        expression: LOVE,
+      },
+    ],
+  },
+  {
+    text: "Ice cream time. Choose wisely.",
+    choices: [
+      { label: "🍫 Chocolate", reply: "A classic. You like a sure thing. 🍫", expression: HAPPY },
+      {
+        label: "🍓 Strawberry",
+        reply: "A strawberry isn't a true berry to a botanist, but a banana is. Science is weird. 🍌",
+        expression: SMUG,
+      },
+      {
+        label: "🌼 Vanilla",
+        reply: "Vanilla comes from an orchid, and farmers pollinate most of its flowers by hand. Fancy choice! 🌸",
+        expression: PROUD,
+      },
+    ],
+  },
+  {
+    text: "Quiz! How many hearts does an octopus have?",
+    choices: [
+      {
+        label: "Three",
+        reply: "Correct! Two push blood through the gills and one through the rest of the body. 🐙",
+        expression: PROUD,
+      },
+      {
+        label: "One",
+        reply: "It's three! Two for the gills and one for everything else. Overachievers. 🐙",
+        expression: SMUG,
+      },
+    ],
+  },
+  {
+    text: "Quiz! Which planet has the longest day?",
+    choices: [
+      {
+        label: "🟠 Jupiter",
+        reply: "Nope! Jupiter has the shortest, about 10 hours. Venus wins: one spin takes 243 Earth days. 🪐",
+        expression: SMUG,
+      },
+      {
+        label: "🟡 Venus",
+        reply: "Right! One spin of Venus takes 243 Earth days, longer than its own year. 🤯",
+        expression: PROUD,
+      },
+    ],
+  },
+  {
+    text: "What's the soundtrack today?",
+    choices: [
+      {
+        label: "🎵 Music",
+        reply: "Songs without words usually get in the way less when you're reading. Just saying. 🎧",
+        expression: HAPPY,
+      },
+      { label: "🤫 Silence", reply: "Silence is underrated. Best track on the album. 🔇", expression: SMUG },
+      { label: "🌧️ Rain", reply: "Nature's own white noise. Excellent taste. 🌧️", expression: LOVE },
+    ],
+  },
+  {
+    text: "Any small win today? Anything counts.",
+    choices: [
+      { label: "🏆 Yes!", reply: "Yes!! Small wins stack. Next thing you know, it's a big one. 🧱", expression: PROUD },
+      { label: "🤏 Tiny one", reply: "Tiny counts. Getting this far counts. I'm counting it. ✅", expression: HAPPY },
+      {
+        label: "😅 Not yet",
+        reply: "There's still time. Pick the smallest thing and do that one. I'll watch. 👀",
+        expression: LOVE,
+      },
+    ],
+  },
+  {
+    text: "Beach or mountains?",
+    choices: [
+      {
+        label: "🏖️ Beach",
+        reply: "Sand is mostly rock and shell worn down over thousands of years. You're walking on history. 🐚",
+        expression: HAPPY,
+      },
+      {
+        label: "⛰️ Mountains",
+        reply: "Everest is still growing a few millimetres a year. Climb it before it gets taller. 🧗",
+        expression: SMUG,
+      },
+    ],
+  },
+  {
+    text: "Choose a door!",
+    choices: [
+      { label: "🚪 Left", reply: "A very comfy chair! Sit up straight in it, though. 🪑", expression: SMUG },
+      { label: "🚪 Middle", reply: "A room full of kittens! No more work today. 🐱", expression: LOVE },
+      { label: "🚪 Right", reply: "A library with every book you meant to read. No pressure. 📚", expression: HAPPY },
+    ],
+  },
+  {
+    text: "Have you moved around today?",
+    choices: [
+      { label: "🚶 Yes", reply: "Nice! Moving a bit helps the brain too, not just the legs. 🧠", expression: PROUD },
+      {
+        label: "🪑 Not yet",
+        reply: "Stand up, reach for the ceiling, sit down. Done: ten seconds of exercise. 🙆",
+        expression: HAPPY,
+      },
+    ],
+  },
+  {
+    text: "Guess! Who is closer in time to Cleopatra: the pyramids or the Moon landing?",
+    choices: [
+      {
+        label: "🔺 Pyramids",
+        reply: "It's the Moon landing! The Great Pyramid was already about 2,500 years old when she was born. 🚀",
+        expression: SMUG,
+      },
+      {
+        label: "🌙 Moon landing",
+        reply: "Right! The Great Pyramid was already ancient to her. Time is strange. 🤯",
+        expression: PROUD,
+      },
+    ],
+  },
+  {
+    text: "Want a tiny challenge?",
+    choices: [
+      {
+        label: "💪 Bring it",
+        reply: "Find three blue things around you. Go! It's called noticing, and it's free. 💙",
+        expression: PROUD,
+      },
+      { label: "🙈 Later", reply: "Later it is. The challenge isn't going anywhere. 😌", expression: HAPPY },
+    ],
+  },
   {
     text: "If today had a title, like a chapter in a book, which would it be?",
     choices: [

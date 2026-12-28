@@ -23,7 +23,7 @@ import { CRASH_LINES } from "./crashes";
 import { CUDDLE_LINES } from "./cuddle";
 import { REACTIONS } from "./reactions";
 import { VOICES } from "./voices";
-import { LINES, MUTED_REPLIES, STONE_HITS } from "./Pet";
+import { DONE_REPLIES, LINES, MUTED_REPLIES, SNOOZE_REPLIES, STONE_HITS } from "./Pet";
 import { BOND_LINES, MOMENT_LINES } from "./feelings";
 import { LESSONS, TOPICS } from "./lessons";
 import { AWAY_DEEDS } from "./welcome";
@@ -45,6 +45,7 @@ import { SHIFT_LINES } from "./shapeshift";
 import specialsSource from "./specials.ts?raw";
 import { SIT_LINES, STAND_LINES, THRONE_LINES } from "./sitting";
 import { MOVIE_BYE, MOVIE_COMMENTS, MOVIE_HELLO, MOVIE_OWN } from "./movieNight";
+import { NAP_END, NAP_PET, NAP_START, NAP_WAKE } from "./napping";
 import { REFUSED } from "./ultimateOffer";
 import { PASSIVES } from "../shared/passives";
 import { achievements, TROPHY_RATES } from "../shared/progress";
@@ -77,7 +78,7 @@ describe("Portuguese translations", () => {
 
   it("cover the pet's own lines, moods and menus", () => {
     const pet = Object.values(LINES).flatMap((value) =>
-      typeof value === "string" ? [value] : Array.isArray(value) ? value : Object.values(value),
+      typeof value === "string" ? [value] : Array.isArray(value) ? value : Object.values(value).flat(),
     );
     const moods = [
       ...Object.values(MOOD_STYLES).flatMap((style) => style.lines),
@@ -85,6 +86,12 @@ describe("Portuguese translations", () => {
       ...TASK_LET_GO,
       ...STONE_HITS,
       ...HIT_WORDS,
+      ...DONE_REPLIES,
+      ...SNOOZE_REPLIES,
+      ...NAP_START,
+      ...NAP_WAKE,
+      ...NAP_END,
+      ...NAP_PET,
       "Your reminder first! ⏰",
     ];
     const menu = [

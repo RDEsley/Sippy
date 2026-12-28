@@ -137,8 +137,8 @@ function button(label: string, className: string, onClick: () => void): HTMLButt
 
 const HOBBY_PACE = [
   "Hobbies are off. Turn them on in Behavior.",
-  "It happens on its own, now and then.",
-  "It happens on its own, quite often.",
+  "It happens on its own, about 12 times a day.",
+  "It happens on its own, about 24 times a day.",
 ];
 
 /** The hobbies of the pet, in all its shapes. */
@@ -176,7 +176,7 @@ export function renderMoves(
   const ultimatePace = !learned
     ? L(`Your pet learns it at level ${needed}.`, `Seu pet aprende no nível ${needed}.`)
     : settings.speechBubbles
-      ? tr("Your pet asks you a couple of times a day whether you want to see it.")
+      ? tr("Your pet asks once a day whether you want to see it.")
       : tr("Turn on speech bubbles, and your pet will ask whether you want to see it.");
 
   renderPassive(settings.character);
