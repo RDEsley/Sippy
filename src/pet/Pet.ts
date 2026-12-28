@@ -64,7 +64,7 @@ import { happyDance, levelUpBurst } from "./specials";
 import { formHobbies, movesOf, type Move } from "./moves";
 import { Cycle } from "./cycle";
 import { DailyPlan, inPetDay } from "./dailyPlan";
-import { NAP_END, NAP_MS, NAP_PET, NAP_START, NAP_WAKE, NapGear, napsToday } from "./napping";
+import { NAP_END, NAP_MS, NAP_PET, NAP_START, NAP_WAKE, NapGear, napsToday, SLUMP } from "./napping";
 import { offerQuestion, OFFER_MS, PRESENT_MS, UltimateOffer } from "./ultimateOffer";
 import { castCircle } from "./spellCircle";
 import { hasUnlocked, MAX_PET_LEVEL, PET_UNLOCKS } from "../shared/petLevel";
@@ -281,6 +281,8 @@ const AUTO_SPECIAL_CHANCE = 0.08;
 const ENCORE_CHANCE = 0.15;
 /** How often a finished hobby leaves it with something to say. */
 const AFTERTHOUGHT_CHANCE = 0.25;
+/** How long it takes to go soft, falling asleep. */
+const SLUMP_MS = 900;
 /** The "z"s of a nap, growing. */
 const NAP_ZS: readonly (readonly [size: number, glyph: string])[] = [
   [13, "z"],
@@ -516,6 +518,8 @@ export class Pet {
   private sitting = false;
   /** 0: up, 1: settled on its cushion. */
   private seat = 0;
+  /** How far it has gone soft in a nap, from 0 to 1. */
+  private slump = 0;
   private cushion: Container = new Container();
   private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
@@ -938,7 +942,7 @@ export class Pet {
 
   /** Swaps the body and the face for those of `character`. */
   private embody(character: Character): void {
-    this.wake(); // A nap's quilt and cap go with the body they were put on.
+    this.wake(); // A nap's bubble and cap go with the body they were put on.
     const previous = this.body;
     this.character = character;
     this.clearing = null; // Its jelly goes away with the old body.
@@ -4131,7 +4135,7 @@ export class Pet {
     this.showHats();
   }
 
-  /** Lies down for a real nap: a few minutes, with a quilt and all. */
+  /** Lies down for a real nap: a few minutes, bubble and all. */
   private startNap(quietly = false): void {
     this.cancelActivity();
     this.enterIdle();
@@ -4593,6 +4597,12 @@ export class Pet {
       scaleY -= spread * this.seat;
     }
 
+    // Asleep, it goes soft and tips over to one side.
+    this.slump = clamp(this.slump + (this.nap ? deltaMs : -deltaMs * 3) / SLUMP_MS, 0, 1);
+    scaleX *= 1 + (SLUMP.scaleX - 1) * this.slump;
+    scaleY *= 1 + (SLUMP.scaleY - 1) * this.slump;
+    lean += SLUMP.lean * this.slump;
+
     // Hobby poses on top.
     scaleX *= this.pose.scaleX;
     scaleY *= this.pose.scaleY;
@@ -4687,7 +4697,8 @@ export class Pet {
           this.nextSnoreMs = 1400;
         }
       }
-      this.nap?.gear.update(this.clockMs);
+      // The bubble bursting gives it a little jolt, and it sleeps on.
+      if (this.nap?.gear.update(deltaMs)) this.squashNow("y", 0.25);
     }
 
     if (this.dizzyMs > 0 || this.mode === "splat") {

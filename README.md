@@ -27,7 +27,7 @@ Free · Open source · Windows 10 and 11
 
 - 💧 **Reminders you can't ignore.** It asks nicely, then pouts and follows you around. Dare it, and it shoves your cursor and even swallows it. One glass of water and it's sweet again.
 - 🐾 **Seventeen pets**, each with its own face, voice, hobby and special moves. Pet them, throw them, talk to them.
-- 💬 **Good company**: curious facts in soft-colored bubbles, one color per topic, told in order so nothing repeats too soon. It does its hobbies through the day and takes a few naps under a little quilt: poke it and see what it says.
+- 💬 **Good company**: curious facts in soft-colored bubbles, one color per topic, told in order so nothing repeats too soon. It does its hobbies through the day and dozes off a few times, blowing a nose bubble until it pops: poke it and see what it says.
 - 🏆 **A small game**: XP, daily quests, streaks, trophies, and chests with accessories and surprises. Chests are earned by drinking water, never sold.
 - 🎯 **A plan that fits your day**: set your goal and hours, and Sippy works out when and how much to drink.
 - 🔒 **Private**: no ads, no tracking, no account needed.

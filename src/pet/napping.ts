@@ -1,12 +1,11 @@
 /**
- * A proper nap: a quilt over its legs, a bubble at its nose that grows and
- * shrinks with its breathing, and on a head that can take one, a nightcap.
- * Everything is drawn in the pet's own units, to go on top of its body.
+ * A proper nap: it goes soft and tips over to one side, with a bubble at its
+ * nose that swells with its breathing until it pops, and on a head that can
+ * take one, a nightcap. Drawn in the pet's own units, on top of its body.
  */
 import { Container, Graphics } from "pixi.js";
 
 import type { Character } from "./characters";
-import { seatOf } from "./sitting";
 
 /** How long a nap lasts, in milliseconds, and how many there are in a day. */
 export const NAP_MS = [5 * 60_000, 7 * 60_000] as const;
@@ -65,11 +64,30 @@ export const NAP_PET: readonly string[] = [
 ];
 
 const INK = 0x23304d;
-/** One breath: the same as the slow swell of a sleeping body (see Pet.updatePose). */
-const BREATH_MS = 900;
 
-/** The quilt each one sleeps under: its color, and the lighter fold along the top. */
-const QUILTS: Readonly<Record<string, readonly [quilt: number, fold: number]>> = {
+/** How it slumps: leaning over (radians), a little wider and shorter. */
+export const SLUMP = { lean: -0.13, scaleX: 1.08, scaleY: 0.9 } as const;
+
+/** The bubble's life: it swells, pops, and there's a moment before the next. */
+export const BUBBLE_MS = { grow: 8_500, pop: 420, rest: 1_100 } as const;
+
+export type Bubble = { phase: "grow" | "pop" | "rest"; r: number; t: number };
+
+/** The bubble `ms` into a nap. `t` is how far into its phase it is, from 0 to 1. */
+export function bubbleAt(ms: number): Bubble {
+  const { grow, pop, rest } = BUBBLE_MS;
+  const at = ms % (grow + pop + rest);
+  if (at < grow) {
+    const t = at / grow;
+    // Bigger with every breath out, a bit smaller with every breath in.
+    return { phase: "grow", r: 3 + t * 11 + Math.sin(t * Math.PI * 6) * 1.6, t };
+  }
+  if (at < grow + pop) return { phase: "pop", r: 14, t: (at - grow) / pop };
+  return { phase: "rest", r: 0, t: (at - grow - pop) / rest };
+}
+
+/** The nightcap of each one: its color, and the band and bobble. */
+const CAPS: Readonly<Record<string, readonly [cap: number, trim: number]>> = {
   droplet: [0x7d8cf5, 0xe6e9ff],
   mochi: [0xff97b1, 0xffe6ec],
   cloud: [0xffbf5e, 0xfff0d4],
@@ -99,14 +117,14 @@ export class NapGear {
   readonly capped: boolean;
   private readonly bubble = new Graphics();
   private clockMs = 0;
+  private phase: Bubble["phase"] = "grow";
 
   constructor(private readonly character: Character) {
     this.capped = NIGHTCAPS.has(character.id);
     this.view.label = "nap";
     this.view.eventMode = "none";
-    this.view.addChild(drawQuilt(character));
     if (this.capped) {
-      const cap = drawNightcap(QUILTS[character.id] ?? QUILTS.droplet);
+      const cap = drawNightcap(CAPS[character.id] ?? CAPS.droplet);
       cap.position.set(character.head.x, character.head.y);
       cap.scale.set(character.hatScale);
       this.view.addChild(cap);
@@ -115,68 +133,52 @@ export class NapGear {
     this.drawBubble();
   }
 
-  /** `clockMs` is the pet's own clock, so the bubble breathes with the body. */
-  update(clockMs: number): void {
-    this.clockMs = clockMs;
+  /** True on the frame the bubble bursts. */
+  update(deltaMs: number): boolean {
+    this.clockMs += deltaMs;
+    const was = this.phase;
     this.drawBubble();
+    return this.phase === "pop" && was === "grow";
   }
 
   private drawBubble(): void {
     const { mouthY, eyeSpacing, facing = 0 } = this.character.face;
-    const breath = (Math.sin(this.clockMs / BREATH_MS) + 1) / 2;
-    const r = 4 + breath * 7;
+    const { phase, r, t } = bubbleAt(this.clockMs);
+    this.phase = phase;
     // Burg's mask sits high: its bubble goes lower, clear of the eyes.
-    const nose = { x: facing + eyeSpacing * 0.35, y: mouthY + (this.character.id === "guardian" ? 7 : -6) };
+    const nose = {
+      x: facing + eyeSpacing * 0.35,
+      y: mouthY + (this.character.id === "guardian" ? 7 : -6),
+    };
+    const g = this.bubble.clear();
+    if (phase === "rest") return;
     const at = { x: nose.x + r * 0.85, y: nose.y + r * 0.15 };
-    this.bubble
-      .clear()
-      .circle(at.x, at.y, r)
-      .fill({ color: 0xcdeaff, alpha: 0.82 })
-      .stroke({ width: 1.6, color: INK, alpha: 0.8 })
-      .circle(at.x + r * 0.32, at.y - r * 0.36, Math.max(1.2, r * 0.24))
-      .fill(0xffffff);
-  }
-}
-
-/** A quilt tucked in under the chin, or up to the waist of the tall ones. */
-function drawQuilt(character: Character): Graphics {
-  const [quilt, fold] = QUILTS[character.id] ?? QUILTS.droplet;
-  const w = seatOf(character).half * 0.94;
-  const top = Math.min(-20, Math.max(character.face.mouthY + 11, -character.height * 0.4));
-  const bottom = 5;
-  const g = new Graphics();
-  g.moveTo(-w * 0.9, top)
-    .bezierCurveTo(-w * 0.4, top + 7, w * 0.4, top - 4, w * 0.9, top + 1)
-    .bezierCurveTo(w * 1.08, top + 6, w * 1.14, bottom - 10, w * 1.04, bottom - 3)
-    .quadraticCurveTo(w * 0.98, bottom + 3, w * 0.8, bottom + 2)
-    .quadraticCurveTo(0, bottom + 6, -w * 0.8, bottom + 2)
-    .quadraticCurveTo(-w * 0.98, bottom + 3, -w * 1.04, bottom - 3)
-    .bezierCurveTo(-w * 1.14, bottom - 10, -w * 1.06, top + 7, -w * 0.9, top)
-    .closePath()
-    .fill(quilt)
-    .stroke({ width: 2.6, color: INK, join: "round" });
-  // The sheet folded over the top.
-  g.moveTo(-w * 0.9, top)
-    .bezierCurveTo(-w * 0.4, top + 7, w * 0.4, top - 4, w * 0.9, top + 1)
-    .lineTo(w * 0.98, top + 9)
-    .bezierCurveTo(w * 0.4, top + 5, -w * 0.4, top + 16, -w * 0.99, top + 9)
-    .closePath()
-    .fill(fold)
-    .stroke({ width: 2.2, color: INK, join: "round" });
-  // A few stars stitched on it, wherever there's room under the fold.
-  const low = top + 14;
-  const depth = bottom - low;
-  if (depth > 5) {
-    for (const [x, y, size] of [
-      [-0.55, 0.45, 4.2],
-      [0.05, 0.62, 3.2],
-      [0.6, 0.35, 3.8],
-    ]) {
-      star(g, x * w, low + y * depth, Math.min(size, depth * 0.45));
-      g.fill(fold);
+    if (phase === "grow") {
+      g.circle(at.x, at.y, r)
+        .fill({ color: 0xcdeaff, alpha: 0.82 })
+        .stroke({ width: 1.6, color: INK, alpha: 0.8 })
+        .circle(at.x + r * 0.32, at.y - r * 0.36, Math.max(1.2, r * 0.24))
+        .fill(0xffffff);
+      return;
+    }
+    // Pop! Its skin flies apart, with a few drops.
+    const out = 1 - (1 - t) * (1 - t);
+    const alpha = 1 - t * t;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + 0.3;
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      const from = r * (0.8 + out * 0.8);
+      const to = from + 7 * (1 - t) + 2;
+      g.moveTo(at.x + cos * from, at.y + sin * from)
+        .lineTo(at.x + cos * to, at.y + sin * to)
+        .stroke({ width: 2.4, color: INK, alpha, cap: "round" });
+      if (i % 2) {
+        g.circle(at.x + cos * (to + 6), at.y + sin * (to + 6) + out * 7, 3 * (1 - t) + 1)
+          .fill({ color: 0x9fd4ff, alpha })
+          .stroke({ width: 1.2, color: INK, alpha });
+      }
     }
   }
-  return g;
 }
 
 /** A four-pointed twinkle. */
@@ -186,7 +188,7 @@ function star(g: Graphics, x: number, y: number, r: number): void {
 }
 
 /** A floppy cone with a bobble, standing on (0, 0). */
-function drawNightcap([quilt, fold]: readonly [number, number]): Graphics {
+function drawNightcap([cap, trim]: readonly [number, number]): Graphics {
   const g = new Graphics();
   g.moveTo(-22, 2)
     .bezierCurveTo(-20, -20, -6, -34, 10, -32)
@@ -194,12 +196,12 @@ function drawNightcap([quilt, fold]: readonly [number, number]): Graphics {
     .bezierCurveTo(30, -14, 22, -16, 17, -14)
     .bezierCurveTo(20, -8, 22, -3, 22, 2)
     .closePath()
-    .fill(quilt)
+    .fill(cap)
     .stroke({ width: 2.6, color: INK, join: "round" });
   star(g, -6, -15, 4.5);
   star(g, 8, -23, 3.2);
-  g.fill(fold);
-  g.roundRect(-25, -2, 50, 9, 4.5).fill(fold).stroke({ width: 2.4, color: INK });
-  g.circle(38, 2, 7).fill(fold).stroke({ width: 2.4, color: INK });
+  g.fill(trim);
+  g.roundRect(-25, -2, 50, 9, 4.5).fill(trim).stroke({ width: 2.4, color: INK });
+  g.circle(38, 2, 7).fill(trim).stroke({ width: 2.4, color: INK });
   return g;
 }
