@@ -5,7 +5,7 @@
 //! The UI gets the list of work areas to know where the floor is.
 
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{Emitter, Monitor, PhysicalPosition, PhysicalSize, WebviewWindow};
 
@@ -133,6 +133,72 @@ fn signature(window: &WebviewWindow) -> Vec<(i32, i32, u32, u32, u64)> {
         })
         .collect()
 }
+
+/// How often the window in front is looked at.
+const FRONT_CHECK: Duration = Duration::from_millis(350);
+/// How long at most before the overlay is put back on top anyway.
+const TOP_AGAIN: Duration = Duration::from_secs(2);
+
+/// Keeps the overlay above the other windows. "Always on top" isn't enough:
+/// any other window of that kind that gets used afterwards goes over it, and
+/// the overlay never becomes active to claim its place back, so the pet would
+/// stay behind until Windows reshuffled everything (say, from the task view).
+#[cfg(windows)]
+pub fn keep_on_top(window: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, HWND_TOPMOST, IsWindow, IsWindowVisible, SWP_ASYNCWINDOWPOS,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SetWindowPos,
+    };
+
+    let Ok(handle) = window.hwnd() else {
+        return;
+    };
+    let raw = handle.0 as isize;
+    thread::spawn(move || {
+        let hwnd = HWND(raw as _);
+        let mut front = 0;
+        let mut raised = Instant::now();
+        loop {
+            thread::sleep(FRONT_CHECK);
+            // Safety: these only read window state, and a handle that went
+            // stale just makes them fail.
+            if !unsafe { IsWindow(Some(hwnd)) }.as_bool() {
+                break; // The app is shutting down.
+            }
+            if !unsafe { IsWindowVisible(hwnd) }.as_bool() {
+                front = 0; // Hidden: raise it as soon as it's back.
+                continue;
+            }
+            let now = unsafe { GetForegroundWindow() }.0 as isize;
+            if now == front && raised.elapsed() < TOP_AGAIN {
+                continue;
+            }
+            front = now;
+            raised = Instant::now();
+            // Safety: only its place in the stack changes: it doesn't move,
+            // resize or take the focus.
+            let _ = unsafe {
+                SetWindowPos(
+                    hwnd,
+                    Some(HWND_TOPMOST),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE
+                        | SWP_NOSIZE
+                        | SWP_NOACTIVATE
+                        | SWP_NOOWNERZORDER
+                        | SWP_ASYNCWINDOWPOS,
+                )
+            };
+        }
+    });
+}
+
+#[cfg(not(windows))]
+pub fn keep_on_top(_window: &WebviewWindow) {}
 
 /// Keeps the overlay from ever becoming the foreground window, even when the
 /// pet is clicked or dragged. Windows treats a foreground window that covers

@@ -130,6 +130,7 @@ pub fn run() {
                 .expect("main window is declared in tauri.conf.json");
             overlay::fit_to_desktop(&window)?;
             overlay::never_activate(&window);
+            overlay::keep_on_top(&window);
             tray::create(app.handle())?;
             tray::sync_pause(
                 app.handle(),
