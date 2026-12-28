@@ -521,6 +521,8 @@ export class Pet {
   /** How far it has gone soft in a nap, from 0 to 1. */
   private slump = 0;
   private cushion: Container = new Container();
+  /** Whether what's under it now is a throne. */
+  private throneUnder = false;
   private readonly glass = new Glass();
   private readonly swallowed = createSwallowedCursor();
   /** The user clicked to get the cursor back: the next spit says so. */
@@ -4464,15 +4466,16 @@ export class Pet {
     return this.likesThrone && this.level >= MAX_PET_LEVEL;
   }
 
-  /** Its cushion, or a throne for a master. */
+  /** Its cushion, or a throne for a master (who naps on the cushion all the same). */
   private makeSeat(): void {
+    this.throneUnder = this.hasThrone && !this.nap;
     const { half } = seatOf(this.character);
     this.cushion.destroy({ children: true });
     const height = Math.max(this.character.height, this.character.crown ?? 0);
     this.cushion =
-      this.hasThrone && hasRoyalThrone(this.chosen.id)
+      this.throneUnder && hasRoyalThrone(this.chosen.id)
         ? drawRoyalThrone(half, this.chosen.id, height)
-        : this.hasThrone
+        : this.throneUnder
           ? drawThrone(half, this.character.color, height)
           : drawCushion(half, this.character.color);
     this.cushion.visible = false;
@@ -4484,6 +4487,9 @@ export class Pet {
     const faded = this.watching && this.mode === "idle" && this.mood === "calm" ? WATCH_ALPHA : 1;
     const step = deltaMs / 1200;
     this.figure.alpha += clamp(faded - this.figure.alpha, -step, step);
+    // The throne is swapped for the cushion to nap, and comes back once it's out of sight or sat on again.
+    const throne = this.hasThrone && !this.nap;
+    if (throne !== this.throneUnder && (this.nap || this.sitting || this.seat === 0)) this.makeSeat();
     const goal = this.seated ? 1 : 0;
     this.seat += clamp(goal - this.seat, -deltaMs / SEAT_MS, deltaMs / SEAT_MS);
     this.cushion.visible = this.seat > 0;
@@ -4592,7 +4598,7 @@ export class Pet {
     this.updateSeat(deltaMs);
     if (this.seat > 0) {
       const { drop, spread } = seatOf(this.character);
-      offsetY += (drop - (this.hasThrone ? THRONE_LIFT : 0)) * this.seat;
+      offsetY += (drop - (this.throneUnder ? THRONE_LIFT : 0)) * this.seat;
       scaleX += spread * this.seat;
       scaleY -= spread * this.seat;
     }
