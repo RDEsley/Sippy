@@ -47,6 +47,7 @@ import { Glass } from "./Glass";
 import { focusMode, NEUTRAL_POSE, type Activity, type PetHandle, type Pose } from "./hobbies";
 import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./moods";
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
+import { catchArea, catches, type Flyer } from "./catching";
 import { PetMenu, type MenuItem } from "./PetMenu";
 import { REACTIONS, type Reactions } from "./reactions";
 import { VOICE_CHANCE, VOICES } from "./voices";
@@ -784,6 +785,12 @@ export class Pet {
     this.view.position.set(start, this.groundY);
 
     stage.on("globalpointermove", this.onPointerMove);
+    stage.on("pointerdown", (event) => {
+      // Clicks on the pet itself, its bubble or its menu are theirs.
+      if (event.target !== stage || event.button !== 0) return;
+      const flyer = this.flyer;
+      if (flyer && catches(event.global, flyer)) this.catchInAir(event.global);
+    });
     stage.on("pointerup", this.onPointerUp);
     stage.on("pointerupoutside", this.onPointerUp);
   }
@@ -866,16 +873,34 @@ export class Pet {
   hitbox(): Rect | null {
     if (this.presence === "gone" || this.offScreen) return null;
     const figure = this.figure.getBounds();
-    const extra = this.menu.isOpen ? this.menu.getBounds() : this.bubble.clickable ? this.bubble.getBounds() : null;
-    if (!extra) return { x: figure.x, y: figure.y, width: figure.width, height: figure.height };
-    const bubble = extra;
-    const x = Math.min(figure.x, bubble.x);
-    const y = Math.min(figure.y, bubble.y);
+    const areas: Rect[] = [figure];
+    if (this.menu.isOpen) areas.push(this.menu.getBounds());
+    else if (this.bubble.clickable) areas.push(this.bubble.getBounds());
+    const flyer = this.flyer;
+    if (flyer) areas.push(catchArea(flyer));
+    const x = Math.min(...areas.map((area) => area.x));
+    const y = Math.min(...areas.map((area) => area.y));
     return {
       x,
       y,
-      width: Math.max(figure.x + figure.width, bubble.x + bubble.width) - x,
-      height: Math.max(figure.y + figure.height, bubble.y + bubble.height) - y,
+      width: Math.max(...areas.map((area) => area.x + area.width)) - x,
+      height: Math.max(...areas.map((area) => area.y + area.height)) - y,
+    };
+  }
+
+  /** Thrown and still moving, so it can be caught; null otherwise. */
+  private get flyer(): Flyer | null {
+    const inAir = (this.mode === "flying" && !this.grounded) || this.mode === "gliding";
+    if (!inAir || this.belly !== "empty" || this.presence !== "here") return null;
+    // It spins around its feet: the middle of its body swings along.
+    const middle = this.height / 2;
+    const tilt = this.body.rotation;
+    return {
+      x: this.view.x + Math.sin(tilt) * middle,
+      y: this.view.y - Math.cos(tilt) * middle,
+      vx: this.vx,
+      vy: this.vy,
+      reach: Math.max(middle, this.halfWidth),
     };
   }
 
@@ -4803,9 +4828,31 @@ export class Pet {
     }
     if (event.button !== 0 || this.belly !== "empty" || this.presence !== "here") return;
     if (this.mode === "fetching" && (this.fetch?.phase !== "returning" || this.trip)) return;
+    if (this.flyer) {
+      this.catchInAir(event.global);
+      return;
+    }
     this.press = { x: event.global.x, y: event.global.y };
     this.dragOffset = { x: this.view.x - event.global.x, y: this.view.y - event.global.y };
   };
+
+  /** Caught in mid-air: it stops right there, in your hand, without waiting for the cursor to move. */
+  private catchInAir({ x, y }: Point): void {
+    this.press = { x, y };
+    // However it was caught, your hand ends up on its body.
+    const wide = this.halfWidth * 0.6;
+    const middle = this.height / 2;
+    this.dragOffset = {
+      x: clamp(this.view.x - x, -wide, wide),
+      y: clamp(this.view.y - y, middle * 0.4, middle * 1.6),
+    };
+    this.vx = this.vy = this.spin = 0;
+    this.pickUp(x);
+    this.body.rotation = 0;
+    const span = this.screens.span;
+    this.view.x = clamp(x + this.dragOffset.x, span.left, span.right);
+    this.view.y = clamp(y + this.dragOffset.y, this.height, this.groundY);
+  }
 
   /** Rubbing the cursor back and forth over the pet pets it. */
   private readonly onStroke = (event: FederatedPointerEvent): void => {
@@ -4825,6 +4872,31 @@ export class Pet {
     }
   };
 
+  /** Off the floor (or out of the air) and into your hand. */
+  private pickUp(x: number): void {
+    if (this.mode === "ceiling") this.leaveCeiling(false);
+    if (this.fetch) this.finishFetch(false);
+    this.cancelActivity();
+    this.menu.close();
+    this.brake = null;
+    this.float.reset();
+    this.mode = "dragging";
+    this.hopMs = 0;
+    this.dizzyMs = 0;
+    this.lastDragX = x;
+    this.samples = [];
+    this.shakes = { direction: 0, times: [], said: false };
+    this.wake();
+    this.body.cursor = "grabbing";
+    const line =
+      this.character.id === "rock"
+        ? pick(LINES.rockDrag)
+        : this.traits.floats && this.mood === "calm"
+          ? pick(LINES.ghostDrag)
+          : this.turn(this.mood === "calm" ? LINES.drag.calm : LINES.drag.waiting);
+    this.say(line, 1500);
+  }
+
   private readonly onPointerMove = (event: FederatedPointerEvent): void => {
     if (!this.press) return;
     const { x, y } = event.global;
@@ -4832,27 +4904,7 @@ export class Pet {
 
     if (this.mode !== "dragging") {
       if (Math.hypot(x - this.press.x, y - this.press.y) < DRAG_THRESHOLD) return;
-      if (this.mode === "ceiling") this.leaveCeiling(false);
-      if (this.fetch) this.finishFetch(false);
-      this.cancelActivity();
-      this.menu.close();
-      this.brake = null;
-      this.float.reset();
-      this.mode = "dragging";
-      this.hopMs = 0;
-      this.dizzyMs = 0;
-      this.lastDragX = x;
-      this.samples = [];
-      this.shakes = { direction: 0, times: [], said: false };
-      this.wake();
-      this.body.cursor = "grabbing";
-      const line =
-        this.character.id === "rock"
-          ? pick(LINES.rockDrag)
-          : this.traits.floats && this.mood === "calm"
-            ? pick(LINES.ghostDrag)
-            : this.turn(this.mood === "calm" ? LINES.drag.calm : LINES.drag.waiting);
-      this.say(line, 1500);
+      this.pickUp(x);
     }
 
     const span = this.screens.span;

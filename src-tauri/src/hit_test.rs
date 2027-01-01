@@ -18,8 +18,9 @@ const POLL_INTERVAL: Duration = Duration::from_millis(16);
 /// ...and while it's far from the pet, or the pet is away: nobody can click
 /// it from there, so there's no hurry.
 const FAR_POLL_INTERVAL: Duration = Duration::from_millis(60);
-/// Closer than this (CSS pixels) to the hitbox counts as near.
-const NEAR: f64 = 160.0;
+/// Closer than this (CSS pixels) to the hitbox counts as near. A thrown
+/// pet covers some 190 in one slow check, so it has to be more than that.
+const NEAR: f64 = 320.0;
 /// Where the overlay is and its scale only change with the monitors. Asking
 /// the window every time is a round trip to the UI thread, so it's cached.
 const GEOMETRY_TTL: Duration = Duration::from_secs(2);
