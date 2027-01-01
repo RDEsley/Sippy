@@ -6,12 +6,20 @@
  */
 import type { Settings } from "../shared/bridge";
 import { L, num, tr } from "../shared/i18n";
-import { duration, goalFromWeight, litres, makePlan, servingFor, sipsFor, windowMinutes } from "../shared/plan";
+import {
+  dayHours,
+  duration,
+  goalFromWeight,
+  litres,
+  makePlan,
+  type Plan,
+  servingFor,
+  sipsFor,
+  windowMinutes,
+} from "../shared/plan";
 
 const GOALS_L = [1.5, 2, 2.5, 3, 3.5];
 const SERVINGS_ML = [100, 150, 200, 250, 300, 500];
-const DEFAULT_START = 9 * 60;
-const DEFAULT_END = 18 * 60;
 
 const $ = <T extends Element = HTMLElement>(selector: string): T => {
   const element = document.querySelector<T>(selector);
@@ -35,13 +43,41 @@ interface Draft {
 
 /** The plan as the settings hold it (or a sensible start for a new one). */
 function draftFrom(settings: Settings): Draft {
-  const hasHours = settings.quietHours && settings.quietStart !== settings.quietEnd;
   return {
+    ...dayHours(settings),
     goalMl: settings.goalMl || settings.dailyGoal * settings.glassMl,
-    start: hasHours ? settings.quietEnd : DEFAULT_START,
-    end: hasHours ? settings.quietStart : DEFAULT_END,
     servingMl: settings.glassMl,
   };
+}
+
+/** The plan in a sentence, or how far it gets when the goal doesn't fit in the day. */
+function summary({ goalMl, start, end, servingMl }: Draft, plan: Plan): string {
+  const allDay = start === end;
+  const [from, to] = [toTime(start), toTime(end)];
+  const gap = duration(plan.interval);
+  if (plan.fits === 0) {
+    return L(`No reminder fits between ${from} and ${to}.`, `Nenhum lembrete cabe entre ${from} e ${to}.`);
+  }
+  if (plan.fits < plan.drinks) {
+    const reached = litres(plan.fits * servingMl);
+    const one = plan.fits === 1;
+    return L(
+      `Only ${plan.fits} ${one ? "drink" : "drinks"} of ${servingMl} ml ${one ? "fits" : "fit"} ` +
+        `${allDay ? "in the whole day" : `between ${from} and ${to}`}: ${reached} of your ${litres(goalMl)}.`,
+      `Só ${one ? "cabe" : "cabem"} ${plan.fits} ${one ? "dose" : "doses"} de ${servingMl} ml ` +
+        `${allDay ? "no dia todo" : `entre ${from} e ${to}`}: ${reached} dos seus ${litres(goalMl)}.`,
+    );
+  }
+  const total = litres(plan.totalMl);
+  return allDay
+    ? L(
+        `Drink ${servingMl} ml every ${gap}, all day, and you'll reach ${total}.`,
+        `Beba ${servingMl} ml a cada ${gap}, o dia todo, e você chega a ${total}.`,
+      )
+    : L(
+        `Drink ${servingMl} ml every ${gap} between ${from} and ${to} and you'll reach ${total} by the end of your day.`,
+        `Beba ${servingMl} ml a cada ${gap} entre ${from} e ${to} e você chega a ${total} no fim do seu dia.`,
+      );
 }
 
 /**
@@ -189,16 +225,11 @@ export function setUpPlan(
     );
 
     // Result.
-    $("#plan-drinks").textContent = String(plan.drinks);
+    $("#plan-drinks").textContent = String(plan.fits);
     $("#plan-interval").textContent = duration(plan.interval);
     $("#plan-serving").textContent = `${draft.servingMl} ml`;
     $("#plan-sips").textContent = L(`≈ ${few}–${many} sips each time`, `≈ ${few}–${many} goles por vez`);
-    $("#plan-summary").textContent = L(
-      `Drink ${draft.servingMl} ml every ${duration(plan.interval)} between ${toTime(draft.start)} and ${toTime(draft.end)} ` +
-        `and you'll reach ${litres(plan.totalMl)} by the end of your day.`,
-      `Beba ${draft.servingMl} ml a cada ${duration(plan.interval)} entre ${toTime(draft.start)} e ${toTime(draft.end)} ` +
-        `e você chega a ${litres(plan.totalMl)} no fim do seu dia.`,
-    );
+    $("#plan-summary").textContent = summary(draft, plan);
     // A gap that isn't on the list gets an entry of its own, instead of showing one that isn't true.
     const gaps = field<HTMLSelectElement>("reminderMinutes");
     const own = $<HTMLOptionElement>("#plan-gap");
@@ -209,10 +240,18 @@ export function setUpPlan(
     gaps.value = String(plan.interval);
 
     const warning = $("#plan-warning");
-    warning.hidden = plan.pace === "ok";
-    if (plan.pace !== "ok") {
-      warning.textContent =
-        plan.pace === "often"
+    const suggested = plan.suggestedServingMl;
+    const short = plan.fits < plan.drinks;
+    warning.hidden = plan.pace === "ok" && !short;
+    if (!warning.hidden) {
+      warning.textContent = short
+        ? suggested
+          ? L("Drinking more each time gets you to your goal. ", "Bebendo mais por vez, você chega na meta. ")
+          : L(
+              "Your goal doesn't fit in these hours. Try a longer day or a smaller goal.",
+              "Sua meta não cabe nesse horário. Tente um dia mais longo ou uma meta menor.",
+            )
+        : plan.pace === "often"
           ? L(
               `A reminder every ${duration(plan.interval)} gets tiring. Drinking a bit more each time spaces them out. `,
               `Um lembrete a cada ${duration(plan.interval)} cansa. Beber um pouco mais por vez espaça os lembretes. `,
@@ -221,12 +260,14 @@ export function setUpPlan(
               `${duration(plan.interval)} between drinks is a long wait. Smaller drinks more often are easier on you. `,
               `${duration(plan.interval)} entre um gole e outro é muito tempo. Doses menores e mais frequentes são mais leves. `,
             );
-      const fix = document.createElement("button");
-      fix.type = "button";
-      fix.className = "btn secondary";
-      fix.textContent = `${L("Use", "Usar")} ${plan.suggestedServingMl} ml`;
-      fix.addEventListener("click", () => change({ servingMl: plan.suggestedServingMl }));
-      warning.append(fix);
+      if (suggested && suggested !== draft.servingMl) {
+        const fix = document.createElement("button");
+        fix.type = "button";
+        fix.className = "btn secondary";
+        fix.textContent = `${L("Use", "Usar")} ${suggested} ml`;
+        fix.addEventListener("click", () => change({ servingMl: suggested }));
+        warning.append(fix);
+      }
     }
   }
 

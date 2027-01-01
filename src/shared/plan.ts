@@ -9,6 +9,12 @@ import { num } from "./i18n";
 const SIP_ML = { small: 21, big: 31 } as const;
 const MIN_INTERVAL = 15;
 const MAX_INTERVAL = 180;
+/** Time to answer each reminder: the next gap only starts counting from the drink. */
+const ANSWER_MINUTES = 3;
+/** The biggest drink the app works with. */
+const MAX_SERVING = 1000;
+/** The day suggested to someone who hasn't picked their hours yet. */
+const DEFAULT_DAY = { start: 9 * 60, end: 18 * 60 } as const;
 /** A comfortable gap between reminders, used for suggestions. */
 const IDEAL_INTERVAL = 50;
 const TOO_OFTEN = 25;
@@ -16,7 +22,7 @@ const TOO_SPACED = 120;
 
 export interface PlanInput {
   goalMl: number;
-  /** Minutes since midnight. The window may wrap past midnight. */
+  /** Minutes since midnight. The window may wrap past midnight; equal times mean the whole day. */
   start: number;
   end: number;
   servingMl: number;
@@ -25,8 +31,10 @@ export interface PlanInput {
 export interface Plan {
   /** Minutes at the computer. */
   windowMinutes: number;
-  /** Reminders (drinks) per day. */
+  /** Drinks it takes to reach the goal. */
   drinks: number;
+  /** How many of them really fit in the day: fewer than `drinks` when the goal is out of reach. */
+  fits: number;
   /** Minutes between reminders. */
   interval: number;
   /** What the drinks add up to, at least the goal. */
@@ -34,8 +42,19 @@ export interface Plan {
   sips: [number, number];
   /** Whether the reminders come too often or too far apart to be pleasant. */
   pace: "ok" | "often" | "spaced";
-  /** A serving that gives a comfortable interval. */
-  suggestedServingMl: number;
+  /** A serving that gives a comfortable interval, or null if none reaches the goal in these hours. */
+  suggestedServingMl: number | null;
+}
+
+/**
+ * The hours at the computer, from the quiet hours in the settings. Equal
+ * times are a choice too: no quiet hours, so the whole day.
+ */
+export function dayHours(settings: { quietHours: boolean; quietStart: number; quietEnd: number }): {
+  start: number;
+  end: number;
+} {
+  return settings.quietHours ? { start: settings.quietEnd, end: settings.quietStart } : { ...DEFAULT_DAY };
 }
 
 export function windowMinutes(start: number, end: number): number {
@@ -50,26 +69,36 @@ export function sipsFor(ml: number): [number, number] {
 
 const roundTo = (value: number, step: number): number => Math.round(value / step) * step;
 
-/** The serving that splits the goal into reminders `interval` minutes apart. */
+/**
+ * How many drinks fit in the day. The first reminder comes a full interval
+ * after the day starts, and each answer pushes the next one back.
+ */
+const drinksThatFit = (minutes: number, interval: number): number => Math.floor(minutes / (interval + ANSWER_MINUTES));
+
+/** The serving that splits the goal into reminders at least `interval` minutes apart. */
 export function servingFor(goalMl: number, minutes: number, interval: number): number {
-  const drinks = Math.max(1, Math.floor(minutes / interval));
-  return Math.max(25, Math.ceil(goalMl / drinks / 10) * 10);
+  const drinks = Math.max(1, drinksThatFit(minutes, interval));
+  return Math.min(MAX_SERVING, Math.max(30, Math.ceil(goalMl / drinks / 10) * 10));
 }
 
 export function makePlan({ goalMl, start, end, servingMl }: PlanInput): Plan {
   const minutes = windowMinutes(start, end);
   const serving = Math.max(10, servingMl);
   const drinks = Math.max(1, Math.ceil(goalMl / serving));
-  const raw = minutes / drinks;
-  const interval = Math.round(Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, raw)));
+  const raw = Math.floor(minutes / drinks) - ANSWER_MINUTES;
+  const interval = Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, raw));
+  const most = drinksThatFit(minutes, MIN_INTERVAL);
+  // Rounded up, never down: a smaller serving would need more reminders.
+  const suggested = Math.max(50, Math.ceil(servingFor(goalMl, minutes, IDEAL_INTERVAL) / 25) * 25);
   return {
     windowMinutes: minutes,
     drinks,
+    fits: Math.min(drinks, most),
     interval,
     totalMl: drinks * serving,
     sips: sipsFor(serving),
     pace: raw < TOO_OFTEN ? "often" : raw > TOO_SPACED ? "spaced" : "ok",
-    suggestedServingMl: Math.max(50, roundTo(servingFor(goalMl, minutes, IDEAL_INTERVAL), 25)),
+    suggestedServingMl: Math.ceil(goalMl / suggested) <= most ? suggested : null,
   };
 }
 
