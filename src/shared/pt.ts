@@ -441,12 +441,13 @@ export const PT: Record<string, string> = {
   "I drank water": "Bebi água",
   "Calm down and free the mouse": "Acalmar e soltar o mouse",
   "Open this window": "Abrir esta janela",
-  "Right-click the pet, or click the tray icon": "Clique com o botão direito no pet, ou no ícone da bandeja",
+  "Pick Settings in the pet's menu, or click the tray icon":
+    "Escolha Configurações no menu do pet, ou clique no ícone da bandeja",
   "Pet your pet": "Fazer carinho",
   "Rub the cursor back and forth over it ♥": "Passe o cursor de um lado pro outro em cima dele ♥",
   "Your pet's menu": "Menu do pet",
-  "Double-click the pet to chat, have it sit or use items":
-    "Clique duas vezes no pet pra conversar, fazer ele sentar ou usar itens",
+  "Double-click or right-click the pet to chat, have it sit or use items":
+    "Clique duas vezes ou com o botão direito no pet pra conversar, fazer ele sentar ou usar itens",
   Show: "Mostrar",
   "🏆 Trophies": "🏆 Troféus",
   Full: "Completo",

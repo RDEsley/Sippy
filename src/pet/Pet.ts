@@ -106,7 +106,7 @@ export interface PetOptions {
   effects: Effects;
   /** Called when the user clicks the glass (or says so) to confirm they drank water. */
   onDrink: () => void;
-  /** Called on a right click on the pet. */
+  /** Called from the gear in the pet's menu. */
   onOpenSettings: () => void;
   /** Counts something for XP and trophies. */
   record: (event: PetEvent) => void;
@@ -724,6 +724,7 @@ export class Pet {
   private pendingDanceMs = 0;
   private pendingFinaleMs = 0;
   private lastTapMs = -Infinity;
+  private lastRightClickMs = -Infinity;
 
   private app = { process: "", since: 0, nagged: false };
   private away = false;
@@ -978,7 +979,7 @@ export class Pet {
     this.body.on("pointerover", () => {
       if (this.character.id === "ghost" && !this.press) this.phaseThrough();
     });
-    this.body.on("rightclick", () => this.options.onOpenSettings());
+    this.body.on("rightclick", this.onRightClick);
   }
 
   /** Takes its other shape, or goes back to its own. */
@@ -3914,7 +3915,7 @@ export class Pet {
     this.nextLineMs = 20_000;
   }
 
-  /** The pet's menu, on a double-click. */
+  /** The pet's menu, on a double-click or a right click. */
   private openMenu(): void {
     if (this.menu.isOpen) {
       this.menu.close();
@@ -4929,6 +4930,15 @@ export class Pet {
       }
     }
     if (speed > SPILL_SPEED * 1.2) this.spillGlass(vx * 0.9, vy * 0.9 - 0.2);
+  };
+
+  /** The pet's menu. More clicks in a row (a double right click) are the same click. */
+  private readonly onRightClick = (): void => {
+    const again = this.clockMs - this.lastRightClickMs < DOUBLE_TAP_MS;
+    this.lastRightClickMs = this.clockMs;
+    if (again || this.press || this.belly !== "empty" || this.presence !== "here") return;
+    if (this.mode === "fetching" && (this.fetch?.phase !== "returning" || this.trip)) return;
+    this.openMenu();
   };
 
   private registerTap(): void {

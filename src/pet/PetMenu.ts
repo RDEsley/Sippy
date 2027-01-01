@@ -1,6 +1,6 @@
 /**
- * The pet's menu, opened with a double-click: round sticker buttons that
- * pop out in an arc around the pet, with its name and level on top.
+ * The pet's menu, opened with a double-click or a right click: round
+ * sticker buttons that pop out in an arc around the pet, with its name and level on top.
  * Hovering a button shows what it does; locked ones say when they unlock.
  */
 import { Container, Graphics, Text } from "pixi.js";

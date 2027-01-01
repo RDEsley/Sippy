@@ -1,11 +1,25 @@
 //! The settings window, created on demand so it costs nothing while closed.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const SETTINGS_WINDOW: &str = "settings";
 
+/// While the window is being built, asking for it again must not build a second one.
+static OPENING: AtomicBool = AtomicBool::new(false);
+
 /// Opens the settings window, or brings it to the front if it's already open.
 pub fn open(app: &AppHandle) {
+    // Not a lock: the main thread would wait here for a window that needs it.
+    if OPENING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    show_or_build(app);
+    OPENING.store(false, Ordering::Release);
+}
+
+fn show_or_build(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();

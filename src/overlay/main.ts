@@ -530,8 +530,8 @@ async function main(): Promise<void> {
   await onUpdateAvailable((update) =>
     pet.announce(
       L(
-        `New version ${update.version}! ✨\nRight-click me to update.`,
-        `Versão nova ${update.version}! ✨\nClique com o botão direito em mim pra atualizar.`,
+        `New version ${update.version}! ✨\nDouble-click me and open Settings to update.`,
+        `Versão nova ${update.version}! ✨\nClique 2x em mim e abra as Configurações pra atualizar.`,
       ),
     ),
   );
