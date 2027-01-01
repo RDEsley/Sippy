@@ -55,7 +55,7 @@ import { characterById } from "../pet/characters";
 import { Effects } from "../pet/Effects";
 import { Pet } from "../pet/Pet";
 import { loadPetImages } from "../pet/petImages";
-import { Pace } from "./pace";
+import { Pace, setFrameRate } from "./pace";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
 import { drinksToday } from "../shared/stats";
@@ -447,7 +447,7 @@ async function main(): Promise<void> {
     // than the computer can draw.
     const most = settings.frameRate === 30 ? 30 : 60;
     const fps = pace.fps(Math.min(most, effects.count > 0 || cards.busy ? 60 : pet.frameRate));
-    if (ticker.maxFPS !== fps) ticker.maxFPS = fps;
+    setFrameRate(ticker, fps);
     const resolution = pace.resolution(window.devicePixelRatio);
     if (app.renderer.resolution !== resolution) {
       app.renderer.resize(app.screen.width, app.screen.height, resolution);

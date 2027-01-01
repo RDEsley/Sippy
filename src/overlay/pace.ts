@@ -19,6 +19,20 @@ const TOO_LATE = 0.4;
 const RETRY_MS = 60_000;
 const LONGEST_RETRY_MS = 30 * 60_000;
 
+/** However slow a frame was, things move by this many frames per second at least: 100 ms at most. */
+const SLOWEST_FPS = 10;
+
+/**
+ * Asks for `fps`. Going under 10 takes the ticker's `minFPS` down with it, and
+ * Pixi never brings it back: one slow frame would then count as up to 250 ms.
+ * In this order, because a `minFPS` above `maxFPS` raises that one instead.
+ */
+export function setFrameRate(ticker: { maxFPS: number; minFPS: number }, fps: number): void {
+  if (ticker.maxFPS === fps) return;
+  ticker.maxFPS = fps;
+  ticker.minFPS = Math.min(SLOWEST_FPS, fps);
+}
+
 export class Pace {
   private readonly lightest: Ease;
   private step: Ease;

@@ -1,6 +1,7 @@
+import { Ticker } from "pixi.js";
 import { describe, expect, it } from "vitest";
 
-import { Pace } from "./pace";
+import { Pace, setFrameRate } from "./pace";
 
 /** Runs `seconds` of frames that each take `ms`. */
 function run(pace: Pace, seconds: number, ms: number, wanted = 60): void {
@@ -59,5 +60,23 @@ describe("the overlay's pace", () => {
     for (let i = 0; i < 50; i += 1) pace.frame(60_000, 60);
     for (let i = 0; i < 200; i += 1) pace.frame(250, 4);
     expect(pace.ease).toBe(0);
+  });
+});
+
+describe("the ticker's frame rate", () => {
+  it("counts a slow frame as 100 ms again once the pet is back", () => {
+    const ticker = new Ticker();
+    const rates = [60, 4, 60, 15, 4, 24].map((fps) => {
+      setFrameRate(ticker, fps);
+      return [ticker.maxFPS, Math.round(ticker.minFPS)];
+    });
+    expect(rates).toEqual([
+      [60, 10],
+      [4, 4],
+      [60, 10],
+      [15, 10],
+      [4, 4],
+      [24, 10],
+    ]);
   });
 });

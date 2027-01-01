@@ -396,9 +396,9 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
       const donut = drawDonut();
       donut.scale.set(pet.scale);
       let bites = 0;
-      let dropped = 0;
+      let held = false;
       const hold = (y: number): void => {
-        dropped = 0;
+        held = true;
         if (!donut.destroyed) donut.position.copyFrom(pet.toGlobal({ x: 0, y }));
       };
       return [
@@ -411,9 +411,10 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
               fade: "none",
               front: true,
               // Interrupted halfway: it doesn't leave a donut hanging in the air.
-              tick: (p, deltaMs) => {
-                dropped += deltaMs;
-                if (dropped > 150) p.lifeMs = 0;
+              // Told by frames, not by time: one slow frame doesn't mean it let go.
+              tick: (p) => {
+                if (!held) p.lifeMs = 0;
+                held = false;
               },
             });
           },
@@ -429,7 +430,7 @@ const FIDGETS: Record<string, readonly Fidget[]> = {
             bites = now;
             pet.effects.crumbs(pet.mouth(), 0xd99a5b);
             if (bites === 3) pet.effects.remove(donut);
-            else donut.scale.set(pet.scale * (1 - bites * 0.25));
+            else if (!donut.destroyed) donut.scale.set(pet.scale * (1 - bites * 0.25));
           },
         },
         {
