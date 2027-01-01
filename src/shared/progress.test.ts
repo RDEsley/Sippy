@@ -90,6 +90,53 @@ describe("achievements", () => {
   });
 });
 
+describe("changing the water plan", () => {
+  const day = (ago: number, hour: number): number => new Date(2026, 11, 12 - ago, hour).getTime();
+  const drinks = Array.from({ length: 30 }, (_, i) => [9, 11, 13, 15, 17].map((hour) => day(30 - i, hour))).flat();
+  const before: History = { ...empty, drinks, plans: [[0, 5, 250]] };
+  const after = (goal: number, glassMl: number): History => ({
+    ...before,
+    plans: [...before.plans!, [day(0, 8), goal, glassMl]],
+  });
+  const won = (history: History, goal: number) =>
+    achievements(history, goal, null, 250, NOW)
+      .filter((trophy) => trophy.unlocked)
+      .map(({ id }) => id);
+
+  it("keeps the level and the trophies of past days, whichever way the goal goes", () => {
+    expect(won(before, 5)).toContain("streak-30");
+    for (const goal of [2, 8]) {
+      expect(experience(after(goal, 250), goal, NOW)).toBe(experience(before, 5, NOW));
+      expect(won(after(goal, 250), goal)).toEqual(won(before, 5));
+    }
+  });
+
+  it("shows a past day's quests with the goal of that day", () => {
+    const quests = (date: Date) => dailyQuests(after(8, 250), 8, date, NOW)[0];
+    expect(quests(new Date(day(1, 12)))).toMatchObject({ value: 5, target: 5 });
+    expect(quests(NOW)).toMatchObject({ value: 0, target: 8 });
+  });
+
+  it("counts the litres of the Small Lake trophy by the size of each glass", () => {
+    const litres = (history: History) =>
+      achievements(history, 5, null, 250, NOW).find(({ id }) => id === "litres-50")!.progress;
+    expect(litres(before)).toBeCloseTo((150 * 0.25) / 50);
+    expect(litres(after(5, 1000))).toBeCloseTo((150 * 0.25) / 50);
+    expect(litres({ ...before, plans: [[0, 5, 100]] })).toBeCloseTo((150 * 0.1) / 50);
+  });
+});
+
+describe("the Zen Master trophy", () => {
+  const day = (ago: number, hour: number): number => new Date(2026, 11, 12 - ago, hour).getTime();
+  const zen = (history: History) => achievements(history, 2, null, 250, NOW).find(({ id }) => id === "zen")!.unlocked;
+
+  it("stays won however long ago the calm day was", () => {
+    const drinks = [day(400, 9), day(400, 10), day(1, 9), day(1, 10)];
+    expect(zen({ ...empty, drinks, snoozes: [day(1, 12)] })).toBe(true);
+    expect(zen({ ...empty, drinks, snoozes: [day(400, 12), day(1, 12)] })).toBe(false);
+  });
+});
+
 describe("dailyQuests", () => {
   it("always starts with the daily goal, plus three rotating quests", () => {
     const quests = dailyQuests({ ...empty, drinks: [at(9), at(12)] }, 8, NOW);

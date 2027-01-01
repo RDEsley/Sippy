@@ -64,7 +64,7 @@ export function renderGame(
   renderBoard("weekly", weeklyQuests(history, goal), monday, { xp: 300, drops: 150 }, () => 50);
 
   // Trophies.
-  const list = achievements(history, goal, wallet);
+  const list = achievements(history, goal, wallet, settings.glassMl);
   const unlocked = list.filter((achievement) => achievement.unlocked);
   renderTrophies(list);
 

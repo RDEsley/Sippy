@@ -9,7 +9,7 @@ import type { History, Settings, Wallet } from "./bridge";
 import { L } from "./i18n";
 import { petLevel } from "./petLevel";
 import { achievements, dailyQuests, experience, levelFor, startOfWeek, weeklyQuests } from "./progress";
-import { bestStreak, responseTimes } from "./stats";
+import { bestStreak, daySpans, goalOn, metGoal, responseTimes } from "./stats";
 
 /** Pets everyone has from the start. */
 export const STARTER_PETS: readonly string[] = ["droplet", "rock", "cloud"];
@@ -38,8 +38,14 @@ export interface Mission {
   icon: string;
   /** What to do, in the current language. */
   text: () => string;
-  progress: (history: History, goal: number) => { value: number; target: number };
+  /** `streak` is the best goal streak so far, for a caller that already knows it. */
+  progress: (history: History, goal: number, streak?: number) => { value: number; target: number };
 }
+
+/** Reaching the goal `target` days in a row, each day with the goal it had. */
+const streakOf =
+  (target: number): Mission["progress"] =>
+  (history, goal, streak = bestStreak(history.drinks, goalOn(history, goal))) => ({ value: streak, target });
 
 /** The highest level any pet has reached. */
 function topPetLevel(history: History): number {
@@ -68,7 +74,7 @@ export const MISSIONS: readonly Mission[] = [
     pet: "penguin",
     icon: "🎯",
     text: () => L("Reach your daily goal 3 days in a row", "Bata sua meta 3 dias seguidos"),
-    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 3 }),
+    progress: streakOf(3),
   },
   {
     pet: "slime",
@@ -92,13 +98,13 @@ export const MISSIONS: readonly Mission[] = [
     pet: "spider",
     icon: "🕷️",
     text: () => L("Reach your daily goal 5 days in a row", "Bata sua meta 5 dias seguidos"),
-    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 5 }),
+    progress: streakOf(5),
   },
   {
     pet: "reindeer",
     icon: "🩺",
     text: () => L("Reach your daily goal 7 days in a row", "Bata sua meta 7 dias seguidos"),
-    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 7 }),
+    progress: streakOf(7),
   },
   {
     pet: "elf",
@@ -110,13 +116,13 @@ export const MISSIONS: readonly Mission[] = [
     pet: "mage",
     icon: "🔥",
     text: () => L("Reach your daily goal 10 days in a row", "Bata sua meta 10 dias seguidos"),
-    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 10 }),
+    progress: streakOf(10),
   },
   {
     pet: "pirate",
     icon: "🏴‍☠️",
     text: () => L("Reach your daily goal 14 days in a row", "Bata sua meta 14 dias seguidos"),
-    progress: (history, goal) => ({ value: bestStreak(history.drinks, goal), target: 14 }),
+    progress: streakOf(14),
   },
 ];
 
@@ -191,16 +197,16 @@ export function earnedRewards(
   goal: number,
   now = new Date(),
   wallet: Wallet | null = null,
+  glassMl?: number,
 ): string[] {
   const ids: string[] = [];
 
-  const perDay = new Map<string, number>();
-  for (const time of history.drinks) perDay.set(dayId(time), (perDay.get(dayId(time)) ?? 0) + 1);
-  for (const [day, count] of perDay) if (count >= goal) ids.push(`goal:${day}`);
+  const goals = goalOn(history, goal, now);
+  for (const day of daySpans(history.drinks)) if (metGoal(day, goals)) ids.push(`goal:${dayId(day.start)}`);
 
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
   for (const day of [yesterday, now]) {
-    const quests = dailyQuests(history, goal, day);
+    const quests = dailyQuests(history, goal, day, now);
     // The first one is the daily goal, already paid as a goal day.
     for (const quest of quests.slice(1)) if (quest.value >= quest.target) ids.push(`daily:${dayId(day)}:${quest.id}`);
     if (quests.every((quest) => quest.value >= quest.target)) ids.push(`dailies:${dayId(day)}`);
@@ -209,14 +215,15 @@ export function earnedRewards(
   const thisWeek = startOfWeek(now);
   for (const week of [new Date(thisWeek.getTime() - 1), now]) {
     const monday = dayId(startOfWeek(week));
-    const quests = weeklyQuests(history, goal, week);
+    const quests = weeklyQuests(history, goal, week, now);
     for (const quest of quests) if (quest.value >= quest.target) ids.push(`weekly:${monday}:${quest.id}`);
     if (quests.every((quest) => quest.value >= quest.target)) ids.push(`weeklies:${monday}`);
   }
 
-  for (const trophy of achievements(history, goal, wallet)) if (trophy.unlocked) ids.push(`trophy:${trophy.id}`);
+  for (const trophy of achievements(history, goal, wallet, glassMl, now))
+    if (trophy.unlocked) ids.push(`trophy:${trophy.id}`);
 
-  const level = levelFor(experience(history, goal)).level;
+  const level = levelFor(experience(history, goal, now)).level;
   for (let n = 2; n <= level; n++) ids.push(`level:${n}`);
 
   for (const [pet, ms] of Object.entries(history.petTime ?? {})) {
@@ -224,18 +231,25 @@ export function earnedRewards(
     for (const milestone of PET_MILESTONES) if (reached >= milestone) ids.push(`petlevel:${pet}:${milestone}`);
   }
 
+  const streak = bestStreak(history.drinks, goals);
   for (const mission of MISSIONS) {
-    const { value, target } = mission.progress(history, goal);
+    const { value, target } = mission.progress(history, goal, streak);
     if (value >= target) ids.push(`unlock:${mission.pet}`);
   }
   return ids;
 }
 
 /** Only the rewards the core hasn't paid yet, so nothing is sent twice. */
-export function newRewards(history: History, goal: number, wallet: Wallet, now = new Date()): string[] {
+export function newRewards(
+  history: History,
+  goal: number,
+  wallet: Wallet,
+  now = new Date(),
+  glassMl?: number,
+): string[] {
   const claimed = new Set(wallet.claimed);
   const over = eventOver(wallet, now.getTime());
-  return earnedRewards(history, goal, now, wallet).filter(
+  return earnedRewards(history, goal, now, wallet, glassMl).filter(
     (id) => !claimed.has(id) && !(over && id.startsWith("unlock:") && isEventPet(id.slice(7), wallet)),
   );
 }

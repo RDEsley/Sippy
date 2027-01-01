@@ -5,12 +5,15 @@ import { L, num, plural, tr } from "../shared/i18n";
 import {
   bestStreak,
   byHour,
-  drinksToday,
+  drinksOn,
+  goalOn,
   goalStreak,
   lastDays,
   median,
+  metGoal,
   responseTimes,
   startOfToday,
+  volumeMl,
 } from "../shared/stats";
 
 // The glass's inside runs from y=14 (rim) to y=133 (bottom) in its SVG.
@@ -182,7 +185,9 @@ window.addEventListener("storage", (event) => {
 
 export function renderDashboard(history: History, settings: Settings, status: ReminderStatus): void {
   const goal = settings.dailyGoal;
-  const today = drinksToday(history.drinks);
+  const goals = goalOn(history, goal);
+  const drinksNow = drinksOn(history.drinks);
+  const today = drinksNow.length;
 
   // Greeting and status.
   const hour = new Date().getHours();
@@ -214,7 +219,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   $("today-glass").classList.toggle("full", today >= goal);
   text("today-count", String(today));
   text("today-goal", L(`of ${goal}`, `de ${goal}`));
-  text("today-ml", formatVolume(today * settings.glassMl));
+  text("today-ml", formatVolume(volumeMl(history, drinksNow, settings.glassMl)));
   text(
     "today-hint",
     today >= goal
@@ -223,11 +228,12 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   );
 
   // KPIs.
-  const streak = goalStreak(history.drinks, goal);
+  const streak = goalStreak(history.drinks, goals);
   text("streak", `${streak} ${plural(streak, "day", "days", "dia", "dias")}`);
-  const best = Math.max(streak, bestStreak(history.drinks, goal));
+  const best = Math.max(streak, bestStreak(history.drinks, goals));
   text("best-streak", `${L("Best", "Recorde")}: ${best} ${plural(best, "day", "days", "dia", "dias")}`);
-  const reaction = median(responseTimes(history.reminders, history.drinks));
+  const answers = responseTimes(history.reminders, history.drinks);
+  const reaction = median(answers);
   text("reaction", reaction === null ? "–" : formatDuration(reaction));
   upcoming = { settings, status };
   showUpcoming();
@@ -247,7 +253,7 @@ export function renderDashboard(history: History, settings: Settings, status: Re
       const column = document.createElement("div");
       column.className = index === days.length - 1 ? "day today" : "day";
       const bar = document.createElement("div");
-      bar.className = day.count >= goal ? "bar met" : "bar";
+      bar.className = metGoal({ start: day.date.getTime(), count: day.count }, goals) ? "bar met" : "bar";
       bar.style.height = `calc((100% - ${DATES_PX}px) * ${(day.count / most) * BAR_ROOM})`;
       bar.dataset.count = `${day.count} ${plural(day.count, "glass", "glasses", "copo", "copos")}`;
       const label = document.createElement("span");
@@ -277,10 +283,10 @@ export function renderDashboard(history: History, settings: Settings, status: Re
   renderTimeline(history);
 
   // Totals.
-  text("total-l", formatVolume(history.drinks.length * settings.glassMl));
+  text("total-l", formatVolume(volumeMl(history, history.drinks, settings.glassMl)));
   text("total-glasses", String(history.drinks.length));
   text("total-reminders", String(history.reminders.length));
-  const answered = responseTimes(history.reminders, history.drinks).length;
+  const answered = answers.length;
   text("answer-rate", history.reminders.length ? `${Math.round((answered / history.reminders.length) * 100)}%` : "–");
   text("total-snoozes", String(history.snoozes.length));
 }

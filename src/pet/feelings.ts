@@ -13,6 +13,7 @@
 import type { History } from "../shared/bridge";
 import { L } from "../shared/i18n";
 import { clamp } from "../shared/math";
+import { goalOn } from "../shared/stats";
 import type { Expression } from "./Face";
 
 export type Bond = "hurt" | "wary" | "neutral" | "fond" | "devoted";
@@ -29,6 +30,8 @@ export interface Memory {
   chatsWeek: number;
   drinksToday: number;
   drinksYesterday: number;
+  /** The goal yesterday had, when the history knows it. */
+  goalYesterday?: number;
   comfortsToday: number;
   /** Days since the last pat, or null if never. */
   daysSincePet: number | null;
@@ -111,6 +114,11 @@ function pointsOf(history: History, now: number, since = 0): number {
   return Math.round(clamp(points, BOND_FROM.hurt, FULL_HEART));
 }
 
+function goalYesterday(history: History, today: number): number | undefined {
+  const goals = goalOn(history, 0, new Date(today));
+  return typeof goals === "number" ? undefined : goals(today - 1);
+}
+
 export function remember(history: History, now = Date.now()): Memory {
   const today = startOfDay(now);
   const week = now - 7 * DAY_MS;
@@ -134,6 +142,7 @@ export function remember(history: History, now = Date.now()): Memory {
     chatsWeek: since(history.chats, week),
     drinksToday: since(history.drinks, today),
     drinksYesterday: since(history.drinks, today - DAY_MS, today),
+    goalYesterday: goalYesterday(history, today),
     comfortsToday: since(history.comforts, today),
     daysSincePet: lastPet === null ? null : Math.floor((now - lastPet) / DAY_MS),
     minutesSinceHurt: lastHurt === null ? null : Math.floor((now - lastHurt) / 60_000),
@@ -312,7 +321,7 @@ export function memoryLine(feelings: Feelings, goal: number): string | null {
         `Dia ${m.daysTogether} de nós dois. Continua sendo o melhor trabalho que existe.`,
       ),
     );
-  if (m.drinksYesterday >= goal && goal > 0)
+  if (m.drinksYesterday >= (m.goalYesterday ?? goal) && goal > 0)
     options.push(
       L(
         `Yesterday you drank ${m.drinksYesterday} glasses. I was proud. 💧`,

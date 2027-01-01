@@ -6,7 +6,21 @@ import { CHARACTERS } from "../pet/characters";
 import type { History, Wallet } from "./bridge";
 import { MAX_PET_LEVEL, petLevel } from "./petLevel";
 import type { Rarity } from "./rarity";
-import { bestStreak, drinksToday, goalStreak, lastDays, responseTimes, startOfToday } from "./stats";
+import {
+  answerTimes,
+  bestStreak,
+  daySpans,
+  drinksToday,
+  firstWhere,
+  goalOn,
+  goalRuns,
+  inOrder,
+  metGoal,
+  startOfToday,
+  volumeMl,
+  within,
+  type DaySpan,
+} from "./stats";
 import { UPCOMING_PETS } from "./upcoming";
 
 /*
@@ -65,9 +79,26 @@ export interface Level {
   needed: number;
 }
 
-function dayKey(time: number): string {
-  const date = new Date(time);
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+/** The lists of times quests look at. */
+const TIMES = ["drinks", "reminders", "pets", "throws", "chats", "tricks", "tasks", "swallows", "snoozes"] as const;
+
+/** The history with every list in order, so a day or a week is found without going through all of it. */
+interface Timeline extends Record<(typeof TIMES)[number], readonly number[]> {
+  plans: History["plans"];
+  sessions: readonly [number, number][];
+  /** The latest end among each session and the ones before it: sessions can overlap. */
+  latestEnd: readonly number[];
+}
+
+function timelineOf(history: History): Timeline {
+  const lists = Object.fromEntries(TIMES.map((key) => [key, inOrder(history[key])])) as Record<
+    (typeof TIMES)[number],
+    readonly number[]
+  >;
+  const sessions = [...history.sessions].sort((a, b) => a[0] - b[0]);
+  let latest = -Infinity;
+  const latestEnd = sessions.map(([, to]) => (latest = Math.max(latest, to)));
+  return { ...lists, plans: history.plans, sessions, latestEnd };
 }
 
 /**
@@ -77,24 +108,12 @@ function dayKey(time: number): string {
 function rewardedPets(times: readonly number[]): number[] {
   const rewarded: number[] = [];
   let last = -Infinity;
-  for (const time of [...times].sort((a, b) => a - b)) {
+  for (const time of inOrder(times)) {
     if (time - last < PETTING_COOLDOWN_MS) continue;
     rewarded.push(time);
     last = time;
   }
   return rewarded;
-}
-
-function countByDay(times: readonly number[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const time of times) counts.set(dayKey(time), (counts.get(dayKey(time)) ?? 0) + 1);
-  return counts;
-}
-
-/** Every day with at least one drink, as the last moment of that day. */
-function activeDays(history: History): Date[] {
-  const days = new Set(history.drinks.map((time) => new Date(time).setHours(23, 59, 59, 0)));
-  return [...days].sort((a, b) => a - b).map((time) => new Date(time));
 }
 
 export interface XpSource {
@@ -104,31 +123,35 @@ export interface XpSource {
 }
 
 /** Everything that earned XP, by source, since `since` (default: ever). */
-export function xpBreakdown(history: History, goal: number, since = 0): XpSource[] {
-  const after = (times: readonly number[] | undefined): number[] => (times ?? []).filter((time) => time >= since);
-  const drinks = after(history.drinks);
-  const quick = responseTimes(after(history.reminders), history.drinks).filter((time) => time <= QUICK_MS).length;
-  const goalDays = [...countByDay(drinks).values()].filter((count) => count >= goal).length;
+export function xpBreakdown(history: History, goal: number, since = 0, now = new Date()): XpSource[] {
+  const timeline = timelineOf(history);
+  const after = (times: readonly number[]): readonly number[] => within(times, since);
+  const drinks = after(timeline.drinks);
+  const quick = answerTimes(after(timeline.reminders), timeline.drinks).filter((time) => time <= QUICK_MS).length;
+  const runs = goalRuns(daySpans(drinks), goalOn(history, goal, now));
+  const goalDays = runs.filter((run) => run > 0).length;
+  const streakDays = runs.filter((run) => run >= 3).length;
   const minutes = activeMinutes(history.sessions, since);
 
   // Pats count from the whole history, so a window starting mid-cooldown matches the total.
-  let play = after(rewardedPets(history.pets ?? [])).length * XP_PER_PETTING;
+  let play = after(rewardedPets(timeline.pets)).length * XP_PER_PETTING;
   for (const { key, xp: each, cap } of PLAY_XP) {
-    for (const count of countByDay(after(history[key])).values()) play += Math.min(count, cap) * each;
+    for (const { count } of daySpans(after(timeline[key]))) play += Math.min(count, cap) * each;
   }
 
   // Finished quests (the daily goal one is already counted as a goal day).
   let daily = 0;
-  for (const day of activeDays(history)) {
-    if (day.getTime() < since) continue;
-    const quests = dailyQuests(history, goal, day);
+  const days = daySpans(timeline.drinks);
+  for (const day of days) {
+    if (day.end <= since) continue;
+    const quests = questsOfDay(timeline, goal, new Date(day.start), now);
     for (const quest of quests.slice(1)) if (quest.value >= quest.target) daily += quest.xp;
     if (quests.every((quest) => quest.value >= quest.target)) daily += XP_ALL_DAILIES;
   }
   let weekly = 0;
-  for (const week of activeWeeks(history)) {
+  for (const week of weeksOf(days)) {
     if (week.getTime() < since - 7 * DAY_MS) continue;
-    const quests = weeklyQuests(history, goal, week);
+    const quests = questsOfWeek(timeline, goal, week, now);
     for (const quest of quests) if (quest.value >= quest.target) weekly += quest.xp;
     if (quests.every((quest) => quest.value >= quest.target)) weekly += XP_ALL_WEEKLIES;
   }
@@ -139,7 +162,7 @@ export function xpBreakdown(history: History, goal: number, since = 0): XpSource
     {
       icon: "🎯",
       label: "Daily goals and streaks",
-      xp: goalDays * XP_GOAL_DAY + streakDays(drinks, goal) * XP_STREAK_DAY,
+      xp: goalDays * XP_GOAL_DAY + streakDays * XP_STREAK_DAY,
     },
     { icon: "⚔️", label: "Daily quests", xp: daily },
     { icon: "🗓️", label: "Weekly quests", xp: weekly },
@@ -147,8 +170,8 @@ export function xpBreakdown(history: History, goal: number, since = 0): XpSource
   ];
 }
 
-export function experience(history: History, goal: number): number {
-  return xpBreakdown(history, goal).reduce((sum, source) => sum + source.xp, 0);
+export function experience(history: History, goal: number, now = new Date()): number {
+  return xpBreakdown(history, goal, 0, now).reduce((sum, source) => sum + source.xp, 0);
 }
 
 /** Minutes of active use recorded since `since`. */
@@ -163,29 +186,10 @@ export function startOfWeek(date: Date): Date {
   return start;
 }
 
-/** Every week with at least one drink, as its Monday. */
-function activeWeeks(history: History): Date[] {
-  const weeks = new Set(history.drinks.map((time) => startOfWeek(new Date(time)).getTime()));
-  return [...weeks].sort((a, b) => a - b).map((time) => new Date(time));
-}
-
-/** Goal days that come third or later in a row of goal days. */
-function streakDays(drinks: readonly number[], goal: number): number {
-  const counts = countByDay(drinks);
-  const days = [...new Set(drinks.map((time) => new Date(time).setHours(0, 0, 0, 0)))].sort((a, b) => a - b);
-  let run = 0;
-  let previous = -Infinity;
-  let total = 0;
-  for (const day of days) {
-    if ((counts.get(dayKey(day)) ?? 0) < goal) {
-      run = 0;
-      continue;
-    }
-    run = day - previous <= DAY_MS + HOUR_MS ? run + 1 : 1; // An hour of slack for DST.
-    previous = day;
-    if (run >= 3) total++;
-  }
-  return total;
+/** The weeks those days are in, each as its Monday. */
+function weeksOf(days: readonly DaySpan[]): Date[] {
+  const weeks = new Set(days.map(({ start }) => startOfWeek(new Date(start)).getTime()));
+  return [...weeks].map((time) => new Date(time));
 }
 
 export function levelFor(xp: number): Level {
@@ -202,10 +206,6 @@ export function levelFor(xp: number): Level {
     into: xp - floor,
     needed: XP_STEP * level,
   };
-}
-
-function daysMeetingGoal(drinks: readonly number[], goal: number): number {
-  return [...countByDay(drinks).values()].filter((count) => count >= goal).length;
 }
 
 // --- Achievements ----------------------------------------------------------
@@ -274,18 +274,39 @@ export const TROPHY_RATES: Readonly<Record<string, number>> = {
   "pets-99-all": 0.01,
 };
 
-/** Every trophy. The ones about chests need the wallet, and stay locked without it. */
-export function achievements(history: History, goal: number, wallet?: Wallet | null): Achievement[] {
-  return trophies(history, goal, wallet).map((trophy) => ({ ...trophy, rate: TROPHY_RATES[trophy.id] ?? 1 }));
+/**
+ * Every trophy. The ones about chests need the wallet, and stay locked without
+ * it. `glassMl` is for a history that doesn't say how big the glasses were.
+ */
+export function achievements(
+  history: History,
+  goal: number,
+  wallet?: Wallet | null,
+  glassMl = 250,
+  now = new Date(),
+): Achievement[] {
+  return trophies(history, goal, wallet, glassMl, now).map((trophy) => ({
+    ...trophy,
+    rate: TROPHY_RATES[trophy.id] ?? 1,
+  }));
 }
 
-function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<Achievement, "rate">[] {
-  const { drinks, swallows, snoozes } = history;
+function trophies(
+  history: History,
+  goal: number,
+  wallet: Wallet | null | undefined,
+  glassMl: number,
+  now: Date,
+): Omit<Achievement, "rate">[] {
+  const timeline = timelineOf(history);
+  const { drinks, swallows, snoozes } = timeline;
+  const days = daySpans(drinks);
+  const goals = goalOn(history, goal, now);
+  const metDays = days.filter((day) => metGoal(day, goals));
   const hours = drinks.map((time) => new Date(time).getHours());
-  const best = Math.max(bestStreak(drinks, goal), goalStreak(drinks, goal));
-  const fastest = Math.min(Infinity, ...responseTimes(history.reminders, drinks));
-  const litres = drinks.length * 0.25;
-  const goalDays = daysMeetingGoal(drinks, goal);
+  const best = bestStreak(drinks, goals);
+  const fastest = Math.min(Infinity, ...answerTimes(timeline.reminders, drinks));
+  const litres = volumeMl(history, drinks, glassMl) / 1000;
   const pets = CHARACTERS.filter(({ id }) => !UPCOMING_PETS.includes(id));
   const petLevels = pets.map(({ id }) => petLevel(history.petTime?.[id]).level);
   const bestPet = Math.max(1, ...petLevels);
@@ -306,7 +327,13 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
       description: "Log your first glass.",
       ...counter(drinks.length, 1),
     },
-    { id: "goal-day", icon: "🎯", name: "Bullseye", description: "Reach your daily goal.", ...counter(goalDays, 1) },
+    {
+      id: "goal-day",
+      icon: "🎯",
+      name: "Bullseye",
+      description: "Reach your daily goal.",
+      ...counter(metDays.length, 1),
+    },
     { id: "streak-3", icon: "🔥", name: "On Fire", description: "Hit your goal 3 days in a row.", ...counter(best, 3) },
     { id: "streak-7", icon: "⚡", name: "Unstoppable", description: "A 7-day goal streak.", ...counter(best, 7) },
     { id: "streak-30", icon: "👑", name: "Hydro Royalty", description: "A 30-day goal streak.", ...counter(best, 30) },
@@ -358,7 +385,9 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
       icon: "🧘",
       name: "Zen Master",
       description: "Reach your goal on a day without the panic button.",
-      unlocked: zenDay(history, goal),
+      unlocked: metDays.some(
+        ({ start }) => start <= now.getTime() && within(snoozes, start, start + DAY_MS).length === 0,
+      ),
     },
     {
       id: "panic",
@@ -407,7 +436,9 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
       icon: "🏅",
       name: "Overachiever",
       description: "Finish every daily quest in one day.",
-      unlocked: activeDays(history).some((day) => dailyQuests(history, goal, day).every((q) => q.value >= q.target)),
+      unlocked: metDays.some(({ start }) =>
+        questsOfDay(timeline, goal, new Date(start), now).every((q) => q.value >= q.target),
+      ),
     },
     {
       id: "pet-10",
@@ -531,15 +562,6 @@ function trophies(history: History, goal: number, wallet?: Wallet | null): Omit<
   ];
 }
 
-function zenDay(history: History, goal: number): boolean {
-  return lastDays(history.drinks, 60).some(({ date, count }) => {
-    if (count < goal) return false;
-    const start = date.getTime();
-    const end = start + DAY_MS;
-    return !history.snoozes.some((time) => time >= start && time < end);
-  });
-}
-
 // --- Daily quests ----------------------------------------------------------
 
 export interface Quest {
@@ -554,8 +576,8 @@ export interface Quest {
 
 /** What a quest can look at: the history narrowed down to one day. */
 interface Day {
-  drinks: number[];
-  reminders: number[];
+  drinks: readonly number[];
+  reminders: readonly number[];
   allDrinks: readonly number[];
   start: number;
   count: (key: "pets" | "throws" | "chats" | "tricks" | "swallows" | "snoozes") => number;
@@ -570,7 +592,7 @@ const QUEST_POOL: readonly QuestTemplate[] = [
     title: "Answer a reminder within 5 minutes",
     target: 1,
     xp: 60,
-    progress: (d) => responseTimes(d.reminders, d.allDrinks).filter((time) => time <= QUICK_MS).length,
+    progress: (d) => answerTimes(d.reminders, d.allDrinks).filter((time) => time <= QUICK_MS).length,
   },
   {
     id: "early",
@@ -644,7 +666,7 @@ const QUEST_POOL: readonly QuestTemplate[] = [
     title: "Answer 3 reminders",
     target: 3,
     xp: 80,
-    progress: (d) => responseTimes(d.reminders, d.allDrinks).length,
+    progress: (d) => answerTimes(d.reminders, d.allDrinks).length,
   },
 ];
 
@@ -663,26 +685,33 @@ function seededPick<T>(items: readonly T[], count: number, seed: number): T[] {
   return pool.slice(0, count);
 }
 
-/** Today's quests: always the daily goal, plus three that change every day. */
-export function dailyQuests(history: History, goal: number, now = new Date()): Quest[] {
-  const start = startOfToday(now);
-  const end = start + DAY_MS;
-  const inDay = (times: readonly number[] | undefined): number[] =>
-    (times ?? []).filter((time) => time >= start && time < end).sort((a, b) => a - b);
+/**
+ * The quests of the day `date` is in (today's by default): always the daily
+ * goal, plus three that change every day. `goal` is today's goal, `now`.
+ */
+export function dailyQuests(history: History, goal: number, date = new Date(), now = new Date()): Quest[] {
+  return questsOfDay(timelineOf(history), goal, date, now);
+}
+
+function questsOfDay(timeline: Timeline, currentGoal: number, date: Date, now: Date): Quest[] {
+  const start = startOfToday(date);
+  const inDay = (times: readonly number[]): readonly number[] => within(times, start, start + DAY_MS);
   const day: Day = {
-    drinks: inDay(history.drinks),
-    reminders: inDay(history.reminders),
-    allDrinks: history.drinks,
+    drinks: inDay(timeline.drinks),
+    reminders: inDay(timeline.reminders),
+    allDrinks: timeline.drinks,
     start,
-    count: (key) => inDay(history[key]).length,
+    count: (key) => inDay(timeline[key]).length,
   };
-  const seed = now.getFullYear() * 10_000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const seed = date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
+  const goals = goalOn(timeline, currentGoal, now);
+  const goal = typeof goals === "number" ? goals : goals(start);
 
   const goalQuest: Quest = {
     id: "goal",
     icon: "🥤",
     title: `Drink ${goal} glasses`,
-    value: Math.min(drinksToday(history.drinks, now), goal),
+    value: Math.min(drinksToday(day.drinks, date), goal),
     target: goal,
     xp: XP_GOAL_DAY,
   };
@@ -698,8 +727,8 @@ export function dailyQuests(history: History, goal: number, now = new Date()): Q
 // --- Weekly quests ---------------------------------------------------------
 
 interface Week {
-  drinks: number[];
-  reminders: number[];
+  drinks: readonly number[];
+  reminders: readonly number[];
   allDrinks: readonly number[];
   goalDays: number;
   minutes: number;
@@ -730,29 +759,39 @@ const WEEKLY_POOL: readonly (Omit<Quest, "value"> & { progress: (week: Week) => 
     title: "Answer 10 reminders within 5 minutes",
     target: 10,
     xp: 350,
-    progress: (w) => responseTimes(w.reminders, w.allDrinks).filter((time) => time <= QUICK_MS).length,
+    progress: (w) => answerTimes(w.reminders, w.allDrinks).filter((time) => time <= QUICK_MS).length,
   },
   { id: "w-play", icon: "🎈", title: "Play with your pet 20 times", target: 20, xp: 250, progress: (w) => w.play },
 ];
 
-/** This week's quests: three bigger ones that change every Monday. */
-export function weeklyQuests(history: History, goal: number, now = new Date()): Quest[] {
-  const start = startOfWeek(now).getTime();
+/**
+ * The quests of the week `date` is in (this week's by default): three bigger
+ * ones that change every Monday. `goal` is today's goal, `now`.
+ */
+export function weeklyQuests(history: History, goal: number, date = new Date(), now = new Date()): Quest[] {
+  return questsOfWeek(timelineOf(history), goal, date, now);
+}
+
+function questsOfWeek(timeline: Timeline, goal: number, date: Date, now: Date): Quest[] {
+  const start = startOfWeek(date).getTime();
   const end = start + 7 * DAY_MS;
-  const inWeek = (times: readonly number[] | undefined): number[] =>
-    (times ?? []).filter((time) => time >= start && time < end);
-  const drinks = inWeek(history.drinks);
+  const inWeek = (times: readonly number[]): readonly number[] => within(times, start, end);
+  const drinks = inWeek(timeline.drinks);
+  const goals = goalOn(timeline, goal, now);
+  // Only the sessions that can touch this week.
+  const sessions = timeline.sessions.slice(
+    firstWhere(timeline.sessions.length, (i) => timeline.latestEnd[i] > start),
+    firstWhere(timeline.sessions.length, (i) => timeline.sessions[i][0] >= end),
+  );
   const week: Week = {
     drinks,
-    reminders: inWeek(history.reminders),
-    allDrinks: history.drinks,
-    goalDays: [...countByDay(drinks).values()].filter((count) => count >= goal).length,
+    reminders: inWeek(timeline.reminders),
+    allDrinks: timeline.drinks,
+    goalDays: daySpans(drinks).filter((day) => metGoal(day, goals)).length,
     minutes:
-      history.sessions.reduce(
-        (total, [from, to]) => total + Math.max(0, Math.min(to, end) - Math.max(from, start)),
-        0,
-      ) / 60_000,
-    play: inWeek(history.pets).length + inWeek(history.throws).length + inWeek(history.chats).length,
+      sessions.reduce((total, [from, to]) => total + Math.max(0, Math.min(to, end) - Math.max(from, start)), 0) /
+      60_000,
+    play: inWeek(timeline.pets).length + inWeek(timeline.throws).length + inWeek(timeline.chats).length,
   };
   const seed = Math.floor(start / DAY_MS) * 7 + 3;
   return seededPick(WEEKLY_POOL, 3, seed).map(({ progress, ...quest }) => ({

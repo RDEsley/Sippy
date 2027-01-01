@@ -140,6 +140,46 @@ describe("newRewards", () => {
   });
 });
 
+describe("earnedRewards after a change of goal", () => {
+  it("neither pays old days again nor takes their rewards back", () => {
+    const drinks = [-4, -3, -2, -1].flatMap((offset) => glasses(offset, 4));
+    const before: History = { ...empty, drinks, plans: [[0, 4, 250]] };
+    const rewards = earnedRewards(before, 4, NOW);
+    expect(rewards).toEqual(expect.arrayContaining(["goal:2026-12-09", "unlock:penguin"]));
+    for (const goal of [3, 8]) {
+      const after: History = { ...before, plans: [...before.plans!, [day(0, 9), goal, 250]] };
+      expect(earnedRewards(after, goal, NOW)).toEqual(rewards);
+    }
+  });
+});
+
+describe("years of history", () => {
+  it("are read quickly: this runs every minute while the pet is on screen", () => {
+    const spread = (perDay: number): number[] =>
+      Array.from({ length: 1095 }, (_, i) =>
+        Array.from({ length: perDay }, (_, n) => day(i - 1094, 8) + n * 50 * 60_000),
+      ).flat();
+    const history: History = {
+      ...empty,
+      drinks: spread(8),
+      reminders: spread(8).map((time) => time - 120_000),
+      pets: spread(4),
+      throws: spread(4),
+      chats: spread(2),
+      tricks: spread(2),
+      sessions: spread(3).map((time) => [time, time + 3_600_000]),
+      plans: [[0, 6, 250]],
+    };
+    const times = Array.from({ length: 4 }, () => {
+      const start = performance.now();
+      newRewards(history, 8, wallet(), NOW);
+      return performance.now() - start;
+    });
+    // About 10 ms on a desktop; it took seconds when each day went through the whole history.
+    expect(Math.min(...times)).toBeLessThan(500);
+  });
+});
+
 describe("ownsPet", () => {
   it("knows the starters, the pets bought and tester mode", () => {
     expect(ownsPet("droplet", null, { testerMode: false })).toBe(true);

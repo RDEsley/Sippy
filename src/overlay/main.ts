@@ -58,7 +58,7 @@ import { loadPetImages } from "../pet/petImages";
 import { Pace, setFrameRate } from "./pace";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
-import { drinksToday } from "../shared/stats";
+import { drinksOn, volumeMl } from "../shared/stats";
 import { L, setLang, tr } from "../shared/i18n";
 import { iconFor } from "../shared/icons";
 import { MAX_PET_LEVEL, PET_UNLOCKS, petLevel } from "../shared/petLevel";
@@ -383,7 +383,7 @@ async function main(): Promise<void> {
     if (!wallet) return;
     ownedPets ??= new Set(wallet.pets);
     showNew(wallet);
-    const ids = newRewards(history, settings.dailyGoal, wallet);
+    const ids = newRewards(history, settings.dailyGoal, wallet, new Date(), settings.glassMl);
     if (ids.length > 0) await claimRewards(ids).catch(() => null);
   }
   await onWalletChanged(greetNewPets);
@@ -512,10 +512,10 @@ async function main(): Promise<void> {
   await onMoodChanged((mood) => pet.setMood(mood));
   await onHydrationConfirmed(async () => {
     const history = await getHistory().catch(() => null);
-    const today = drinksToday(history?.drinks ?? []);
-    pet.celebrate(today, settings.dailyGoal);
+    const today = drinksOn(history?.drinks ?? []);
+    pet.celebrate(today.length, settings.dailyGoal);
     // Lots of water in one day isn't healthy: the pet says so, gently.
-    if (today * settings.glassMl > WARN_ML) {
+    if (volumeMl(history ?? {}, today, settings.glassMl) > WARN_ML) {
       window.setTimeout(
         () =>
           pet.caution(

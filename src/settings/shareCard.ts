@@ -5,7 +5,7 @@ import { L, num, plural, tr } from "../shared/i18n";
 import { iconFor, iconSvg } from "../shared/icons";
 import { petLevel } from "../shared/petLevel";
 import { achievements, experience, levelFor } from "../shared/progress";
-import { bestStreak, goalStreak } from "../shared/stats";
+import { bestStreak, goalOn, volumeMl } from "../shared/stats";
 import { formatVolume } from "./dashboard";
 
 const W = 1200;
@@ -131,11 +131,13 @@ export async function drawShareCard(
   text(ctx, String(level.level), 680, 138, fitted(ctx, String(level.level), 38, DISPLAY, 800, 64), INK, "center");
 
   // Stats.
-  const best = Math.max(goalStreak(history.drinks, goal), bestStreak(history.drinks, goal));
-  const trophies = achievements(history, goal, wallet).filter((achievement) => achievement.unlocked).length;
+  const best = bestStreak(history.drinks, goalOn(history, goal));
+  const trophies = achievements(history, goal, wallet, settings.glassMl).filter(
+    (achievement) => achievement.unlocked,
+  ).length;
   const glasses = history.drinks.length;
   const stats: [string, string, string, string][] = [
-    ["💧", formatVolume(glasses * settings.glassMl), tr("drunk so far"), "#d9f0fc"],
+    ["💧", formatVolume(volumeMl(history, history.drinks, settings.glassMl)), tr("drunk so far"), "#d9f0fc"],
     ["🥤", String(glasses), plural(glasses, "glass", "glasses", "copo", "copos"), "#d8f6e8"],
     ["🔥", `${best} ${plural(best, "day", "days", "dia", "dias")}`, tr("best streak"), "#ffe1d8"],
     ["🏆", String(trophies), plural(trophies, "trophy", "trophies", "troféu", "troféus"), "#fff1c7"],

@@ -345,7 +345,7 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     syncing = (async () => {
       try {
         wallet = await getWallet();
-        const ids = newRewards(next, goal(), wallet);
+        const ids = newRewards(next, goal(), wallet, new Date(), context.settings().glassMl);
         if (ids.length > 0) {
           const result = await claimRewards(ids);
           wallet = result.wallet;

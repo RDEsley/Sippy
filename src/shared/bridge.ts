@@ -160,6 +160,8 @@ export interface History {
   sessions: [number, number][];
   /** Time each pet has spent on the desktop with you, in ms, by character id. */
   petTime: Record<string, number>;
+  /** The water plan over time, oldest first: [since (ms), daily goal, glass in ml]. The first one starts at 0. */
+  plans?: [number, number, number][];
 }
 
 export interface ReminderStatus {

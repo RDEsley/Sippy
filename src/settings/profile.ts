@@ -3,8 +3,8 @@ import type { History, Settings } from "../shared/bridge";
 import { characterById } from "../pet/characters";
 import { feel } from "../pet/feelings";
 import { goalFromWeight } from "../shared/plan";
-import { experience, levelFor, xpBreakdown } from "../shared/progress";
-import { activeTimeOn, bestStreak, byHour, goalStreak, startOfToday } from "../shared/stats";
+import { levelFor, xpBreakdown } from "../shared/progress";
+import { activeTimeOn, bestStreak, byHour, goalOn, startOfToday, volumeMl } from "../shared/stats";
 import { formatDuration, formatVolume } from "./dashboard";
 import { L, num, plural, tr } from "../shared/i18n";
 import { BOND_LOOK } from "./topics";
@@ -48,7 +48,9 @@ const text = (id: string, value: string): void => {
 
 export function renderProfile(history: History, settings: Settings): void {
   const goal = settings.dailyGoal;
-  const xp = experience(history, goal);
+  const total = xpBreakdown(history, goal);
+  const sum = (list: { xp: number }[]): number => list.reduce((a, b) => a + b.xp, 0);
+  const xp = sum(total);
   const level = levelFor(xp);
   const next = levelFor(xp + (level.needed - level.into));
 
@@ -75,12 +77,12 @@ export function renderProfile(history: History, settings: Settings): void {
     const days = Math.round((startOfToday() - new Date(firstSeen).setHours(0, 0, 0, 0)) / 86_400_000) + 1;
     text("member-days", L(`day ${days} together`, `${days}º dia juntos`));
   }
-  text("profile-litres", formatVolume(history.drinks.length * settings.glassMl));
+  text("profile-litres", formatVolume(volumeMl(history, history.drinks, settings.glassMl)));
   text(
     "profile-glasses",
     `${history.drinks.length} ${plural(history.drinks.length, "glass", "glasses", "copo", "copos")}`,
   );
-  const best = Math.max(goalStreak(history.drinks, goal), bestStreak(history.drinks, goal));
+  const best = bestStreak(history.drinks, goalOn(history, goal));
   text("profile-streak", `${best} ${plural(best, "day", "days", "dia", "dias")}`);
   const hours = byHour(history.drinks, 0);
   const peak = Math.max(...hours);
@@ -114,7 +116,6 @@ export function renderProfile(history: History, settings: Settings): void {
 
   // XP breakdown.
   const today = xpBreakdown(history, goal, startOfToday());
-  const total = xpBreakdown(history, goal);
   const rows = total.map((source, i) => {
     const row = document.createElement("tr");
     row.innerHTML = `<td></td><td></td><td></td>`;
@@ -123,11 +124,10 @@ export function renderProfile(history: History, settings: Settings): void {
     row.cells[2].textContent = num(source.xp);
     return row;
   });
-  const sum = (list: { xp: number }[]): number => list.reduce((a, b) => a + b.xp, 0);
   const footer = document.createElement("tr");
   footer.innerHTML = `<td><strong>${tr("Total")}</strong></td><td></td><td></td>`;
   footer.cells[1].textContent = `+${num(sum(today))}`;
-  footer.cells[2].textContent = num(sum(total));
+  footer.cells[2].textContent = num(xp);
   $("xp-table")
     .querySelector("tbody")!
     .replaceChildren(...rows, footer);
