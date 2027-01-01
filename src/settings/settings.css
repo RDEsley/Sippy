@@ -4906,6 +4906,32 @@ kbd {
   }
 }
 
+/* The smallest window: slimmer tiles, so "Thunderstorm" and other long words stay inside, in one piece. */
+@container (max-width: 330px) {
+  .moves {
+    gap: 6px;
+  }
+
+  .moves .move,
+  .moves.many .move {
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: 11.5px;
+  }
+
+  .moves .move .move-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  /* No room for the tester's arrow: the tooltip says it too. */
+  .moves .move:not(.is-ultimate)::after {
+    content: none;
+  }
+}
+
 @media (max-width: 1060px) {
   .panel-buttons {
     gap: 5px;
