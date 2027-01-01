@@ -201,30 +201,88 @@ pub fn keep_on_top(window: &WebviewWindow) {
 pub fn keep_on_top(_window: &WebviewWindow) {}
 
 /// Keeps the overlay from ever becoming the foreground window, even when the
-/// pet is clicked or dragged. Windows treats a foreground window that covers
-/// a whole monitor as a full-screen app and turns on Do Not Disturb, so an
-/// activatable overlay would switch Focus Assist on and off by itself.
+/// pet is clicked or dragged, and out of Alt+Tab, where it looked like a second
+/// Sippy. Windows treats a foreground window that covers a whole monitor as a
+/// full-screen app and turns on Do Not Disturb, so an activatable overlay would
+/// switch Focus Assist on and off by itself.
+///
+/// Setting the style once isn't enough: the window library writes its own over
+/// it whenever the overlay is shown, hidden or made click-through. So every
+/// change of style is corrected on its way in.
 #[cfg(windows)]
 pub fn never_activate(window: &WebviewWindow) {
-    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        GWL_EXSTYLE, GetWindowLongPtrW, STYLESTRUCT, SetWindowLongPtrW, WM_STYLECHANGING,
     };
 
-    let Ok(handle) = window.hwnd() else {
-        return;
-    };
-    let hwnd = HWND(handle.0 as _);
-    // Safety: the handle belongs to a live window owned by this process.
-    unsafe {
-        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        SetWindowLongPtrW(
-            hwnd,
-            GWL_EXSTYLE,
-            style | (WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize,
-        );
+    unsafe extern "system" fn keep_style(
+        hwnd: HWND,
+        message: u32,
+        which: WPARAM,
+        change: LPARAM,
+        _id: usize,
+        _data: usize,
+    ) -> LRESULT {
+        // Safety: with this message, Windows passes a live STYLESTRUCT that is
+        // meant to be changed.
+        unsafe {
+            if message == WM_STYLECHANGING && which.0 as i32 == GWL_EXSTYLE.0 {
+                let styles = &mut *(change.0 as *mut STYLESTRUCT);
+                styles.styleNew = background_style(styles.styleNew);
+            }
+            DefSubclassProc(hwnd, message, which, change)
+        }
     }
+
+    let overlay = window.clone();
+    // A window can only be subclassed from the thread it belongs to.
+    let _ = window.run_on_main_thread(move || {
+        let Ok(handle) = overlay.hwnd() else {
+            return;
+        };
+        let hwnd = HWND(handle.0 as _);
+        // Safety: the handle belongs to a live window of this thread, and
+        // `keep_style` lives as long as the app.
+        unsafe {
+            let _ = SetWindowSubclass(hwnd, Some(keep_style), 1, 0);
+            // Goes through `keep_style`, which adds what's missing.
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
+        }
+    });
+}
+
+/// An extended window style, made one of a window that is never activated and
+/// that the taskbar and Alt+Tab leave out.
+#[cfg(windows)]
+fn background_style(style: u32) -> u32 {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    };
+
+    (style | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) & !WS_EX_APPWINDOW.0
 }
 
 #[cfg(not(windows))]
 pub fn never_activate(_window: &WebviewWindow) {}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_overlay_stays_out_of_alt_tab_whatever_the_library_sets() {
+        // What the window library was seen leaving behind: an app window,
+        // click-through and always on top.
+        let fixed = background_style(0x000C_0138);
+        assert_eq!(fixed & 0x0004_0000, 0, "no longer an app window");
+        assert_eq!(
+            fixed & 0x0800_0080,
+            0x0800_0080,
+            "never activated, and a tool"
+        );
+        assert_eq!(fixed & 0x28, 0x28, "still click-through and on top");
+        assert_eq!(background_style(fixed), fixed);
+    }
+}
