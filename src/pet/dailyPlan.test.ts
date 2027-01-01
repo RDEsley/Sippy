@@ -30,7 +30,8 @@ describe("things done so many times a day", () => {
         it.tick();
         times.push(clock);
       }
-      clock = new Date(clock.getTime() + MINUTE);
+      // By the second near the end of the day: the last one may come right before 23.
+      clock = new Date(clock.getTime() + (clock.getHours() === 22 ? 1000 : MINUTE));
     }
     return times;
   };
