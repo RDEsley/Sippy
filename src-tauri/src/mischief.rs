@@ -10,8 +10,8 @@
 //!
 //! Every action is a short burst followed by a pause, so the computer stays
 //! usable, and nothing happens while the user is busy with a full-screen
-//! app or after the panic hotkey. Each action is announced to the UI so the
-//! pet can animate it.
+//! app, away from the computer, or after the panic hotkey. Each action is
+//! announced to the UI so the pet can animate it.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
@@ -70,6 +70,10 @@ const FAINT_REST: f64 = 0.14;
 const ARROW_HEIGHT: f64 = 19.0;
 /// Further than this from where we put it, the user has it back.
 const TAKEN_BACK: f64 = 3.0;
+
+/// A cursor just swallowed takes a few frames to get to the mouth. Until then,
+/// finding it somewhere else doesn't mean that the user moved it.
+const SETTLE_FRAMES: u32 = 10;
 
 /// Set when the user clicks the pet that has the cursor: spit it out now.
 static LET_GO: AtomicBool = AtomicBool::new(false);
@@ -152,7 +156,7 @@ impl MischiefLoop {
     fn frame(&mut self) -> bool {
         let mood = self.window.state::<Hydration>().mischief_mood();
 
-        if !matches!(mood, Mood::Mischievous | Mood::Hungry) {
+        if !may_play(mood, focus::user_is_away()) {
             if matches!(
                 self.action,
                 Action::Inhale { .. } | Action::Swallowed { .. }
@@ -160,7 +164,10 @@ impl MischiefLoop {
                 self.announce(Mischief::Release);
             }
             self.action = Action::Waiting;
-            self.swallows = 0;
+            // With the user just away, it's still as full as it was.
+            if !is_mischievous(mood) {
+                self.swallows = 0;
+            }
             LET_GO.store(false, Ordering::SeqCst);
             self.next_action_at = Instant::now() + Duration::from_secs(2);
             return false;
@@ -263,7 +270,7 @@ impl MischiefLoop {
             self.window.state::<Store>().record(Event::Swallow);
             let _ = self.window.emit(STATS_CHANGED, ());
             let heavy = self.swallows >= HEAVY_FROM_SWALLOW;
-            let _ = self.window.set_cursor_position(mouth);
+            put_cursor(&self.window, mouth);
             self.announce(Mischief::Swallow {
                 heavy,
                 count: self.swallows,
@@ -280,10 +287,13 @@ impl MischiefLoop {
             return self.pause(mood);
         }
 
-        let _ = self.window.set_cursor_position(LogicalPosition::new(
-            cursor.x + (mouth.x - cursor.x) * INHALE_PULL,
-            cursor.y + (mouth.y - cursor.y) * INHALE_PULL,
-        ));
+        put_cursor(
+            &self.window,
+            LogicalPosition::new(
+                cursor.x + (mouth.x - cursor.x) * INHALE_PULL,
+                cursor.y + (mouth.y - cursor.y) * INHALE_PULL,
+            ),
+        );
         Action::Inhale { frames: frames + 1 }
     }
 
@@ -304,6 +314,9 @@ impl MischiefLoop {
 
         if let Ok(cursor) = hit_test::local_cursor(&self.window) {
             let (dx, dy) = (cursor.x - belly.x, cursor.y - belly.y);
+            if is_user_moving(frames_left, dx.hypot(dy)) {
+                focus::user_seen();
+            }
             if heavy {
                 belly.x += dx * HEAVY_DRAG;
                 let trying = dy < -6.0 || dx.abs() > 12.0;
@@ -321,7 +334,7 @@ impl MischiefLoop {
                 belly.y = belly.y.clamp(80.0, size.height - 20.0);
             }
 
-            let _ = self.window.set_cursor_position(belly);
+            put_cursor(&self.window, belly);
             if dx.abs() > 0.5 || dy.abs() > 0.5 {
                 self.announce(Mischief::Carry {
                     x: belly.x,
@@ -353,9 +366,10 @@ impl MischiefLoop {
 
     fn move_cursor_by(&self, dx: f64, dy: f64) {
         if let Ok(cursor) = hit_test::local_cursor(&self.window) {
-            let _ = self
-                .window
-                .set_cursor_position(LogicalPosition::new(cursor.x + dx, cursor.y + dy));
+            put_cursor(
+                &self.window,
+                LogicalPosition::new(cursor.x + dx, cursor.y + dy),
+            );
         }
     }
 
@@ -368,15 +382,16 @@ impl MischiefLoop {
 /// away and leaves it alone for a minute, so they can go and drink.
 #[tauri::command]
 pub fn let_go() {
+    focus::user_seen();
     LET_GO.store(true, Ordering::SeqCst);
 }
 
 /// A pet's hobby hit the cursor (lightning, a tongue, a spell...): push it
 /// by (dx, dy) CSS pixels over a few frames. Skipped while the user is busy
-/// with a full-screen app.
+/// with a full-screen app, or away.
 #[tauri::command]
 pub fn push_cursor(window: WebviewWindow, dx: f64, dy: f64) {
-    if focus::user_is_busy() {
+    if focus::user_is_busy() || focus::user_is_away() {
         return;
     }
     let (dx, dy) = (dx.clamp(-200.0, 200.0), dy.clamp(-200.0, 200.0));
@@ -384,10 +399,10 @@ pub fn push_cursor(window: WebviewWindow, dx: f64, dy: f64) {
         let step = 1.0 / f64::from(PUSH_FRAMES);
         for _ in 0..PUSH_FRAMES {
             if let Ok(cursor) = hit_test::local_cursor(&window) {
-                let _ = window.set_cursor_position(LogicalPosition::new(
-                    cursor.x + dx * step,
-                    cursor.y + dy * step,
-                ));
+                put_cursor(
+                    &window,
+                    LogicalPosition::new(cursor.x + dx * step, cursor.y + dy * step),
+                );
             }
             thread::sleep(FRAME);
         }
@@ -422,12 +437,12 @@ impl Faint {
 
 /// The pet's will was too much for the cursor: it faints, and falls to
 /// `floor` (CSS pixels) sliding `vx` px per ms to the side. The user is always
-/// stronger: moving the mouse picks it up at once. Skipped while they're busy
-/// with a full-screen app or holding a button, or what they're dragging would
+/// stronger: moving the mouse picks it up at once. Skipped while they're away,
+/// busy with a full-screen app or holding a button, or what they're dragging would
 /// be dropped somewhere else.
 #[tauri::command]
 pub fn drop_cursor(window: WebviewWindow, floor: f64, vx: f64) {
-    if focus::user_is_busy() || focus::mouse_held() {
+    if focus::user_is_busy() || focus::user_is_away() || focus::mouse_held() {
         return;
     }
     thread::spawn(move || {
@@ -461,9 +476,31 @@ pub fn drop_cursor(window: WebviewWindow, floor: f64, vx: f64) {
             falling = cursor.fall(ms.min(40.0));
             cursor.x = cursor.x.clamp(2.0, right);
             put = LogicalPosition::new(cursor.x, cursor.y);
-            let _ = window.set_cursor_position(put);
+            put_cursor(&window, put);
         }
     });
+}
+
+/// Moves the cursor. Every move goes through here, so that none of them passes
+/// for the user's.
+fn put_cursor(window: &WebviewWindow, position: LogicalPosition<f64>) {
+    focus::moving_cursor();
+    let _ = window.set_cursor_position(position);
+}
+
+fn is_mischievous(mood: Mood) -> bool {
+    matches!(mood, Mood::Mischievous | Mood::Hungry)
+}
+
+/// Whether the pet may touch the cursor at all: never with nobody there.
+fn may_play(mood: Mood, away: bool) -> bool {
+    is_mischievous(mood) && !away
+}
+
+/// Whether a swallowed cursor found `moved` CSS pixels away from the mouth is
+/// the user's doing.
+fn is_user_moving(frames_left: u32, moved: f64) -> bool {
+    frames_left + SETTLE_FRAMES <= CARRY_FRAMES && moved > TAKEN_BACK
 }
 
 /// How long a stone takes to cover `reach` CSS pixels.
@@ -502,6 +539,22 @@ impl Rng {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_mischief_with_nobody_at_the_computer() {
+        for mood in [Mood::Mischievous, Mood::Hungry] {
+            assert!(may_play(mood, false));
+            assert!(!may_play(mood, true));
+        }
+        assert!(!may_play(Mood::Pouting, false));
+    }
+
+    #[test]
+    fn pulling_a_swallowed_cursor_shows_somebody_is_there() {
+        assert!(is_user_moving(CARRY_FRAMES / 2, 20.0));
+        assert!(!is_user_moving(CARRY_FRAMES / 2, 0.6), "only rounding");
+        assert!(!is_user_moving(CARRY_FRAMES, 9.0), "still on its way in");
+    }
 
     #[test]
     fn throws_take_longer_to_reach_a_far_cursor_but_never_too_long() {

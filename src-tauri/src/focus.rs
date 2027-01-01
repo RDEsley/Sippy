@@ -1,4 +1,15 @@
-//! Detects when the user should not be disturbed, and reads the local clock.
+//! Detects when the user should not be disturbed or isn't there, and reads the
+//! local clock.
+
+use std::sync::Mutex;
+
+/// Without any keyboard or mouse input for this long, the user is away: a
+/// pending reminder waits for them instead of escalating to an empty room, and
+/// the pet leaves the cursor alone.
+const AWAY_AFTER_MS: u64 = 5 * 60 * 1000;
+/// An input this close to one of our own cursor moves (before and after it, in
+/// ms) may just be that move. It's done by the UI thread, so it can take a bit.
+const OUR_MOVE_MS: (u32, u32) = (100, 250);
 
 /// True while a full-screen app, game or presentation is in the foreground
 /// (exclusive or borderless), or Windows "Do not disturb" is on.
@@ -159,18 +170,37 @@ fn foreground_app() -> Option<(String, String)> {
     }
 }
 
+/// An input this close to a turn of the wheel (ms) belongs to the scrolling.
+const SCROLL_MS: u32 = 300;
+/// An input has to be this old (ms) to be judged: the wheel is heard from a
+/// little after Windows has counted it as input.
+const JUDGE_AFTER_MS: u32 = 30;
+
+/// When the last input was, and where the cursor was.
+type Reading = (u32, i32, i32);
+
+/// When the mouse wheel last turned, in Windows ticks.
+static WHEEL: Mutex<Option<u32>> = Mutex::new(None);
+
 /// Whether the user typed since the last call (0 or 1). It never looks at the
 /// keyboard: Windows says when the last input was, and an input that neither
-/// moved the mouse nor pressed its buttons is taken for typing.
+/// moved the mouse, pressed its buttons nor turned its wheel is taken for
+/// typing.
 #[tauri::command]
 #[cfg(windows)]
 pub fn key_presses() -> u32 {
-    use std::sync::Mutex;
+    use std::sync::Once;
     use windows::Win32::Foundation::POINT;
+    use windows::Win32::System::SystemInformation::GetTickCount;
     use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
-    static LAST: Mutex<Option<(u32, i32, i32)>> = Mutex::new(None);
+    /// The last reading, and whether there was a click since.
+    static LAST: Mutex<(Option<Reading>, bool)> = Mutex::new((None, false));
+    static WATCH_WHEEL: Once = Once::new();
+    WATCH_WHEEL.call_once(|| {
+        std::thread::spawn(watch_wheel);
+    });
 
     let mut cursor = POINT::default();
     // Safety: `cursor` is a live local.
@@ -187,16 +217,123 @@ pub fn key_presses() -> u32 {
     let Some(input) = last_input_tick() else {
         return 0;
     };
+    let mut last = LAST.lock().unwrap();
+    last.1 |= clicks > 0;
+    // Too fresh to tell from the wheel: the next call judges it.
+    // Safety: the call has no preconditions and only returns a value.
+    if unsafe { GetTickCount() }.wrapping_sub(input) < JUDGE_AFTER_MS {
+        return 0;
+    }
     let now = (input, cursor.x, cursor.y);
-    let before = LAST.lock().unwrap().replace(now);
-    u32::from(before.is_some_and(|before| typed(before, now, clicks > 0)))
+    let (before, clicked) = std::mem::replace(&mut *last, (Some(now), false));
+    let scrolled = is_scroll(input, *WHEEL.lock().unwrap());
+    u32::from(before.is_some_and(|before| typed(before, now, clicked || scrolled)))
+}
+
+/// Notes when the mouse wheel turns, for as long as the app runs. Windows is
+/// asked for a copy of the mouse's input only (never the keyboard's). Unlike
+/// with a hook, the mouse never waits for us. Without it (Windows said no),
+/// scrolling just looks like typing.
+#[cfg(windows)]
+fn watch_wheel() {
+    use std::time::Duration;
+    use windows::Win32::UI::Input::{RAWINPUTDEVICE, RIDEV_INPUTSINK, RegisterRawInputDevices};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DispatchMessageW, GetMessageW, HWND_MESSAGE, MSG, PM_REMOVE, PeekMessageW,
+        WINDOW_EX_STYLE, WINDOW_STYLE, WM_INPUT,
+    };
+    use windows::core::w;
+
+    // Safety: the window is made, used and read from this thread only, and
+    // every pointer refers to a live local.
+    unsafe {
+        // Never on screen: it only receives messages.
+        let Ok(window) = CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("STATIC"),
+            w!(""),
+            WINDOW_STYLE(0),
+            0,
+            0,
+            0,
+            0,
+            Some(HWND_MESSAGE),
+            None,
+            None,
+            None,
+        ) else {
+            return;
+        };
+        let mouse = RAWINPUTDEVICE {
+            usUsagePage: 0x01, // Generic desktop...
+            usUsage: 0x02,     // ...mouse.
+            dwFlags: RIDEV_INPUTSINK,
+            hwndTarget: window,
+        };
+        if RegisterRawInputDevices(&[mouse], size_of::<RAWINPUTDEVICE>() as u32).is_err() {
+            return;
+        }
+
+        let mut message = MSG::default();
+        // Sleeps for as long as the mouse is still.
+        while GetMessageW(&mut message, None, 0, 0).0 > 0 {
+            loop {
+                if message.message == WM_INPUT && is_wheel(message.lParam) {
+                    *WHEEL.lock().unwrap() = Some(message.time);
+                }
+                DispatchMessageW(&message);
+                if !PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                    break;
+                }
+            }
+            // A gaming mouse reports up to 8000 times a second: take them in
+            // batches instead of waking up for each.
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
+/// Whether a `WM_INPUT` message is about the wheel (up, down or sideways).
+#[cfg(windows)]
+fn is_wheel(input: windows::Win32::Foundation::LPARAM) -> bool {
+    use windows::Win32::UI::Input::{
+        GetRawInputData, HRAWINPUT, RAWINPUT, RAWINPUTHEADER, RID_INPUT, RIM_TYPEMOUSE,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{RI_MOUSE_HWHEEL, RI_MOUSE_WHEEL};
+
+    let mut raw = RAWINPUT::default();
+    let mut size = size_of::<RAWINPUT>() as u32;
+    // Safety: `raw` is a live local of the size passed, and the part of the
+    // union that is read is the one its type says.
+    unsafe {
+        let read = GetRawInputData(
+            HRAWINPUT(input.0 as _),
+            RID_INPUT,
+            Some((&raw mut raw).cast()),
+            &mut size,
+            size_of::<RAWINPUTHEADER>() as u32,
+        );
+        if read == 0 || read == u32::MAX || raw.header.dwType != RIM_TYPEMOUSE.0 {
+            return false;
+        }
+        let flags = u32::from(raw.data.mouse.Anonymous.Anonymous.usButtonFlags);
+        flags & (RI_MOUSE_WHEEL | RI_MOUSE_HWHEEL) != 0
+    }
+}
+
+/// Whether the last input was the wheel turning, or came along with it.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn is_scroll(input: u32, wheel: Option<u32>) -> bool {
+    // Wrapping: Windows ticks start over every 49 days.
+    wheel.is_some_and(|wheel| (input.wrapping_sub(wheel) as i32).unsigned_abs() <= SCROLL_MS)
 }
 
 /// Something was pressed, and it wasn't the mouse. Each reading is when the
-/// last input was, and where the cursor was.
+/// last input was, and where the cursor was; `mouse` is whether its buttons or
+/// its wheel were used.
 #[cfg_attr(not(windows), allow(dead_code))]
-fn typed(before: (u32, i32, i32), now: (u32, i32, i32), clicked: bool) -> bool {
-    before.0 != now.0 && (before.1, before.2) == (now.1, now.2) && !clicked
+fn typed(before: Reading, now: Reading, mouse: bool) -> bool {
+    before.0 != now.0 && (before.1, before.2) == (now.1, now.2) && !mouse
 }
 
 #[tauri::command]
@@ -237,15 +374,81 @@ fn last_input_tick() -> Option<u32> {
         .then_some(info.dwTime)
 }
 
-/// Time since the last keyboard or mouse input, in ms.
+/// Tells the user's input from the pet moving the cursor, which Windows may
+/// count as input too. All times are Windows ticks.
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Presence {
+    /// The last input looked at, anyone's.
+    last_input: Option<u32>,
+    /// When the user was last there.
+    seen_at: u32,
+    /// When the pet last moved the cursor.
+    our_move: Option<u32>,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Presence {
+    /// How long the user has been gone at `now`, with the last input at `input`.
+    fn idle(&mut self, input: u32, now: u32) -> u64 {
+        if self.last_input != Some(input) {
+            if self.last_input.is_none() || !self.is_ours(input) {
+                self.seen_at = input;
+            }
+            self.last_input = Some(input);
+        }
+        u64::from(now.wrapping_sub(self.seen_at))
+    }
+
+    /// Whether an input may be our own move. One of the user's at the very
+    /// same time is missed, but the pet is never at it for long.
+    fn is_ours(&self, input: u32) -> bool {
+        let (before, after) = OUR_MOVE_MS;
+        self.our_move
+            .is_some_and(|at| input.wrapping_sub(at).wrapping_add(before) <= before + after)
+    }
+}
+
+static PRESENCE: Mutex<Presence> = Mutex::new(Presence {
+    last_input: None,
+    seen_at: 0,
+    our_move: None,
+});
+
+/// Time since the user's last keyboard or mouse input, in ms.
 #[cfg(windows)]
 pub fn idle_ms() -> u64 {
     use windows::Win32::System::SystemInformation::GetTickCount;
 
-    // Safety: the call has no preconditions and only returns a value.
-    last_input_tick().map_or(0, |tick| {
-        u64::from(unsafe { GetTickCount() }.wrapping_sub(tick))
+    let mut presence = PRESENCE.lock().unwrap();
+    last_input_tick().map_or(0, |input| {
+        // Safety: the call has no preconditions and only returns a value.
+        presence.idle(input, unsafe { GetTickCount() })
     })
+}
+
+/// Call right before moving the cursor, so it doesn't pass for the user.
+#[cfg(windows)]
+pub fn moving_cursor() {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+
+    // Whatever the user did until now still counts as theirs.
+    idle_ms();
+    // Safety: the call has no preconditions and only returns a value.
+    PRESENCE.lock().unwrap().our_move = Some(unsafe { GetTickCount() });
+}
+
+/// The user is surely there: they're pulling at the cursor the pet is holding.
+#[cfg(windows)]
+pub fn user_seen() {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+
+    // Safety: the call has no preconditions and only returns a value.
+    PRESENCE.lock().unwrap().seen_at = unsafe { GetTickCount() };
+}
+
+/// Nobody has been at the computer for a while.
+pub fn user_is_away() -> bool {
+    idle_ms() >= AWAY_AFTER_MS
 }
 
 #[cfg(not(windows))]
@@ -257,6 +460,12 @@ fn foreground_app() -> Option<(String, String)> {
 pub fn idle_ms() -> u64 {
     0
 }
+
+#[cfg(not(windows))]
+pub fn moving_cursor() {}
+
+#[cfg(not(windows))]
+pub fn user_seen() {}
 
 /// Minutes since local midnight.
 #[cfg(windows)]
@@ -288,7 +497,64 @@ pub fn in_window(now: u32, start: u32, end: u32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::in_window;
+    use super::{AWAY_AFTER_MS, Presence, in_window, is_scroll};
+
+    fn presence() -> Presence {
+        Presence {
+            last_input: None,
+            seen_at: 0,
+            our_move: None,
+        }
+    }
+
+    #[test]
+    fn the_pet_moving_the_cursor_does_not_pass_for_the_user() {
+        let mut presence = presence();
+        assert_eq!(presence.idle(1_000, 1_000), 0);
+        // A move every second for ten minutes, each counted as input.
+        for second in 2..=600 {
+            let at = second * 1_000;
+            presence.our_move = Some(at);
+            assert_eq!(presence.idle(at + 16, at + 20), u64::from(at + 20 - 1_000));
+        }
+        assert!(presence.idle(600_016, 600_500) >= AWAY_AFTER_MS);
+        // Back at the computer: noticed with the first input.
+        assert_eq!(presence.idle(601_000, 601_010), 10);
+    }
+
+    #[test]
+    fn input_between_two_moves_is_the_users() {
+        let mut presence = presence();
+        presence.idle(1_000, 1_000);
+        presence.our_move = Some(50_000);
+        assert_eq!(presence.idle(52_000, 52_100), 100);
+        // And it still is after the next move.
+        presence.our_move = Some(52_050);
+        assert_eq!(presence.idle(52_000, 52_200), 200);
+    }
+
+    #[test]
+    fn being_away_works_while_the_ticks_start_over() {
+        let mut presence = presence();
+        presence.idle(u32::MAX - 999, u32::MAX - 999);
+        presence.our_move = Some(u32::MAX);
+        assert_eq!(presence.idle(20, 1_000), 2_000);
+    }
+
+    #[test]
+    fn scrolling_is_not_typing() {
+        assert!(is_scroll(5_000, Some(5_000)));
+        assert!(is_scroll(5_000, Some(4_990)));
+        assert!(is_scroll(5_000, Some(5_015)));
+        assert!(!is_scroll(5_000, Some(3_000)), "typing after a scroll");
+        assert!(!is_scroll(5_000, None));
+        assert!(is_scroll(10, Some(u32::MAX - 10)), "ticks start over");
+        assert!(!super::typed(
+            (100, 5, 5),
+            (5_000, 5, 5),
+            is_scroll(5_000, Some(5_000))
+        ));
+    }
 
     #[test]
     fn tells_typing_from_the_mouse() {

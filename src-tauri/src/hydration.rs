@@ -1,6 +1,7 @@
 //! Runs the escalation state machine in real time and keeps the UI in sync.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -25,9 +26,6 @@ pub const STATUS_CHANGED: &str = "status:changed";
 pub const TASK_MOOD_CHANGED: &str = "task-mood:changed";
 
 const TICK: Duration = Duration::from_secs(1);
-/// Without any keyboard or mouse input for this long, the user is away: a
-/// pending reminder waits for them instead of escalating to an empty room.
-const AWAY_AFTER_MS: u64 = 5 * 60 * 1000;
 /// After a restart, a reminder that was already overdue comes this soon.
 const OVERDUE_GRACE: Duration = Duration::from_secs(2 * 60);
 /// A drink longer ago than this (yesterday, say) doesn't count towards the
@@ -51,6 +49,9 @@ pub struct Hydration {
     /// How long the user's own reminder on screen has gone unanswered, while
     /// one is.
     task: Mutex<Option<Duration>>,
+    /// Whether that reminder had to wait at the last tick. The mouse mischief
+    /// asks on every frame, and finding out is too slow for that.
+    task_held: AtomicBool,
 }
 
 /// What the dashboard shows about the reminder right now.
@@ -82,6 +83,7 @@ impl Hydration {
             escalation: Mutex::new(escalation),
             pause: Mutex::new(paused.then_some(Pause::Indefinite)),
             task: Mutex::new(None),
+            task_held: AtomicBool::new(false),
         }
     }
 
@@ -90,18 +92,17 @@ impl Hydration {
     }
 
     /// How far the pet goes with the cursor: the water reminder or one of
-    /// the user's own, whichever has waited longer.
+    /// the user's own, whichever has waited longer. One of their own that is
+    /// on hold leaves the mouse alone, and goes on from there afterwards.
     pub fn mischief_mood(&self) -> Mood {
         let (mood, schedule) = {
             let escalation = self.escalation.lock().unwrap();
             (escalation.mood(), escalation.schedule())
         };
-        let task = self
-            .task
-            .lock()
-            .unwrap()
-            .map_or(Mood::Calm, |waited| task_mood(waited, schedule));
-        mood.max(task)
+        let waited = *self.task.lock().unwrap();
+        // A pause counts right away, without waiting for the next tick.
+        let held = self.task_held.load(Ordering::SeqCst) || self.pause().is_some();
+        mood.max(task_mischief(waited, schedule, held))
     }
 
     /// The current pause, dropping a timed one that ran out.
@@ -192,6 +193,15 @@ fn task_mood(waited: Duration, schedule: Schedule) -> Mood {
     mood.min(schedule.max_mood)
 }
 
+/// How far the user's own reminder on screen, if any, lets the pet go with
+/// the cursor: nowhere while it's on hold.
+fn task_mischief(waited: Option<Duration>, schedule: Schedule, held: bool) -> Mood {
+    match waited {
+        Some(waited) if !held => task_mood(waited, schedule),
+        _ => Mood::Calm,
+    }
+}
+
 /// Advances the user's own reminder by one tick, unless it has to wait
 /// (paused, quiet hours, a full-screen app, nobody at the computer, or the
 /// water reminder is the one being asked).
@@ -199,7 +209,9 @@ fn task_mood(waited: Duration, schedule: Schedule) -> Mood {
 fn tick_task(app: &AppHandle) -> Option<Mood> {
     let hydration = app.state::<Hydration>();
     hydration.task.lock().unwrap().as_ref()?;
-    let waits = own_hold_reason(app).is_some() || user_is_away() || hydration.mood() != Mood::Calm;
+    let held = own_hold_reason(app).is_some();
+    hydration.task_held.store(held, Ordering::SeqCst);
+    let waits = held || focus::user_is_away() || hydration.mood() != Mood::Calm;
     let schedule = hydration.escalation.lock().unwrap().schedule();
     let mut task = hydration.task.lock().unwrap();
     let waited = task.as_mut()?;
@@ -250,7 +262,7 @@ pub fn spawn(app: AppHandle) {
                 } else if off_duty {
                     escalation.rest(now);
                     None
-                } else if hold.is_some() || (mood != Mood::Calm && user_is_away()) {
+                } else if hold.is_some() || (mood != Mood::Calm && focus::user_is_away()) {
                     escalation.hold(now);
                     None
                 } else {
@@ -486,15 +498,26 @@ fn next_wait(app: &AppHandle) -> Duration {
     if !settings.adaptive_interval {
         return fixed;
     }
-    let day_end = if settings.quiet_hours {
-        settings.quiet_start
-    } else {
-        24 * 60
-    };
+    let quiet = settings
+        .quiet_hours
+        .then_some((settings.quiet_start, settings.quiet_end));
     let left = settings
         .daily_goal
         .saturating_sub(store.drinks_today() as u32);
-    adaptive_wait(fixed, left, day_end.saturating_sub(focus::local_minutes()))
+    adaptive_wait(fixed, left, minutes_left(focus::local_minutes(), quiet))
+}
+
+/// Minutes from `now` until the user's day ends: when the quiet hours (start and
+/// end, minutes since midnight) begin, even if that's tomorrow, or midnight
+/// without them. Equal hours are never quiet, as in [`focus::in_window`]. 0 once
+/// the day is over.
+fn minutes_left(now: u32, quiet: Option<(u32, u32)>) -> u32 {
+    const DAY: u32 = 24 * 60;
+    match quiet {
+        Some((start, end)) if start < end && now >= end => DAY - now + start,
+        Some((start, end)) if start != end => start.saturating_sub(now),
+        _ => DAY.saturating_sub(now),
+    }
 }
 
 /// Shortest and longest wait an adjusted pace may pick.
@@ -538,10 +561,6 @@ fn status(app: &AppHandle) -> Status {
             .filter(|_| !is_off_duty(holding))
             .map(|due| now_ms() + due.as_millis() as u64),
     }
-}
-
-fn user_is_away() -> bool {
-    focus::idle_ms() >= AWAY_AFTER_MS
 }
 
 fn now_ms() -> u64 {
@@ -639,6 +658,32 @@ mod tests {
     }
 
     #[test]
+    fn a_reminder_of_your_own_on_hold_leaves_the_mouse_alone() {
+        let schedule = schedule(45);
+        let waited = Some(schedule.escalation_step * 9);
+        assert_eq!(task_mischief(waited, schedule, false), Mood::Hungry);
+        assert_eq!(task_mischief(waited, schedule, true), Mood::Calm);
+        assert_eq!(task_mischief(None, schedule, false), Mood::Calm);
+    }
+
+    #[test]
+    fn pausing_lets_go_of_the_mouse_at_once_and_resuming_goes_on() {
+        let schedule = schedule(45);
+        let hydration = Hydration::new(schedule, false, None);
+        *hydration.task.lock().unwrap() = Some(schedule.escalation_step * 9);
+        assert_eq!(hydration.mischief_mood(), Mood::Hungry);
+
+        *hydration.pause.lock().unwrap() = Some(Pause::Indefinite);
+        assert_eq!(hydration.mischief_mood(), Mood::Calm);
+        *hydration.pause.lock().unwrap() = None;
+        assert_eq!(hydration.mischief_mood(), Mood::Hungry);
+
+        // Quiet hours or a full-screen app, as seen by the last tick.
+        hydration.task_held.store(true, Ordering::SeqCst);
+        assert_eq!(hydration.mischief_mood(), Mood::Calm);
+    }
+
+    #[test]
     fn the_pet_calms_down_once_the_goal_is_reached() {
         assert!(!goal_reached(7, 8));
         assert!(goal_reached(8, 8));
@@ -659,6 +704,42 @@ mod tests {
         // Goal reached, or the day is over: the usual interval.
         assert_eq!(adaptive_wait(fixed, 0, 240), fixed);
         assert_eq!(adaptive_wait(fixed, 3, 0), fixed);
+    }
+
+    #[test]
+    fn the_day_ends_when_the_quiet_hours_start() {
+        let at = |hour: u32| hour * 60;
+        // A normal day, 9:00 to 18:00.
+        let day = Some((at(18), at(9)));
+        assert_eq!(minutes_left(at(10), day), at(8));
+        assert_eq!(minutes_left(at(20), day), 0);
+        // Quiet hours off, or equal (never quiet): until midnight.
+        assert_eq!(minutes_left(at(20), None), at(4));
+        assert_eq!(minutes_left(at(20), Some((at(8), at(8)))), at(4));
+        // 14:00 to 2:00, before and after midnight, and once it's over.
+        let late = Some((at(2), at(14)));
+        assert_eq!(minutes_left(at(14), late), at(12));
+        assert_eq!(minutes_left(at(23), late), at(3));
+        assert_eq!(minutes_left(at(1), late), at(1));
+        assert_eq!(minutes_left(at(2), late), 0);
+        // Until exactly midnight.
+        assert_eq!(minutes_left(at(23), Some((0, at(9)))), at(1));
+    }
+
+    #[test]
+    fn a_day_past_midnight_keeps_an_adjusted_pace() {
+        let fixed = Duration::from_secs(45 * 60);
+        let late = Some((2 * 60, 14 * 60));
+        // 23:00, 3 glasses left and 3 hours: one an hour.
+        assert_eq!(
+            adaptive_wait(fixed, 3, minutes_left(23 * 60, late)),
+            Duration::from_secs(60 * 60)
+        );
+        // 1:00, with the count just back to zero: never below the shortest.
+        assert_eq!(
+            adaptive_wait(fixed, 8, minutes_left(60, late)),
+            ADAPTIVE_MIN
+        );
     }
 
     const MINUTE: u64 = 60_000;
