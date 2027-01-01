@@ -14,7 +14,7 @@
 //! Chests are only ever earned by drinking water. They can't be bought.
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::hash::{BuildHasher, Hasher, RandomState};
 
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,8 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::passives;
 use crate::settings::{Store, now_ms};
-use crate::wallet::{EVENT_PETS, WALLET_CHANGED, Wallet, WalletView, event_over};
+use crate::sync::{Side, add_up};
+use crate::wallet::{EVENT_PETS, WALLET_CHANGED, Wallet, WalletView, chest_key, event_over};
 
 /// The most Ultimate items anyone can keep.
 pub const MOST_ULTIMATES: u64 = 21;
@@ -176,6 +177,11 @@ pub struct Found {
 
 /// What the user keeps to use later. Counted as gained and used, not as a
 /// balance, so merging two computers never brings back something used.
+///
+/// Next to each total (`coin`) there's an entry per chest it came from or use
+/// it had (`coin@daily:2026-12-24`, `coin@pet:elf`), so what two computers did
+/// separately adds up. Anything without an entry is from before they existed.
+/// Older versions only look at the totals, and carry the entries along.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Bag {
@@ -200,15 +206,16 @@ impl Bag {
         of(&self.gained).saturating_sub(of(&self.used))
     }
 
-    fn gain(&mut self, item: &str, amount: u64) {
-        *self.gained.entry(item.to_string()).or_default() += amount;
+    fn gain(&mut self, item: &str, amount: u64, chest: &str) {
+        add(&mut self.gained, item, amount, chest);
     }
 
-    /// Takes `amount` out of the bag, if it's there.
-    pub fn take(&mut self, item: &str, amount: u64) -> bool {
+    /// Takes `amount` out of the bag, if it's there. `what` says what for, and
+    /// is never the same for two different uses.
+    pub fn take(&mut self, item: &str, amount: u64, what: &str) -> bool {
         let there = self.count(item) >= amount;
         if there {
-            *self.used.entry(item.to_string()).or_default() += amount;
+            add(&mut self.used, item, amount, what);
         }
         there
     }
@@ -228,17 +235,32 @@ impl Bag {
         waiting.cloned().collect()
     }
 
+    /// Chests already opened.
+    pub fn opened(&self) -> &[String] {
+        &self.opened
+    }
+
     /// Everything both computers know of. Merging again changes nothing.
-    pub fn merge(&mut self, other: &Self) {
-        let most = |mine: &mut BTreeMap<String, u64>, theirs: &BTreeMap<String, u64>| {
-            for (key, count) in theirs {
-                let entry = mine.entry(key.clone()).or_default();
-                *entry = (*entry).max(*count);
+    /// `bought` is what each of them has bought, mine and theirs.
+    pub fn merge(&mut self, other: &Self, bought: [&HashSet<String>; 2]) {
+        let opened = [&self.opened, &other.opened]
+            .map(|chests| chests.iter().cloned().collect::<HashSet<_>>());
+        merge_counts(&mut self.gained, &other.gained, [&opened[0], &opened[1]]);
+        merge_counts(&mut self.used, &other.used, bought);
+        // The same item used on both computers: nobody owes one, or the next
+        // ones found would vanish.
+        let items: Vec<String> = totals(&self.used).cloned().collect();
+        for item in items {
+            let used = self.used[&item];
+            let owed = used.saturating_sub(self.gained.get(&item).copied().unwrap_or(0));
+            if owed > 0 {
+                self.gain(&item, owed, &format!("settled:{used}"));
             }
-        };
-        most(&mut self.gained, &other.gained);
-        most(&mut self.used, &other.used);
-        most(&mut self.found, &other.found);
+        }
+        for (rarity, count) in &other.found {
+            let entry = self.found.entry(rarity.clone()).or_default();
+            *entry = (*entry).max(*count);
+        }
         let union = |mine: &mut Vec<String>, theirs: &[String]| {
             for id in theirs {
                 if !mine.contains(id) {
@@ -259,6 +281,49 @@ impl Bag {
         self.since_legendary = since_legendary;
         union(&mut self.chests, &other.chests);
         union(&mut self.opened, &other.opened);
+    }
+}
+
+/// Adds to the total of an item and notes where it came from or went to.
+fn add(counts: &mut BTreeMap<String, u64>, item: &str, amount: u64, what: &str) {
+    *counts.entry(item.to_string()).or_default() += amount;
+    *counts.entry(format!("{item}@{what}")).or_default() += amount;
+}
+
+/// The items counted, without the entries of each.
+fn totals(counts: &BTreeMap<String, u64>) -> impl Iterator<Item = &String> {
+    counts.keys().filter(|key| !key.contains('@'))
+}
+
+/// Adds up the counts of two computers, item by item. `known` is what each of
+/// them has already counted, even if there's no entry for it.
+fn merge_counts(
+    mine: &mut BTreeMap<String, u64>,
+    theirs: &BTreeMap<String, u64>,
+    known: [&HashSet<String>; 2],
+) {
+    let items: BTreeSet<String> = totals(mine).chain(totals(theirs)).cloned().collect();
+    for item in items {
+        let side = |counts: &BTreeMap<String, u64>, known: &HashSet<String>| Side {
+            total: counts.get(&item).copied().unwrap_or(0),
+            entries: counts
+                .iter()
+                .filter_map(|(key, count)| {
+                    let what = key.strip_prefix(&item)?.strip_prefix('@')?;
+                    Some((what.to_string(), *count))
+                })
+                .collect(),
+            known: known.clone(),
+        };
+        let (total, entries) = add_up(&side(mine, known[0]), &side(theirs, known[1]), |_| None);
+        mine.retain(|key, _| {
+            key.strip_prefix(&item)
+                .is_none_or(|rest| !rest.starts_with('@'))
+        });
+        for (what, count) in entries {
+            mine.insert(format!("{item}@{what}"), count);
+        }
+        mine.insert(item, total);
     }
 }
 
@@ -311,6 +376,7 @@ pub fn open(
         return None;
     }
     wallet.bag.opened.push(id.to_string());
+    wallet.earn(chest_key(id), 0);
     let rules = kind.rules();
 
     let special = dice
@@ -350,10 +416,10 @@ pub fn open(
     let items = rules.items[if jackpot { 2 } else { usize::from(extra) }];
 
     // Always an Ultimate: it's the prize for a day (or a week) of quests.
-    let mut found = vec![give(wallet, ultimate(1), pet)];
+    let mut found = vec![give(wallet, ultimate(1), pet, id)];
     if kind == Kind::Weekly {
         // Always a rare coin too, so saving up for a pet moves every week.
-        found.push(give(wallet, plain("coin", 1, Rare), pet));
+        found.push(give(wallet, plain("coin", 1, Rare), pet, id));
     }
     let mut upgrades = passives::upgrade_chance(pet);
     while found.len() + 1 < items {
@@ -362,7 +428,7 @@ pub fn open(
             upgrades = 0.0;
         }
         let next = something(wallet, if upgraded { Rare } else { Common }, dice);
-        found.push(give(wallet, next, pet));
+        found.push(give(wallet, next, pet, id));
     }
     let last = special.map_or_else(
         || something(wallet, best, dice),
@@ -373,7 +439,7 @@ pub fn open(
             rarity: Mythic,
         },
     );
-    found.push(give(wallet, last, pet));
+    found.push(give(wallet, last, pet, id));
 
     let bag = &mut wallet.bag;
     bag.since_epic = if best >= Epic { 0 } else { bag.since_epic + 1 };
@@ -456,7 +522,7 @@ fn something(wallet: &Wallet, rarity: Rarity, dice: &mut Dice) -> Found {
 }
 
 /// Puts what was found in the wallet. A full bag of Ultimates pays in drops.
-fn give(wallet: &mut Wallet, found: Found, pet: &str) -> Found {
+fn give(wallet: &mut Wallet, found: Found, pet: &str, chest: &str) -> Found {
     let mut found = found;
     if found.kind == "ultimate" && wallet.bag.count("ultimate") + found.amount > MOST_ULTIMATES {
         found = plain("drops", 25, found.rarity);
@@ -464,11 +530,11 @@ fn give(wallet: &mut Wallet, found: Found, pet: &str) -> Found {
     match (found.kind, found.id) {
         ("drops", _) => {
             found.amount = passives::chest_drops(pet, found.amount);
-            wallet.credit(found.amount);
+            wallet.earn(chest_key(chest), found.amount);
         }
         ("accessory", Some(id)) => wallet.items.push(id.to_string()),
         ("pet", Some(id)) => wallet.add_pet(id),
-        (kind, _) => wallet.bag.gain(kind, found.amount),
+        (kind, _) => wallet.bag.gain(kind, found.amount, chest),
     }
     found
 }
@@ -600,7 +666,7 @@ pub fn use_item(app: AppHandle, store: State<'_, Store>, item: String) -> bool {
         }
         wallet
             .bag
-            .take(&item, 1)
+            .take(&item, 1, &now_ms().to_string())
             .then(|| Some(WalletView::from(&*wallet)))
     });
     if let Some(Some(wallet)) = &used {
@@ -767,19 +833,93 @@ mod tests {
     #[test]
     fn used_items_dont_come_back_when_two_computers_merge() {
         let mut here = Bag::default();
-        here.gain("ultimate", 3);
+        here.gain("ultimate", 3, "daily:0");
         here.earn_chest("daily:a".into());
         let mut there = here.clone();
-        assert!(there.take("ultimate", 2));
-        assert!(!there.take("ultimate", 2));
+        assert!(there.take("ultimate", 2, "1"));
+        assert!(!there.take("ultimate", 2, "2"));
         there.opened.push("daily:a".into());
         there.earn_chest("weekly:b".into());
-        here.merge(&there);
+        merge(&mut here, &there);
         assert_eq!(here.count("ultimate"), 1);
         assert_eq!(here.waiting(), vec!["weekly:b"]);
         let once = here.clone();
-        here.merge(&there);
+        merge(&mut here, &there);
         assert_eq!(here, once);
+    }
+
+    /// Merges bags of people who bought nothing.
+    fn merge(here: &mut Bag, there: &Bag) {
+        here.merge(there, [&HashSet::new(), &HashSet::new()]);
+    }
+
+    /// Both ways around, and again: always the same.
+    fn merged(one: &Bag, other: &Bag) -> Bag {
+        let (mut here, mut there) = (one.clone(), other.clone());
+        merge(&mut here, other);
+        merge(&mut there, one);
+        assert_eq!((&here.gained, &here.used), (&there.gained, &there.used));
+        let once = here.clone();
+        merge(&mut here, other);
+        merge(&mut here, &there);
+        assert_eq!((&here.gained, &here.used), (&once.gained, &once.used));
+        once
+    }
+
+    #[test]
+    fn items_found_and_used_on_two_computers_add_up() {
+        // From before there were entries: 5 found, 1 used.
+        let old: Bag =
+            serde_json::from_str(r#"{"gained":{"ultimate":5,"coin":2},"used":{"ultimate":1}}"#)
+                .unwrap();
+        assert_eq!(old.count("ultimate"), 4);
+        let (mut here, mut there) = (old.clone(), old);
+        here.gain("ultimate", 1, "daily:a");
+        here.gain("coin", 1, "weekly:a");
+        here.take("ultimate", 1, "100");
+        there.gain("ultimate", 2, "daily:b");
+        there.take("ultimate", 1, "200");
+        there.take("ultimate", 1, "300");
+        // The same chest, opened on both.
+        for bag in [&mut here, &mut there] {
+            bag.gain("coin", 1, "weekly:b");
+            bag.opened.push("weekly:b".into());
+        }
+        let both = merged(&here, &there);
+        assert_eq!(both.count("ultimate"), 4 + 3 - 3);
+        assert_eq!(both.count("coin"), 2 + 1 + 1);
+    }
+
+    #[test]
+    fn the_same_item_used_twice_leaves_no_debt() {
+        let mut here = Bag::default();
+        here.gain("hobby", 1, "daily:a");
+        let mut there = here.clone();
+        here.take("hobby", 1, "100");
+        there.take("hobby", 1, "200");
+        let mut both = merged(&here, &there);
+        assert_eq!(both.count("hobby"), 0);
+        both.gain("hobby", 1, "daily:b");
+        assert_eq!(merged(&both, &there).count("hobby"), 1);
+    }
+
+    #[test]
+    fn a_bag_that_went_through_an_older_version_still_adds_up() {
+        let mut here = Bag::default();
+        here.gain("ultimate", 5, "daily:a");
+        here.take("ultimate", 1, "100");
+        // It only counts totals, and keeps the entries it doesn't know.
+        let mut there = here.clone();
+        *there.used.get_mut("ultimate").unwrap() += 2;
+        here.take("ultimate", 1, "200");
+        assert_eq!(merged(&here, &there).count("ultimate"), 1);
+    }
+
+    #[test]
+    fn a_chest_opens_the_same_drops_into_the_ledger() {
+        let (wallet, _) = play(5, 300, "fox");
+        assert_eq!(wallet.ledger.earned.len(), 300, "one entry per chest");
+        assert_eq!(wallet.ledger.earned.values().sum::<u64>(), wallet.earned);
     }
 
     #[test]
@@ -793,13 +933,13 @@ mod tests {
         let cloud = here.clone();
         here.opened.push("daily:b".into());
         (here.since_epic, here.since_legendary) = (0, 0);
-        here.merge(&cloud);
+        merge(&mut here, &cloud);
         assert_eq!((here.since_epic, here.since_legendary), (0, 0));
         // The other computer catches up, and merging again changes nothing.
         let mut there = cloud;
-        there.merge(&here);
+        merge(&mut there, &here);
         assert_eq!(there, here);
-        there.merge(&here);
+        merge(&mut there, &here);
         assert_eq!(there, here);
     }
 

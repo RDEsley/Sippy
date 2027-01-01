@@ -25,7 +25,9 @@ pub const STATS_CHANGED: &str = "stats:changed";
 /// How many entries each history keeps: years of heavy use. Levels, trophies
 /// and lifetime totals are worked out from it, so trimming it too early would
 /// take progress away.
-const HISTORY_LIMIT: usize = 20_000;
+pub(crate) const HISTORY_LIMIT: usize = 20_000;
+/// How many changes of plan are kept: far more than anyone makes.
+const PLANS_LIMIT: usize = 2_000;
 /// How often a second copy of the save is made, for the day the main one is damaged.
 const BACK_UP_EVERY: Duration = Duration::from_secs(60 * 60);
 /// A glass can be taken back this long after it was logged.
@@ -365,6 +367,50 @@ pub struct SavedData {
     pub wallet: Wallet,
 }
 
+impl SavedData {
+    /// Replaces the settings, noting the plan if it changed.
+    pub fn change_settings(&mut self, settings: Settings, now: u64) {
+        self.note_plan(now); // A save without plans: what was true until now.
+        self.settings = settings;
+        self.note_plan(now);
+    }
+
+    /// Makes the last of the plans the one in the settings. `now` is when it
+    /// started to apply.
+    pub fn note_plan(&mut self, now: u64) {
+        let goal = u64::from(self.settings.daily_goal);
+        let glass = u64::from(self.settings.glass_ml);
+        let plans = &mut self.history.plans;
+        // The first one is for everything before it, too.
+        match plans.first_mut() {
+            Some(first) => first[0] = 0,
+            None => plans.push([0, goal, glass]),
+        }
+        let last = plans[plans.len() - 1];
+        if last[1..] == [goal, glass] {
+            return;
+        }
+        // No water since the last change (trying out values, say): that plan
+        // was never used, so this one takes its place.
+        let used = self.history.drinks.last().is_some_and(|&at| at >= last[0]);
+        if !used {
+            plans.pop();
+        }
+        match plans.last() {
+            None => plans.push([0, goal, glass]),
+            Some(last) if last[1..] == [goal, glass] => {}
+            Some(last) => plans.push([now.max(last[0] + 1), goal, glass]),
+        }
+        trim_plans(plans);
+    }
+}
+
+/// Drops the oldest plans past the limit, except the one from the start.
+pub(crate) fn trim_plans(plans: &mut Vec<[u64; 3]>) {
+    let excess = plans.len().saturating_sub(PLANS_LIMIT);
+    plans.drain(1..=excess);
+}
+
 /// When things happened, in milliseconds since the Unix epoch. Grouping
 /// them into days happens in the UI, which knows the local time zone.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -392,6 +438,10 @@ pub struct History {
     /// id: pets level up with it.
     #[serde(rename = "petTime")]
     pub pet_time: HashMap<String, u64>,
+    /// The daily goal and the glass size over time: [since, goal in glasses,
+    /// glass in ml], oldest first. Once loaded it's never empty, the first one
+    /// is since 0 and the last one is what the settings say now.
+    pub plans: Vec<[u64; 3]>,
 }
 
 pub struct Store {
@@ -426,6 +476,7 @@ impl Store {
         } = &mut data;
         wallet.open(settings, history);
         wallet.keep_mochi(!first_run);
+        data.note_plan(now_ms());
         let store = Self {
             first_run,
             data: Mutex::new(data),
@@ -462,7 +513,10 @@ impl Store {
 
     /// Replaces the settings and saves them (without applying them).
     pub fn set_settings(&self, settings: Settings) {
-        self.data.lock().unwrap().settings = settings;
+        self.data
+            .lock()
+            .unwrap()
+            .change_settings(settings, now_ms());
         self.save();
     }
 
@@ -483,14 +537,18 @@ impl Store {
             Event::Hurt => &mut history.hurts,
             Event::Comfort => &mut history.comforts,
         };
-        let now = now_ms();
+        // Never twice the same moment: it's what tells two glasses apart.
+        let now = match (now_ms(), list.last()) {
+            (now, Some(&last)) if last >= now && last - now < 1000 => last + 1,
+            (now, _) => now,
+        };
         let before_today = list.iter().filter(|&&at| at >= day_start_ms(now)).count();
         list.push(now);
         trim(list);
         let answered_after_ms = answered_after(history, now);
         // Glasses pay drops up to the daily goal: past it, water is still
         // logged and celebrated, but drinking more doesn't earn more.
-        if matches!(event, Event::Drink) && pays_drops(before_today, data.settings.daily_goal) {
+        if matches!(event, Event::Drink) {
             let glass = Glass {
                 hour: crate::focus::local_minutes() / 60,
                 before_today,
@@ -498,9 +556,12 @@ impl Store {
                 answered_after_ms,
                 luck: Dice::new().roll(),
             };
-            let bonus = passives::glass_bonus(&data.settings.character, glass);
-            data.wallet.credit(DROPS_PER_GLASS + bonus);
-            data.wallet.last_glass = DROPS_PER_GLASS + bonus;
+            let paid = if pays_drops(before_today, data.settings.daily_goal) {
+                DROPS_PER_GLASS + passives::glass_bonus(&data.settings.character, glass)
+            } else {
+                0
+            };
+            data.wallet.pay_glass(now, paid);
         }
         drop(data);
         self.save();
@@ -546,11 +607,13 @@ impl Store {
         trim(&mut data.history.undone);
         let start = day_start_ms(at);
         let before = data.history.drinks.iter().filter(|&&d| d >= start).count();
-        if pays_drops(before, data.settings.daily_goal) {
-            let paid = data.wallet.last_glass.max(DROPS_PER_GLASS);
-            data.wallet.take_back(paid);
-            data.wallet.last_glass = 0;
-        }
+        // Only for a glass from before the ledger.
+        let unlisted = if pays_drops(before, data.settings.daily_goal) {
+            DROPS_PER_GLASS
+        } else {
+            0
+        };
+        data.wallet.undo_glass(at, unlisted);
         drop(data);
         self.save();
         true
@@ -592,7 +655,7 @@ impl Store {
     pub fn merge_in(&self, cloud: SavedData, take_settings: bool) -> bool {
         let mut data = self.data.lock().unwrap();
         let before = data.settings.clone();
-        crate::sync::merge(&mut data, cloud, take_settings);
+        crate::sync::merge(&mut data, cloud, take_settings, now_ms());
         let changed = data.settings != before;
         drop(data);
         self.save();
@@ -706,7 +769,7 @@ pub fn save_settings(app: AppHandle, store: State<'_, Store>, settings: Settings
                 Settings::default().character
             };
         }
-        data.settings = settings.clone();
+        data.change_settings(settings.clone(), now_ms());
     }
     store.save();
     apply(&app, &settings);
@@ -946,6 +1009,117 @@ mod tests {
         store.data.lock().unwrap().history.drinks = vec![now_ms() - UNDO_WITHIN_MS - 1000];
         assert!(!store.undo_drink());
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn every_glass_undone_takes_back_what_it_paid() {
+        let dir = test_dir("undo-many");
+        let store = store_at(dir.join("data.json"));
+        store.data.lock().unwrap().settings.daily_goal = 3;
+        let now = now_ms();
+        {
+            let data = &mut *store.data.lock().unwrap();
+            data.wallet.credit(100);
+            // Bonuses of different sizes, and one past the goal.
+            for (at, paid) in [(now - 4, 5), (now - 3, 15), (now - 2, 8), (now - 1, 0)] {
+                data.history.drinks.push(at);
+                data.wallet.pay_glass(at, paid);
+            }
+        }
+        for left in [128, 120, 105, 100] {
+            assert!(store.undo_drink());
+            let wallet = store.snapshot().wallet;
+            assert_eq!((wallet.drops, wallet.earned), (left, left));
+        }
+        assert!(store.snapshot().wallet.ledger.earned.is_empty());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_glass_from_before_the_ledger_is_undone_with_its_bonus() {
+        let dir = test_dir("undo-old");
+        let store = store_at(dir.join("data.json"));
+        {
+            let data = &mut *store.data.lock().unwrap();
+            data.history.drinks.push(now_ms());
+            data.wallet.credit(50);
+            data.wallet.last_glass = 12;
+        }
+        store.record(Event::Drink);
+        assert!(store.undo_drink() && store.undo_drink());
+        assert_eq!(store.snapshot().wallet.drops, 38);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn two_glasses_never_share_a_moment() {
+        let dir = test_dir("moments");
+        let store = store_at(dir.join("data.json"));
+        (0..5).for_each(|_| store.record(Event::Drink));
+        let data = store.snapshot();
+        assert!(data.history.drinks.windows(2).all(|two| two[0] < two[1]));
+        assert_eq!(data.wallet.ledger.earned.len(), 5);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    fn plan(goal: u32, glass: u32) -> Settings {
+        Settings {
+            daily_goal: goal,
+            glass_ml: glass,
+            ..Settings::default()
+        }
+    }
+
+    #[test]
+    fn an_old_save_starts_its_plans_with_the_one_it_has() {
+        let json = r#"{"settings":{"dailyGoal":6,"glassMl":300},"drinks":[1,2]}"#;
+        let mut data: SavedData = serde_json::from_str(json).unwrap();
+        assert!(data.history.plans.is_empty());
+        data.note_plan(50);
+        assert_eq!(data.history.plans, vec![[0, 6, 300]]);
+        let json = serde_json::to_value(&data).unwrap();
+        assert_eq!(json["plans"], serde_json::json!([[0, 6, 300]]));
+    }
+
+    #[test]
+    fn a_new_plan_leaves_the_past_alone() {
+        let mut data = SavedData {
+            settings: plan(8, 250),
+            ..SavedData::default()
+        };
+        // Setting up a fresh install: still just one.
+        data.change_settings(plan(10, 200), 5);
+        assert_eq!(data.history.plans, vec![[0, 10, 200]]);
+
+        data.history.drinks.push(10);
+        data.change_settings(plan(5, 200), 20);
+        data.change_settings(plan(6, 200), 21);
+        data.change_settings(plan(7, 200), 22);
+        assert_eq!(data.history.plans, vec![[0, 10, 200], [22, 7, 200]]);
+        // Anything else in the settings is no change of plan.
+        let mut other = plan(7, 200);
+        other.scale = 1.2;
+        data.change_settings(other, 23);
+        assert_eq!(data.history.plans.len(), 2);
+        // Back to how it was before any water.
+        data.change_settings(plan(10, 200), 24);
+        assert_eq!(data.history.plans, vec![[0, 10, 200]]);
+        // And a glass in between keeps both.
+        data.change_settings(plan(5, 200), 30);
+        data.history.drinks.push(31);
+        data.change_settings(plan(10, 200), 40);
+        assert_eq!(data.history.plans.len(), 3);
+    }
+
+    #[test]
+    fn plans_are_trimmed_but_never_the_first() {
+        let mut plans: Vec<[u64; 3]> = (0..3000).map(|n| [n, 8, 250]).collect();
+        trim_plans(&mut plans);
+        assert_eq!(plans.len(), PLANS_LIMIT);
+        assert_eq!((plans[0][0], plans[PLANS_LIMIT - 1][0]), (0, 2999));
+        assert_eq!(plans[1][0], 1001);
+        trim_plans(&mut plans);
+        assert_eq!(plans.len(), PLANS_LIMIT);
     }
 
     #[test]

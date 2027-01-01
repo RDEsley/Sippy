@@ -5,6 +5,12 @@
 //! every reward pays out once. The UI works out *which* rewards the history
 //! has earned (it knows the local time zone, the quests and the trophies);
 //! the amount each one pays is decided here.
+//!
+//! The [`Ledger`] remembers what each of those drops was for, so two computers
+//! of the same account add up when they merge (see [`crate::sync`]) and an
+//! undone glass takes back exactly what it paid.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -50,7 +56,7 @@ const DROPS_PER_COIN: u64 = 250;
 pub const EVENT_PETS: [&str; 6] = ["elf", "mage", "ghost", "slime", "reindeer", "pirate"];
 
 /// Pets that aren't out yet: testers can try them, and nobody can get one.
-/// The UI has the same list (`UPCOMING_PETS` in src/shared/wallet.ts).
+/// The UI has the same list (`UPCOMING_PETS` in src/shared/upcoming.ts).
 const UPCOMING_PETS: [&str; 1] = ["zombie"];
 
 /// When the event ends: the end of January 31, 2027, in Brasília.
@@ -61,6 +67,42 @@ const ITEM_PRICES: [(&str, u64); 1] = [("heroscarf", 250)];
 
 /// Drops for reaching a pet level milestone.
 const PET_MILESTONES: [(u32, u64); 5] = [(5, 30), (10, 60), (25, 150), (50, 300), (99, 1000)];
+
+/// How many glasses, and how many rewards, the ledger lists one by one: more
+/// than a year of heavy use. Older ones just stay in the totals.
+const LEDGER_LIMIT: usize = 4_000;
+
+/// What the drops of the wallet came from and went to, one entry per reward
+/// (by its id), glass ([`glass_key`]), chest ([`chest_key`]), pet and accessory.
+///
+/// It only explains the totals, which are still the real balance: whatever it
+/// doesn't list (everything from before it existed, and entries dropped for
+/// being old) is part of them too. So an older version, which doesn't know the
+/// ledger, still reads and writes correct totals.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Ledger {
+    pub earned: BTreeMap<String, u64>,
+    pub spent: BTreeMap<String, u64>,
+}
+
+/// A glass in the [`Ledger`], by when it was logged.
+pub fn glass_key(at: u64) -> String {
+    format!("glass:{at}")
+}
+
+/// A chest in the [`Ledger`], for the drops found in it.
+pub fn chest_key(id: &str) -> String {
+    format!("chest:{id}")
+}
+
+pub fn pet_key(pet: &str) -> String {
+    format!("pet:{pet}")
+}
+
+pub fn item_key(item: &str) -> String {
+    format!("item:{item}")
+}
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -79,7 +121,10 @@ pub struct Wallet {
     pub started: bool,
     /// Chests, and what came out of them to be used later.
     pub bag: Bag,
-    /// Drops the last glass paid, to take back exactly that if it's undone.
+    /// What each drop was for.
+    pub ledger: Ledger,
+    /// Drops the last glass paid, in saves from before the ledger: an update
+    /// can come between a glass and its undo.
     pub last_glass: u64,
     /// Set once this wallet was checked for Mochi, see [`Wallet::keep_mochi`].
     pub mochi_checked: bool,
@@ -128,8 +173,7 @@ impl Wallet {
         }
         self.started = true;
         let drops = history.drinks.len() as u64 * DROPS_PER_GLASS;
-        self.drops += drops;
-        self.earned += drops;
+        self.credit(drops);
         let mut pets: Vec<&str> = history
             .pet_time
             .iter()
@@ -165,14 +209,56 @@ impl Wallet {
     }
 
     /// Takes back drops paid by mistake (a glass undone).
-    pub fn take_back(&mut self, drops: u64) {
+    fn take_back(&mut self, drops: u64) {
         self.drops = self.drops.saturating_sub(drops);
         self.earned = self.earned.saturating_sub(drops);
     }
 
+    /// Adds drops without saying what for. New ones should use [`Wallet::earn`].
     pub fn credit(&mut self, drops: u64) {
         self.drops += drops;
         self.earned += drops;
+    }
+
+    /// Adds drops and notes what they were for. A 0 is noted too: it tells a
+    /// glass that paid nothing from one whose pay isn't known.
+    pub fn earn(&mut self, key: String, drops: u64) {
+        self.credit(drops);
+        *self.ledger.earned.entry(key).or_default() += drops;
+    }
+
+    /// Pays a glass of water.
+    pub fn pay_glass(&mut self, at: u64, drops: u64) {
+        self.earn(glass_key(at), drops);
+        self.drop_old_entries();
+    }
+
+    /// Takes back what the glass logged at `at` paid. One from before the
+    /// ledger takes `unlisted` at least, or what the save remembers it paid.
+    pub fn undo_glass(&mut self, at: u64, unlisted: u64) {
+        let paid = match self.ledger.earned.remove(&glass_key(at)) {
+            Some(paid) => paid,
+            None if unlisted > 0 => std::mem::take(&mut self.last_glass).max(unlisted),
+            None => 0,
+        };
+        self.take_back(paid);
+    }
+
+    /// Keeps the ledger short. The totals don't change, and merging still knows
+    /// the glass or the reward was paid: it's in the history or in `claimed`.
+    pub fn drop_old_entries(&mut self) {
+        let earned = &mut self.ledger.earned;
+        let glasses: Vec<String> = earned
+            .keys()
+            .filter(|key| key.starts_with("glass:"))
+            .cloned()
+            .collect();
+        for key in glasses.iter().rev().skip(LEDGER_LIMIT) {
+            earned.remove(key);
+        }
+        for id in self.claimed.iter().rev().skip(LEDGER_LIMIT) {
+            earned.remove(id);
+        }
     }
 
     /// Pays every reward in `ids` that wasn't paid yet and is a real reward.
@@ -200,7 +286,7 @@ impl Wallet {
                     };
                     let drops = drops + bonus;
                     let chest = chest_for(id).filter(|chest| self.bag.earn_chest(chest.clone()));
-                    self.credit(drops);
+                    self.earn(id.clone(), drops);
                     paid.push(Paid {
                         id: id.clone(),
                         drops,
@@ -233,7 +319,7 @@ impl Wallet {
         if event_over(pet, now_ms) {
             return Err(BuyError::EventOver);
         }
-        self.spend(price)?;
+        self.spend(price, pet_key(pet))?;
         self.add_pet(pet);
         Ok(price)
     }
@@ -247,7 +333,7 @@ impl Wallet {
         if event_over(pet, now_ms) {
             return Err(BuyError::EventOver);
         }
-        self.spend_coins(price)?;
+        self.spend_coins(price, &pet_key(pet))?;
         self.add_pet(pet);
         Ok(price)
     }
@@ -258,7 +344,7 @@ impl Wallet {
         if self.items.iter().any(|owned| owned == item) {
             return Err(BuyError::AlreadyOwned);
         }
-        self.spend(price)?;
+        self.spend(price, item_key(item))?;
         self.items.push(item.to_string());
         Ok(price)
     }
@@ -269,13 +355,13 @@ impl Wallet {
         if self.items.iter().any(|owned| owned == item) {
             return Err(BuyError::AlreadyOwned);
         }
-        self.spend_coins(price)?;
+        self.spend_coins(price, &item_key(item))?;
         self.items.push(item.to_string());
         Ok(price)
     }
 
-    fn spend_coins(&mut self, price: u64) -> Result<(), BuyError> {
-        if self.bag.take("coin", price) {
+    fn spend_coins(&mut self, price: u64, what: &str) -> Result<(), BuyError> {
+        if self.bag.take("coin", price, what) {
             Ok(())
         } else {
             Err(BuyError::NotEnoughCoins {
@@ -284,13 +370,14 @@ impl Wallet {
         }
     }
 
-    fn spend(&mut self, price: u64) -> Result<(), BuyError> {
+    fn spend(&mut self, price: u64, what: String) -> Result<(), BuyError> {
         if self.drops < price {
             return Err(BuyError::NotEnoughDrops {
                 missing: price - self.drops,
             });
         }
         self.drops -= price;
+        self.ledger.spent.insert(what, price);
         Ok(())
     }
 
@@ -820,6 +907,35 @@ mod tests {
         assert_eq!(wallet.earned, 450);
         assert!(wallet.owns("frog"));
         assert_eq!(wallet.buy("frog", DURING), Err(BuyError::AlreadyOwned));
+    }
+
+    #[test]
+    fn the_ledger_says_what_every_drop_was_for() {
+        let mut wallet = Wallet::default();
+        wallet.claim(&["goal:a".to_string(), "weekly:b:c".into()], DURING, "frog");
+        wallet.pay_glass(7, 405);
+        wallet.buy("frog", DURING).unwrap();
+        let listed = wallet.ledger.earned.values().sum::<u64>();
+        assert_eq!((wallet.earned, listed), (475, 475));
+        assert_eq!(
+            wallet.ledger.spent,
+            BTreeMap::from([("pet:frog".into(), 400)])
+        );
+        let json = serde_json::to_string(&wallet).unwrap();
+        assert_eq!(serde_json::from_str::<Wallet>(&json).unwrap(), wallet);
+    }
+
+    #[test]
+    fn a_ledger_of_many_years_stays_short_and_keeps_the_balance() {
+        let mut wallet = Wallet::default();
+        let glasses = LEDGER_LIMIT as u64 + 500;
+        for at in 0..glasses {
+            wallet.pay_glass(1_800_000_000_000 + at, 5);
+        }
+        assert_eq!(wallet.ledger.earned.len(), LEDGER_LIMIT);
+        assert_eq!((wallet.drops, wallet.earned), (glasses * 5, glasses * 5));
+        let newest = glass_key(1_800_000_000_000 + glasses - 1);
+        assert!(wallet.ledger.earned.contains_key(&newest));
     }
 
     #[test]
