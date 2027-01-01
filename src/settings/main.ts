@@ -821,7 +821,6 @@ async function main(): Promise<void> {
         setLang(input.value);
         update({ language: input.value === "en" ? "en" : "pt" });
         window.dispatchEvent(new Event("pdsw:language"));
-        $("#about-version").textContent = aboutVersion();
         break;
       case "maxMood":
         update({ maxMood: input.value as Mood });
@@ -890,6 +889,7 @@ async function main(): Promise<void> {
     setLang(settings.language);
     render();
     void refresh();
+    window.dispatchEvent(new Event("pdsw:language"));
   });
   await onStatusChanged(() => void refresh());
   await onMoodChanged(() => void refresh());
@@ -914,7 +914,11 @@ async function main(): Promise<void> {
   const version = await getVersion().catch(() => "");
   const aboutVersion = (): string =>
     `${version ? `${L("Version", "Versão")} ${version} · ` : ""}${L("Made by", "Feito por")} Richard Oliveira · ${L("MIT license", "licença MIT")}`;
-  $("#about-version").textContent = aboutVersion();
+  const showVersion = (): void => {
+    $("#about-version").textContent = aboutVersion();
+  };
+  showVersion();
+  window.addEventListener("pdsw:language", showVersion);
 
   render();
   await refresh();

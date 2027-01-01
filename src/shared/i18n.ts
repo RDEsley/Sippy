@@ -41,7 +41,9 @@ export function plural(count: number, oneEn: string, manyEn: string, onePt: stri
 
 const ATTRIBUTES = ["placeholder", "title", "aria-label"] as const;
 const originalText = new WeakMap<Text, string>();
-const originalAttributes = new WeakMap<Element, Partial<Record<(typeof ATTRIBUTES)[number], string>>>();
+/** The English of each attribute, and what it was last turned into. */
+type Saved = Partial<Record<(typeof ATTRIBUTES)[number], { english: string; shown: string }>>;
+const originalAttributes = new WeakMap<Element, Saved>();
 
 /** Keeps a text's English before something else changes it (the icons, that split it in pieces). */
 export function rememberText(node: Text): void {
@@ -51,6 +53,8 @@ export function rememberText(node: Text): void {
 /**
  * Translates the static text of a page (text nodes and a few attributes),
  * remembering the English so the language can be switched back and forth.
+ * Texts built with `tr` or `L` are already in the current language, so their
+ * own code has to draw them again when the language changes.
  */
 export function translatePage(root: Element): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -67,10 +71,16 @@ export function translatePage(root: Element): void {
       if (node.closest("svg, script, style")) continue;
       const saved = originalAttributes.get(node) ?? {};
       for (const attribute of ATTRIBUTES) {
-        const english = saved[attribute] ?? node.getAttribute(attribute);
-        if (!english) continue;
-        saved[attribute] = english;
-        node.setAttribute(attribute, tr(english));
+        const now = node.getAttribute(attribute);
+        if (!now) {
+          delete saved[attribute];
+          continue;
+        }
+        // Changed by someone else since the last time: what was remembered is out of date.
+        const english = saved[attribute]?.shown === now ? saved[attribute].english : now;
+        const shown = tr(english);
+        saved[attribute] = { english, shown };
+        if (shown !== now) node.setAttribute(attribute, shown);
       }
       originalAttributes.set(node, saved);
     }

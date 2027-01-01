@@ -40,9 +40,9 @@ function timeAgo(ms: number, now = Date.now()): string {
   return new Date(ms).toLocaleDateString(L("en", "pt-BR"), { day: "numeric", month: "short" });
 }
 
-/** The message a failed command rejected with (they reject with plain strings). */
+/** The message a failed command rejected with, in English (they reject with plain strings). */
 const reason = (error: unknown): string =>
-  tr(typeof error === "string" ? error : "Something went wrong. Try again later.");
+  typeof error === "string" ? error : "Something went wrong. Try again later.";
 
 /** The backup as a file, for those who'd rather not have an account. */
 export function setUpFileBackup(toast: (message: string) => void): void {
@@ -81,16 +81,18 @@ export function setUpFileBackup(toast: (message: string) => void): void {
 /** The card folds down to its title: the choice is remembered. */
 function setUpFold(): void {
   const fold = $<HTMLButtonElement>("account-fold");
-  const show = (folded: boolean): void => {
+  const show = (): void => {
+    const folded = localStorage.getItem(FOLDED_KEY) === "true";
     $("account-body").hidden = folded;
     fold.setAttribute("aria-expanded", String(!folded));
     fold.querySelector("span")!.textContent = folded ? L("Open", "Abrir") : L("Minimize", "Minimizar");
   };
-  show(localStorage.getItem(FOLDED_KEY) === "true");
+  show();
+  window.addEventListener("pdsw:language", show);
   fold.addEventListener("click", () => {
     const folded = fold.getAttribute("aria-expanded") === "true";
     localStorage.setItem(FOLDED_KEY, String(folded));
-    show(folded);
+    show();
   });
 }
 
@@ -108,8 +110,11 @@ export function setUpAccount(toast: (message: string) => void): void {
   const message = $("account-message");
   const modes = document.querySelectorAll<HTMLButtonElement>("[data-account-mode]");
 
+  /** What the message under the form says, in English. */
+  let said = "";
   const say = (text: string, tone: "" | "error" | "good" = ""): void => {
-    message.textContent = text;
+    said = text;
+    message.textContent = tr(text);
     message.classList.toggle("is-error", tone === "error");
     message.classList.toggle("is-good", tone === "good");
   };
@@ -123,15 +128,22 @@ export function setUpAccount(toast: (message: string) => void): void {
     for (const field of document.querySelectorAll<HTMLElement>(".account-field[data-for]")) {
       field.hidden = !(field.dataset.for ?? "").split(" ").includes(next);
     }
-    $("account-password-label").textContent = tr(next === "code" ? "New password" : "Password");
     password.autocomplete = next === "in" ? "current-password" : "new-password";
-    submit.textContent = tr(
-      { in: "Sign in", up: "Create account", reset: "Email me a code", code: "Save new password" }[next],
-    );
+    label();
     say("");
   };
 
+  /** The form's texts that depend on the mode. */
+  const label = (): void => {
+    $("account-password-label").textContent = tr(mode === "code" ? "New password" : "Password");
+    submit.textContent = tr(
+      { in: "Sign in", up: "Create account", reset: "Email me a code", code: "Save new password" }[mode],
+    );
+  };
+
+  let shown: Account | null = null;
   const render = (account: Account): void => {
+    shown = account;
     $("account-out").hidden = account.signedIn;
     $("account-in").hidden = !account.signedIn;
     const pill = $("account-pill");
@@ -183,7 +195,7 @@ export function setUpAccount(toast: (message: string) => void): void {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     void run(submit, async () => {
-      say(tr("One moment…"));
+      say("One moment…");
       switch (mode) {
         case "in": {
           const account = await signIn(email.value, password.value);
@@ -202,14 +214,14 @@ export function setUpAccount(toast: (message: string) => void): void {
         case "reset":
           await sendResetCode(email.value);
           setMode("code");
-          say(tr("Check your email for a 6-digit code."), "good");
+          say("Check your email for a 6-digit code.", "good");
           code.focus();
           break;
         case "code":
           await resetPassword(email.value, code.value, password.value);
           code.value = "";
           setMode("in");
-          say(tr("Password changed! Sign in with the new one."), "good");
+          say("Password changed! Sign in with the new one.", "good");
           break;
       }
     });
@@ -231,18 +243,19 @@ export function setUpAccount(toast: (message: string) => void): void {
   });
 
   const remove = $<HTMLButtonElement>("account-delete");
+  const labelRemove = (): void => {
+    remove.textContent = tr(Date.now() < deleteArmedUntil ? "Click again to delete for good" : "Delete account");
+  };
   remove.addEventListener("click", () => {
     // Two clicks: the first one asks, the second one deletes.
     if (Date.now() > deleteArmedUntil) {
       deleteArmedUntil = Date.now() + DELETE_CONFIRM_MS;
-      remove.textContent = tr("Click again to delete for good");
-      window.setTimeout(() => {
-        if (Date.now() >= deleteArmedUntil) remove.textContent = tr("Delete account");
-      }, DELETE_CONFIRM_MS);
+      labelRemove();
+      window.setTimeout(labelRemove, DELETE_CONFIRM_MS);
       return;
     }
     deleteArmedUntil = 0;
-    remove.textContent = tr("Delete account");
+    labelRemove();
     void run(remove, async () => {
       render(await deleteAccount());
       setMode("in");
@@ -254,6 +267,13 @@ export function setUpAccount(toast: (message: string) => void): void {
   setMode("in");
   void accountStatus().then(render);
   void onAccountChanged(render);
+  // The same card in the new language: what was typed, the mode and the message stay.
+  window.addEventListener("pdsw:language", () => {
+    label();
+    labelRemove();
+    message.textContent = tr(said);
+    if (shown) render(shown);
+  });
   // Keep "5 min ago" fresh.
   window.setInterval(() => void accountStatus().then(render), 60_000);
 }

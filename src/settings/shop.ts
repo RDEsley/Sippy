@@ -17,7 +17,7 @@ import {
 import type { Accessory } from "../pet/accessories";
 import { rarityName, type Rarity } from "../shared/rarity";
 import { characterById } from "../pet/characters";
-import { L, num, plural, tr } from "../shared/i18n";
+import { L, lang, num, plural, tr } from "../shared/i18n";
 import { petLevel } from "../shared/petLevel";
 import { confetti } from "./bag";
 import { element } from "./dom";
@@ -493,7 +493,15 @@ export async function setUpShop(context: ShopContext): Promise<Shop> {
     const ware = petWare(id);
     const mission = missionFor(id);
     const done = mission && history ? mission.progress(history, goal()) : null;
-    const now = JSON.stringify([id, gone(id), done, wallet?.drops, wallet?.bag.coins, !!context.settings().testerMode]);
+    const now = JSON.stringify([
+      lang(),
+      id,
+      gone(id),
+      done,
+      wallet?.drops,
+      wallet?.bag.coins,
+      !!context.settings().testerMode,
+    ]);
     if (now === offered && !redraw) return;
     offered = now;
     const card = document.querySelector<HTMLElement>("#pet-offer")!;
