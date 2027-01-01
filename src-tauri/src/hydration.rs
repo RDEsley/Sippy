@@ -63,6 +63,8 @@ pub struct Status {
     pub paused_until: Option<u64>,
     /// Why reminders are on hold, if they are.
     pub holding: Option<&'static str>,
+    /// Why the user's own reminders are on hold, if they are.
+    pub own_holding: Option<&'static str>,
     /// When the next reminder is due (ms since the Unix epoch), while calm
     /// and on duty.
     pub next_reminder_at: Option<u64>,
@@ -129,10 +131,19 @@ fn hold_reason(app: &AppHandle) -> Option<&'static str> {
     if app.state::<Hydration>().pause().is_some() {
         return Some("paused");
     }
-    let settings = app.state::<Store>().settings();
-    if !settings.water_reminders {
+    if !app.state::<Store>().settings().water_reminders {
         return Some("water reminders off");
     }
+    own_hold_reason(app)
+}
+
+/// Why the user's own reminders should wait: like the water one, but they
+/// go on when only the water reminders are turned off.
+fn own_hold_reason(app: &AppHandle) -> Option<&'static str> {
+    if app.state::<Hydration>().pause().is_some() {
+        return Some("paused");
+    }
+    let settings = app.state::<Store>().settings();
     if settings.quiet_hours
         && focus::in_window(
             focus::local_minutes(),
@@ -182,11 +193,13 @@ fn task_mood(waited: Duration, schedule: Schedule) -> Mood {
 }
 
 /// Advances the user's own reminder by one tick, unless it has to wait
-/// (paused, quiet hours, a full-screen app, nobody at the computer).
+/// (paused, quiet hours, a full-screen app, nobody at the computer, or the
+/// water reminder is the one being asked).
 /// Returns the new mood when it changes.
-fn tick_task(app: &AppHandle, hold: Option<&str>) -> Option<Mood> {
-    let waits = matches!(hold, Some("paused" | "quiet hours" | "full screen")) || user_is_away();
+fn tick_task(app: &AppHandle) -> Option<Mood> {
     let hydration = app.state::<Hydration>();
+    hydration.task.lock().unwrap().as_ref()?;
+    let waits = own_hold_reason(app).is_some() || user_is_away() || hydration.mood() != Mood::Calm;
     let schedule = hydration.escalation.lock().unwrap().schedule();
     let mut task = hydration.task.lock().unwrap();
     let waited = task.as_mut()?;
@@ -244,7 +257,7 @@ pub fn spawn(app: AppHandle) {
                     escalation.tick_up_to(now, mood_limit(&app))
                 }
             };
-            if let Some(mood) = tick_task(&app, hold) {
+            if let Some(mood) = tick_task(&app) {
                 let _ = app.emit(TASK_MOOD_CHANGED, mood);
             }
             if let Some(mood) = changed {
@@ -520,6 +533,7 @@ fn status(app: &AppHandle) -> Status {
             _ => None,
         },
         holding,
+        own_holding: own_hold_reason(app),
         next_reminder_at: due_in
             .filter(|_| !is_off_duty(holding))
             .map(|due| now_ms() + due.as_millis() as u64),
@@ -565,6 +579,13 @@ pub fn task_reminder(app: AppHandle, showing: bool) {
     let mut task = hydration.task.lock().unwrap();
     match (showing, task.is_some()) {
         (true, false) => *task = Some(Duration::ZERO),
+        // Shown again (the overlay started over): tell it how far things went.
+        (true, true) => {
+            let waited = task.unwrap_or_default();
+            drop(task);
+            let schedule = hydration.escalation.lock().unwrap().schedule();
+            let _ = app.emit(TASK_MOOD_CHANGED, task_mood(waited, schedule));
+        }
         (false, true) => {
             *task = None;
             let _ = app.emit(TASK_MOOD_CHANGED, Mood::Calm);

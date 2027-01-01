@@ -1149,8 +1149,8 @@ export class Pet {
 
   /** Drops the reminder it holds (deleted or turned off meanwhile). */
   dropReminder(): void {
-    if (this.bubble.tag === "task") this.bubble.hide();
     this.bubble.drop("task");
+    if (this.bubble.tag === "task") this.bubble.hide();
     this.task = null;
     this.setTaskMood("calm");
   }
@@ -1676,8 +1676,9 @@ export class Pet {
     this.wake();
     if (mood === "reminding") sounds.play("remind");
     if (mood === "calm") {
-      this.bubble.hide();
+      // Only its own question: one of the user's reminders may be up by now.
       this.bubble.drop("water");
+      if (this.bubble.tag === "water") this.bubble.hide();
       this.digest();
       this.callOffFetch();
     } else {
@@ -3740,8 +3741,8 @@ export class Pet {
 
   /** Puts the question about the ultimate away for something more urgent. That was today's. */
   private dropOffer(): void {
-    if (this.bubble.tag === "offer") this.bubble.hide();
     this.bubble.drop("offer");
+    if (this.bubble.tag === "offer") this.bubble.hide();
   }
 
   private updateSchedule(deltaMs: number): void {

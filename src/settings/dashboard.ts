@@ -89,7 +89,10 @@ function nextDaily(reminder: CustomReminder, now: Date): number {
   const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
   const doneToday = localStorage.getItem(`pdsw.reminder-day.${reminder.id}`) === key;
   if (at.getTime() > now.getTime()) return at.getTime();
-  if (!doneToday) return 0;
+  if (!doneToday) {
+    const snoozed = sharedDueTimes()[reminder.id] ?? 0;
+    return snoozed > now.getTime() ? snoozed : 0;
+  }
   at.setDate(at.getDate() + 1);
   return at.getTime();
 }

@@ -422,7 +422,11 @@ async function main(): Promise<void> {
     pet.setTopics(next.topics, next.mutedLines);
   };
   applySettings(settings);
-  await onSettingsChanged(applySettings);
+  let refreshReminders = (): void => {};
+  await onSettingsChanged((next) => {
+    applySettings(next);
+    refreshReminders();
+  });
 
   const bounds = new BoundsReporter(updatePetBounds);
   const pace = new Pace(navigator.hardwareConcurrency);
@@ -542,7 +546,7 @@ async function main(): Promise<void> {
   });
   // An item used from the app window: the pet is the one that uses it.
   await listen<BagItem>("pet:use", (event) => void pet.use(event.payload));
-  startReminders(() => settings.reminders, {
+  refreshReminders = startReminders(() => settings.reminders, {
     remind: (reminder, onDone, onSnooze) => pet.remind(reminder, onDone, onSnooze),
     held: () => pet.heldReminder,
     drop: () => pet.dropReminder(),
@@ -550,12 +554,7 @@ async function main(): Promise<void> {
     done: () => void recordEvent("task").catch(() => {}),
     canRemind: async () => {
       const status = await reminderStatus().catch(() => null);
-      return (
-        !!status &&
-        !status.paused &&
-        (status.holding === null || status.holding === "water reminders off") &&
-        status.mood === "calm"
-      );
+      return !!status && !status.ownHolding && status.mood === "calm";
     },
   });
   pet.setMood(await currentMood());

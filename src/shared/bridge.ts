@@ -170,6 +170,8 @@ export interface ReminderStatus {
   /** When the next water reminder is due (ms since the epoch), while calm. */
   nextReminderAt?: number | null;
   holding: "paused" | "quiet hours" | "full screen" | "water reminders off" | null;
+  /** Why the user's own reminders are on hold: they go on with the water ones off. */
+  ownHolding: "paused" | "quiet hours" | "full screen" | null;
 }
 
 // --- Overlay ---------------------------------------------------------------
