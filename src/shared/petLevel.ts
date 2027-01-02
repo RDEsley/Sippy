@@ -57,7 +57,7 @@ export const PET_UNLOCKS: readonly PetUnlock[] = [
   },
   { id: "special", level: 10, icon: "✨", name: "Ultimate", description: "A special move only this pet knows." },
   { id: "dance", level: 25, icon: "💃", name: "Happy dance", description: "Dances when you reach your goal." },
-  { id: "stardust", level: 50, icon: "🌠", name: "Stardust", description: "Leaves a trail of stars when thrown." },
+  { id: "stardust", level: 50, icon: "🌠", name: "Stardust", description: "Leaves a trail of its own when thrown." },
   {
     id: "finale",
     level: MAX_PET_LEVEL,

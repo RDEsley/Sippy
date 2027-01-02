@@ -1001,7 +1001,7 @@ export const PT: Record<string, string> = {
   "Master a pet: level 99.": "Domine um pet: nível 99.",
   "Dances when you reach your goal.": "Dança quando você bate a meta.",
   Stardust: "Poeira estelar",
-  "Leaves a trail of stars when thrown.": "Deixa um rastro de estrelas quando é jogado.",
+  "Leaves a trail of its own when thrown.": "Deixa um rastro só dele quando é jogado.",
   "No other reminders yet. Write one below: a break, rest time, a snack...":
     "Nenhum outro lembrete ainda. Crie um abaixo: um intervalo, horário de descanso, um lanche...",
   "e.g. Break, rest time or snack": "Ex.: Intervalo, horário de descanso ou lanche",

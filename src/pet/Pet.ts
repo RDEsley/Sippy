@@ -540,7 +540,6 @@ export class Pet {
   /** A pet-specific crash animation (see crashes.ts) and what it draws. */
   private crash: { animation: Crash; side: -1 | 0 | 1 } | null = null;
   private readonly crashLayer = new Container();
-  private nextStardustMs = 0;
   private readonly inhaleFx = new Graphics();
   private readonly effects: Effects;
   /** The pet as it looks right now: the chosen one, or its other shape. */
@@ -622,7 +621,11 @@ export class Pet {
   /** How high the gait has it off the floor right now, in its own units. */
   private lift = 0;
   /** Something being thrown at the cursor. */
-  private stone: StoneThrow | null = null;
+  private stone: Throw | null = null;
+  /** How Lumi holds the cursor this time. */
+  private seal: Seal | null = null;
+  /** What a pet of level 50 leaves behind when thrown. */
+  private trail: Trail | null = null;
   private wobbleMs = 0;
   private shakeMs = 0;
   /** How see-through a ghost is right now: 0 (normal) to 1. */
@@ -4769,18 +4772,7 @@ export class Pet {
       }
     }
 
-    // Level 50: a trail of stardust while flying.
-    if (this.mode === "flying" && !this.grounded && hasUnlocked(this.level, "stardust")) {
-      this.nextStardustMs -= deltaMs;
-      if (this.nextStardustMs <= 0) {
-        this.nextStardustMs = 40;
-        this.effects.sparkles({ x: this.view.x, y: this.view.y - this.height / 2 }, 1, this.halfWidth * 0.6, [
-          0xffd166,
-          0xffffff,
-          this.character.color,
-        ]);
-      }
-    }
+    this.updateTrail(deltaMs);
 
     // Soft wind streaks rushing past while falling or flying fast.
     if (this.mode === "flying" && !this.grounded) {
@@ -4792,6 +4784,22 @@ export class Pet {
         this.effects.wind(center, this.vx, this.vy, this.halfWidth + 10);
       }
     }
+  }
+
+  /** Level 50: every pet leaves a trail of its own behind when thrown. */
+  private updateTrail(deltaMs: number): void {
+    const thrown = (this.mode === "flying" && !this.grounded) || this.mode === "gliding";
+    if (!thrown || Math.hypot(this.vx, this.vy) < 0.12 || !hasUnlocked(this.level, "stardust")) return;
+    if (this.trail?.pet !== this.character.id) this.trail = new Trail(this.effects, this.character.id);
+    this.trail.update(
+      deltaMs,
+      { x: this.view.x, y: this.view.y - this.height / 2 },
+      this.vx,
+      this.vy,
+      this.halfWidth,
+      // A little larger than life: it's over in a blink.
+      this.figure.scale.x * 1.3,
+    );
   }
 
   private updateSpeech(deltaMs: number): void {
