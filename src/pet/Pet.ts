@@ -936,6 +936,11 @@ export class Pet {
     return this.character.inhale === "bind" && !!this.character.wand;
   }
 
+  /** Lumi's way of holding the cursor, while she's the one doing it. */
+  private get sealed(): Seal | null {
+    return this.character.id === "elf" ? this.seal : null;
+  }
+
   /** Where a caught cursor is held: in the mouth, or at the staff's tip. */
   grip(): Point {
     if (!this.binds) return this.mouth();
@@ -2037,9 +2042,10 @@ export class Pet {
       case "nudge":
         if (this.stone) {
           this.stone.hit(mischief.dx, mischief.dy);
-          this.stone = null;
           this.react({ eyes: "wink", mouth: "grin", brows: "sly" }, 1200);
-          this.say(this.character.id === "rock" ? pick(STONE_HITS) : this.line("nudge"), 1600);
+          const words = this.character.id === "rock" ? pick(STONE_HITS) : this.line("nudge");
+          this.say(this.stone.quip ?? words, 2200);
+          this.stone = null;
           break;
         }
         this.leanKick = Math.sign(mischief.dx) * 0.35;
@@ -2059,6 +2065,7 @@ export class Pet {
         }
         if (this.mode === "flying" || this.mode === "splat") this.landNow();
         this.belly = "inhaling";
+        if (this.character.id === "elf") this.seal = nextSeal(this.seal ?? undefined);
         sounds.play("whoosh");
         this.wake();
         this.say(this.line("inhale"), 1500);
@@ -2089,8 +2096,10 @@ export class Pet {
         break;
       case "spit":
         if (this.binds) {
-          // The orb pops and the cursor is free.
-          this.effects.sparkles(this.grip(), 10, 26);
+          // Whatever held it gives way, and the cursor is free.
+          const held = this.grip();
+          if (this.sealed) this.sealed.burst(this.effects, { x: held.x + 4, y: held.y + 7 });
+          else this.effects.sparkles(held, 10, 26);
           sounds.play("sparkle");
         } else {
           this.effects.spit(this.mouth(), mischief.dx, mischief.dy);
@@ -2118,10 +2127,24 @@ export class Pet {
   /** Winds up and throws something at the cursor; the core pushes it on impact. */
   private throwStone(windup: number, flight: number): void {
     if (this.mode === "fetching" || this.mode === "ceiling") return; // Not around to throw anything.
-    this.cancelActivity();
+    // Sitting at work or at a film, it throws from its seat.
+    if (!this.focusing && !this.watching) this.cancelActivity();
     this.wake();
     this.dropStone();
     const scale = this.figure.scale.y;
+    this.react({ eyes: "half", mouth: "smirk", brows: "focused" }, windup + flight);
+    // No stones for Lumi: she has spells for this.
+    if (this.character.id === "elf") {
+      this.stone = new SpellThrow(
+        this.effects,
+        scale,
+        windup,
+        flight,
+        () => this.grip(),
+        () => this.cursor,
+      );
+      return;
+    }
     this.stone = new StoneThrow(
       this.effects,
       this.character.id,
@@ -2134,7 +2157,6 @@ export class Pet {
       },
       () => this.cursor,
     );
-    this.react({ eyes: "half", mouth: "smirk", brows: "focused" }, windup + flight);
   }
 
   /** Reaction to the user confirming they drank water. */
@@ -3668,6 +3690,16 @@ export class Pet {
   /** Draws how the pet pulls the cursor in, in its own style. */
   private updateInhale(): void {
     const g = this.inhaleFx.clear();
+    const seal = this.sealed;
+    if (seal && (this.belly === "full" || this.belly === "heavy")) {
+      const { x, y } = this.grip();
+      seal.hold(g, { x: x + 4, y: y + 7 }, this.clockMs, this.effects);
+      return;
+    }
+    if (seal && this.belly === "inhaling" && this.cursor) {
+      seal.pull(g, this.cursor, this.grip(), this.clockMs, this.effects);
+      return;
+    }
     if (this.binds && (this.belly === "full" || this.belly === "heavy")) {
       // The sealed cursor floats in a pulsing orb at the staff's tip.
       const { x, y } = this.grip();
