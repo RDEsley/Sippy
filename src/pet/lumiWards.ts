@@ -1,13 +1,13 @@
 /**
  * Two of Lumi's smaller habits, drawn in full: the ward she hides behind, a
- * dome of magic tiles, and the treasure chests that keep eating her.
+ * dome of magic tiles, and the hero's sword she can't pull out of its rock.
  */
 import { Container, Graphics } from "pixi.js";
 
 import type { Point } from "../shared/bridge";
 import { clamp, pick, randomBetween } from "../shared/math";
-import { ease, every, NEUTRAL_POSE, Sequence, type Activity, type PetHandle } from "./hobbies";
-import { easeIn, easeOut, overshoot, part, Props, stageFor, TAU } from "./showKit";
+import { ease, NEUTRAL_POSE, Sequence, type Activity, type PetHandle } from "./hobbies";
+import { easeIn, overshoot, part, Props, stageFor, TAU } from "./showKit";
 import { sounds } from "./sounds";
 import { castCircle } from "./spellCircle";
 
@@ -257,428 +257,364 @@ export function barrier(pet: PetHandle): Activity {
   );
 }
 
-// --- The chest ----------------------------------------------------------------------
+// --- The hero's sword ---------------------------------------------------------------
 
-const INK = 0x2f1620;
+const INK = 0x2a2440;
 const GOLD = 0xf6c452;
-const GOLD_DARK = 0xc48a26;
-const HALF = 74;
-const RIM = -58;
+const LINE = { width: 3, color: INK, join: "round", cap: "round" } as const;
+/** The top of the boulder, and where the sword's guard sits while it's stuck in it. */
+const CREST = -62;
+const STUCK = CREST - 14;
 
-interface Chest {
-  /** Lid, mouth and eyes: behind whoever is being eaten. */
-  back: Container;
-  /** The box and its lower teeth: in front. */
-  front: Container;
-  open(k: number): void;
-  /** 0: just a chest. 1: looking at you. */
-  wake(k: number, look?: number): void;
-}
-
-function rivets(g: Graphics, points: readonly [number, number][]): Graphics {
-  for (const [x, y] of points) g.circle(x, y, 2.6);
-  return g.fill(0xfff0b8).stroke({ width: 1.2, color: GOLD_DARK });
-}
-
-/** A treasure chest worth walking up to. It stands on (0, 0). */
-function chest(): Chest {
-  const line = { width: 3.4, color: INK, join: "round", cap: "round" } as const;
-  const thin = { width: 1.8, color: 0x5b2c1f, alpha: 0.75, cap: "round" } as const;
-  const teeth = (down: boolean): Graphics => {
-    const g = new Graphics();
-    const lengths = [13, 22, 14, 17, 15, 17, 14, 22, 13];
-    const wide = (HALF * 2 - 10) / lengths.length;
-    lengths.forEach((long, i) => {
-      const x = -HALF + 5 + i * wide;
-      const tip = down ? long : -long;
-      g.moveTo(x, 0)
-        .quadraticCurveTo(x + wide * 0.16, tip * 0.7, x + wide / 2, tip)
-        .quadraticCurveTo(x + wide * 0.84, tip * 0.7, x + wide, 0)
-        .closePath();
-    });
-    return g.fill(0xfff8e6).stroke({ width: 2, color: INK, join: "round" });
-  };
-
-  // The dark between the lid and the box, taller the wider it opens.
-  const throat = new Graphics()
-    .roundRect(-HALF + 5, -100, HALF * 2 - 10, 112, 16)
-    .fill(0x1b0716)
-    .ellipse(0, -8, HALF * 0.74, 34)
-    .fill(0x4a1030)
-    .ellipse(0, 2, HALF * 0.5, 22)
-    .fill(0x7a1f45);
-  throat.y = RIM;
-  const eyes = new Container();
-  const pupils = [-1, 1].map((side) => {
-    const eye = new Graphics()
-      .circle(side * 26, 0, 17)
-      .fill({ color: 0xffd84d, alpha: 0.2 })
-      .moveTo(side * 40, -9)
-      .quadraticCurveTo(side * 36, 9, side * 24, 8)
-      .quadraticCurveTo(side * 12, 6, side * 12, 1)
-      .closePath()
-      .fill(0xffe27a);
-    const pupil = new Graphics().ellipse(side * 26, 1, 2.4, 6).fill(INK);
-    eyes.addChild(eye, pupil);
-    return pupil;
-  });
-
-  const lid = new Container();
-  const top = new Graphics()
-    .moveTo(-HALF, 0)
-    .bezierCurveTo(-HALF - 2, -46, -HALF * 0.66, -62, 0, -62)
-    .bezierCurveTo(HALF * 0.66, -62, HALF + 2, -46, HALF, 0)
+/** A mossy boulder that has been waiting a long while. It stands on (0, 0). */
+function boulder(): Graphics {
+  const g = new Graphics()
+    .moveTo(-66, 0)
+    .bezierCurveTo(-74, -26, -52, -34, -44, -50)
+    .bezierCurveTo(-30, -68, -12, -60, 0, CREST - 2)
+    .bezierCurveTo(16, -68, 36, -58, 44, -44)
+    .bezierCurveTo(54, -32, 74, -24, 66, 0)
     .closePath()
-    .fill(0xa9562f)
-    .stroke(line)
-    // Light on the curve, shade under it, the planks.
-    .moveTo(-HALF * 0.7, -46)
-    .bezierCurveTo(-HALF * 0.4, -57, HALF * 0.4, -57, HALF * 0.7, -46)
-    .bezierCurveTo(HALF * 0.4, -50, -HALF * 0.4, -50, -HALF * 0.7, -46)
-    .fill({ color: 0xffc98a, alpha: 0.75 })
-    .rect(-HALF + 4, -14, HALF * 2 - 8, 8)
-    .fill({ color: 0x5b2c1f, alpha: 0.45 })
-    .moveTo(-HALF + 7, -22)
-    .bezierCurveTo(-40, -30, 40, -30, HALF - 7, -22)
-    .moveTo(-HALF + 14, -37)
-    .bezierCurveTo(-40, -45, 40, -45, HALF - 14, -37)
-    .stroke(thin);
-  for (const side of [-1, 1])
-    top
-      .poly([side * 40, 0, side * 38, -57, side * 50, -52, side * 55, 0])
-      .fill(GOLD)
-      .stroke({ width: 2.2, color: INK, join: "round" })
-      .poly([side * 41.5, -2, side * 39.8, -54, side * 42.6, -53, side * 45, -2])
-      .fill({ color: 0xffffff, alpha: 0.4 });
-  top
-    .roundRect(-HALF - 3, -9, HALF * 2 + 6, 11, 4)
-    .fill(GOLD)
-    .stroke({ width: 2.4, color: INK });
-  rivets(top, [
-    [-47, -40],
-    [-48.5, -22],
-    [47, -40],
-    [48.5, -22],
-    [-65, -3.5],
-    [-22, -3.5],
-    [22, -3.5],
-    [65, -3.5],
-  ]);
-  // The lock, with a gem that is a little too red.
-  top
-    .moveTo(-15, -20)
-    .lineTo(15, -20)
-    .lineTo(15, 4)
-    .quadraticCurveTo(14, 15, 0, 20)
-    .quadraticCurveTo(-14, 15, -15, 4)
-    .closePath()
-    .fill(GOLD)
-    .stroke({ width: 2.6, color: INK, join: "round" })
-    .poly([0, -15, 8.6, -3, 0, 11, -8.6, -3])
-    .fill(0xe03a52)
-    .stroke({ width: 1.8, color: INK, join: "round" })
-    .poly([0, -12, 4, -4, -5.6, -4])
-    .fill({ color: 0xffffff, alpha: 0.65 });
-  const fangs = teeth(true);
-  lid.addChild(fangs, top);
-
-  const box = new Graphics()
-    // Lion feet.
-    .ellipse(-HALF + 13, -2, 14, 7)
-    .ellipse(HALF - 13, -2, 14, 7)
-    .fill(GOLD_DARK)
-    .stroke({ width: 2.4, color: INK })
-    .moveTo(-HALF, RIM)
-    .lineTo(HALF, RIM)
-    .lineTo(HALF - 6, -8)
-    .quadraticCurveTo(HALF - 7, -3, HALF - 13, -3)
-    .lineTo(-HALF + 13, -3)
-    .quadraticCurveTo(-HALF + 7, -3, -HALF + 6, -8)
-    .closePath()
-    .fill(0x94482a)
-    .stroke(line)
-    .rect(-HALF + 5, RIM + 11, HALF * 2 - 10, 7)
-    .fill({ color: 0x5b2c1f, alpha: 0.45 })
-    .moveTo(-HALF + 7, -34)
-    .lineTo(HALF - 7, -34)
-    .moveTo(-HALF + 8, -18)
-    .lineTo(HALF - 8, -18)
-    .moveTo(-16, -34)
-    .lineTo(-16, -18)
-    .moveTo(20, -18)
-    .lineTo(20, -5)
-    .moveTo(-28, -18)
-    .lineTo(-28, -5)
-    .stroke(thin);
-  for (const side of [-1, 1])
-    box
-      .poly([side * 40, RIM, side * 55, RIM, side * 51, -3, side * 38, -3])
-      .fill(GOLD)
-      .stroke({ width: 2.2, color: INK, join: "round" })
-      .poly([side * 41.5, RIM + 12, side * 45, RIM + 12, side * 43, -5, side * 40, -5])
-      .fill({ color: 0xffffff, alpha: 0.4 })
-      .poly([side * HALF, RIM, side * (HALF - 6), -5, side * (HALF - 19), -4, side * (HALF - 9), -22])
-      .fill(GOLD)
-      .stroke({ width: 2, color: INK, join: "round" });
-  box
-    .roundRect(-HALF - 3, RIM - 1, HALF * 2 + 6, 11, 4)
-    .fill(GOLD)
-    .stroke({ width: 2.4, color: INK });
-  rivets(box, [
-    [-46, -26],
-    [-45, -12],
-    [46, -26],
-    [45, -12],
-    [-65, RIM + 4.5],
-    [-24, RIM + 4.5],
-    [24, RIM + 4.5],
-    [65, RIM + 4.5],
-  ]);
-  const low = teeth(false);
-  low.y = RIM + 1;
-
-  const back = new Container({ children: [throat, eyes, lid] });
-  const front = new Container({ children: [low, box] });
-  const open = (k: number): void => {
-    lid.y = RIM - k * 74;
-    lid.rotation = -0.1 * k;
-    throat.scale.y = Math.max(0.02, k * 0.86);
-    eyes.y = RIM - 6 - k * 34;
-    const shown = k > 0.03;
-    low.visible = shown;
-    fangs.visible = shown;
-    throat.visible = shown;
-    eyes.visible = shown;
-  };
-  const wake = (k: number, look = 0): void => {
-    eyes.alpha = clamp(k, 0, 1);
-    eyes.scale.y = clamp(k, 0.02, 1);
-    for (const pupil of pupils) pupil.x = look * 4;
-  };
-  open(0);
-  wake(0);
-  return { back, front, open, wake };
-}
-
-/** A tongue from the back of the mouth to whatever it wants. */
-function drawTongue(g: Graphics, from: Point, to: Point, sag: number, width: number): void {
-  const mid = { x: (from.x + to.x) / 2, y: Math.max(from.y, to.y) + sag };
-  g.clear();
-  for (const [w, color] of [
-    [width + 6, INK],
-    [width, 0xe8587c],
-  ] as const) {
-    g.moveTo(from.x, from.y).quadraticCurveTo(mid.x, mid.y, to.x, to.y).stroke({ width: w, color, cap: "round" });
+    .fill(0x9aa0ae)
+    .stroke(LINE)
+    // Light on one side, shade on the other, and its cracks.
+    .moveTo(-48, -40)
+    .bezierCurveTo(-34, -60, -16, -54, -4, -56)
+    .bezierCurveTo(-22, -46, -36, -44, -48, -40)
+    .fill({ color: 0xd3d8e2, alpha: 0.9 })
+    .moveTo(30, -4)
+    .bezierCurveTo(54, -8, 60, -18, 58, -26)
+    .bezierCurveTo(70, -16, 66, -6, 62, -2)
+    .fill({ color: 0x6d7385, alpha: 0.75 })
+    .moveTo(-30, -6)
+    .lineTo(-22, -20)
+    .lineTo(-27, -30)
+    .moveTo(24, -44)
+    .lineTo(18, -32)
+    .lineTo(26, -24)
+    .stroke({ width: 1.8, color: 0x5d6272, cap: "round", join: "round" })
+    // Moss on top.
+    .moveTo(-44, -50)
+    .bezierCurveTo(-30, -68, -12, -60, 0, CREST - 2)
+    .bezierCurveTo(16, -68, 36, -58, 44, -44)
+    .quadraticCurveTo(36, -46, 33, -38)
+    .quadraticCurveTo(26, -50, 15, -48)
+    .quadraticCurveTo(9, -40, 2, -50)
+    .quadraticCurveTo(-8, -46, -14, -50)
+    .quadraticCurveTo(-20, -40, -26, -48)
+    .quadraticCurveTo(-36, -50, -44, -50)
+    .fill(0x74b85f)
+    .stroke({ width: 2, color: 0x3f7a36, join: "round" });
+  // The little blue flowers she'd know anywhere.
+  for (const [x, y] of [
+    [-34, -52],
+    [27, -52],
+    [-54, -8],
+    [49, -9],
+    [57, -6],
+  ]) {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      g.circle(x + Math.cos(a) * 4, y + Math.sin(a) * 4, 3.4);
+    }
+    g.fill(0x86b4ff).stroke({ width: 1, color: 0x3d5aa8 }).circle(x, y, 2.2).fill(0xffe27a);
   }
-  g.moveTo(from.x, from.y - width * 0.16)
-    .quadraticCurveTo(mid.x, mid.y - width * 0.16, to.x, to.y - width * 0.16)
-    .stroke({ width: width * 0.26, color: 0xffa3b8, alpha: 0.9, cap: "round" });
+  return g;
 }
 
-/** A chest. Ninety-nine to one it bites. She has never once walked away. */
-export function mimicChest(pet: PetHandle): Activity {
+/** The sword, with the middle of its guard at (0, 0): blade down, grip up. */
+function heroBlade(): Container {
+  const blade = new Graphics()
+    .poly([-8, 0, 8, 0, 7, 52, 0, 66, -7, 52])
+    .fill(0xe4ecf8)
+    .stroke(LINE)
+    .poly([0, 3, 5, 3, 4.4, 50, 0, 60])
+    .fill({ color: 0xa9bbd8, alpha: 0.9 })
+    .moveTo(-3.6, 5)
+    .lineTo(-3.4, 46)
+    .stroke({ width: 2, color: 0xffffff, cap: "round" });
+  const hilt = new Graphics().roundRect(-4.5, -34, 9, 32, 3).fill(0x3f62c8).stroke(LINE);
+  for (const y of [-27, -20, -13]) hilt.moveTo(-4.5, y).lineTo(4.5, y + 4);
+  hilt.stroke({ width: 1.6, color: 0x1f3270 }).circle(0, -38, 6.5).fill(GOLD).stroke(LINE);
+  // A guard like a pair of wings.
+  for (const side of [-1, 1])
+    hilt
+      .moveTo(side * 3, -6)
+      .bezierCurveTo(side * 16, -8, side * 24, -16, side * 31, -13)
+      .quadraticCurveTo(side * 25, -8, side * 27, -4)
+      .quadraticCurveTo(side * 20, -3, side * 21, 1)
+      .bezierCurveTo(side * 13, 5, side * 7, 5, side * 3, 5)
+      .closePath()
+      .fill(GOLD)
+      .stroke(LINE);
+  hilt
+    .poly([0, -8, 7, -1, 0, 7, -7, -1])
+    .fill(0xe03a52)
+    .stroke({ width: 2, color: INK, join: "round" })
+    .poly([0, -5.5, 3.4, -1.6, -4, -1.6])
+    .fill({ color: 0xffffff, alpha: 0.7 })
+    .circle(0, -38, 2.4)
+    .fill(0xfff0b8);
+  return new Container({ children: [blade, hilt] });
+}
+
+/** A hero's sword, stuck in a rock, right there on your screen. */
+export function heroSword(pet: PetHandle): Activity {
   const stage = stageFor(pet);
   const props = new Props(pet);
-  const s = pet.scale * 1.5;
-  const { back, front, open, wake } = chest();
-  const tongue = new Graphics();
+  const s = pet.scale * 1.2;
   const side = pet.x < stage.middle ? 1 : -1;
-  const x = clamp(pet.x + side * 240 * pet.scale, stage.left + 120 * s, stage.right - 120 * s);
-  const beside = x - side * 172 * pet.scale;
-  const mouth: Point = { x, y: stage.floor + (RIM - 4) * s };
-  let lid = 0;
-  const gape = (k: number): void => open((lid = k));
-  /** Moves both halves as one: hop, tilt and squash. */
-  const place = (jump = 0, turn = 0, wide = 1, tall = 1): void => {
-    for (const half of [back, front]) {
-      half.position.set(x, stage.floor - jump);
-      half.rotation = turn;
-      half.scale.set(s * wide, s * tall);
+  const home = clamp(pet.x + side * 220 * pet.scale, stage.left + 110 * s, stage.right - 110 * s);
+  const beside = home - side * 132 * pet.scale;
+  const parade = clamp(beside - side * 230 * pet.scale, stage.left + 130 * s, stage.right - 130 * s);
+
+  const rock = boulder();
+  const sword = heroBlade();
+  const tether = new Graphics();
+  const beam = new Graphics()
+    .poly([-26, -520, 26, -520, 82, 0, -82, 0])
+    .fill({ color: 0xfff1b8, alpha: 0.2 })
+    .poly([-12, -520, 12, -520, 38, 0, -38, 0])
+    .fill({ color: 0xffffff, alpha: 0.22 });
+  /** The base of the boulder. */
+  const at: Point = { x: home, y: stage.floor };
+  let clock = 0;
+  const placeRock = (tilt = 0, size = 1): void => {
+    rock.position.set(at.x, at.y);
+    rock.rotation = tilt;
+    rock.scale.set(s * size);
+  };
+  /** The sword where it's stuck, `up` px pulled out of the rock. */
+  const stick = (up = 0, size = 1): void => {
+    const y = (STUCK - up) * s * size;
+    sword.position.set(at.x - Math.sin(rock.rotation) * y, at.y + Math.cos(rock.rotation) * y);
+    sword.rotation = rock.rotation;
+    sword.scale.set(s * size);
+  };
+  const grip = (): Point => ({ x: sword.x + Math.sin(sword.rotation) * 22 * s, y: sword.y - 22 * s });
+  /** A thread of magic from the staff to whatever it's tugging. */
+  const tie = (to: Point, strength: number): void => {
+    const from = pet.toGlobal(pet.character.wand ?? { x: 0, y: -pet.character.height });
+    tether.clear();
+    for (const [width, color, alpha] of [
+      [9 * strength, 0xb48cff, 0.35],
+      [3 * strength, 0xfff3c4, 1],
+    ] as const) {
+      tether.moveTo(from.x, from.y);
+      for (let i = 1; i <= 16; i++) {
+        const t = i / 16;
+        const wave = Math.sin(t * TAU * 2 - clock / 60) * 7 * strength * Math.sin(t * Math.PI);
+        tether.lineTo(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + wave);
+      }
+      tether.stroke({ width, color, alpha, cap: "round" });
     }
   };
-  /** Between the floor beside the chest and the middle of its mouth. */
-  const carry = (t: number, arc: number): void => {
-    pet.setX(beside + (x - beside) * t);
-    pet.pose.hover = 40 * s * t + Math.sin(t * Math.PI) * arc * s;
-    const small = 1 - 0.62 * easeIn(t);
-    pet.pose.scaleX = side * small;
-    pet.pose.scaleY = small;
+  /** One heave: it strains, the sword trembles, and gives nothing. */
+  const heave = (hard: number, t: number, deltaMs: number): void => {
+    clock += deltaMs;
+    const strain = Math.sin(Math.min(1, t * 1.15) * Math.PI);
+    placeRock(Math.sin(clock / 22) * 0.012 * strain * hard);
+    stick(strain * 5 * hard + Math.sin(clock / 16) * 1.4 * strain);
+    tie(grip(), 0.4 + strain * hard * 0.6);
+    pet.pose.lean = -side * 0.16 * strain * hard;
+    pet.pose.scaleY = 1 - 0.06 * strain * hard;
+    if (Math.random() < 0.25 * strain) pet.effects.sparkles(grip(), 2, 22 * s, [0xffffff, 0xfff3c4, 0xb48cff]);
   };
-  const chew = every(430, () => {
-    pet.effects.dust({ x: x - side * 60 * s, y: stage.floor }, 0, -1, 3, 26);
-    sounds.play("clack");
-  });
 
   return new Sequence(
     [
       {
         ms: 1900,
         enter: () => {
-          props.add(back, { x, y: stage.floor });
-          props.add(tongue, { x: 0, y: 0 }, { front: true });
-          props.add(front, { x, y: stage.floor }, { front: true });
-          place(0, 0, 0, 0);
-          sounds.play("chime");
+          props.add(beam, at);
+          props.add(sword, at);
+          props.add(rock, at);
+          props.add(tether, { x: 0, y: 0 }, { front: true });
+          placeRock(0, 0);
+          stick(0, 0);
+          beam.alpha = 0;
           pet.pose.scaleX = side;
-          pet.react({ eyes: "sparkle", mouth: "o", brows: "raised" }, 1900);
-          pet.say(
-            pick(["A chest! There could be a grimoire inside.", "My detection spell says 99% mimic. So, 1% grimoire."]),
-            2300,
-          );
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1900);
+          pet.say(pick(["Oh. The hero's sword.", "A legendary sword. On your screen, of all places."]), 2200);
+          sounds.play("pierce");
         },
         tick: (t) => {
-          const k = overshoot(part(t, 0, 0.25));
-          place(0, 0, k, k);
-          if (Math.random() < 0.14)
-            pet.effects.sparkles({ x, y: stage.floor - 80 * s }, 2, 60 * s, [0xffe08a, 0xffffff]);
+          const k = overshoot(part(t, 0.1, 0.6));
+          beam.alpha = part(t, 0, 0.3);
+          beam.scale.set(s, 1);
+          placeRock(Math.sin(t * 60) * 0.02 * (1 - k), k);
+          stick(0, k);
+          if (t < 0.5 && Math.random() < 0.4) pet.effects.dust({ x: home, y: stage.floor }, 0, -1, 4, 80 * s);
         },
       },
       {
-        ms: 1600,
+        ms: 2400,
         enter: () => pet.react({ eyes: "sparkle", mouth: "smile", brows: "none", blush: true }, 1600),
-        tick: (_, deltaMs) => pet.walkTowards(beside, 0.16, deltaMs),
+        tick: (_, deltaMs) => {
+          pet.walkTowards(beside, 0.16, deltaMs);
+          if (Math.random() < 0.1) pet.effects.sparkles(grip(), 2, 24 * s, [0xffffff, 0xfff3c4]);
+        },
         until: () => Math.abs(pet.x - beside) < 2,
       },
       {
-        // The lid creaks up. It's very dark in there.
-        ms: 900,
+        ms: 2300,
         enter: () => {
           pet.setX(beside);
-          sounds.play("creak");
+          pet.pose.scaleX = side;
+          pet.react({ eyes: "half", mouth: "flat", brows: "raised" }, 2300);
+          pet.say("It says: only a true hero may draw it.", 2300);
         },
-        tick: (t) => {
-          gape(0.42 * ease(t));
-          pet.pose.lean = side * 0.14 * ease(t);
-        },
+        tick: (t) => (pet.pose.lean = side * 0.1 * ease(part(t, 0, 0.3))),
       },
       {
-        // The dark opens its eyes.
-        ms: 1100,
+        ms: 1500,
         enter: () => {
-          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 1100);
-          pet.say(pick(["Ah.", "So it's the 99%."]), 1100);
+          pet.react({ eyes: "squeeze", mouth: "flat", brows: "focused" }, 1500);
+          sounds.play("gather");
         },
-        tick: (t) => {
-          wake(easeOut(part(t, 0.1, 0.3)), -side);
-          pet.pose.lean = side * (0.14 - 0.24 * easeOut(part(t, 0.15, 0.4)));
-        },
+        tick: (t, deltaMs) => heave(0.7, t, deltaMs),
       },
       {
-        ms: 340,
-        enter: () => sounds.play("slurp"),
-        tick: (t) => {
-          gape(0.42 + 0.58 * easeOut(t * 1.6));
-          const waist = pet.toGlobal({ x: 0, y: -pet.character.height * 0.3 });
-          const k = easeOut(t);
-          const tip = { x: mouth.x + (waist.x - mouth.x) * k, y: mouth.y + (waist.y - mouth.y) * k };
-          drawTongue(tongue, mouth, tip, 26 * s * (1 - k), 17 * s);
-          pet.pose.lean = side * -0.1;
-        },
-      },
-      {
-        // All of her, in one go.
-        ms: 520,
-        enter: () => pet.react({ eyes: "wide", mouth: "o", brows: "worried" }, 520),
-        tick: (t) => {
-          const k = easeIn(t);
-          carry(k, 58);
-          pet.pose.lean = side * 1.1 * k;
-          drawTongue(tongue, mouth, pet.toGlobal({ x: 0, y: -pet.character.height * 0.3 }), 8, 17 * s);
-        },
-      },
-      {
-        ms: 200,
+        ms: 2100,
         enter: () => {
-          pet.pose.alpha = 0;
+          tether.clear();
           pet.pose.lean = 0;
-          pet.setX(x);
-          // Whatever she says in there, it has to clear the lid.
-          pet.pose.hover = 0;
-          pet.pose.headroom = 150 * s;
-          tongue.clear();
-          sounds.play("chomp");
-        },
-        tick: (t) => {
-          gape(1 - easeIn(t));
-          place(0, 0, 1 + 0.08 * t, 1 - 0.1 * t);
-        },
-      },
-      {
-        ms: 4400,
-        enter: () => {
-          gape(0);
-          wake(0);
-          pet.effects.shake(6, 280);
-          pet.effects.dust({ x, y: stage.floor }, 0, -1, 10, 90 * s);
-          pet.say(pick(["It's dark in here! It's scary!", "Don't laugh. I'm looking for the grimoire."]), 3600);
+          pet.pose.scaleY = 1;
+          pet.react({ eyes: "squeeze", mouth: "wavy", brows: "focused", sweat: true }, 2100);
+          pet.say("Hnnnng.", 1200);
+          sounds.play("sigh");
         },
         tick: (t, deltaMs) => {
-          chew(t, deltaMs);
-          // It chews with its mouth full, and now and then something glows inside.
-          const bite = Math.sin(t * TAU * 5);
-          gape(Math.max(0, bite) * 0.16);
-          place(Math.abs(bite) * 7 * s, bite * 0.05, 1 + bite * 0.045, 1 - bite * 0.055);
-          if (lid > 0.1 && Math.random() < 0.3)
-            pet.effects.sparkles({ x: x + randomBetween(-50, 50) * s, y: mouth.y }, 1, 12, [0xbfffe0, 0xffffff]);
+          if (t > 0.35) heave(1.2, part(t, 0.35, 1), deltaMs);
         },
       },
       {
-        // It has started to regret this.
-        ms: 900,
-        enter: () => sounds.play("beam"),
-        tick: (t) => {
-          const swell = 1 + 0.16 * easeIn(t);
-          gape(0.05 + 0.1 * t);
-          wake(1, Math.sin(t * 40));
-          place(0, Math.sin(t * 90) * 0.02 * t, swell, swell);
-          if (Math.random() < 0.6) pet.effects.charge({ x, y: stage.floor - 60 * s }, 130 * s, [0xffffff, 0xbfffe0]);
-        },
-      },
-      {
-        // A spell for exactly this. She has needed it often.
-        ms: 760,
+        ms: 2200,
         enter: () => {
-          const at = { x, y: mouth.y };
-          pet.pose.alpha = 1;
-          pet.pose.headroom = 0;
-          pet.effects.flash(200, 0xeaf6ff, 0.3);
-          pet.effects.ring(at, 0xffffff, 170 * s, 460, 6);
-          pet.effects.ring(at, 0xbfffe0, 110 * s, 380, 4);
-          for (let i = 0; i < 5; i++) pet.effects.puff({ x: at.x + randomBetween(-50, 50) * s, y: at.y }, 1.5);
-          pet.effects.shake(8, 320);
-          pet.react({ eyes: "dizzy", mouth: "o", brows: "worried" }, 900);
-          sounds.play("boom");
-        },
-        tick: (t) => {
-          carry(1 - easeOut(t), 120);
-          pet.pose.spin = -side * TAU * easeOut(t);
-          gape(1 - 0.35 * t);
-          wake(1, -side);
-          const recoil = Math.sin(Math.min(1, t * 2) * Math.PI);
-          place(0, side * 0.12 * recoil, 1 + 0.1 * recoil, 1 - 0.14 * recoil);
-          // Its tongue is left hanging out.
-          drawTongue(tongue, mouth, { x: x - side * 46 * s, y: stage.floor - 22 * s }, 4 * s, 17 * s);
+          tether.clear();
+          placeRock();
+          stick();
+          Object.assign(pet.pose, NEUTRAL_POSE, { scaleX: side });
+          beam.alpha = 0;
+          pet.react({ eyes: "half", mouth: "pout", brows: "none", blush: true }, 2200);
+          pet.say(pick(["...Fine. I'm not a hero.", "The hero was shorter than this made him sound."]), 2200);
+          sounds.play("clack");
         },
       },
       {
+        ms: 1900,
+        enter: () => {
+          pet.react({ eyes: "normal", mouth: "smirk", brows: "sly" }, 1900);
+          pet.say("It never said anything about the rock.", 1900);
+        },
+      },
+      {
+        // Up comes the whole thing, sword and all.
+        ms: 1600,
+        enter: () => {
+          pet.react({ eyes: "closed", mouth: "smile", brows: "focused" }, 1600);
+          castCircle(pet, { x: home, y: stage.floor - 2 }, 84 * s, 0xb48cff, 5200, { flatten: 0.22, spin: 0.002 });
+          pet.effects.shake(5, 300);
+          pet.effects.dust({ x: home, y: stage.floor }, 0, -1, 14, 100 * s);
+          sounds.play("rubble");
+        },
+        tick: (t, deltaMs) => {
+          clock += deltaMs;
+          const k = ease(t);
+          const over = pet.headTop();
+          at.x = home + (pet.x - home) * k;
+          at.y = stage.floor + (over.y - 26 * s - stage.floor) * k;
+          placeRock(Math.sin(clock / 90) * 0.05);
+          stick();
+          tie(at, 1);
+          pet.pose.headroom = 130 * s * k;
+          if (Math.random() < 0.3) pet.effects.dust({ x: at.x, y: at.y + 6 }, 0, 1, 2, 60 * s);
+        },
+      },
+      {
+        ms: 3800,
+        enter: () => {
+          pet.react({ eyes: "happy", mouth: "grin", brows: "none", blush: true }, 3800);
+          pet.say(pick(["Got it. Technically.", "I'll take it home like this."]), 2800);
+          sounds.play("fanfare");
+        },
+        tick: (t, deltaMs) => {
+          clock += deltaMs;
+          pet.walkTowards(parade, 0.09, deltaMs);
+          at.x = pet.x;
+          at.y = pet.headTop().y - 26 * s + Math.sin(clock / 260) * 6 * s;
+          placeRock(Math.sin(clock / 300) * 0.06);
+          stick();
+          tie(at, 0.8);
+          if (Math.random() < 0.15)
+            pet.effects.sparkles({ x: at.x, y: at.y - 40 * s }, 2, 60 * s, [0xffffff, 0xfff3c4]);
+          if (t > 0.98) tether.clear();
+        },
+      },
+      {
+        // The sword, on its own, slides out and bows to her.
+        ms: 2400,
+        enter: () => {
+          pet.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2400);
+          pet.say("Oh. Now you want to come out?", 2400);
+          sounds.play("chime");
+        },
+        tick: (t, deltaMs) => {
+          clock += deltaMs;
+          tie(at, 0.8);
+          const out = ease(part(t, 0, 0.3));
+          const fly = ease(part(t, 0.3, 0.65));
+          stick(out * 70);
+          const from = { x: sword.x, y: sword.y };
+          const to = { x: pet.x + pet.pose.scaleX * 82 * pet.scale, y: pet.ground - 96 * s };
+          sword.position.set(from.x + (to.x - from.x) * fly, from.y + (to.y - from.y) * fly);
+          sword.rotation = Math.sin(fly * Math.PI) * 1.2 - side * 0.7 * Math.sin(part(t, 0.7, 1) * Math.PI);
+          if (Math.random() < 0.35) pet.effects.sparkles({ x: sword.x, y: sword.y }, 1, 24 * s, [0xffffff, 0xfff3c4]);
+        },
+      },
+      {
+        ms: 1500,
+        enter: () => {
+          pet.pose.scaleX = -side;
+          pet.react({ eyes: "closed", mouth: "pout", brows: "none", puffed: true }, 1500);
+          pet.say(pick(["Too late. I have a rock now.", "No. I'm attached to the rock."]), 1700);
+        },
+        tick: (_, deltaMs) => {
+          clock += deltaMs;
+          tie(at, 0.8);
+          sword.y += Math.sin(clock / 90) * 0.3;
+        },
+      },
+      {
+        // Offended, it zips home, and the rock goes back where it came from.
         ms: 2600,
         enter: () => {
-          Object.assign(pet.pose, NEUTRAL_POSE, { scaleX: side });
-          pet.setX(beside);
-          pet.effects.dust({ x: beside, y: pet.ground }, 0, -1, 8, 40);
-          pet.react({ eyes: "half", mouth: "pout", brows: "none", blush: true }, 2600);
-          pet.say(pick(["No grimoire. Next time, though.", "We don't need to tell anyone about this."]), 2600);
+          tether.clear();
+          pet.pose.headroom = 0;
+          pet.react({ eyes: "half", mouth: "flat", brows: "raised" }, 2600);
+          pet.say("...Show-off.", 2200);
+          sounds.play("whoosh");
         },
         tick: (t) => {
-          // The chest swallows, closes, and leaves as if nothing happened.
-          const calm = part(t, 0.12, 0.3);
-          gape(0.65 * (1 - ease(calm)));
-          if (calm > 0.4) tongue.clear();
-          wake(1 - calm, -side);
-          const hop = part(t, 0.4, 0.8);
-          const away = part(t, 0.8, 1);
-          place(Math.abs(Math.sin(hop * Math.PI * 3)) * 16 * s, Math.sin(hop * TAU * 1.5) * 0.08, 1 - away, 1 - away);
-          if (away > 0 && Math.random() < 0.3) pet.effects.puff({ x, y: stage.floor - 30 * s }, 1.1);
+          const back = easeIn(part(t, 0, 0.22));
+          const fall = easeIn(part(t, 0.22, 0.45));
+          const sink = ease(part(t, 0.6, 1));
+          if (back < 1) {
+            stick();
+            const seat = { x: sword.x, y: sword.y };
+            const from = { x: pet.x - side * 82 * pet.scale, y: pet.ground - 96 * s };
+            sword.position.set(from.x + (seat.x - from.x) * back, from.y + (seat.y - from.y) * back);
+            return;
+          }
+          const top = pet.headTop().y - 26 * s;
+          at.y = top + (stage.floor - top) * fall + sink * 80 * s;
+          placeRock(0, 1 - sink * 0.5);
+          stick(0, 1 - sink * 0.5);
+          rock.alpha = sword.alpha = 1 - sink;
+          if (fall >= 1 && t < 0.52) {
+            pet.effects.shake(7, 160);
+            pet.effects.dust({ x: at.x, y: stage.floor }, 0, -1, 6, 90 * s);
+          }
         },
       },
     ],

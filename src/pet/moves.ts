@@ -83,7 +83,18 @@ import {
 import { badHiding, fluffGuard, lanternGoldfish, paperCranes, pinkSnow } from "./eventPlay";
 import { broomRide, dailyCastle, grandExplosion, hatFamiliar } from "./kabooMagic";
 import { flowerField, piercingLights } from "./lumiMagic";
-import { barrier, mimicChest } from "./lumiWards";
+import {
+  bookJuggling,
+  cloudBed,
+  constellation,
+  mirrorGame,
+  moonSwing,
+  paperButterflies,
+  rainbowSlide,
+  shavedIce,
+  starWhale,
+} from "./lumiPlay";
+import { barrier, heroSword } from "./lumiWards";
 
 export interface Move {
   icon: string;

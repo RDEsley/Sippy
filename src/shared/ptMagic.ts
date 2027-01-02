@@ -12,8 +12,6 @@ export const PT_MAGIC: Record<string, string> = {
   "Shiny cursor": "Cursor brilhante",
   "A spell that polishes your cursor. It has no other use.":
     "Um feitiço que lustra o seu cursor. Não serve pra mais nada.",
-  "Suspicious chest": "Baú suspeito",
-  "It's 99% a mimic. She'll check anyway.": "Tem 99% de chance de ser um mímico. Ela vai conferir mesmo assim.",
   "Rain of spears": "Chuva de lanças",
   "The night sky opens and rains spears of light. Then, something that only happens every fifty years.":
     "O céu da noite se abre e chove lanças de luz. Depois, algo que só acontece a cada cinquenta anos.",
@@ -50,12 +48,6 @@ export const PT_MAGIC: Record<string, string> = {
   "They were his favourite. The blue ones. 💙": "Eram as favoritas dele. As azuis. 💙",
   "He'd have struck a pose. He always did.": "Ele teria feito uma pose. Sempre fazia.",
   "Eighty years, and they still bloom.": "Oitenta anos, e elas ainda florescem.",
-  "A chest! There could be a grimoire inside.": "Um baú! Pode ter um grimório dentro.",
-  "My detection spell says 99% mimic. So, 1% grimoire.": "Meu feitiço diz: 99% mímico. Ou seja, 1% grimório.",
-  "It's dark in here! It's scary!": "Tá escuro aqui! Tô com medo!",
-  "Don't laugh. I'm looking for the grimoire.": "Não ri. Tô procurando o grimório.",
-  "No grimoire. Next time, though.": "Sem grimório. Mas na próxima vem.",
-  "We don't need to tell anyone about this.": "Ninguém precisa ficar sabendo disso.",
   "This one is a thousand years old.": "Esse aqui tem mil anos.",
   "Rain, with a chance of more rain.": "Chuva, com possibilidade de mais chuva.",
   "Did you bring an umbrella? No? Pity.": "Trouxe guarda-chuva? Não? Que pena.",
