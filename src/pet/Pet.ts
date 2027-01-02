@@ -55,7 +55,7 @@ import { wallSplat } from "./slosh";
 import { grandFinale } from "./finale";
 import { bodyOf, faceOf, hasPetImage } from "./petImages";
 import type { Action } from "./poses";
-import { Float, HANG_MS } from "./Float";
+import { Float } from "./Float";
 import { isWatching, movieNight, MOVIE_BYE, SETTLE_MS } from "./movieNight";
 import { drawRoyalThrone, hasRoyalThrone } from "./royalThrone";
 import { drawCushion, drawThrone, seatOf, SIT_LINES, STAND_LINES, THRONE_LIFT, THRONE_LINES } from "./sitting";
@@ -494,7 +494,11 @@ export const LINES = {
     "Ooooh, spooky!",
   ],
   ghostDrag: ["Wooo, ghost taxi! 👻", "Higher! I'm not scared of heights.", "Careful with the lantern!"],
-  ghostHang: ["I'll haunt this spot for a bit. 👻", "Nice view from up here.", "Gravity? Never met them."],
+  ghostHang: [
+    "I'll haunt this spot. Come get me if you need me. 👻",
+    "Nice view from up here.",
+    "Gravity? Never met them.",
+  ],
   rockDrag: ["...", "Wheee. (said the rock)", "I am being moved."],
 } as const;
 
@@ -850,7 +854,6 @@ export class Pet {
     ) {
       return 60;
     }
-    if (this.float.isSinking) return 60;
     return this.asleep ? 15 : 30; // Films included: they can go on for hours.
   }
 
@@ -2031,7 +2034,8 @@ export class Pet {
           // Let go of a pet being dragged, or the drag and the inhale fight over it.
           this.press = null;
           this.body.rotation = 0;
-          this.launch(0, 0);
+          if (this.traits.floats) this.glide(0, 0);
+          else this.launch(0, 0);
         }
         if (this.mode === "flying" || this.mode === "splat") this.landNow();
         this.belly = "inhaling";
@@ -2046,7 +2050,7 @@ export class Pet {
         this.body.cursor = "none";
         sounds.play("chomp");
         this.squashNow("y", 1);
-        this.float.reset();
+        if (!this.traits.floats) this.float.reset();
         this.mode = mischief.heavy ? "idle" : "carried";
         this.say(mischief.heavy ? this.line("heavy") : this.line("swallow"), 3000);
         break;
@@ -2590,7 +2594,6 @@ export class Pet {
     this.wobbleMs = Math.max(0, this.wobbleMs - deltaMs);
     this.shakeMs = Math.max(0, this.shakeMs - deltaMs);
     this.updateReading();
-    if (!this.reading) this.updateFloat(deltaMs);
     // A slime sloshes for longer than anyone else.
     this.jiggle *= Math.pow(this.traits.goo ? 0.9975 : 0.996, deltaMs);
     this.typingMs = Math.max(0, this.typingMs - deltaMs);
@@ -2686,7 +2689,10 @@ export class Pet {
   }
 
   private get groundY(): number {
-    return this.floorY - this.float.altitude;
+    if (!this.float.isUp) return this.floorY;
+    // Left up high, it still stays on screen if the screen changes.
+    const top = this.screens.areaAt(this.view.x).y + this.height;
+    return Math.max(top, this.floorY - this.float.altitude);
   }
 
   /** Where it stands (or hovers) when nothing holds it up any higher. */
@@ -2877,6 +2883,7 @@ export class Pet {
 
   /** Sends the pet flying with a velocity in px per ms. */
   private launch(vx: number, vy: number): void {
+    this.float.reset(); // Flying is no longer hanging.
     this.mode = "flying";
     this.blinks = null;
     this.vx = vx;
@@ -2994,22 +3001,15 @@ export class Pet {
     if (Math.hypot(this.vx, this.vy) < GLIDE_STOP) this.hangHere(true);
   }
 
-  /** Stays at this height for a while (see Float.ts); by the floor it just lands. */
+  /** Stays at this height until somebody moves it (see Float.ts); by the floor it just lands. */
   private hangHere(chatty = false): void {
     this.vx = 0;
     this.vy = 0;
     this.body.rotation = 0;
-    this.float.hang(this.floorY - this.view.y, randomBetween(...HANG_MS));
+    this.float.hang(this.floorY - this.view.y);
     this.enterIdle();
     if (chatty && this.float.altitude > 60 && !this.bubble.visible && Math.random() < 0.6)
       this.say(pick(LINES.ghostHang), 2400);
-  }
-
-  private updateFloat(deltaMs: number): void {
-    // In someone's hand or in the middle of a trick, the way down can wait.
-    if (this.mode === "dragging" || this.mode === "gliding" || this.menu.isOpen) return;
-    if (this.activity && !this.fidgeting) return;
-    if (this.float.update(deltaMs)) this.squashNow("y", 0.3);
   }
 
   /** Flying fast towards a wall or the top of the screen, or dropping fast towards the floor. */
@@ -3636,9 +3636,13 @@ export class Pet {
     this.pretending = false;
     this.swallowed.visible = false;
     this.body.cursor = "grab";
-    if (this.mode === "carried" || (this.mode !== "flying" && this.view.y < this.groundY - 1)) {
-      this.launch(0, 0);
-    }
+    const aloft = this.mode === "carried" || (this.mode !== "flying" && this.view.y < this.groundY - 1);
+    if (!aloft) return;
+    // A weightless pet stays wherever it was left.
+    if (this.traits.floats) {
+      this.float.reset();
+      this.glide(0, 0);
+    } else this.launch(0, 0);
   }
 
   /** Draws how the pet pulls the cursor in, in its own style. */
