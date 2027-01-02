@@ -7,8 +7,8 @@ export interface PetBounds {
   /** Null while the pet is away: the whole overlay is click-through. */
   hitbox: Rect | null;
   mouth: Point | null;
-  /** Something else to click, away from the pet. */
-  extra: Rect | null;
+  /** Anything else to click, away from the pet. */
+  extras: Rect[];
 }
 
 /**
@@ -18,19 +18,19 @@ export interface PetBounds {
 export class BoundsReporter {
   private last: PetBounds | null = null;
 
-  constructor(private readonly send: (hitbox: Rect | null, mouth: Point | null, extra: Rect | null) => Promise<void>) {}
+  constructor(private readonly send: (hitbox: Rect | null, mouth: Point | null, extras: Rect[]) => Promise<void>) {}
 
   report(bounds: PetBounds): void {
     if (
       this.last &&
       sameRect(this.last.hitbox, bounds.hitbox) &&
       samePoint(this.last.mouth, bounds.mouth) &&
-      sameRect(this.last.extra, bounds.extra)
+      sameRects(this.last.extras, bounds.extras)
     ) {
       return;
     }
     this.last = bounds;
-    this.send(bounds.hitbox, bounds.mouth, bounds.extra).catch((error) =>
+    this.send(bounds.hitbox, bounds.mouth, bounds.extras).catch((error) =>
       console.error("Could not report pet bounds:", error),
     );
   }
@@ -39,6 +39,10 @@ export class BoundsReporter {
 function samePoint(a: Point | null, b: Point | null): boolean {
   if (!a || !b) return a === b;
   return Math.abs(a.x - b.x) < TOLERANCE && Math.abs(a.y - b.y) < TOLERANCE;
+}
+
+function sameRects(a: Rect[], b: Rect[]): boolean {
+  return a.length === b.length && a.every((rect, i) => sameRect(rect, b[i]));
 }
 
 function sameRect(a: Rect | null, b: Rect | null): boolean {

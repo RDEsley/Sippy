@@ -55,6 +55,7 @@ import { characterById } from "../pet/characters";
 import { Effects } from "../pet/Effects";
 import { Pet } from "../pet/Pet";
 import { loadPetImages } from "../pet/petImages";
+import { ReminderCard } from "../pet/ReminderCard";
 import { Pace, setFrameRate } from "./pace";
 import { startReminders } from "./reminders";
 import { ScreenLayout } from "./screens";
@@ -145,7 +146,12 @@ async function main(): Promise<void> {
     },
   });
   const cards = new RewardCards();
-  app.stage.addChild(effects, pet.view, pet.front, pet.loose, effects.front, cards);
+  // Asks what the bubble would, with speech bubbles off.
+  const reminderCard = new ReminderCard(() => {
+    const today = drinksOn(lastHistory?.drinks ?? []).length;
+    return L(`${today} of ${settings.dailyGoal} glasses today`, `${today} de ${settings.dailyGoal} copos hoje`);
+  });
+  app.stage.addChild(effects, pet.view, pet.front, pet.loose, effects.front, cards, reminderCard);
 
   // The pet's own level, from the time it has spent with you. Switching
   // pets shows the new one's level without a level-up party.
@@ -438,6 +444,7 @@ async function main(): Promise<void> {
       pet.update(ticker.deltaMS);
       effects.update(ticker.deltaMS);
       cards.update(ticker.deltaMS, pet.spot);
+      reminderCard.update(ticker.deltaMS, pet.cardQuestion, pet.view.x, (x) => screens.areaAt(x));
     } catch (error) {
       console.error("The pet tripped:", error);
       pet.recover();
@@ -446,7 +453,7 @@ async function main(): Promise<void> {
     // never more than the user's choice of smooth (60) or light (30), or
     // than the computer can draw.
     const most = settings.frameRate === 30 ? 30 : 60;
-    const fps = pace.fps(Math.min(most, effects.count > 0 || cards.busy ? 60 : pet.frameRate));
+    const fps = pace.fps(Math.min(most, effects.count > 0 || cards.busy || reminderCard.moving ? 60 : pet.frameRate));
     setFrameRate(ticker, fps);
     const resolution = pace.resolution(window.devicePixelRatio);
     if (app.renderer.resolution !== resolution) {
@@ -459,8 +466,12 @@ async function main(): Promise<void> {
     document.body.classList.toggle("swallowed", pet.hasCursorInside);
     bounds.report(
       pet.isGone
-        ? { hitbox: null, mouth: null, extra: null }
-        : { hitbox: captureAll ? wholeScreen() : pet.hitbox(), mouth: pet.grip(), extra: pet.looseHitbox() },
+        ? { hitbox: null, mouth: null, extras: [] }
+        : {
+            hitbox: captureAll ? wholeScreen() : pet.hitbox(),
+            mouth: pet.grip(),
+            extras: [pet.looseHitbox(), reminderCard.hitbox()].filter((area) => area !== null),
+          },
     );
   });
 

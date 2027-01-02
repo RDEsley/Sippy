@@ -2534,6 +2534,15 @@ kbd {
   flex: none;
 }
 
+/* Where reminders go with speech bubbles off: said only then, even where there's no room for the other notes. */
+#looks-appearance .bubbles-off {
+  display: block;
+}
+
+#looks-appearance .row:has([name="speechBubbles"]:checked) .bubbles-off {
+  display: none;
+}
+
 .appearance input[type="range"] {
   width: 150px;
 }

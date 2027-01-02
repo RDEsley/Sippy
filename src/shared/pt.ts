@@ -250,6 +250,7 @@ export const PT: Record<string, string> = {
   "All the pictures need to have the same size.": "Todas as imagens precisam ter o mesmo tamanho.",
   "Your pet has a new look! 🎨": "Seu pet está de visual novo! 🎨",
   "Let the pet talk to you": "Deixe o pet falar com você",
+  "Reminders come on a card in the corner of the screen": "Os lembretes aparecem num cartão no canto da tela",
   Animation: "Animação",
   "Smoother, or lighter on older computers": "Mais suave, ou mais leve em computadores antigos",
   "Smooth (60 fps)": "Suave (60 fps)",

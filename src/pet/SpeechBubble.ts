@@ -39,7 +39,7 @@ export interface BubbleChoice {
 }
 
 /** Face, face under the cursor, side edge and lettering of each kind of button. */
-const BUTTON_LOOKS = {
+export const BUTTON_LOOKS = {
   yes: { fill: 0x2f8fe8, hover: 0x4aa8ff, edge: 0x1b5e9e, text: 0xffffff },
   no: { fill: 0xffffff, hover: 0xffe1e1, edge: 0xaab3c9, text: INK },
   answer: { fill: 0xffffff, hover: 0xffe08a, edge: 0x8b9cc2, text: INK },

@@ -181,11 +181,11 @@ export interface ReminderStatus {
 /**
  * Tells the core where the pet is. `hitbox` is the area that receives
  * mouse input (everything else stays click-through); `mouth` is where the
- * cursor goes when the pet swallows it. `extra` is something else to click,
- * away from the pet (a burger on the floor).
+ * cursor goes when the pet swallows it. `extras` are other things to click,
+ * away from the pet (a burger on the floor, the card in the corner).
  */
-export function updatePetBounds(hitbox: Rect | null, mouth: Point | null, extra: Rect | null): Promise<void> {
-  return invoke("update_pet_bounds", { hitbox, mouth, extra });
+export function updatePetBounds(hitbox: Rect | null, mouth: Point | null, extras: Rect[]): Promise<void> {
+  return invoke("update_pet_bounds", { hitbox, mouth, extras });
 }
 
 /** The cursor position relative to the overlay, in CSS pixels. */

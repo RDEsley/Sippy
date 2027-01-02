@@ -49,6 +49,7 @@ import { MOOD_STYLES, MOODS, TASK_LET_GO, TASK_NAGS, type MoodStyle } from "./mo
 import { OWN_VOICE, personaFor, type Moment, type Persona } from "./personas";
 import { catchArea, catches, type Flyer } from "./catching";
 import { PetMenu, type MenuItem } from "./PetMenu";
+import type { CardQuestion } from "./ReminderCard";
 import { REACTIONS, type Reactions } from "./reactions";
 import { VOICE_CHANCE, VOICES } from "./voices";
 import { wallSplat } from "./slosh";
@@ -1166,14 +1167,14 @@ export class Pet {
     else this.arrive(quietly);
   }
 
-  /** Something from the user's own reminders: the pet brings it up. */
   /**
    * Brings up one of the user's own reminders. The pet holds on to it, and
-   * asks again whenever its bubble is free, until it's done or snoozed.
+   * asks again whenever its bubble is free (or on the card in the corner,
+   * with bubbles off), until it's done or snoozed.
    * False if it can't take one right now.
    */
   remind(reminder: CustomReminder, onDone: () => void, onSnooze: () => void): boolean {
-    if (this.presence !== "here" || !this.speech || (this.task && this.task.reminder.id !== reminder.id)) return false;
+    if (this.presence !== "here" || (this.task && this.task.reminder.id !== reminder.id)) return false;
     this.task = { reminder, onDone, onSnooze };
     this.wake();
     this.cancelActivity();
@@ -1256,40 +1257,82 @@ export class Pet {
     const name = this.userName ? `${this.userName}! ` : "";
     const nag = TASK_NAGS[this.taskMood];
     const text = `${reminder.emoji} ${nag ? "" : name}${tr(reminder.text)}`;
-    const finish = (): void => {
-      this.task = null;
-      this.askAgainInMs = 3000;
-      this.setTaskMood("calm");
-    };
     this.bubble.ask(
       nag ? `${tr(pick(nag))}\n${text}` : text,
       [
         {
           label: "✓ Done",
           kind: "yes",
-          onPick: () => {
-            finish();
-            task.onDone();
-            this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1800);
-            this.effects.sparkles(this.headTop(), 10, 20, [0xffd166, 0x3ee08f, 0xffffff]);
-            this.say(this.turn(DONE_REPLIES), 2200);
-          },
+          onPick: () => this.answerTask(true),
         },
         {
           label: "⏰ 10 min",
           kind: "no",
-          onPick: () => {
-            finish();
-            task.onSnooze();
-            this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
-            this.say(this.turn(SNOOZE_REPLIES), 2200);
-          },
+          onPick: () => this.answerTask(false),
         },
       ],
       Infinity,
       "task",
     );
     this.nextLineMs = 20_000;
+  }
+
+  /** The held reminder was done, or put off. */
+  private answerTask(done: boolean): void {
+    const task = this.task;
+    if (!task) return;
+    this.task = null;
+    this.askAgainInMs = 3000;
+    this.setTaskMood("calm");
+    if (done) {
+      task.onDone();
+      this.react({ eyes: "star", mouth: "laugh", brows: "none" }, 1800);
+      this.effects.sparkles(this.headTop(), 10, 20, [0xffd166, 0x3ee08f, 0xffffff]);
+      this.say(this.turn(DONE_REPLIES), 2200);
+    } else {
+      task.onSnooze();
+      this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
+      this.say(this.turn(SNOOZE_REPLIES), 2200);
+    }
+  }
+
+  /** The water reminder was answered: a glass, or later. */
+  private answerWater(drank: boolean): void {
+    // Answering closes the question before the core has calmed the pet down:
+    // don't pop it right back up in between.
+    this.askAgainInMs = 3000;
+    if (drank) {
+      this.options.onDrink();
+      return;
+    }
+    this.options.onPostpone?.();
+    this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
+  }
+
+  /**
+   * With speech bubbles off, what the card in the corner asks instead: water
+   * first, then the user's own reminder. Null for nothing.
+   */
+  get cardQuestion(): CardQuestion | null {
+    if (this.speech || this.presence !== "here" || this.askAgainInMs > 0) return null;
+    const pet = this.chosen.id;
+    if (this.mood !== "calm") {
+      return {
+        reminder: null,
+        pet,
+        minutes: this.postponeMinutes,
+        onYes: () => this.answerWater(true),
+        onLater: () => this.answerWater(false),
+      };
+    }
+    if (!this.task) return null;
+    return {
+      reminder: this.task.reminder,
+      pet,
+      minutes: 10,
+      onYes: () => this.answerTask(true),
+      onLater: () => this.answerTask(false),
+    };
   }
 
   /**
@@ -1806,30 +1849,18 @@ export class Pet {
       return;
     }
     const minutes = this.postponeMinutes;
-    // Answering closes the bubble before the core has calmed the pet down:
-    // don't pop it right back up in between.
-    const answered = (): void => {
-      this.askAgainInMs = 3000;
-    };
     this.bubble.ask(
       this.moodLine(),
       [
         {
           label: "✓ I drank",
           kind: "yes",
-          onPick: () => {
-            answered();
-            this.options.onDrink();
-          },
+          onPick: () => this.answerWater(true),
         },
         {
           label: `⏰ ${minutes} min`,
           kind: "no",
-          onPick: () => {
-            answered();
-            this.options.onPostpone?.();
-            this.react({ eyes: "half", mouth: "pout", brows: "worried" }, 1500);
-          },
+          onPick: () => this.answerWater(false),
         },
       ],
       Infinity,

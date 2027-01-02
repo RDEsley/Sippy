@@ -56,16 +56,19 @@ pub struct PetBounds {
     hitbox: Mutex<Option<Rect>>,
     /// The pet's mouth: where the cursor ends up when the pet sucks it in.
     mouth: Mutex<Option<LogicalPosition<f64>>>,
-    /// Something else to click, away from the pet (a burger on the floor).
-    extra: Mutex<Option<Rect>>,
+    /// Other things to click, away from the pet (a burger on the floor, the
+    /// card in the corner).
+    extras: Mutex<Vec<Rect>>,
 }
 
 impl PetBounds {
     /// How far `point` is from the closest thing to click (infinite without any).
     fn distance(&self, point: LogicalPosition<f64>) -> f64 {
-        [&self.hitbox, &self.extra]
-            .into_iter()
-            .filter_map(|area| *area.lock().unwrap())
+        let hitbox = *self.hitbox.lock().unwrap();
+        let extras = self.extras.lock().unwrap();
+        hitbox
+            .iter()
+            .chain(extras.iter())
             .map(|area| area.distance(point))
             .fold(f64::INFINITY, f64::min)
     }
@@ -77,11 +80,11 @@ pub fn update_pet_bounds(
     state: State<'_, PetBounds>,
     hitbox: Option<Rect>,
     mouth: Option<LogicalPosition<f64>>,
-    extra: Option<Rect>,
+    extras: Vec<Rect>,
 ) {
     *state.hitbox.lock().unwrap() = hitbox;
     *state.mouth.lock().unwrap() = mouth;
-    *state.extra.lock().unwrap() = extra;
+    *state.extras.lock().unwrap() = extras;
 }
 
 /// The cursor position relative to the overlay, in CSS pixels.
@@ -237,22 +240,21 @@ mod tests {
 
     #[test]
     fn both_the_pet_and_what_lies_around_can_be_clicked() {
-        let square = |x| {
-            Mutex::new(Some(Rect {
-                x,
-                y: 0.0,
-                width: 10.0,
-                height: 10.0,
-            }))
+        let square = |x| Rect {
+            x,
+            y: 0.0,
+            width: 10.0,
+            height: 10.0,
         };
         let mut bounds = PetBounds::default();
         let at = |x| LogicalPosition::new(x, 5.0);
         assert_eq!(bounds.distance(at(5.0)), f64::INFINITY);
-        bounds.hitbox = square(0.0);
+        bounds.hitbox = Mutex::new(Some(square(0.0)));
         assert_eq!(bounds.distance(at(105.0)), 95.0);
-        bounds.extra = square(100.0);
+        bounds.extras = Mutex::new(vec![square(100.0), square(300.0)]);
         assert_eq!(bounds.distance(at(5.0)), 0.0);
         assert_eq!(bounds.distance(at(105.0)), 0.0);
+        assert_eq!(bounds.distance(at(305.0)), 0.0);
         // Everything in between still goes through to what's behind.
         assert_eq!(bounds.distance(at(50.0)), 40.0);
     }

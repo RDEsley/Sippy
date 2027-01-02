@@ -30,7 +30,8 @@ const STAY_MS = 3000;
 /** A backlog doesn't turn into a parade. */
 const MOST = 6;
 
-function drawPet(id: string): Container {
+/** A pet's portrait, `size` pixels at most, around (0, 0). */
+export function drawPet(id: string, size = 48): Container {
   const character = characterById(id);
   const face = faceOf(character);
   face.show({ eyes: "happy", mouth: "smile", brows: "none" });
@@ -38,8 +39,8 @@ function drawPet(id: string): Container {
   const inner = new Container();
   inner.addChild(bodyOf(character), face);
   const box = inner.getLocalBounds();
-  inner.scale.set(48 / Math.max(box.width, box.height));
-  inner.position.set((-(box.x + box.width / 2) * 48) / Math.max(box.width, box.height), 0);
+  inner.scale.set(size / Math.max(box.width, box.height));
+  inner.position.set((-(box.x + box.width / 2) * size) / Math.max(box.width, box.height), 0);
   inner.y = -(box.y + box.height / 2) * inner.scale.y;
   view.addChild(inner);
   return view;
