@@ -43,6 +43,16 @@ pub enum Pause {
     Indefinite,
 }
 
+impl Pause {
+    /// The pause that was on when the app last closed, if it isn't over.
+    pub fn saved(indefinite: bool, until: Option<u64>, now_ms: u64) -> Option<Self> {
+        if indefinite {
+            return Some(Self::Indefinite);
+        }
+        until.filter(|&until| until > now_ms).map(Self::Until)
+    }
+}
+
 pub struct Hydration {
     escalation: Mutex<Escalation>,
     pause: Mutex<Option<Pause>>,
@@ -73,15 +83,24 @@ pub struct Status {
 
 impl Hydration {
     /// `last_drink` (ms since the Unix epoch) lets the timer pick up where it
-    /// was before the app restarted (an update, a reboot).
-    pub fn new(schedule: Schedule, paused: bool, last_drink: Option<u64>) -> Self {
+    /// was before the app restarted (an update, a reboot), and so does
+    /// `postponed`, when a postponed reminder was to come back.
+    pub fn new(
+        schedule: Schedule,
+        pause: Option<Pause>,
+        last_drink: Option<u64>,
+        postponed: Option<u64>,
+    ) -> Self {
         let mut escalation = Escalation::new(schedule, Instant::now());
         if let Some(waited) = last_drink.and_then(|at| waited_since(at, now_ms(), schedule)) {
             escalation.resume(waited);
         }
+        if let Some(wait) = postponed.and_then(|until| postponed_wait(until, now_ms())) {
+            escalation.postpone_for(wait, Instant::now());
+        }
         Self {
             escalation: Mutex::new(escalation),
-            pause: Mutex::new(paused.then_some(Pause::Indefinite)),
+            pause: Mutex::new(pause),
             task: Mutex::new(None),
             task_held: AtomicBool::new(false),
         }
@@ -125,6 +144,16 @@ fn waited_since(drink_ms: u64, now_ms: u64, schedule: Schedule) -> Option<Durati
         return None;
     }
     Some(waited.min(schedule.interval.saturating_sub(OVERDUE_GRACE)))
+}
+
+/// How long a postponed reminder still has to wait when the app starts. One
+/// that came due meanwhile, or is about to, comes shortly; one from long ago
+/// is forgotten.
+fn postponed_wait(until_ms: u64, now_ms: u64) -> Option<Duration> {
+    if Duration::from_millis(now_ms.saturating_sub(until_ms)) >= RESUME_WITHIN {
+        return None;
+    }
+    Some(Duration::from_millis(until_ms.saturating_sub(now_ms)).max(OVERDUE_GRACE))
 }
 
 /// Why reminders should wait right now, if they should.
@@ -365,7 +394,9 @@ pub fn postpone(app: &AppHandle, minutes: u32) {
         let mood = escalation.mood();
         if mood != Mood::Calm {
             escalation.postpone_for(Duration::from_secs(u64::from(minutes) * 60), Instant::now());
-            app.state::<Store>().record(Event::Snooze);
+            let store = app.state::<Store>();
+            store.record(Event::Snooze);
+            store.set_postponed(now_ms() + u64::from(minutes) * 60_000);
         }
         mood != Mood::Calm
     };
@@ -403,7 +434,7 @@ pub fn snooze(app: &AppHandle) {
 }
 
 /// Pauses reminders: for `Some(minutes)`, or until resumed for `None`.
-/// `Some(0)` resumes them. A pause until resumed survives restarts.
+/// `Some(0)` resumes them. It survives restarts.
 pub fn pause(app: &AppHandle, minutes: Option<u32>) {
     let pause = match minutes {
         Some(0) => None,
@@ -411,8 +442,7 @@ pub fn pause(app: &AppHandle, minutes: Option<u32>) {
         None => Some(Pause::Indefinite),
     };
     *app.state::<Hydration>().pause.lock().unwrap() = pause;
-    app.state::<Store>()
-        .set_paused(pause == Some(Pause::Indefinite));
+    app.state::<Store>().set_pause(pause);
     // The timer isn't restarted: it stops while paused and goes on from
     // there afterwards. A reminder going on ends (the pet leaves and lets go
     // of the mouse) and comes back shortly after the pause.
@@ -669,7 +699,7 @@ mod tests {
     #[test]
     fn pausing_lets_go_of_the_mouse_at_once_and_resuming_goes_on() {
         let schedule = schedule(45);
-        let hydration = Hydration::new(schedule, false, None);
+        let hydration = Hydration::new(schedule, None, None, None);
         *hydration.task.lock().unwrap() = Some(schedule.escalation_step * 9);
         assert_eq!(hydration.mischief_mood(), Mood::Hungry);
 
@@ -681,6 +711,34 @@ mod tests {
         // Quiet hours or a full-screen app, as seen by the last tick.
         hydration.task_held.store(true, Ordering::SeqCst);
         assert_eq!(hydration.mischief_mood(), Mood::Calm);
+    }
+
+    #[test]
+    fn a_timed_pause_survives_a_restart_until_it_ends() {
+        assert_eq!(
+            Pause::saved(false, Some(5_000), 4_000),
+            Some(Pause::Until(5_000))
+        );
+        assert_eq!(Pause::saved(false, Some(5_000), 5_000), None);
+        assert_eq!(Pause::saved(false, None, 4_000), None);
+        assert_eq!(Pause::saved(true, None, 4_000), Some(Pause::Indefinite));
+    }
+
+    #[test]
+    fn a_postponed_reminder_survives_a_restart() {
+        let now = now_ms();
+        let due_in = |postponed| {
+            let hydration = Hydration::new(schedule(45), None, Some(now), postponed);
+            let escalation = hydration.escalation.lock().unwrap();
+            escalation.due_in(Instant::now()).unwrap().as_secs_f64() / 60.0
+        };
+        let about = |minutes: f64, expected: f64| (minutes - expected).abs() < 0.2;
+        assert!(about(due_in(None), 45.0));
+        assert!(about(due_in(Some(now + 10 * MINUTE)), 10.0));
+        // It came due with the app closed: shortly, not right away.
+        assert!(about(due_in(Some(now - 30 * MINUTE)), 2.0));
+        // Yesterday's is forgotten.
+        assert!(about(due_in(Some(now - 20 * 60 * MINUTE)), 45.0));
     }
 
     #[test]

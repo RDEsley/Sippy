@@ -13,7 +13,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::chests::Dice;
 use crate::escalation::{Mood, Schedule};
-use crate::hydration;
+use crate::hydration::{self, Pause};
 use crate::passives::{self, Glass};
 use crate::wallet::{DROPS_PER_GLASS, Wallet};
 
@@ -361,6 +361,11 @@ pub struct SavedData {
     pub settings: Settings,
     /// Reminders are paused until the user resumes them.
     pub paused: bool,
+    /// When a timed pause ends (ms since the Unix epoch). It may be over.
+    #[serde(rename = "pausedUntil")]
+    pub paused_until: Option<u64>,
+    /// The last time a water reminder was postponed, and until when.
+    pub postponed: Option<[u64; 2]>,
     #[serde(flatten)]
     pub history: History,
     /// Drops and the pets bought or unlocked with them.
@@ -368,6 +373,15 @@ pub struct SavedData {
 }
 
 impl SavedData {
+    /// When the postponed reminder comes back, unless a glass or another
+    /// snooze came after it (here or on another computer).
+    fn postponed_until(&self) -> Option<u64> {
+        let [at, until] = self.postponed?;
+        let history = &self.history;
+        let answered = history.drinks.last().max(history.snoozes.last());
+        (answered <= Some(&at)).then_some(until)
+    }
+
     /// Replaces the settings, noting the plan if it changed.
     pub fn change_settings(&mut self, settings: Settings, now: u64) {
         self.note_plan(now); // A save without plans: what was true until now.
@@ -619,8 +633,15 @@ impl Store {
         true
     }
 
-    pub fn paused(&self) -> bool {
-        self.data.lock().unwrap().paused
+    /// The pause that was on when the app last closed, if it isn't over.
+    pub fn pause(&self) -> Option<Pause> {
+        let data = self.data.lock().unwrap();
+        Pause::saved(data.paused, data.paused_until, now_ms())
+    }
+
+    /// When the postponed reminder comes back, if there's one.
+    pub fn postponed_until(&self) -> Option<u64> {
+        self.data.lock().unwrap().postponed_until()
     }
 
     /// Glasses logged since local midnight.
@@ -662,8 +683,22 @@ impl Store {
         changed
     }
 
-    pub fn set_paused(&self, paused: bool) {
-        self.data.lock().unwrap().paused = paused;
+    pub fn set_pause(&self, pause: Option<Pause>) {
+        let mut data = self.data.lock().unwrap();
+        data.paused = pause == Some(Pause::Indefinite);
+        data.paused_until = match pause {
+            Some(Pause::Until(until)) => Some(until),
+            _ => None,
+        };
+        drop(data);
+        self.save();
+    }
+
+    /// The reminder was just postponed (and recorded as a snooze).
+    pub fn set_postponed(&self, until: u64) {
+        let mut data = self.data.lock().unwrap();
+        data.postponed = data.history.snoozes.last().map(|&at| [at, until]);
+        drop(data);
         self.save();
     }
 
@@ -875,6 +910,30 @@ mod tests {
         let json = r#"{"settings":{"topics":[]}}"#;
         let data: SavedData = serde_json::from_str(json).unwrap();
         assert!(data.settings.topics.is_empty());
+    }
+
+    #[test]
+    fn a_postponed_reminder_is_over_once_answered() {
+        let json = r#"{"drinks":[10],"snoozes":[20],"postponed":[20,90],"pausedUntil":70}"#;
+        let mut data: SavedData = serde_json::from_str(json).unwrap();
+        assert_eq!(data.paused_until, Some(70));
+        assert_eq!(data.postponed_until(), Some(90));
+        // It's all still there after saving and loading.
+        let again: SavedData =
+            serde_json::from_str(&serde_json::to_string(&data).unwrap()).unwrap();
+        assert_eq!(again.postponed_until(), Some(90));
+        assert_eq!(again.paused_until, Some(70));
+
+        data.history.drinks.push(30);
+        assert_eq!(data.postponed_until(), None, "drank since");
+        data.history.drinks.pop();
+        data.history.snoozes.push(40);
+        assert_eq!(data.postponed_until(), None, "the panic button since");
+
+        // A save from before any of this.
+        let old: SavedData = serde_json::from_str(r#"{"paused":true,"drinks":[1]}"#).unwrap();
+        assert!(old.paused);
+        assert_eq!((old.paused_until, old.postponed_until()), (None, None));
     }
 
     #[test]

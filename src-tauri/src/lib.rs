@@ -118,8 +118,9 @@ pub fn run() {
             let first_run = store.first_run;
             app.manage(hydration::Hydration::new(
                 user_settings.schedule(),
-                store.paused(),
+                store.pause(),
                 store.last_drink_or_snooze(),
+                store.postponed_until(),
             ));
             app.manage(store);
             app.manage(account::Account::load(app.handle()));
