@@ -144,9 +144,17 @@ const HOBBY_PACE = [
 /** The hobbies of the pet, in all its shapes. */
 const hobbiesOf = (id: string): Move[] => [...movesOf(id).hobbies, ...(formHobbies(id) ?? [])];
 
-/** One tile per hobby of the pet. */
-function hobbyTiles(settings: Settings): HTMLElement[] {
-  return hobbiesOf(settings.character).map((hobby) => {
+const subHobbiesOf = (id: string): readonly Move[] => movesOf(id).subHobbies ?? [];
+
+const SUB_HOBBY_PACE = [
+  "Hobbies are off. Turn them on in Behavior.",
+  "A little game it plays on its own, every few minutes.",
+  "A little game it plays on its own, every few minutes.",
+];
+
+/** One tile per move, for the test lab. */
+function hobbyTiles(moves: readonly Move[]): HTMLElement[] {
+  return moves.map((hobby) => {
     const item = document.createElement("li");
     item.append(icon(hobby), describe(hobby, "move-text"));
     item.title = tr(hobby.description); // Long ones are cut short.
@@ -157,22 +165,47 @@ function hobbyTiles(settings: Settings): HTMLElement[] {
 /** Which move is showing its description: the hobbies first, then the ultimate. */
 let openMove: number | null = null;
 let openMovePet = "";
+/** The card is showing the sub hobbies, for a pet that has them. */
+let showingSubs = false;
 
 /** The hobbies and the ultimate, which all happen on their own. A click tells what each one is. */
 export function renderMoves(
   history: History,
   settings: Settings,
   /** Tester mode: a click also plays it on the desktop. */
-  play: (move: "special" | "finale" | { hobby: number }) => void,
+  play: (move: "special" | "finale" | { hobby: number } | { sub: number }) => void,
 ): void {
-  if (openMovePet !== settings.character) openMove = null;
+  if (openMovePet !== settings.character) {
+    openMove = null;
+    showingSubs = false;
+  }
   openMovePet = settings.character;
-  const hobbies = hobbiesOf(settings.character);
+  const subs = subHobbiesOf(settings.character);
+  const hobbies = showingSubs ? [...subs] : hobbiesOf(settings.character);
   const { ultimate } = movesOf(settings.character);
   const level = settings.testerMode ? MAX_PET_LEVEL : petLevel(history.petTime?.[settings.character]).level;
   const learned = hasUnlocked(level, "special");
   const needed = PET_UNLOCKS.find(({ id }) => id === "special")!.level;
-  const hobbyPace = tr(HOBBY_PACE[settings.hobbies] ?? HOBBY_PACE[1]);
+  const paces = showingSubs ? SUB_HOBBY_PACE : HOBBY_PACE;
+  const hobbyPace = tr(paces[settings.hobbies] ?? paces[1]);
+  // The ultimate lives with the hobbies: the sub hobbies are just games.
+  const listed = showingSubs ? hobbies : [...hobbies, ultimate];
+  const tabs = $("move-tabs");
+  tabs.hidden = subs.length === 0;
+  const tabFocused = [...tabs.children].indexOf(document.activeElement as Element);
+  tabs.replaceChildren(
+    ...["Hobbies", "Sub hobbies"].map((label, index) => {
+      const tab = button(tr(label), "move-tab", () => {
+        if (showingSubs === (index === 1)) return;
+        showingSubs = index === 1;
+        openMove = null;
+        renderMoves(history, settings, play);
+      });
+      tab.setAttribute("aria-pressed", String(showingSubs === (index === 1)));
+      return tab;
+    }),
+  );
+  (tabs.children[tabFocused] as HTMLElement | undefined)?.focus({ preventScroll: true });
   const ultimatePace = !learned
     ? L(`Your pet learns it at level ${needed}.`, `Seu pet aprende no nível ${needed}.`)
     : settings.speechBubbles
@@ -181,13 +214,13 @@ export function renderMoves(
 
   renderPassive(settings.character);
   const about = $("move-about");
-  const buttons = [...hobbies, ultimate].map((move, index) => {
-    const isUltimate = index === hobbies.length;
+  const buttons = listed.map((move, index) => {
+    const isUltimate = !showingSubs && index === hobbies.length;
     const tile = button("", "move", () => {
       const tester = !!settings.testerMode;
       openMove = openMove === index && !tester ? null : index;
       show();
-      if (tester) play(isUltimate ? "special" : { hobby: index });
+      if (tester) play(isUltimate ? "special" : showingSubs ? { sub: index } : { hobby: index });
     });
     tile.setAttribute("aria-controls", "move-about");
     const name = document.createElement("strong");
@@ -214,8 +247,9 @@ export function renderMoves(
         : tr("Click one to see what it is.");
       return;
     }
-    const move = [...hobbies, ultimate][openMove];
-    about.textContent = `${tr(move.description)} ${openMove === hobbies.length ? ultimatePace : hobbyPace}`;
+    const move = listed[openMove];
+    const isUltimate = !showingSubs && openMove === hobbies.length;
+    about.textContent = `${tr(move.description)} ${isUltimate ? ultimatePace : hobbyPace}`;
   };
   // The grand finale is only here for testers: a mastered pet has it in its own menu.
   const finale = button("", "move is-ultimate plays", () => play("finale"));
@@ -228,7 +262,7 @@ export function renderMoves(
   // The page refreshes by itself: whoever is on one of these with the keyboard stays there.
   const box = $("pet-moves");
   const focused = [...box.children].indexOf(document.activeElement as Element);
-  const shown = settings.testerMode ? [...buttons, finale] : buttons;
+  const shown = settings.testerMode && !showingSubs ? [...buttons, finale] : buttons;
   box.replaceChildren(...shown);
   box.classList.toggle("many", hobbies.length > 3);
   shown[focused]?.focus({ preventScroll: true });
@@ -267,11 +301,14 @@ export function renderLab(settings: Settings, play: (move: TestMove) => void): v
   faces.replaceChildren(...LAB_FACES.map(({ icon, name }, face) => chip(`${icon} ${tr(name)}`, { face })));
 
   const hobbies = hobbiesOf(settings.character);
+  const subs = subHobbiesOf(settings.character);
+  const all = [...hobbies, ...subs];
   $("lab-pet").textContent = characterById(settings.character).name;
-  const tiles = hobbyTiles(settings);
+  const tiles = hobbyTiles(all);
   tiles.forEach((tile, index) => {
-    const start = button(L("▶ Play", "▶ Ver"), "btn ghost small", () => play({ hobby: index }));
-    start.setAttribute("aria-label", `${L("Play", "Ver")}: ${tr(hobbies[index].name)}`);
+    const move = index < hobbies.length ? { hobby: index } : { sub: index - hobbies.length };
+    const start = button(L("▶ Play", "▶ Ver"), "btn ghost small", () => play(move));
+    start.setAttribute("aria-label", `${L("Play", "Ver")}: ${tr(all[index].name)}`);
     tile.append(start);
   });
   $("lab-hobbies").replaceChildren(...tiles);

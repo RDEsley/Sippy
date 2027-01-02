@@ -108,7 +108,7 @@ const shows = Object.entries(MOVES).flatMap(([id, { ultimate, encore }]) => [
 ]);
 
 const hobbies = Object.entries(MOVES).flatMap(([id, set]) =>
-  [...set.hobbies, ...(formHobbies(id) ?? [])].map((hobby) => ({ id, ...hobby })),
+  [...set.hobbies, ...(formHobbies(id) ?? []), ...(set.subHobbies ?? [])].map((hobby) => ({ id, ...hobby })),
 );
 
 /** The ones that are only around for an event come with more to do. */
@@ -181,6 +181,21 @@ describe("Pets' moves", () => {
       for (let ms = 0; ms < after; ms += 32) activity.update(32);
       activity.cancel();
       expect(props.size).toBe(0);
+    }
+  });
+
+  it("give Lumi nine sub hobbies, and every one of them can be interrupted", () => {
+    const games = MOVES.elf.subHobbies ?? [];
+    expect(games).toHaveLength(9);
+    for (const { play } of games) {
+      for (let after = 0; after < 24_000; after += 1700) {
+        const { pet, props } = stage("elf");
+        const activity = play(pet);
+        for (let ms = 0; ms < after; ms += 32) activity.update(32);
+        activity.cancel();
+        expect(props.size).toBe(0);
+        expect(pet.pose).toEqual(NEUTRAL_POSE);
+      }
     }
   });
 

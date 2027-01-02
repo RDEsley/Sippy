@@ -712,6 +712,38 @@ export const ICONS = {
     line("M5.200 2.800v18.400", WOOD, 2.6) +
     shape("M6.400 4c4-1.600 8 1.600 14 0v11c-6 1.600-10-1.600-14 0z", INK) +
     flat("M13.200 5.800c2.200 2.600 3.400 4 3.400 5.600a3.400 3.400 0 0 1-6.800 0c0-1.600 1.200-3 3.400-5.600z", WATER),
+  whale:
+    shape(
+      "M3 12.6c0-4 3.4-6.4 8-6.400 5 0 8 2.600 8 6.200 1.200-.4 2.400-1.600 2.400-3.400 1.4 2.2.6 5-2 5.800-1.4 3-4.6 4.200-8.4 4.200-5 0-8-2.600-8-6.400z",
+      "#6f86d6",
+    ) +
+    flat("M4 15.4c3 2.200 9 2.400 14.4-.600-1.8 2.6-4.4 3.8-7.4 3.8-3.2 0-5.800-1.2-7-3.2z", "#cfdcff") +
+    dot(7.4, 11.4, 1.3),
+  rainbow:
+    line("M3 17.6a9 9 0 0 1 18 0", CORAL, 2.6) +
+    line("M5.800 17.6a6.2 6.2 0 0 1 12.400 0", SUN, 2.6) +
+    line("M8.600 17.6a3.400 3.400 0 0 1 6.800 0", WATER, 2.6),
+  mirror:
+    line("M12 15v6M8.600 21h6.8", WOOD, 2.6) +
+    ball(12, 9, 6.8, SUN) +
+    dot(12, 9, 4.6, "#cfe8ff") +
+    line("M9.4 8.6c.4-1.6 1.4-2.6 3-2.8", "#ffffff", 1.6),
+  shavedIce:
+    shape("M5.200 12.4c0-4.8 3-8.600 6.8-8.600s6.800 3.800 6.800 8.600z", "#ffffff") +
+    flat("M8 6.400c1.2-1.800 2.6-2.6 4-2.6s2.800.8 4 2.6c-1 2.6-2.4.4-3.4 3.4-1.2-2-3-.4-4.600-3.4z", WATER) +
+    shape("M3.8 12.4h16.4c-.6 5.2-3.8 8-8.2 8s-7.600-2.8-8.2-8z", LILAC),
+  rabbit:
+    shape("M8.4 11C6.400 7 5.600 2.800 7.600 2.600s3.400 4 3.600 8z", PAPER) +
+    shape("M15.6 11c2-4 2.8-8.200.8-8.400s-3.4 4-3.6 8z", PAPER) +
+    ball(12, 15.4, 6, PAPER) +
+    dot(9.8, 14.4, 1.1) +
+    dot(14.2, 14.4, 1.1) +
+    dot(12, 17.2, 1, PINK),
+  books:
+    shape("M3.6 16.2h15.8v4.4H3.600z", CORAL) +
+    shape("M5.4 11.6H20v4.6H5.400z", MINT) +
+    shape("M4 7h14.6v4.600H4z", LILAC) +
+    line("M6.6 7.4v3.8M8 12v3.8M6.2 16.600v3.6", "#ffffff", 1.4),
   undo: line("M8.6 5.4L4.2 9.8l4.4 4.4M4.6 9.8h9.6a5.2 5.2 0 0 1 0 10.4H10", "currentColor", 2.4),
 } as const;
 
@@ -735,7 +767,8 @@ const EMOJI_ICONS: Readonly<Record<string, IconName>> = {
   "🍎": "apple", "📞": "phone", "🌱": "sprout", "💃": "music", "💯": "hundred", "🦉": "owl", "✈": "plane",
   "🚀": "rocket", "🎲": "dice", "💻": "laptop", "🤗": "hug", "💤": "sleep", "🪙": "coin", "🧰": "chest",
   "🎆": "firework", "🍿": "popcorn", "✅": "check", "✓": "tick", "✕": "cross", "🩺": "stethoscope",
-  "🕷": "spider", "↩": "undo",
+  "🕷": "spider", "↩": "undo", "🐋": "whale", "🌈": "rainbow", "🪞": "mirror", "🍧": "shavedIce",
+  "🐇": "rabbit", "📚": "books",
   "🫧": "bubble", "🍡": "dango", "🥞": "pancake", "🤹": "juggle", "☄": "meteor", "⛈": "storm", "❄": "snow", "⛄": "snow",
   "🌸": "flower", "🌼": "flower", "🪷": "flower", "🍵": "tea", "🌌": "swirl", "🌀": "swirl", "🪰": "fly",
   "🎶": "music", "🎵": "music", "☔": "umbrella", "🛷": "sled", "🎣": "fish", "🐟": "fish", "🏰": "castle", "🏘": "house",

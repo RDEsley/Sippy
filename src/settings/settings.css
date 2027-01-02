@@ -2042,6 +2042,45 @@ kbd {
 .moves.many {
   gap: 6px;
 }
+.moves-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.move-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.move-tabs[hidden] {
+  display: none;
+}
+
+.move-tab {
+  padding: 2px 10px;
+  white-space: nowrap;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.move-tab[aria-pressed="true"] {
+  background: var(--sun);
+}
+
+.move-tab:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 2px;
+}
+
 .moves.many .move {
   gap: 7px;
   padding: 3px 7px;

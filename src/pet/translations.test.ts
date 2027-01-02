@@ -17,6 +17,10 @@ import azulSource from "./azulPlay.ts?raw";
 import eventSource from "./eventPlay.ts?raw";
 import kabooSource from "./kabooMagic.ts?raw";
 import lumiSource from "./lumiMagic.ts?raw";
+import attacksSource from "./lumiAttacks.ts?raw";
+import playSource from "./lumiPlay.ts?raw";
+import wardsSource from "./lumiWards.ts?raw";
+import whaleSource from "./starWhale.ts?raw";
 import hobbiesSource from "./hobbies.ts?raw";
 import { PERSONAS } from "./personas";
 import { CRASH_LINES } from "./crashes";
@@ -119,8 +123,9 @@ describe("Portuguese translations", () => {
   });
 
   it("cover every pet's hobbies and ultimate", () => {
-    const moves = Object.entries(MOVES).flatMap(([id, { hobbies, ultimate }]) => [
+    const moves = Object.entries(MOVES).flatMap(([id, { hobbies, subHobbies, ultimate }]) => [
       ...hobbies,
+      ...(subHobbies ?? []),
       ...(formHobbies(id) ?? []),
       ultimate,
     ]);
@@ -253,6 +258,10 @@ describe("Portuguese translations", () => {
       eventSource,
       kabooSource,
       lumiSource,
+      attacksSource,
+      playSource,
+      wardsSource,
+      whaleSource,
       knightSource,
       xaksSource,
       willSource,

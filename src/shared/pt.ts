@@ -13,6 +13,7 @@ import { PT_SHOW } from "./ptShow";
 import { PT_REACTIONS } from "./ptReactions";
 import { PT_MAGIC } from "./ptMagic";
 import { PT_CHESTS } from "./ptChests";
+import { PT_LUMI } from "./ptLumi";
 import { PT_LESSONS } from "./ptLessons";
 import { PT_LIFE } from "./ptLife";
 import { PT_OFFER } from "./ptOffer";
@@ -33,6 +34,7 @@ export const PT: Record<string, string> = {
   ...PT_KNIGHT,
   ...PT_PIRATE,
   ...PT_MAGIC,
+  ...PT_LUMI,
   ...PT_BUNNY,
   ...PT_BURG,
   ...PT_ZOMBIE,

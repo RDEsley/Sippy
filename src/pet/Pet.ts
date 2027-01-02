@@ -74,6 +74,9 @@ import { becomePerson, becomeSlime, PERSON_MS, pourInto, SHIFT_LINES, SLIME_MS }
 import { BUBBLE_FILL, SpeechBubble } from "./SpeechBubble";
 import { STONE_TONES } from "./stones";
 import { StoneThrow } from "./stoneThrow";
+import { nextSeal, SpellThrow, type Seal, type Throw } from "./lumiAttacks";
+import { Trail } from "./trails";
+import { whaleAround } from "./starWhale";
 import { TRIPS, type Trip } from "./trips";
 import { escapeX } from "./typing";
 import {
@@ -263,8 +266,10 @@ const AWAY_AFTER_MS = 4 * 60_000;
 const LONG_FOCUS_MS = 50 * 60_000;
 /** Hobbies in a day, from 8 in the morning to 11 at night: 1 is "Sometimes", 2 is "Often". */
 const HOBBIES_A_DAY: Record<number, number> = { 1: 12, 2: 24 };
+/** The same for sub hobbies, the little games of a pet that has them. */
+const SUB_HOBBIES_A_DAY: Record<number, number> = { 1: 60, 2: 110 };
 /** What tester mode can play on demand: a hobby, a small gesture or a face of its choice, or any other move. */
-export type TestMove = LabMove | { hobby: number } | { gesture: number } | { face: number };
+export type TestMove = LabMove | { hobby: number } | { sub: number } | { gesture: number } | { face: number };
 /** What a tester asks for stays out of the stats for this long, bumps and spills included. */
 const TEST_MS = 20_000;
 const TEST_REMINDER: CustomReminder = {
@@ -685,6 +690,7 @@ export class Pet {
   private readonly pose: Pose = { ...NEUTRAL_POSE };
   private readonly hobbyPlan = new DailyPlan("pdsw.hobbies", () => HOBBIES_A_DAY[this.hobbyLevel] ?? 0, [10, 100]);
   private readonly napPlan = new DailyPlan("pdsw.naps", () => napsToday(), [40, 150]);
+  private readonly subPlan = new DailyPlan("pdsw.subhobbies", () => SUB_HOBBIES_A_DAY[this.hobbyLevel] ?? 0, [3, 20]);
   /** A real nap under way: how much longer, and what it sleeps with. */
   private nap: { ms: number; gear: NapGear } | null = null;
   private snores = 0;
@@ -1123,6 +1129,7 @@ export class Pet {
     if (level === this.hobbyLevel) return;
     this.hobbyLevel = level;
     this.hobbyPlan.retarget();
+    this.subPlan.retarget();
   }
 
   /** Whether the pet may use its ultimate on its own, now and then. */
@@ -1386,6 +1393,7 @@ export class Pet {
     this.stopForTest(move);
     if (typeof move === "string") return this.testMove(move);
     if ("hobby" in move) return this.doTrick(false, move.hobby);
+    if ("sub" in move) return this.doSubHobby(move.sub);
     if ("face" in move) return this.react(LAB_FACES[move.face].expression, 3500);
     const own = fidgetCount(this.chosen.act ?? this.chosen.id);
     this.takeShape(move.gesture >= own);
@@ -2814,6 +2822,7 @@ export class Pet {
     if (this.seated) return;
 
     if (this.typingMs > 0 && this.stepAside()) return;
+    if (whaleAround(this.effects)?.playing) return; // Playing with its whale.
     if (this.maybeWander(deltaMs)) return;
 
     this.modeTimeMs -= deltaMs;
@@ -3887,6 +3896,13 @@ export class Pet {
       else this.doTrick();
       return;
     }
+    if (this.subPlan.due && this.mode === "idle" && !this.sitting && !this.stone && !this.float.isUp) {
+      if (!this.bubble.busy && movesOf(this.character.id).subHobbies) {
+        this.subPlan.tick();
+        this.doSubHobby();
+        return;
+      }
+    }
 
     this.chatterInMs -= deltaMs;
     if (this.chatterInMs <= 0) {
@@ -3933,6 +3949,23 @@ export class Pet {
     this.focusing = false;
     this.musing = record && asked === undefined;
     if (record) this.record("trick");
+  }
+
+  /** A little game of its own: `asked` for by a tester, or the next in line. */
+  private doSubHobby(asked?: number): void {
+    if (this.presence !== "here") return;
+    if (this.belly !== "empty" || this.mode === "dragging" || this.mode === "flying" || this.mode === "fetching")
+      return;
+    const games = movesOf(this.character.id).subHobbies;
+    if (!games) return;
+    this.wake();
+    this.cancelActivity();
+    this.enterIdle();
+    const game =
+      asked !== undefined
+        ? games[asked % games.length]
+        : this.cycle.next(`sub:${this.character.id}`, games, ({ name }) => name)!;
+    this.activity = game.play(this.handle);
   }
 
   /** A hobby it chose just ran its course: now and then, a word of its own about things. */
@@ -5101,6 +5134,9 @@ export class Pet {
       drawHat: () => dressUp(pet.character, { ...NO_ACCESSORIES, hat: pet.accessories.hat }),
       get level() {
         return pet.level;
+      },
+      get free() {
+        return pet.canChat() && !pet.activity && !pet.stone;
       },
       toGlobal: (local) => {
         const { x, y } = pet.body.toGlobal(local);

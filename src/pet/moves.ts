@@ -106,6 +106,8 @@ export interface Move {
 export interface MoveSet {
   /** Three for most pets; six for the event ones (counting both shapes, if it has two). */
   hobbies: readonly Move[];
+  /** Small games of its own, played now and then between hobbies. */
+  subHobbies?: readonly Move[];
   ultimate: Move;
   /** Something bigger than a hobby that it does once in a while, unannounced: a nice surprise. */
   encore?: Move["play"];
@@ -213,7 +215,23 @@ export const MOVES: Readonly<Record<string, MoveSet>> = {
       move("🍵", "Tea time", "Her favourite spell of all: warming up a cup of tea.", teaTime),
       move("🛡️", "Barrier", "Hides behind a wall of magic hexagons. Nothing gets through. Usually.", barrier),
       move("✨", "Shiny cursor", "A spell that polishes your cursor. It has no other use.", shinyCursor),
-      move("🧰", "Suspicious chest", "It's 99% a mimic. She'll check anyway.", mimicChest),
+      move("🗡️", "Hero's sword", "Only a true hero can pull it out. Nobody said anything about the rock.", heroSword),
+    ],
+    subHobbies: [
+      move("🐋", "Star whale", "Calls down a whale made of night sky. It stays a while and plays with her.", starWhale),
+      move("🌙", "Moon swing", "Borrows the moon and swings on it.", moonSwing),
+      move("🌈", "Rainbow slide", "Paints a rainbow, only to slide down it.", rainbowSlide),
+      move("🪞", "Mirror match", "Rock, paper, scissors against her own reflection. It cheats.", mirrorGame),
+      move(
+        "🦋",
+        "Paper butterflies",
+        "Folds a boring grimoire into butterflies. One likes her nose.",
+        paperButterflies,
+      ),
+      move("🍧", "Shaved ice", "A spell for dessert. The brain freeze comes free.", shavedIce),
+      move("🐇", "Constellation", "Draws a rabbit in the stars, and it hops away.", constellation),
+      move("☁️", "Cloud bed", "Naps on a cloud. Clouds don't last.", cloudBed),
+      move("📚", "Book juggling", "Three grimoires, no hands, one bump on the head.", bookJuggling),
     ],
     ultimate: move(
       "🌌",
