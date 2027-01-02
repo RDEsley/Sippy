@@ -62,7 +62,7 @@ export interface CrashHost {
   aboveFloor(): number;
   /** Moves the pet by pet units, kept on the screen; false if a wall stopped it. */
   move(dx: number, dy: number): boolean;
-  /** Puts the pet somewhere safe on the floor, away from the edges (a teleport). */
+  /** Puts the pet on the floor in the far corner of the screen (a teleport). */
   relocate(): void;
   say(line: string, ms?: number): void;
   shake(ms: number): void;

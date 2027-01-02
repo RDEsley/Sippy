@@ -3258,7 +3258,10 @@ export class Pet {
           return this.view.x === x;
         },
         relocate: () => {
-          this.view.x = this.screens.randomX(this.view.x, EDGE_MARGIN * 2);
+          // Into a corner of this screen, the far one: never out in the middle of it.
+          const { x, width } = this.screens.areaAt(this.view.x);
+          const inset = Math.max(EDGE_MARGIN, this.halfWidth + 8);
+          this.view.x = this.view.x < x + width / 2 ? x + width - inset : x + inset;
           this.view.y = this.groundY;
         },
         say: (line, ms) => this.say(line, ms),
