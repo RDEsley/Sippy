@@ -120,7 +120,11 @@ function drawBucket(): Container {
 }
 
 /** Goes on until somebody cancels it. */
-export function movieNight(pet: PetHandle, fresh: (lines: readonly string[]) => readonly string[]): Activity {
+export function movieNight(
+  pet: PetHandle,
+  fresh: (lines: readonly string[]) => readonly string[],
+  quiet = false,
+): Activity {
   const s = pet.scale;
   const { character } = pet;
   const own = MOVIE_OWN[character.id] ?? [];
@@ -134,11 +138,14 @@ export function movieNight(pet: PetHandle, fresh: (lines: readonly string[]) => 
   let talkMs = randomBetween(70, 130) * 1000;
   let shake = 0;
 
-  pet.effects.thing(light, { x: 0, y: 0 }, { lifeMs: 6 * 3_600_000, fade: "none" });
-  pet.effects.thing(bucket, pet.toGlobal(at), { lifeMs: 6 * 3_600_000, fade: "none", front: true });
-  pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 2500);
-  pet.say(pick(fresh(MOVIE_HELLO)), 3500);
-  sounds.play("pop");
+  pet.effects.thing(light, { x: 0, y: 0 }, { lifeMs: Number.MAX_SAFE_INTEGER, fade: "none" });
+  pet.effects.thing(bucket, pet.toGlobal(at), { lifeMs: Number.MAX_SAFE_INTEGER, fade: "none", front: true });
+  // Settling back in after an interruption, there's nothing to announce.
+  if (!quiet) {
+    pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 2500);
+    pet.say(pick(fresh(MOVIE_HELLO)), 3500);
+    sounds.play("pop");
+  }
 
   /** One popcorn, thrown up and caught. */
   const munch = (): void => {

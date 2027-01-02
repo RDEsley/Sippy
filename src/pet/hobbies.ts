@@ -59,6 +59,8 @@ export interface PetHandle {
   drawHat(): Container;
   /** The pet's own level, from its time with you. */
   readonly level: number;
+  /** Nothing else going on: a familiar can ask for its attention. */
+  readonly free: boolean;
 }
 
 export interface Pose {
@@ -1410,7 +1412,7 @@ const shade = (color: number, keep: number): number =>
  * key you press, and a line of "code" grows on its screen. It only learns
  * *that* a key was pressed, never which one.
  */
-export function focusMode(pet: PetHandle): Activity {
+export function focusMode(pet: PetHandle, { quiet = false } = {}): Activity {
   const s = pet.scale;
   const height = pet.character.height * s;
   // Xaks types with bare hands, and with only one of them.
@@ -1622,8 +1624,10 @@ export function focusMode(pet: PetHandle): Activity {
         enter: () => {
           drawStatic();
           typist?.typeAt((kbWidth * 0.22) / s, (kbTop - 2 * s + seat) / s);
-          pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: 3 * 60 * 60_000, fade: "none" });
+          pet.effects.thing(back, { x: pet.x, y: pet.ground }, { lifeMs: Number.MAX_SAFE_INTEGER, fade: "none" });
           pet.front.addChild(rig);
+          // Back at the desk after an interruption, it just gets on with it.
+          if (quiet) return;
           pet.say(pick(["Focus mode. 💻", "Let's get to work!", "Typing buddy reporting in!", "I'll help. ⌨️"]), 1800);
           pet.react({ eyes: "sparkle", mouth: "grin", brows: "raised" }, 900);
         },
@@ -1636,9 +1640,8 @@ export function focusMode(pet: PetHandle): Activity {
         },
       },
       {
-        // Asked for from the menu: it stays as long as you keep working
-        // (up to two hours), and packs up after a few quiet minutes.
-        ms: 2 * 60 * 60_000,
+        // Asked for from the menu: it stays until you call it off.
+        ms: Infinity,
         enter: () => pet.takeKeys(),
         tick: (_t, deltaMs) => {
           const keys = Math.min(pet.takeKeys(), 4);
@@ -1655,27 +1658,6 @@ export function focusMode(pet: PetHandle): Activity {
             pet.react(focused, 300);
           }
           moveHand(deltaMs);
-          place();
-          drawLive();
-        },
-        // Nobody typing for a while: pack up.
-        until: () => quietMs > 3 * 60_000,
-      },
-      {
-        ms: 600,
-        enter: () => {
-          captain?.hold(null);
-          pet.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
-          pet.say(
-            typed > 50
-              ? L(`${typed} keys! We make a great team. 💪`, `${typed} teclas! Somos uma ótima dupla. 💪`)
-              : pick(["Break time!", "Good work today.", "Done! 💾"]),
-            2200,
-          );
-        },
-        tick: (t) => {
-          pop = 1 - ease(t);
-          pet.pose.hover = seat * pop;
           place();
           drawLive();
         },

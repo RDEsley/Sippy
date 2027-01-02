@@ -701,6 +701,8 @@ export class Pet {
   /** For how long nobody has touched the mouse or the keyboard. */
   private untouchedMs = 0;
   private focusing = false;
+  /** "Work with me" stays on until it's called off, whatever interrupts it. */
+  private wantsFocus = false;
   private keyTaps = 0;
   private servingMl = 0;
   private chatterInMs = randomBetween(2, 4) * 60_000;
@@ -1393,12 +1395,10 @@ export class Pet {
     this.dropStone();
     if (this.task?.reminder.id === TEST_REMINDER.id) this.dropReminder();
     // Asking for these again is how they end.
-    const again = (next === "work" && this.focusing) || (next === "movie" && this.watching);
+    const again = (next === "work" && this.wantsFocus) || (next === "movie" && (this.watching || this.movieAsked));
     if (!again) {
-      if (this.watching || this.movieAsked) {
-        this.movieAsked = false;
-        this.moviePassed = true;
-      }
+      // A film it noticed by itself can wait; one it was asked to watch comes back after.
+      if (this.watching && !this.movieAsked) this.moviePassed = true;
       this.cancelActivity();
     }
     this.digest();
@@ -1407,9 +1407,9 @@ export class Pet {
     this.dizzyMs = 0;
     if (this.mode === "gliding" || this.mode === "walking") this.enterIdle();
     else if (this.mode !== "idle") this.landNow();
-    this.float.reset();
+    // Up in the air is where a weightless pet was put: it stays there.
+    if (!this.traits.floats) this.float.reset();
     this.view.y = this.groundY;
-    if (next !== "sit") this.sitting = false;
     this.reaction = null;
     if (next !== "wakeUp") this.wake();
   }
@@ -1490,9 +1490,9 @@ export class Pet {
         if (!this.nap) this.startNap(true);
         return this.poke();
       case "work":
-        return this.focusing ? this.stopFocus() : this.startFocus();
+        return this.wantsFocus ? this.stopFocus() : this.startFocus();
       case "movie":
-        return this.watching ? this.stopWatching() : this.startWatching();
+        return this.watching || this.movieAsked ? this.stopWatching() : this.startWatching();
 
       // With you
       case "pat":
@@ -1907,19 +1907,23 @@ export class Pet {
     this.enterIdle();
     this.activity = focusMode(this.handle);
     this.focusing = true;
+    this.wantsFocus = true;
+    this.movieAsked = false;
   }
 
   /** Ends a work session asked for from the menu. */
   stopFocus(): void {
-    if (!this.focusing) return;
-    this.cancelActivity();
+    if (!this.wantsFocus && !this.focusing) return;
+    this.wantsFocus = false;
+    if (this.focusing) this.cancelActivity();
     this.react({ eyes: "happy", mouth: "smile", brows: "none" }, 1000);
     this.say("Good work today.", 2000);
   }
 
   /** Sits down with popcorn once something has been playing for a while, until it stops. */
   private updateMovie({ process, title, idleMs }: UserActivity): boolean {
-    const on = this.movieAsked || (this.curious && idleMs < MOVIE_IDLE_MS && isWatching(process, title));
+    const noticed = !this.wantsFocus && this.curious && idleMs < MOVIE_IDLE_MS && isWatching(process, title);
+    const on = this.movieAsked || noticed;
     if (!on) {
       this.movieSince = null;
       this.moviePassed = false;
@@ -1942,14 +1946,14 @@ export class Pet {
     ) {
       this.wake();
       this.cancelActivity();
-      this.sitDownToWatch();
+      this.sitDownToWatch(this.movieAsked);
     }
     return this.watching;
   }
 
-  private sitDownToWatch(): void {
+  private sitDownToWatch(quiet = false): void {
     this.enterIdle();
-    this.activity = movieNight(this.handle, (lines) => this.fresh(lines));
+    this.activity = movieNight(this.handle, (lines) => this.fresh(lines), quiet);
     this.watching = true;
   }
 
@@ -1957,9 +1961,22 @@ export class Pet {
   private startWatching(): void {
     this.movieAsked = true;
     this.moviePassed = false;
-    this.sitting = false;
+    this.wantsFocus = false;
     this.cancelActivity();
     this.sitDownToWatch();
+  }
+
+  /** Work or a film you asked for lasts until you call it off: after anything else, it goes back to it. */
+  private resumeModes(): void {
+    if ((!this.wantsFocus && !this.movieAsked) || this.focusing || this.watching) return;
+    if (this.mode === "walking") this.enterIdle();
+    if (!this.canChat(true) || this.mode !== "idle" || this.nap || this.stone || this.float.isUp) return;
+    if (this.dizzyMs > 0 || this.paused || this.spillPending || this.testSteps.length > 0) return;
+    this.wake();
+    this.cancelActivity();
+    if (!this.wantsFocus) return this.sitDownToWatch(true);
+    this.activity = focusMode(this.handle, { quiet: true });
+    this.focusing = true;
   }
 
   onActivity(activity: UserActivity): void {
@@ -2610,6 +2627,7 @@ export class Pet {
     this.front.visible = this.view.visible;
     this.grudge?.update(deltaMs);
 
+    this.resumeModes();
     switch (this.mode) {
       case "idle":
         if (!this.reading) this.updateIdle(deltaMs);
@@ -2765,7 +2783,6 @@ export class Pet {
     if (this.stone) return; // Taking aim.
     if (this.float.isUp) return; // Hanging around where it was let go.
     if (this.grudge && this.settled) {
-      this.sitting = false;
       this.activity = this.grudge.sulk();
       return;
     }
@@ -3801,8 +3818,14 @@ export class Pet {
     // (It used to, and a pet that never walks slept its whole life away.)
     if (!this.canChat(true) || this.paused) return;
     // Working together, or nobody there to see it: no hobbies or chatter.
-    if (this.focusing || this.watching || this.away) return;
-    if (this.shiftInMs <= 0 && this.mode === "idle" && !this.bubble.busy && !hasPetImage(this.chosen.id)) {
+    if (this.focusing || this.watching || this.wantsFocus || this.movieAsked || this.away) return;
+    if (
+      this.shiftInMs <= 0 &&
+      this.mode === "idle" &&
+      !this.sitting &&
+      !this.bubble.busy &&
+      !hasPetImage(this.chosen.id)
+    ) {
       this.changeShape();
       return;
     }
@@ -3969,10 +3992,10 @@ export class Pet {
       },
       { icon: "chat", label: "Talk", onPick: unlessBusy(() => this.talk()) },
       { icon: "hug", label: "Cuddle", onPick: () => this.comfort() },
-      this.focusing
+      this.wantsFocus
         ? { icon: "sleep", label: "Stop working", onPick: () => this.stopFocus() }
         : { icon: "laptop", label: "Work with me", onPick: unlessBusy(() => this.startFocus()) },
-      this.watching
+      this.watching || this.movieAsked
         ? { icon: "popcorn", label: "Stop watching", onPick: () => this.stopWatching() }
         : this.sitting
           ? { icon: "standUp", label: "Stand up", onPick: unlessBusy(() => this.toggleSit()) }
@@ -3982,7 +4005,7 @@ export class Pet {
               onPick: unlessBusy(() => this.toggleSit()),
             },
     ];
-    if (!this.watching)
+    if (!this.watching && !this.movieAsked)
       items.push({ icon: "popcorn", label: "Watch with me", onPick: unlessBusy(() => this.startWatching()) });
     for (const [item, icon, label] of BAG_BUTTONS)
       if (this.bag[item] > 0) items.push({ icon, label, count: this.bag[item], onPick: () => void this.use(item) });
@@ -4120,7 +4143,8 @@ export class Pet {
     this.react({ eyes: "wide", mouth: "o", brows: "raised" }, 2000);
     this.effects.emote(this.headTop(), "?");
     this.say(this.line("sniff"), 2200);
-    if (!this.traits.walks) return;
+    // Sat down, or hung up in the air: it only looks.
+    if (!this.traits.walks || this.sitting || this.float.isUp) return;
     this.targetX = clamp(cursor.x, this.screens.span.left + EDGE_MARGIN, this.screens.span.right - EDGE_MARGIN);
     this.mode = "walking";
   }
@@ -4459,19 +4483,17 @@ export class Pet {
 
   /** Combines breathing, walking, squash, hop, leaning and hobby poses into one. */
   /**
-   * Whether it's on its cushion right now. It gets up for anything that needs
-   * its legs (a trick, a ride in your hand, a reminder you keep ignoring) and
-   * sits back down after.
+   * Whether it's on its cushion right now. It gets up only for what needs its
+   * legs (a trick, a ride in your hand) and sits back down after: told to sit,
+   * it stays sat until told to stand.
    */
   private get seated(): boolean {
     return (
       (this.sitting || this.watching || this.nap !== null) &&
       this.mode === "idle" &&
       this.belly === "empty" &&
-      (this.mood === "calm" || this.mood === "reminding") &&
       (!this.activity || this.fidgeting || this.watching) &&
-      !this.float.isUp &&
-      !this.stone
+      !this.float.isUp
     );
   }
 
